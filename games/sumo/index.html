@@ -11,7 +11,7 @@
 <script>
 (function(){'use strict';
 var c=document.getElementById('c'),g=c.getContext('2d'),attack=document.getElementById('attack'),overlay=document.getElementById('overlay'),next=document.getElementById('next'),fill=document.getElementById('fill'),meter=fill.parentNode,live=document.getElementById('live'),sound=document.getElementById('sound'),dots=document.getElementById('wins').children;
-var total=10,round=0,accepted=0,done=0,phase='idle',start=0,raf=0,now=0,dust=[],audio=null,voice=null,muted=true,low=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var total=10,round=0,accepted=0,done=0,phase='idle',start=0,raf=0,audio=null,voice=null,muted=true,low=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var rivals=[{skin:'#dba16d',belt:'#365c91',hair:'#282223',scale:1},{skin:'#b97950',belt:'#477747',hair:'#292023',scale:1.08},{skin:'#dfad83',belt:'#724273',hair:'#292023',scale:1.15}];
 function ellipse(x,y,rx,ry,color,stroke,w){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=w||3;g.stroke();}}
 function line(x,y,x2,y2,color,w){g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.strokeStyle=color;g.lineWidth=w;g.lineCap='round';g.stroke();}
@@ -50,7 +50,7 @@ function hitSound(finalHit){if(muted)return;try{var AC=window.AudioContext||wind
 function draw(t){
  background();var rival=rivals[Math.min(round,2)],base=done,p=0,reach=0,lean=0,enemyLean=0,air=0,spin=0,ex=0,alt=done%2;
  if(phase==='hit'){p=Math.min(1,(t-start)/145);reach=Math.sin(Math.PI*Math.min(1,p*1.1));lean=.07*reach;enemyLean=-.16*Math.max(0,Math.sin(Math.PI*p));base=done+Math.max(0,(p-.28)/.72);alt=done%2;}
- if(phase==='fly'||phase==='result'){p=phase==='result'?1:Math.min(1,(t-start)/850);base=10;ex=260*p;air=low?0:Math.sin(Math.PI*p)*135;spin=low?0:-p*1.35;reach=Math.max(0,1-p*4);lean=.10*reach;}
+ if(phase==='fly'||phase==='result'){p=phase==='result'?1:Math.min(1,(t-start)/850);base=10;ex=260*p;air=low?0:Math.sin(Math.PI*p)*135;spin=low?0:p*1.35;reach=Math.max(0,1-p*4);lean=.10*reach;}
  var px=304+base*20,enemy=505+base*20+ex,ground=337;
  ellipse(px,ground+4,65,13,'rgba(80,49,25,.22)');if(enemy<950)ellipse(enemy,ground+4,70,12,'rgba(80,49,25,.19)');
  wrestler(px,ground,1,'#e4ac80','#b83d32','#322725',1,lean,reach,base*2.1,0,0,alt);
@@ -61,7 +61,7 @@ function draw(t){
 }
 function schedule(){if(!raf)raf=requestAnimationFrame(tick);}
 function begin(t){phase='hit';start=t;hitSound(done===total-1);}
-function tick(t){raf=0;now=t;if(phase==='hit'&&t-start>=145){done++;if(done===total){phase='fly';start=t;attack.disabled=true;}else if(done<accepted){begin(t);}else{phase='idle';}}
+function tick(t){raf=0;if(phase==='hit'&&t-start>=145){done++;if(done===total){phase='fly';start=t;attack.disabled=true;}else if(done<accepted){begin(t);}else{phase='idle';}}
  if(phase==='fly'&&t-start>=850){phase='result';draw(t);round++;updateUI();document.getElementById('result').textContent=round===3?'全勝！':'勝ち！';next.textContent=round===3?'もういちど':'つぎの あいて';overlay.hidden=false;live.textContent=round===3?'3勝、クリア！':'勝ちました';next.focus();return;}
  draw(t);if(phase==='hit'||phase==='fly')schedule();
 }

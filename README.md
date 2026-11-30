@@ -20,6 +20,8 @@
 
 - [WALL SMASH](games/wall-smash/index.html)：筋肉質のキャラクターで壁を12回パンチして壊す、単体HTMLの軽量3D試作。
 
+- [宝石箱](games/jewel-box/index.html)：4種類の宝石を形に合うクッション穴に収納し、蓋を閉める作業を5箱繰り返す。ドラッグ・タップ対応。
+
 ## 開発資料
 - [開発ルール](AGENTS.md)
 - [仕様書](docs/specification.md)

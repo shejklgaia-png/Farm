@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#26363c"><title>廃品リサイクル | Farm</title>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#243239;font-family:Arial,Meiryo,sans-serif}body{display:flex;align-items:center;justify-content:center}canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}a{position:absolute;top:8px;left:8px;color:white;background:#243239e8;border:2px solid #a9bac0;border-radius:9px;text-decoration:none;padding:8px 14px;font-size:24px;line-height:1;z-index:1}a:focus{outline:3px solid white}</style></head>
+<body><a href="../../index.html" aria-label="ゲームひろばに戻る">‹</a><canvas id="game" width="800" height="540" aria-label="廃品をコンベアに入れ、プレスしてトラックに積むゲーム"></canvas>
+<script>
+(function(){'use strict';
+var c=document.getElementById('game'),g=c.getContext('2d',{alpha:false}),W=800,H=540;
+var total=5,count=0,stage='load',anim=null,drag=null,raf=0,kind=0;
+var start={x:145,y:371},feed={x:249,y:340},press={x:430,y:340},out={x:526,y:340},truck={x:663,y:346};
+function box(x,y,w,h,fill,stroke,r){g.beginPath();if(r&&g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
+function line(x,y,X,Y,color,w){g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=color;g.lineWidth=w||2;g.lineCap='round';g.stroke()}
+function poly(p,fill,stroke){g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
+function circle(x,y,r,fill,stroke){g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=2;g.stroke()}}
+function metal(x,y,w,h,a,b){var q=g.createLinearGradient(x,y,x,y+h);q.addColorStop(0,a);q.addColorStop(.48,b);q.addColorStop(1,a);box(x,y,w,h,q,'#26383d',3)}
+function stripe(x,y,w,h){box(x,y,w,h,'#dfb84c','#28383b');g.save();g.beginPath();g.rect(x,y,w,h);g.clip();for(var i=-h;i<w;i+=24)poly([x+i,y,x+i+12,y,x+i+12+h,y+h,x+i+h,y+h],'#364348');g.restore()}
+function bolt(x,y){circle(x,y,3,'#a6b2b7','#45555c')}
+function scrap(x,y,k,scale){g.save();g.translate(x,y);g.scale(scale||1,scale||1);g.rotate(-.08);if(k%3===0){metal(-28,-34,56,55,'#879ba3','#c3cdd0');poly([-28,-34,-7,-45,36,-37,28,-34],'#d4dce0','#465960');poly([-16,-27,12,-24,19,-9,8,14,-12,6],'#596e76');line(-19,-17,18,-6,'#e3e8e7',3);line(-9,13,25,10,'#394d55',3)}else if(k%3===1){g.rotate(.18);box(-32,-30,64,50,'#9a6b49','#543c2c',5);for(var j=0;j<4;j++)metal(-28+j*15,-36,12,59,'#7d9297','#d2dbdb');line(-27,-20,28,-20,'#5e7277',3)}else{circle(-7,-5,29,'#35464c','#18272d');circle(-7,-5,19,'#a0b0b4','#56686d');circle(-7,-5,8,'#33474d');metal(9,-25,26,46,'#697e85','#b8c8ca');line(13,-15,31,-15,'#e1e7e7',3)}g.restore()}
+function bale(x,y,s){g.save();g.translate(x,y);g.scale(s||1,s||1);poly([-29,-28,-12,-40,30,-33,30,15,11,28,-29,18],'#78898b','#35484d');poly([-29,-28,-12,-40,30,-33,12,-22],'#bfcac8','#43565a');poly([12,-22,30,-33,30,15,12,28],'#637779','#35484d');box(-29,-28,41,46,'#879a99','#405256');for(var i=0;i<5;i++){var yy=-23+i*9;line(-26,yy,-10,yy+3,'#c4cecb',2);line(-9,yy+3,9,yy-1,'#586c70',2)}line(-17,-28,-17,18,'#414e53',4);line(5,-27,5,18,'#414e53',4);g.restore()}
+function arrow(x,y,X,Y,t){var a=Math.atan2(Y-y,X-x);g.save();g.globalAlpha=.9;line(x,y,X,Y,'#243238',13);line(x,y,X,Y,'#f5cc47',8);g.translate(X,Y);g.rotate(a);poly([7,0,-18,-15,-18,15],'#f5cc47','#27383d');g.restore()}
+function machine(piston,gate,lit,belt){ // fixed machinery and moving ram
+box(202,363,388,34,'#53676d','#283a40',3);
+for(var i=0;i<8;i++){var x=220+i*49;circle(x,380,11,'#293b41','#9caeb1');circle(x,380,4,'#9aabad')}
+box(204,350,383,13,'#303f43','#1d2b2f');for(var j=0;j<15;j++){var xx=208+((j*27+belt)%378);line(xx,352,xx+6,361,'#8e9a9a',2)}
+for(var x2 of [222,558]){metal(x2,397,15,49,'#536a70','#a5b2b2');box(x2-11,443,38,8,'#415258','#26363b')}
+box(347,154,167,204,'#283a40','#203037',5);
+box(361,177,140,166,'#1c292d','#64777b');
+metal(346,153,19,207,'#71858a','#b1c1c3');metal(499,153,19,207,'#71858a','#b1c1c3');
+metal(341,140,182,36,'#536b70','#a4b6b9');metal(396,173,65,42,'#758a90','#bcc8c9');
+metal(416,208,25,17+piston,'#81959b','#e1e7e7');
+metal(372,225+piston,113,22,'#657b80','#c0cdce');stripe(372,242+piston,113,10);
+stripe(345,345,173,13);
+for(var bx of [354,509])for(var by of [160,190,338])bolt(bx,by);
+if(gate>0){box(367,177,128,gate,'#789094','#40565b');for(var gy=180;gy<177+gate;gy+=12)line(369,gy,493,gy,'#bac8c9',2)}
+box(521,184,62,102,'#687f81','#314549',5);box(529,193,46,25,'#233639','#aebfc1',2);
+circle(540,205,5,lit?'#8ee37e':'#50675d');circle(556,205,5,stage==='pressing'?'#f8c04c':'#7f7152');
+circle(552,247,21,'#263c3c','#a4b8ba');circle(552,247,16,stage==='ready'?'#8cda56':'#4f8f56','#244d36');circle(547,242,5,'#b6df9b');
+metal(332,127,25,13,'#677d82','#a2b5b8');circle(344,122,8,lit?'#f5c648':'#8b805a','#4a5657');
+}
+function vehicle(dx){g.save();g.translate(dx,0);box(607,360,151,26,'#384b50','#24363c');poly([692,360,692,296,735,296,758,327,758,373,692,373],'#e1b64b','#574b30');poly([704,306,729,306,746,330,704,330],'#426675','#293f49');box(705,337,15,4,'#785c25');box(746,351,12,11,'#f5e0a4','#6a5738');box(606,324,86,38,'#526a70','#293d43');box(611,330,76,24,'#2d4248');for(var i=0;i<count;i++)bale(619+(i%3)*23,337-Math.floor(i/3)*23,.34);for(var x of [629,737]){circle(x,386,17,'#222e33','#172328');circle(x,386,8,'#9aabad','#566a70')}g.restore()}
+function draw(now){g.clearRect(0,0,W,H);box(0,0,W,H,'#e2e8e5');box(0,0,W,304,'#b9c8c8');for(var x=0;x<800;x+=160){box(x,0,10,303,'#819598');line(x+12,0,x+12,300,'#dbe4e1',3)}box(0,87,800,12,'#74898e');for(var i=0;i<3;i++){box(76+i*260,107,116,83,'#526b76','#657b81');box(82+i*260,113,104,70,'#a9cbd3');line(134+i*260,113,134+i*260,183,'#667f85',4)}box(0,304,800,236,'#aeb9b6');for(var j=0;j<4;j++)line(0,304+j*70,800,304+j*70,'#a0ada9',2);box(44,430,712,5,'#e4c76b');box(44,435,712,2,'#75847f');
+box(80,25,640,50,'#33484d','#25383e',9);for(var k=0;k<total;k++){var px=320+k*40;circle(px,50,13,k<count?'#8edb67':'#65767a','#b6c5c2');if(k<count){line(px-6,50,px-1,56,'#244a32',3);line(px-1,56,px+8,44,'#244a32',3)}}
+box(55,354,145,60,'#60767a','#32494d',4);box(62,361,131,45,'#354c52');stripe(55,403,145,11);for(var a=0;a<2;a++)scrap(83+a*30,385,(kind+a+1)%3,.65);
+var p=anim?Math.min(1,(now-anim.t)/anim.ms):0,ram=0,gate=0,shift=0;
+if(stage==='pressing'){ram=p<.35?80*p/.35:p<.68?80:80*(1-p)/.32;gate=p<.2?150*p/.2:p<.8?150:150*(1-p)/.2;}
+if(stage==='feed'||stage==='eject')shift=p*270;
+machine(ram,gate,stage==='pressing'||stage==='feed',shift);
+var dx=stage==='depart'?p*290:0;vehicle(dx);
+if(stage==='load'){if(drag&&drag.type==='scrap')scrap(drag.x,drag.y,kind,1.12);else scrap(start.x,start.y,kind,1.12);if(!drag)arrow(170,303,235,327,now)}
+if(stage==='feed'){scrap(feed.x+(press.x-feed.x)*p,340,kind,1)}
+if(stage==='ready'){scrap(press.x,340,kind,1);arrow(552,177,552,222,now)}
+if(stage==='pressing'){if(p<.35){g.save();g.translate(press.x,345);g.scale(1,1-.58*p/.35);scrap(0,0,kind,1);g.restore()}else bale(press.x,343,.78);if(gate>0){box(367,177,128,gate,'#789094','#40565b');for(var l=180;l<177+gate;l+=12)line(369,l,493,l,'#bac8c9',2);box(399,275,65,31,'#283d42','#b8c6c7');if(p>.32&&p<.72)circle(431,290,7,'#edc760')}}
+if(stage==='eject')bale(press.x+(out.x-press.x)*p,340,.9);
+if(stage==='collect'){if(drag&&drag.type==='bale')bale(drag.x,drag.y,.95);else bale(out.x,340,.95);if(!drag)arrow(561,310,615,314,now)}
+if(stage==='store')bale(out.x+(truck.x-out.x)*p,340-12*Math.sin(p*Math.PI),.95-.6*p);
+if(stage==='done'){box(216,151,368,230,'#f0f5eb','#45664d',16);circle(400,239,60,'#5fa96a','#3e754a');line(372,240,391,259,'white',12);line(391,259,429,218,'white',12);box(320,315,160,48,'#356348','#284d37',8);g.beginPath();g.arc(399,339,13,-.4,5.2);g.strokeStyle='white';g.lineWidth=5;g.stroke();poly([413,320,413,337,397,328],'white')}
+}
+function show(){draw(performance.now())}
+function play(next,ms,after){stage=next;drag=null;anim={t:performance.now(),ms:ms};function tick(t){draw(t);if(t-anim.t<ms){raf=requestAnimationFrame(tick)}else{anim=null;after();show()}}raf=requestAnimationFrame(tick)}
+function feedIn(){play('feed',1150,function(){stage='ready'})}
+function compress(){play('pressing',2100,function(){play('eject',750,function(){stage='collect'})})}
+function store(){play('store',550,function(){count++;kind=(kind+1)%3;if(count>=total)play('depart',1600,function(){stage='done'});else stage='load'})}
+function pos(e){var r=c.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s}}
+function near(p,x,y,rx,ry){return Math.abs(p.x-x)<=rx&&Math.abs(p.y-y)<=ry}
+var pointer=null;
+c.addEventListener('pointerdown',function(e){if(pointer!==null||anim)return;var p=pos(e);if(stage==='load'&&near(p,133,365,91,78)){drag={type:'scrap',x:start.x,y:start.y,ox:p.x,oy:p.y,moved:false};}else if(stage==='collect'&&near(p,526,340,61,64)){drag={type:'bale',x:out.x,y:out.y,ox:p.x,oy:p.y,moved:false}}else if(stage==='ready'&&near(p,552,247,58,82)){compress();return}else if(stage==='done'&&near(p,400,338,105,42)){count=0;kind=0;stage='load';show();return}else return;pointer=e.pointerId;try{c.setPointerCapture(pointer)}catch(_){}show()});
+c.addEventListener('pointermove',function(e){if(e.pointerId!==pointer||!drag)return;var p=pos(e);drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.ox,p.y-drag.oy)>12)drag.moved=true;show()});
+c.addEventListener('pointerup',function(e){if(e.pointerId!==pointer)return;var p=pos(e),d=drag;pointer=null;drag=null;if(!d){show();return}if(d.type==='scrap'&&(!d.moved||near(p,267,340,92,85)))feedIn();else if(d.type==='bale'&&(!d.moved||near(p,664,337,92,84)))store();else show()});
+c.addEventListener('pointercancel',function(e){if(e.pointerId===pointer){pointer=null;drag=null;show()}});show();
+})();
+</script></body></html>

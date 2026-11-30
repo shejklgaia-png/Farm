@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b35">
+<title>宝石箱 | Farm</title>
+<style>
+*{box-sizing:border-box}
+html{background:#e8dfcb;color:#263d35;font-family:Arial,Meiryo,sans-serif}
+body{margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button,a{font:inherit}
+button{cursor:pointer;touch-action:manipulation;border:0}
+button:focus-visible,a:focus-visible{outline:4px solid #ad741b;outline-offset:3px}
+header{display:flex;align-items:center;justify-content:space-between;background:#173b35;color:#fff;padding:9px 16px;gap:8px}
+header a{color:#fff;text-decoration:none;padding:10px 4px;font-weight:bold}
+.progress{display:flex;gap:6px;align-items:center;font-size:21px;font-weight:bold}
+.dot{width:18px;height:18px;border:2px solid #d0e2d2;border-radius:4px;background:transparent}
+.dot.done{background:#f1c46b;border-color:#f1c46b}
+main{max-width:1050px;margin:auto;padding:10px 16px 16px}
+h1{font-size:clamp(20px,4vw,30px);text-align:center;margin:4px 0 10px;min-height:1.4em}
+.work{display:flex;align-items:center;justify-content:center;gap:24px}
+.case{position:relative;width:56%;max-width:520px;padding-top:0}
+.lid{position:relative;display:block;width:100%;height:62px;border:5px solid #7c4928;border-radius:14px 14px 5px 5px;background:linear-gradient(150deg,#9b6039,#c18b55 52%,#8e502d);box-shadow:inset 0 0 0 3px #d9ae72;color:#fff6d7;font-weight:bold;font-size:23px;touch-action:none}
+.lid:disabled{cursor:default;color:#fff6d7;opacity:1}
+.lid.ready{border-color:#e4b84d;box-shadow:inset 0 0 0 3px #e5bd76,0 0 0 3px #82622b}
+.hinge{height:8px;background:#684628;border-left:16px solid #986b43;border-right:16px solid #986b43}
+.box{position:relative;background:linear-gradient(135deg,#cb975d,#754527);padding:12px;border:3px solid #653e25;border-radius:4px 4px 16px 16px;box-shadow:0 9px 0 #805233,0 13px 12px #70543955}
+.cushion{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:linear-gradient(140deg,#42635a,#23443c);border:2px solid #182d28;border-radius:8px}
+.hole{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(74px,14vh,130px);background:transparent;padding:5px;position:relative}
+.hole svg{height:100%;width:100%;max-width:130px;overflow:visible;pointer-events:none}
+.hole.filled{cursor:default}
+.tray{width:40%;max-width:370px;padding:12px;border:2px solid #bca88a;border-radius:15px;background:#f7edd9;box-shadow:inset 0 2px 6px #b5a48744}
+.tray-title{text-align:center;font-size:20px;font-weight:bold;margin:0 0 8px}
+.gems{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gem{height:clamp(74px,14vh,130px);width:100%;padding:3px;background:transparent;border:3px solid transparent;border-radius:13px;touch-action:none;display:flex;align-items:center;justify-content:center}
+.gem svg{height:100%;width:100%;max-width:130px;pointer-events:none}
+.gem.selected{border-color:#9a691f;background:#f1dcae}
+.gem.dragging{opacity:.22}
+.gem.used{visibility:hidden;pointer-events:none}
+.ghost{position:fixed;pointer-events:none;z-index:10;transform:translate(-50%,-50%);margin:0}
+.ghost svg{width:100%;height:100%}
+.cover{display:none;position:absolute;inset:0;border-radius:5px 5px 13px 13px;border:5px solid #754527;background:linear-gradient(125deg,#a1673a,#d8a66e 50%,#9c6035);box-shadow:inset 0 0 0 4px #e5bd7f,inset 0 0 0 9px #a87943;align-items:center;justify-content:center;color:#fff6da;font-size:30px;font-weight:bold}
+.cover:after{content:"";position:absolute;bottom:5px;left:43%;width:14%;height:13px;background:#d9b362;border:2px solid #775529;border-radius:3px}
+.case.closed .cover{display:flex}
+.case.closed .lid{visibility:hidden}
+.case.closed .cushion{visibility:hidden}
+.finish{text-align:center;padding:28px 12px}
+.finish[hidden],.work[hidden]{display:none}
+.medal{font-size:70px;color:#97651e;line-height:1}
+.finish h2{font-size:38px;margin:12px 0}
+.finish p{font-size:23px}
+.again{background:#225941;color:white;border-radius:12px;padding:18px 36px;font-size:25px;font-weight:bold}
+@media(max-width:580px) and (orientation:portrait){.work{flex-direction:column;gap:17px}.case,.tray{width:100%;max-width:440px}.gems{grid-template-columns:repeat(4,1fr);gap:2px}.gem{height:78px}.hole{height:92px}.lid{height:54px}.tray{padding:7px}.tray-title{font-size:17px;margin-bottom:3px}}
+@media(orientation:landscape) and (max-height:480px){header{padding:3px 10px}main{padding:4px 10px 10px}h1{font-size:21px;margin:2px 0 5px}.work{gap:16px}.lid{height:44px;font-size:19px}.box{padding:7px}.cushion{padding:5px;gap:4px}.hole,.gem{height:clamp(56px,20vh,86px)}.tray{padding:7px}.tray-title{font-size:17px;margin-bottom:3px}.finish{padding:12px}.finish h2{font-size:30px;margin:5px}}
+</style>
+</head>
+<body>
+<header><a href="../../index.html">‹ ゲームひろば</a><div class="progress" aria-label="完成した箱の数"><span id="count">0 / 5</span><span id="dots" aria-hidden="true"></span></div></header>
+<main>
+<h1 id="instruction" aria-live="polite">ほうせきを かたちに あわせて いれよう</h1>
+<section class="work" id="work" aria-label="作業台">
+<div class="case" id="case">
+<button class="lid" id="lid" disabled aria-label="ふたを しめる">ふた</button><div class="hinge"></div>
+<div class="box" id="box"><div class="cushion" id="holes"></div><div class="cover" aria-hidden="true">できた！</div></div>
+</div>
+<div class="tray"><p class="tray-title">ほうせき</p><div class="gems" id="gems"></div></div>
+</section>
+<section class="finish" id="finish" hidden><div class="medal" aria-hidden="true">★</div><h2>ぜんぶ できた！</h2><p>5つの はこが かんせい！</p><button class="again" id="again">もういちど</button></section>
+</main>
+<script>
+(function(){
+'use strict';
+var shapes=[
+{id:'round',name:'まる',points:[[50,6],[72,12],[88,28],[94,50],[88,72],[72,88],[50,94],[28,88],[12,72],[6,50],[12,28],[28,12]],colors:['#5ce2fa','#1685c7','#07538c','#c5f8ff']},
+{id:'diamond',name:'ひしがた',points:[[50,4],[94,50],[50,96],[6,50]],colors:['#f584b8','#ce356e','#861747','#ffd6e7']},
+{id:'emerald',name:'かくがた',points:[[24,9],[76,9],[90,24],[90,76],[76,91],[24,91],[10,76],[10,24]],colors:['#6be3a1','#1fa46a','#0c6249','#cfffdc']},
+{id:'triangle',name:'さんかく',points:[[50,5],[95,88],[5,88]],colors:['#ffdf7a','#dc8d24','#995617','#fff4bf']}
+];
+var byId={},done=0,filled={},selected=null,drag=null,locked=false,nextTimer=null;
+var holes=document.getElementById('holes'),gems=document.getElementById('gems'),lid=document.getElementById('lid'),box=document.getElementById('box'),caseEl=document.getElementById('case'),work=document.getElementById('work'),finish=document.getElementById('finish'),instruction=document.getElementById('instruction'),count=document.getElementById('count'),dots=document.getElementById('dots');
+shapes.forEach(function(s){byId[s.id]=s});
+function svg(s,isHole){
+ var pts=s.points,outer=pts.map(function(p){return p.join(',')}).join(' ');
+ var out='<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">';
+ if(isHole){return out+'<polygon points="'+outer+'" fill="#102b26" stroke="#91a99a" stroke-width="3" stroke-linejoin="round"/><polygon points="'+outer+'" transform="translate(5 5) scale(.9)" fill="#152f2a" stroke="#091e1a" stroke-width="2"/></svg>';}
+ var inner=pts.map(function(p){return [50+(p[0]-50)*.58,50+(p[1]-50)*.58]});
+ var colors=s.colors;
+ out+='<polygon points="'+outer+'" fill="'+colors[1]+'" stroke="'+colors[2]+'" stroke-width="2" stroke-linejoin="round"/>';
+ for(var i=0;i<pts.length;i++){var j=(i+1)%pts.length;out+='<polygon points="'+[pts[i],pts[j],inner[j],inner[i]].map(function(p){return p.join(',')}).join(' ')+'" fill="'+colors[(i+1)%3]+'" stroke="'+colors[2]+'" stroke-opacity=".24" stroke-width=".7"/>';}
+ out+='<polygon points="'+inner.map(function(p){return p.join(',')}).join(' ')+'" fill="'+colors[0]+'" stroke="'+colors[3]+'" stroke-width="1.2"/><path d="M31 34 L46 24 L62 29 L47 35 Z" fill="'+colors[3]+'" opacity=".8"/></svg>';
+ return out;
+}
+function shuffled(){var a=shapes.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a;}
+function updateProgress(){count.textContent=done+' / 5';dots.innerHTML='';for(var i=0;i<5;i++){var d=document.createElement('span');d.className='dot'+(i<done?' done':'');d.style.display='inline-block';d.style.marginLeft='3px';dots.appendChild(d)}}
+function choose(id){if(locked||filled[id])return;selected=id;Array.prototype.forEach.call(gems.children,function(b){b.classList.toggle('selected',b.dataset.id===id);b.setAttribute('aria-pressed',b.dataset.id===id?'true':'false')});}
+function unselect(){selected=null;Array.prototype.forEach.call(gems.children,function(b){b.classList.remove('selected');b.setAttribute('aria-pressed','false')});}
+function place(id){if(locked||filled[id])return;filled[id]=true;var h=holes.querySelector('[data-id="'+id+'"]'),g=gems.querySelector('[data-id="'+id+'"]');h.innerHTML=svg(byId[id],false);h.classList.add('filled');h.disabled=true;h.setAttribute('aria-label',byId[id].name+' しゅうのうずみ');g.classList.add('used');g.disabled=true;unselect();if(Object.keys(filled).length===shapes.length){lid.disabled=false;lid.classList.add('ready');lid.textContent='ふたを しめる';instruction.textContent='ふたを しめよう';}}
+function startBox(){locked=false;filled={};selected=null;caseEl.classList.remove('closed');lid.disabled=true;lid.classList.remove('ready');lid.textContent='ふた';holes.innerHTML='';gems.innerHTML='';instruction.textContent='ほうせきを かたちに あわせて いれよう';shuffled().forEach(function(s){var h=document.createElement('button');h.type='button';h.className='hole';h.dataset.id=s.id;h.setAttribute('aria-label',s.name+'の あな');h.innerHTML=svg(s,true);h.addEventListener('click',function(){if(selected===s.id)place(s.id)});holes.appendChild(h)});shuffled().forEach(function(s){var g=document.createElement('button');g.type='button';g.className='gem';g.dataset.id=s.id;g.setAttribute('aria-label',s.name+'の ほうせき');g.setAttribute('aria-pressed','false');g.innerHTML=svg(s,false);g.addEventListener('pointerdown',startDrag);g.addEventListener('click',function(e){if(e.detail===0||!window.PointerEvent)choose(s.id)});gems.appendChild(g)});}
+function startDrag(e){if(locked||drag||e.button!==0)return;var g=e.currentTarget,r=g.getBoundingClientRect();drag={id:g.dataset.id,pointer:e.pointerId,g:g,x:e.clientX,y:e.clientY,moved:false,ghost:null,w:r.width,h:r.height};if(g.setPointerCapture)g.setPointerCapture(e.pointerId);e.preventDefault();}
+function moveDrag(e){if(!drag||e.pointerId!==drag.pointer)return;if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<9)return;if(!drag.moved){drag.moved=true;var ghost=document.createElement('div');ghost.className='ghost';ghost.style.width=Math.min(drag.w,130)+'px';ghost.style.height=drag.h+'px';ghost.innerHTML=svg(byId[drag.id],false);document.body.appendChild(ghost);drag.ghost=ghost;drag.g.classList.add('dragging')}drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';if(e.cancelable)e.preventDefault();}
+function cleanup(){if(!drag)return;var d=drag;drag=null;if(d.ghost)d.ghost.remove();d.g.classList.remove('dragging');if(d.g.hasPointerCapture&&d.g.hasPointerCapture(d.pointer))d.g.releasePointerCapture(d.pointer);return d;}
+function endDrag(e){if(!drag||e.pointerId!==drag.pointer)return;var d=cleanup();if(!d.moved){choose(d.id);return}var target=holes.querySelector('[data-id="'+d.id+'"]');if(!target||filled[d.id])return;var r=target.getBoundingClientRect(),tol=Math.min(24,Math.min(r.width,r.height)*.22);if(e.clientX>=r.left-tol&&e.clientX<=r.right+tol&&e.clientY>=r.top-tol&&e.clientY<=r.bottom+tol){var hit=document.elementFromPoint(e.clientX,e.clientY),other=hit&&hit.closest('.hole');if(!other||other===target)place(d.id);}}
+document.addEventListener('pointermove',moveDrag,{passive:false});document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',function(e){if(drag&&drag.pointer===e.pointerId)cleanup()});window.addEventListener('blur',function(){cleanup();lidPointer=null});
+function closeBox(){if(locked||lid.disabled||Object.keys(filled).length!==shapes.length)return;locked=true;cleanup();lid.disabled=true;caseEl.classList.add('closed');holes.innerHTML='';gems.innerHTML='';done++;updateProgress();instruction.textContent='できた！';nextTimer=setTimeout(function(){nextTimer=null;if(done===5){work.hidden=true;finish.hidden=false;instruction.textContent='おしまい';document.getElementById('again').focus()}else startBox()},850);}
+lid.addEventListener('click',closeBox);var lidPointer=null;
+lid.addEventListener('pointerdown',function(e){if(lid.disabled||lidPointer!==null||e.button!==0)return;lidPointer=e.pointerId;if(lid.setPointerCapture)lid.setPointerCapture(e.pointerId)});
+lid.addEventListener('pointerup',function(e){if(lidPointer!==e.pointerId)return;lidPointer=null;closeBox()});
+lid.addEventListener('pointercancel',function(){lidPointer=null});
+document.getElementById('again').addEventListener('click',function(){if(nextTimer!==null)clearTimeout(nextTimer);nextTimer=null;done=0;finish.hidden=true;work.hidden=false;updateProgress();startBox()});
+updateProgress();startBox();
+})();
+</script>
+</body>
+</html>

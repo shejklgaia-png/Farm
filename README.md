@@ -14,7 +14,7 @@
 - オフラインではリポジトリを展開し、ルートの `index.html` を開いてください。ゲームのフォルダ構成を維持してください。
 
 ## ゲーム
-- [貨物梱包ゲーム](games/packing/index.html)：疑似3Dの梱包と出荷。HTMLを保存しブラウザで開く。
+- [貨物梱包ゲーム](games/packing/index.html)：v1.21。疑似3Dの貨物梱包と出荷。荷物・梱包箱は各30種、20箱×3便。単体HTMLを保存してオフラインでもプレイ可能。
 
 - [POWER STATION](games/power-station/index.html)：巨大な操作領域と工程別の効果音で、4工程の機械起動を楽しむゲーム。
 

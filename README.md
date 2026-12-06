@@ -16,7 +16,7 @@
 ## ゲーム
 - [貨物梱包ゲーム](games/packing/index.html)：v1.24。疑似3Dの貨物梱包と出荷。荷物・梱包箱は各30種、20箱×3便。単体HTMLを保存してオフラインでもプレイ可能。
 
-- [POWER STATION](games/power-station/index.html)：巨大な操作領域と工程別の効果音で、4工程の機械起動を楽しむゲーム。
+- [POWER STATION](games/power-station/index.html)：v0.2。電源盤・冷却タンク・タービン・発進車両をSVGで作図し、12回のタップに連動して設備を起動するゲーム。巨大な操作領域と工程別効果音を維持。
 
 - [WALL SMASH](games/wall-smash/index.html)：筋肉質のキャラクターで壁を12回パンチして壊す、単体HTMLの軽量3D試作。
 

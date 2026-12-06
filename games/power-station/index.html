@@ -18,13 +18,67 @@ header{display:flex;align-items:center;justify-content:space-between;flex-wrap:w
 #note{font-size:14px;color:#c1cedf;text-align:center;margin:0}
 @media (orientation:landscape) and (max-height:480px){body{padding:6px}main{min-height:calc(100vh - 12px);gap:5px}#panel,#hit,#finish{min-height:180px}#switch{min-height:78px;font-size:55px}#label{font-size:23px}#note{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#switch{transition:none}}
+
+/* Station: inline vector machinery, no continuous rendering or external assets. */
+#panel{flex-direction:row;align-items:stretch;gap:10px;min-height:250px}
+#scene{position:relative;flex:1.65;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #607785;border-radius:17px;background:#111e29;cursor:pointer;touch-action:manipulation}
+#scene svg{display:block;width:100%;height:auto;max-height:100%;pointer-events:none}
+#scene.complete{cursor:default}
+#hit,#finish{flex:1;min-width:0;width:auto;min-height:225px}
+#switch{width:95%;min-height:90px;max-height:230px;font-size:clamp(46px,9vw,100px)}
+#label{font-size:clamp(19px,3vw,32px)}
+#cells{gap:7px}#cells i{width:38px}
+#finish h2{font-size:clamp(25px,5vw,52px)}
+#again{min-height:65px}
+.module-frame{fill:none;stroke:#637b87;stroke-width:2;opacity:.55;transition:stroke .18s,opacity .18s}
+.module.current .module-frame{stroke:var(--module);stroke-width:4;opacity:1}
+.module.ready .module-frame{stroke:var(--module);opacity:.85}
+.station-lamp{fill:#263a44;stroke:#7c909a;stroke-width:1.6;transition:fill .16s}
+.module .station-lamp.on{fill:var(--module);stroke:#e7f4f4}
+.module .live{opacity:0;transition:opacity .22s}
+.module.engaged .live{opacity:1}
+.breaker{fill:#455761;transition:fill .15s,transform .18s}
+.breaker.on{fill:#ffcb54;transform:translateY(-12px)}
+#ps-coolant{transition:y .25s,height .25s}
+#ps-rotor,#ps-vehicle{transition:transform .3s ease-out}
+#ps-rotor{transform-origin:449px 170px;transform-box:view-box}
+#ps-vehicle{transform-origin:0 0}
+#ps-needle{transform-origin:273px 111px;transform-box:view-box;transition:transform .23s}
+#ps-beam{opacity:0;transition:opacity .25s}
+#ps-beam.on{opacity:1}
+@media(max-width:680px) and (orientation:portrait){#panel{flex-direction:column;min-height:0}#scene{flex:none}#scene svg{max-height:42vh}#hit,#finish{min-height:185px}#switch{min-height:100px;max-height:210px}}
+@media(orientation:landscape) and (max-height:480px){#panel{min-height:160px;gap:6px}#hit,#finish{min-height:165px;padding:8px;gap:5px}#switch{min-height:66px;font-size:50px}#label{font-size:21px;margin-top:2px}#cells i{height:14px}#scene{border-radius:10px}}
+@media(prefers-reduced-motion:reduce){#scene *,#switch{transition:none!important}}
 </style></head>
 <body><main><header><h1>POWER STATION</h1><button id="sound" aria-label="効果音の音量を変更">音：小</button></header>
 <div id="progress" role="progressbar" aria-label="起動進捗" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"></div>
 <p id="status" aria-live="polite"></p>
-<section id="panel"><button id="hit" aria-label="スイッチを押す"><span id="switch" aria-hidden="true"></span><span id="label"></span><span id="cells" aria-hidden="true"><i></i><i></i><i></i></span></button>
-<div id="finish" hidden><h2>起動完了！</h2><p>すべての機械が動きました。</p><button id="again">もう一度</button></div></section>
-<p id="note">広いパネルのどこを押しても反応します。</p></main>
+<section id="panel"><div id="scene" aria-hidden="true"><svg viewBox="0 0 800 350" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="ps-wall" x2="0" y2="1"><stop stop-color="#2b404e"/><stop offset="1" stop-color="#101d28"/></linearGradient>
+<linearGradient id="ps-metal" x2="1" y2="1"><stop stop-color="#b9c7ca"/><stop offset=".36" stop-color="#7f969e"/><stop offset="1" stop-color="#394f5b"/></linearGradient>
+<linearGradient id="ps-dark" x2="0" y2="1"><stop stop-color="#637781"/><stop offset="1" stop-color="#253a46"/></linearGradient>
+<linearGradient id="ps-water" x2="0" y2="1"><stop stop-color="#a0f0ff"/><stop offset="1" stop-color="#147eb6"/></linearGradient>
+<pattern id="ps-hazard" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="18" height="18" fill="#26343a"/><rect width="8" height="18" fill="#cc9f3f"/></pattern>
+<clipPath id="ps-tank"><rect x="227" y="140" width="92" height="97" rx="12"/></clipPath>
+</defs>
+<rect width="800" height="350" fill="url(#ps-wall)"/>
+<path d="M0 38H800M0 307H800" stroke="#7c9199" stroke-width="3"/>
+<path d="M8 38V306M200 38V306M394 38V306M588 38V306M792 38V306" stroke="#172731" stroke-width="8"/>
+<path d="M0 308H800V350H0Z" fill="#42545c"/><path d="M0 333H800M100 309L78 350M300 309L292 350M500 309L508 350M700 309L722 350" stroke="#283b44" stroke-width="2"/>
+<rect x="14" y="12" width="184" height="17" rx="3" fill="#172833"/><text x="24" y="24" font-size="11" letter-spacing="2" fill="#b5cdd5">POWER FACILITY / 01</text>
+<text x="779" y="24" text-anchor="end" font-size="13" font-weight="bold" fill="#d7e4e8" id="ps-summary">0 / 12</text>
+<g fill="#a0aeb1"><rect x="237" y="12" width="85" height="8" rx="2"/><rect x="477" y="12" width="85" height="8" rx="2"/></g>
+<path d="M99 243V316H685V243" fill="none" stroke="#15252d" stroke-width="17" stroke-linejoin="round"/><path d="M99 243V316H685V243M293 243V316M487 243V316" fill="none" stroke="#82989f" stroke-width="9" stroke-linejoin="round"/>
+<g id="ps-flow" fill="none" stroke-width="4" stroke-linecap="round"><path id="ps-line-0" d="M99 243V316H293" stroke="#ffcd59" opacity="0"/><path id="ps-line-1" d="M293 243V316H487" stroke="#64d9ff" opacity="0"/><path id="ps-line-2" d="M487 243V316H685" stroke="#ff9475" opacity="0"/><path id="ps-line-3" d="M685 316V243" stroke="#94ed98" opacity="0"/></g>
+<g class="module" id="ps-module-0" style="--module:#ffcd59"><rect class="module-frame" x="16" y="50" width="180" height="253" rx="10"/><rect x="22" y="56" width="168" height="35" rx="5" fill="#21343f"/><text x="106" y="79" text-anchor="middle" fill="#f0f7fa" font-size="18" font-weight="bold">1. 電源</text><rect x="37" y="105" width="138" height="145" rx="6" fill="url(#ps-metal)" stroke="#182830" stroke-width="3"/><rect x="47" y="115" width="118" height="124" rx="4" fill="#293d49" stroke="#a3b6bc"/><rect x="59" y="124" width="94" height="25" rx="3" fill="#15232b"/><path class="live" d="M70 139h14l6-10 8 15 7-10h35" fill="none" stroke="#ffcd59" stroke-width="3"/><rect x="59" y="159" width="29" height="59" rx="4" fill="#13232b" stroke="#71858d"/><path d="M73 169v32" stroke="#a5b4b6" stroke-width="5"/><rect class="breaker" x="61" y="184" width="25" height="22" rx="4" stroke="#d2dddd" stroke-width="1.5"/><rect x="91" y="159" width="29" height="59" rx="4" fill="#13232b" stroke="#71858d"/><path d="M105 169v32" stroke="#a5b4b6" stroke-width="5"/><rect class="breaker" x="93" y="184" width="25" height="22" rx="4" stroke="#d2dddd" stroke-width="1.5"/><rect x="123" y="159" width="29" height="59" rx="4" fill="#13232b" stroke="#71858d"/><path d="M137 169v32" stroke="#a5b4b6" stroke-width="5"/><rect class="breaker" x="125" y="184" width="25" height="22" rx="4" stroke="#d2dddd" stroke-width="1.5"/><circle cx="44" cy="112" r="3" fill="#a2b3b9"/><path d="M42.5 113.5l3-3" stroke="#35434b" stroke-width="1"/><circle cx="168" cy="112" r="3" fill="#a2b3b9"/><path d="M166.5 113.5l3-3" stroke="#35434b" stroke-width="1"/><circle cx="44" cy="244" r="3" fill="#a2b3b9"/><path d="M42.5 245.5l3-3" stroke="#35434b" stroke-width="1"/><circle cx="168" cy="244" r="3" fill="#a2b3b9"/><path d="M166.5 245.5l3-3" stroke="#35434b" stroke-width="1"/><rect x="45" y="242" width="122" height="8" fill="url(#ps-hazard)"/><rect x="51" y="264" width="110" height="29" rx="7" fill="#111d24" stroke="#546b78"/><circle class="station-lamp" cx="85" cy="278" r="7"/><circle class="station-lamp" cx="106" cy="278" r="7"/><circle class="station-lamp" cx="127" cy="278" r="7"/></g>
+<g class="module" id="ps-module-1" style="--module:#64d9ff"><rect class="module-frame" x="210" y="50" width="180" height="253" rx="10"/><rect x="216" y="56" width="168" height="35" rx="5" fill="#21343f"/><text x="300" y="79" text-anchor="middle" fill="#f0f7fa" font-size="18" font-weight="bold">2. 冷却</text><path d="M227 179h-10v63h111v-29h31v-89h-38" fill="none" stroke="#162830" stroke-width="15" stroke-linejoin="round"/><path d="M227 179h-10v63h111v-29h31v-89h-38" fill="none" stroke="#81979f" stroke-width="9" stroke-linejoin="round"/><path class="live" d="M227 179h-10v63h111v-29h31v-89h-38" fill="none" stroke="#64d9ff" stroke-width="4" stroke-linejoin="round"/><rect x="223" y="135" width="100" height="107" rx="16" fill="url(#ps-metal)" stroke="#14262e" stroke-width="3"/><rect x="227" y="140" width="92" height="97" rx="12" fill="#1b3545"/><rect id="ps-coolant" x="227" y="237" width="92" height="0" fill="url(#ps-water)" clip-path="url(#ps-tank)"/><path d="M239 145v87M307 145v87" stroke="#d4e8ec" stroke-width="3" opacity=".5"/><path d="M300 162h13m-13 24h13m-13 24h13" stroke="#dceff3" stroke-width="2"/><circle cx="273" cy="111" r="21" fill="#e0e8e8" stroke="#536a74" stroke-width="5"/><path d="M258 118a16 16 0 0 1 30 0" fill="none" stroke="#4e7888" stroke-width="3"/><path id="ps-needle" d="M273 111l-12 7" stroke="#c2533c" stroke-width="3" stroke-linecap="round"/><circle cx="273" cy="111" r="3" fill="#344b55"/><rect x="335" y="145" width="38" height="52" rx="6" fill="url(#ps-dark)" stroke="#a0b4ba"/><circle cx="354" cy="171" r="12" fill="#152630" stroke="#8198a1" stroke-width="3"/><path class="live" d="M347 171h14m-7-7v14" stroke="#64d9ff" stroke-width="3"/><rect x="245" y="264" width="110" height="29" rx="7" fill="#111d24" stroke="#546b78"/><circle class="station-lamp" cx="279" cy="278" r="7"/><circle class="station-lamp" cx="300" cy="278" r="7"/><circle class="station-lamp" cx="321" cy="278" r="7"/></g>
+<g class="module" id="ps-module-2" style="--module:#ff9475"><rect class="module-frame" x="404" y="50" width="180" height="253" rx="10"/><rect x="410" y="56" width="168" height="35" rx="5" fill="#21343f"/><text x="494" y="79" text-anchor="middle" fill="#f0f7fa" font-size="18" font-weight="bold">3. 駆動</text><rect x="418" y="226" width="150" height="18" rx="3" fill="#758a91" stroke="#233842" stroke-width="3"/><path d="M428 226l10-22h17l8 22m72 0 7-22h14l6 22" fill="#758a91" stroke="#263a44" stroke-width="2"/><rect x="463" y="137" width="93" height="66" rx="10" fill="url(#ps-metal)" stroke="#172a33" stroke-width="3"/><path d="M478 143v54m12-54v54m12-54v54m12-54v54m12-54v54m12-54v54" stroke="#384e59" stroke-width="5"/><path d="M549 162h22v16h-22" fill="#9bacb0" stroke="#253941" stroke-width="2"/><circle cx="449" cy="170" r="43" fill="url(#ps-dark)" stroke="#a4b6bb" stroke-width="4"/><circle cx="449" cy="170" r="34" fill="#152831" stroke="#536d76" stroke-width="2"/><g id="ps-rotor" fill="#9aadb2" stroke="#314955" stroke-width="1.5"><path transform="rotate(0 449 170)" d="M449 170l-5-28q16-5 21 9l-10 19z"/><path transform="rotate(60 449 170)" d="M449 170l-5-28q16-5 21 9l-10 19z"/><path transform="rotate(120 449 170)" d="M449 170l-5-28q16-5 21 9l-10 19z"/><path transform="rotate(180 449 170)" d="M449 170l-5-28q16-5 21 9l-10 19z"/><path transform="rotate(240 449 170)" d="M449 170l-5-28q16-5 21 9l-10 19z"/><path transform="rotate(300 449 170)" d="M449 170l-5-28q16-5 21 9l-10 19z"/><circle cx="449" cy="170" r="9" fill="#c2cdd0"/></g><circle class="live" cx="449" cy="170" r="39" fill="none" stroke="#ff9475" stroke-width="3"/><rect x="477" y="108" width="67" height="17" rx="3" fill="#182a34" stroke="#6a828a"/><path class="live" d="M484 116h53" stroke="#ff9475" stroke-width="5"/><rect x="439" y="264" width="110" height="29" rx="7" fill="#111d24" stroke="#546b78"/><circle class="station-lamp" cx="473" cy="278" r="7"/><circle class="station-lamp" cx="494" cy="278" r="7"/><circle class="station-lamp" cx="515" cy="278" r="7"/></g>
+<g class="module" id="ps-module-3" style="--module:#94ed98"><rect class="module-frame" x="598" y="50" width="180" height="253" rx="10"/><rect x="604" y="56" width="168" height="35" rx="5" fill="#21343f"/><text x="688" y="79" text-anchor="middle" fill="#f0f7fa" font-size="18" font-weight="bold">4. 発進</text><rect x="612" y="104" width="150" height="138" rx="5" fill="#182b35" stroke="#667e87" stroke-width="3"/><path d="M621 112v120m132-120v120" stroke="#83969b" stroke-width="6"/><rect x="627" y="114" width="120" height="9" fill="url(#ps-hazard)"/><path d="M617 218h140m-140 9h140" stroke="#b2c2c4" stroke-width="4"/><path d="M627 210v25m23-25v25m23-25v25m23-25v25m23-25v25m23-25v25" stroke="#50666f" stroke-width="3"/><path id="ps-beam" d="M620 147h133v56H620Z" fill="#94ed98" opacity="0" style="fill-opacity:.13"/><g id="ps-vehicle"><rect x="620" y="195" width="53" height="17" rx="4" fill="#536b74" stroke="#18272f" stroke-width="2"/><path d="M625 195v-30l12-10h24l8 13v27z" fill="url(#ps-metal)" stroke="#162831" stroke-width="2"/><rect x="639" y="160" width="22" height="14" rx="2" fill="#273e4a"/><rect x="629" y="178" width="35" height="5" fill="#dfaf4b"/><circle cx="632" cy="213" r="6" fill="#1a2931" stroke="#a8b9bc" stroke-width="2"/><circle cx="662" cy="213" r="6" fill="#1a2931" stroke="#a8b9bc" stroke-width="2"/><circle class="live" cx="664" cy="187" r="4" fill="#94ed98"/></g><path class="live" d="M733 134l10 8-10 8m-15-16 10 8-10 8" stroke="#94ed98" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="633" y="264" width="110" height="29" rx="7" fill="#111d24" stroke="#546b78"/><circle class="station-lamp" cx="667" cy="278" r="7"/><circle class="station-lamp" cx="688" cy="278" r="7"/><circle class="station-lamp" cx="709" cy="278" r="7"/></g>
+<rect x="14" y="340" width="772" height="4" rx="2" fill="#162832"/>
+</svg></div><button id="hit" aria-label="スイッチを押す"><span id="switch" aria-hidden="true"></span><span id="label"></span><span id="cells" aria-hidden="true"><i></i><i></i><i></i></span></button>
+<div id="finish" hidden><h2>起動完了！</h2><p>すべての設備が起動しました。</p><button id="again">もう一度</button></div></section>
+<p id="note">機械やスイッチを押して、4つの設備を起動しよう。</p></main>
 <script>
 (function(){
 'use strict';
@@ -57,7 +111,32 @@ function effect(stage,step,done){
  if(stage===3){tone('triangle',520*f,780*f,0,.12,.32);tone('sine',880*f,1100*f,.10,.18,.30);}
  if(step===3){tone('sine',1047,1319,.21,.18,.16);}
 }
+var scene=document.getElementById('scene'),modules=[],lines=[];
+for(var m=0;m<4;m++){modules.push(document.getElementById('ps-module-'+m));lines.push(document.getElementById('ps-line-'+m));}
+function equipmentSteps(total,index){return Math.max(0,Math.min(3,total-index*3));}
+function renderStation(){
+ var current=Math.floor(count/3);
+ for(var i=0;i<4;i++){
+  var n=equipmentSteps(count,i),mod=modules[i];
+  mod.setAttribute('class','module'+(i===current?' current':'')+(n>0?' engaged':'')+(n===3?' ready':''));
+  var lamps=mod.querySelectorAll('.station-lamp');
+  for(var j=0;j<3;j++)lamps[j].setAttribute('class','station-lamp'+(j<n?' on':''));
+  lines[i].setAttribute('opacity',n===3?'1':n>0?'.42':'0');
+ }
+ var breakers=modules[0].querySelectorAll('.breaker');
+ for(var b=0;b<3;b++)breakers[b].setAttribute('class','breaker'+(b<equipmentSteps(count,0)?' on':''));
+ var cooling=equipmentSteps(count,1),drive=equipmentSteps(count,2),launch=equipmentSteps(count,3);
+ var water=document.getElementById('ps-coolant');
+ water.setAttribute('y',237-cooling*30);water.setAttribute('height',cooling*30);
+ document.getElementById('ps-needle').style.transform='rotate('+(cooling*50)+'deg)';
+ document.getElementById('ps-rotor').style.transform='rotate('+(drive*150)+'deg)';
+ document.getElementById('ps-vehicle').style.transform='translateX('+(launch*25)+'px)';
+ document.getElementById('ps-beam').setAttribute('class',launch===3?'on':'');
+ document.getElementById('ps-summary').textContent=count+' / 12';
+ scene.className=count===12?'complete':'';
+}
 function render(){
+ renderStation();
  for(var i=0;i<12;i++)progress.children[i].className=i<count?'filled':'';
  progress.setAttribute('aria-valuenow',count);
  if(count===12){status.textContent='12 / 12';return;}
@@ -77,6 +156,7 @@ function press(){
  if(finished){for(var j=0;j<3;j++)cells[j].className='on';finishTimer=setTimeout(showFinish,450);}
 }
 hit.addEventListener('click',press);
+scene.addEventListener('click',press);
 sound.addEventListener('click',function(){volume=(volume+1)%levels.length;sound.textContent='音：'+names[volume];if(master)master.gain.setValueAtTime(levels[volume],ac.currentTime);if(volume){if(audio())effect(0,1,false);}else stopVoices();});
 again.addEventListener('click',function(){clearTimeout(finishTimer);clearTimeout(visualTimer);stopVoices();count=0;finished=false;hit.classList.remove('pressed');finish.hidden=true;hit.hidden=false;render();hit.focus();});
 document.addEventListener('visibilitychange',function(){if(document.hidden)stopVoices();});

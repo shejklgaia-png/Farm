@@ -42,9 +42,26 @@ h1{font-size:clamp(20px,4vw,30px);text-align:center;margin:4px 0 10px;min-height
 .ghost svg{width:100%;height:100%}
 .cover{display:none;position:absolute;inset:0;border-radius:5px 5px 13px 13px;border:5px solid #754527;background:linear-gradient(125deg,#a1673a,#d8a66e 50%,#9c6035);box-shadow:inset 0 0 0 4px #e5bd7f,inset 0 0 0 9px #a87943;align-items:center;justify-content:center;color:#fff6da;font-size:30px;font-weight:bold}
 .cover:after{content:"";position:absolute;bottom:5px;left:43%;width:14%;height:13px;background:#d9b362;border:2px solid #775529;border-radius:3px}
-.case.closed .cover{display:flex}
-.case.closed .lid{visibility:hidden}
+.case.closing .cover,.case.closed .cover{display:flex;transform-origin:50% 0;z-index:2;pointer-events:none}
+.case.closing .lid,.case.closed .lid{visibility:hidden}
 .case.closed .cushion{visibility:hidden}
+.case.shipping .box{visibility:hidden}
+.cover{backface-visibility:visible}
+.cover:before{content:"";position:absolute;inset:15% 12%;border:2px solid #80512f;border-radius:5px;box-shadow:inset 0 0 0 2px #d9ae72}
+.storage{margin:16px auto 0;max-width:750px;text-align:center}
+.storage-title{font-size:17px;font-weight:bold;margin:0 0 7px}
+.storage-row{display:flex;justify-content:center;gap:8px;padding:4px 3px 9px}
+.storage-slot{position:relative;flex:1;min-width:0;max-width:132px;border:2px dashed #907e62;border-radius:9px;background:#d7c9ad}
+.storage-slot:before{content:"";display:block;padding-top:55%}
+.storage-slot.filled{border-color:transparent;background:transparent}
+.packed-box{position:absolute;inset:0;background:#805233;border-radius:7px;box-shadow:0 4px 0 #805233,0 6px 5px #70543944}
+.packed-box .cover{display:flex;border-width:3px;border-radius:7px;box-shadow:inset 0 0 0 2px #e5bd7f,inset 0 0 0 5px #a87943}
+.packed-box .cover:after{height:7px;bottom:3px;border-width:1px}
+.packed-box .cover:before{border-width:1px;box-shadow:none}
+.shipping-box{position:fixed;z-index:20;pointer-events:none;transform-origin:0 0;margin:0}
+.shipping-box .cover{display:flex}
+@media(max-width:580px) and (orientation:portrait){.storage{margin-top:12px}.storage-row{gap:4px}.storage-slot{border-radius:6px}.storage-title{font-size:16px}}
+@media(orientation:landscape) and (max-height:480px){.storage{margin-top:12px;max-width:650px}.storage-title{font-size:15px;margin-bottom:3px}.storage-row{gap:7px;padding-bottom:5px}.storage-slot{max-width:112px}.storage-slot:before{padding-top:43%}.work .hole,.work .gem{height:clamp(42px,13vh,63px)}}
 .finish{text-align:center;padding:28px 12px}
 .finish[hidden],.work[hidden]{display:none}
 .medal{font-size:70px;color:#97651e;line-height:1}
@@ -62,10 +79,11 @@ h1{font-size:clamp(20px,4vw,30px);text-align:center;margin:4px 0 10px;min-height
 <section class="work" id="work" aria-label="作業台">
 <div class="case" id="case">
 <button class="lid" id="lid" disabled aria-label="ふたを しめる">ふた</button><div class="hinge"></div>
-<div class="box" id="box"><div class="cushion" id="holes"></div><div class="cover" aria-hidden="true">できた！</div></div>
+<div class="box" id="box"><div class="cushion" id="holes"></div><div class="cover" aria-hidden="true"></div></div>
 </div>
 <div class="tray"><p class="tray-title">ほうせき</p><div class="gems" id="gems"></div></div>
 </section>
+<section class="storage" aria-label="かんせいした はこの おきば"><p class="storage-title">かんせいした はこ</p><div class="storage-row" id="storage"></div></section>
 <section class="finish" id="finish" hidden><div class="medal" aria-hidden="true">★</div><h2>ぜんぶ できた！</h2><p>5つの はこが かんせい！</p><button class="again" id="again">もういちど</button></section>
 </main>
 <script>
@@ -77,8 +95,8 @@ var shapes=[
 {id:'emerald',name:'かくがた',points:[[24,9],[76,9],[90,24],[90,76],[76,91],[24,91],[10,76],[10,24]],colors:['#6be3a1','#1fa46a','#0c6249','#cfffdc']},
 {id:'triangle',name:'さんかく',points:[[50,5],[95,88],[5,88]],colors:['#ffdf7a','#dc8d24','#995617','#fff4bf']}
 ];
-var byId={},done=0,filled={},selected=null,drag=null,locked=false,nextTimer=null;
-var holes=document.getElementById('holes'),gems=document.getElementById('gems'),lid=document.getElementById('lid'),box=document.getElementById('box'),caseEl=document.getElementById('case'),work=document.getElementById('work'),finish=document.getElementById('finish'),instruction=document.getElementById('instruction'),count=document.getElementById('count'),dots=document.getElementById('dots');
+var TOTAL=5,byId={},done=0,filled={},selected=null,drag=null,locked=false,slots=[];
+var holes=document.getElementById('holes'),gems=document.getElementById('gems'),lid=document.getElementById('lid'),box=document.getElementById('box'),caseEl=document.getElementById('case'),work=document.getElementById('work'),finish=document.getElementById('finish'),instruction=document.getElementById('instruction'),count=document.getElementById('count'),dots=document.getElementById('dots'),storage=document.getElementById('storage'),cover=box.querySelector('.cover');
 shapes.forEach(function(s){byId[s.id]=s});
 function svg(s,isHole){
  var pts=s.points,outer=pts.map(function(p){return p.join(',')}).join(' ');
@@ -92,23 +110,63 @@ function svg(s,isHole){
  return out;
 }
 function shuffled(){var a=shapes.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a;}
-function updateProgress(){count.textContent=done+' / 5';dots.innerHTML='';for(var i=0;i<5;i++){var d=document.createElement('span');d.className='dot'+(i<done?' done':'');d.style.display='inline-block';d.style.marginLeft='3px';dots.appendChild(d)}}
+function updateProgress(){count.textContent=done+' / '+TOTAL;dots.innerHTML='';for(var i=0;i<TOTAL;i++){var d=document.createElement('span');d.className='dot'+(i<done?' done':'');d.style.display='inline-block';d.style.marginLeft='3px';dots.appendChild(d)}}
 function choose(id){if(locked||filled[id])return;selected=id;Array.prototype.forEach.call(gems.children,function(b){b.classList.toggle('selected',b.dataset.id===id);b.setAttribute('aria-pressed',b.dataset.id===id?'true':'false')});}
 function unselect(){selected=null;Array.prototype.forEach.call(gems.children,function(b){b.classList.remove('selected');b.setAttribute('aria-pressed','false')});}
 function place(id){if(locked||filled[id])return;filled[id]=true;var h=holes.querySelector('[data-id="'+id+'"]'),g=gems.querySelector('[data-id="'+id+'"]');h.innerHTML=svg(byId[id],false);h.classList.add('filled');h.disabled=true;h.setAttribute('aria-label',byId[id].name+' しゅうのうずみ');g.classList.add('used');g.disabled=true;unselect();if(Object.keys(filled).length===shapes.length){lid.disabled=false;lid.classList.add('ready');lid.textContent='ふたを しめる';instruction.textContent='ふたを しめよう';}}
-function startBox(){box.style.height='';locked=false;filled={};selected=null;caseEl.classList.remove('closed');lid.disabled=true;lid.classList.remove('ready');lid.textContent='ふた';holes.innerHTML='';gems.innerHTML='';instruction.textContent='ほうせきを かたちに あわせて いれよう';shuffled().forEach(function(s){var h=document.createElement('button');h.type='button';h.className='hole';h.dataset.id=s.id;h.setAttribute('aria-label',s.name+'の あな');h.innerHTML=svg(s,true);h.addEventListener('click',function(){if(selected===s.id)place(s.id)});holes.appendChild(h)});shuffled().forEach(function(s){var g=document.createElement('button');g.type='button';g.className='gem';g.dataset.id=s.id;g.setAttribute('aria-label',s.name+'の ほうせき');g.setAttribute('aria-pressed','false');g.innerHTML=svg(s,false);g.addEventListener('pointerdown',startDrag);g.addEventListener('click',function(e){if(e.detail===0||!window.PointerEvent)choose(s.id)});gems.appendChild(g)});}
+function startBox(){box.style.height='';cover.style.transform='';locked=false;filled={};selected=null;caseEl.classList.remove('closing','closed','shipping');lid.disabled=true;lid.classList.remove('ready');lid.textContent='ふた';holes.innerHTML='';gems.innerHTML='';instruction.textContent='ほうせきを かたちに あわせて いれよう';shuffled().forEach(function(s){var h=document.createElement('button');h.type='button';h.className='hole';h.dataset.id=s.id;h.setAttribute('aria-label',s.name+'の あな');h.innerHTML=svg(s,true);h.addEventListener('click',function(){if(selected===s.id)place(s.id)});holes.appendChild(h)});shuffled().forEach(function(s){var g=document.createElement('button');g.type='button';g.className='gem';g.dataset.id=s.id;g.setAttribute('aria-label',s.name+'の ほうせき');g.setAttribute('aria-pressed','false');g.innerHTML=svg(s,false);g.addEventListener('pointerdown',startDrag);g.addEventListener('click',function(e){if(e.detail===0||!window.PointerEvent)choose(s.id)});gems.appendChild(g)});}
 function startDrag(e){if(locked||drag||e.button!==0)return;var g=e.currentTarget,r=g.getBoundingClientRect();drag={id:g.dataset.id,pointer:e.pointerId,g:g,x:e.clientX,y:e.clientY,moved:false,ghost:null,w:r.width,h:r.height};if(g.setPointerCapture)g.setPointerCapture(e.pointerId);e.preventDefault();}
 function moveDrag(e){if(!drag||e.pointerId!==drag.pointer)return;if(!drag.moved&&Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)<9)return;if(!drag.moved){drag.moved=true;var ghost=document.createElement('div');ghost.className='ghost';ghost.style.width=Math.min(drag.w,130)+'px';ghost.style.height=drag.h+'px';ghost.innerHTML=svg(byId[drag.id],false);document.body.appendChild(ghost);drag.ghost=ghost;drag.g.classList.add('dragging')}drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';if(e.cancelable)e.preventDefault();}
 function cleanup(){if(!drag)return;var d=drag;drag=null;if(d.ghost)d.ghost.remove();d.g.classList.remove('dragging');if(d.g.hasPointerCapture&&d.g.hasPointerCapture(d.pointer))d.g.releasePointerCapture(d.pointer);return d;}
 function endDrag(e){if(!drag||e.pointerId!==drag.pointer)return;var d=cleanup();if(!d.moved){choose(d.id);return}var target=holes.querySelector('[data-id="'+d.id+'"]');if(!target||filled[d.id])return;var r=target.getBoundingClientRect(),tol=Math.min(24,Math.min(r.width,r.height)*.22);if(e.clientX>=r.left-tol&&e.clientX<=r.right+tol&&e.clientY>=r.top-tol&&e.clientY<=r.bottom+tol){var hit=document.elementFromPoint(e.clientX,e.clientY),other=hit&&hit.closest('.hole');if(!other||other===target)place(d.id);}}
 document.addEventListener('pointermove',moveDrag,{passive:false});document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',function(e){if(drag&&drag.pointer===e.pointerId)cleanup()});window.addEventListener('blur',function(){cleanup();lidPointer=null});
-function closeBox(){if(locked||lid.disabled||Object.keys(filled).length!==shapes.length)return;locked=true;cleanup();lid.disabled=true;box.style.height=box.offsetHeight+'px';caseEl.classList.add('closed');holes.innerHTML='';gems.innerHTML='';done++;updateProgress();instruction.textContent='できた！';nextTimer=setTimeout(function(){nextTimer=null;if(done===5){work.hidden=true;finish.hidden=false;instruction.textContent='おしまい';document.getElementById('again').focus()}else startBox()},850);}
+function resetStorage(){
+ storage.innerHTML='';slots=[];
+ for(var i=0;i<TOTAL;i++){var slot=document.createElement('div');slot.className='storage-slot';slot.setAttribute('role','img');slot.setAttribute('aria-label',(i+1)+'ばん: あき');storage.appendChild(slot);slots.push(slot)}
+}
+function packedBox(){var el=document.createElement('div');el.className='packed-box';el.setAttribute('aria-hidden','true');el.innerHTML='<div class="cover"></div>';return el}
+function animate(ms,draw,end){
+ var raf=window.requestAnimationFrame||function(fn){return setTimeout(function(){fn(Date.now())},16)};
+ var start=null;
+ function frame(now){if(start===null)start=now;var t=Math.min(1,(now-start)/Math.max(1,ms));draw(t);if(t<1)raf(frame);else end()}
+ raf(frame);
+}
+function reduced(){return window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}
+function settle(slot,moving){
+ moving.parentNode.removeChild(moving);slot.appendChild(packedBox());slot.classList.add('filled');slot.setAttribute('aria-label',(done+1)+'ばん: かんせい');
+ done++;updateProgress();
+ if(done===TOTAL){work.hidden=true;finish.hidden=false;instruction.textContent='おしまい';document.getElementById('again').focus()}else startBox();
+}
+function shipBox(){
+ var slot=slots[done],from=box.getBoundingClientRect(),moving=packedBox();moving.classList.add('shipping-box');
+ moving.style.left=from.left+'px';moving.style.top=from.top+'px';moving.style.width=from.width+'px';moving.style.height=from.height+'px';moving.style.right='auto';moving.style.bottom='auto';
+ document.body.appendChild(moving);caseEl.classList.add('shipping');instruction.textContent='はこを ならべよう';
+ animate(reduced()?1:520,function(t){
+   var to=slot.getBoundingClientRect(),p=t*t*(3-2*t),lift=Math.sin(Math.PI*t)*12;
+   var x=from.left+(to.left-from.left)*p,y=from.top+(to.top-from.top)*p-lift;
+   moving.style.left=x+'px';moving.style.top=y+'px';
+   moving.style.width=(from.width+(to.width-from.width)*p)+'px';moving.style.height=(from.height+(to.height-from.height)*p)+'px';
+ },function(){settle(slot,moving)});
+}
+function closeBox(){
+ if(locked||lid.disabled||Object.keys(filled).length!==shapes.length)return;
+ locked=true;cleanup();lid.disabled=true;lid.classList.remove('ready');
+ var ratio=Math.min(1,lid.offsetHeight/Math.max(1,box.offsetHeight));
+ var angle=Math.acos(-ratio);
+ caseEl.classList.add('closing');cover.style.transform='scaleY('+(-ratio)+')';instruction.textContent='ふたを しめています';
+ animate(reduced()?1:460,function(t){
+   var p=t*t*(3-2*t);cover.style.transform='scaleY('+Math.cos(angle*(1-p))+')';
+ },function(){
+   cover.style.transform='';caseEl.classList.remove('closing');caseEl.classList.add('closed');instruction.textContent='できた！';
+   setTimeout(shipBox,reduced()?0:180);
+ });
+}
 lid.addEventListener('click',closeBox);var lidPointer=null;
 lid.addEventListener('pointerdown',function(e){if(lid.disabled||lidPointer!==null||e.button!==0)return;lidPointer=e.pointerId;if(lid.setPointerCapture)lid.setPointerCapture(e.pointerId)});
 lid.addEventListener('pointerup',function(e){if(lidPointer!==e.pointerId)return;lidPointer=null;closeBox()});
 lid.addEventListener('pointercancel',function(){lidPointer=null});
-document.getElementById('again').addEventListener('click',function(){if(nextTimer!==null)clearTimeout(nextTimer);nextTimer=null;done=0;finish.hidden=true;work.hidden=false;updateProgress();startBox()});
-updateProgress();startBox();
+document.getElementById('again').addEventListener('click',function(){if(!work.hidden)return;done=0;finish.hidden=true;work.hidden=false;resetStorage();updateProgress();startBox()});
+resetStorage();updateProgress();startBox();
 })();
 </script>
 </body>

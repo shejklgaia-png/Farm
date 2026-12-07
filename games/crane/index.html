@@ -1,25 +1,31 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>クレーンゲーム | Farm</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edf3eb;color:#19352d;font-family:Arial,Meiryo,sans-serif}main{max-width:960px;margin:auto;padding:10px 12px 20px}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}h1{font-size:25px;margin:3px 0}a{color:#225941;font-weight:bold;padding:10px 4px}p{margin:5px 0;line-height:1.4}#status{font-weight:bold;font-size:18px;min-height:26px}#count{font-size:22px;font-weight:bold;color:#225941}#stage{display:block;width:100%;max-height:49vh;min-height:120px;touch-action:pan-y;user-select:none;background:#cce0dc;border-radius:14px;border:3px solid #28564d}button{font:inherit;font-weight:bold;color:#fff;background:#225941;border:0;border-radius:10px;min-height:52px;padding:10px 16px;touch-action:manipulation}button:disabled{background:#64776e;color:#fff}button:focus,a:focus{outline:3px solid #b36a00;outline-offset:2px}.controls{display:flex;gap:8px;margin:8px 0;align-items:stretch}#actions{display:flex;flex:2;min-width:0}#grab{flex:1;display:flex;align-items:center;justify-content:center;min-height:109px;padding:8px;background:#225941;border:3px solid #17432f;box-shadow:0 3px 0 #163a2b}#grab svg{display:block;width:88px;height:88px;max-width:100%;pointer-events:none}#grab:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #163a2b;background:#17432f}#grab:disabled{background:#64776e;border-color:#52675c;box-shadow:none}.dpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(52px,1fr));gap:5px;flex:2;max-width:340px}.dpad button{padding:4px;min-width:0;font-size:26px;background:#286a82;line-height:1}.dpad button:active:not(:disabled){background:#17495d;transform:translateY(1px)}.dpad button:disabled{background:#64776e}.up{grid-column:2;grid-row:1}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}#collection{background:#fff;border:2px solid #a5bcb0;border-radius:12px;padding:8px}#collection h2{font-size:17px;margin:0 0 5px}#tray{display:flex;flex-wrap:wrap}.cell{width:14.2857%;padding:2px}.cell svg{display:block;width:100%;height:auto;max-height:43px;background:#edf3ed;border-radius:6px;border:1px solid #c8d8cc}.cell.got svg{background:#fff3d0;border-color:#d0a34d}#clear{font-weight:bold;color:#225941;font-size:22px;text-align:center;margin:8px 0} [hidden]{display:none!important}@media(min-width:600px){.cell{width:8.33333%}}@media(orientation:landscape) and (max-height:500px){main{padding:4px 8px 8px}h1{font-size:20px}#hint{font-size:14px}#status{font-size:15px;min-height:20px}#stage{max-height:43vh}.controls{margin:4px 0}button{min-height:42px;padding:6px 12px}.cell{width:5.55555%}.cell svg{max-height:29px}#collection{padding:4px}#collection h2{font-size:14px}}
-@media(orientation:landscape) and (max-height:500px) and (min-width:600px){main{display:grid;grid-template-columns:minmax(0,1fr) 198px;gap:4px;max-width:1100px}header,#collection,#clear{grid-column:1/-1}header a{padding:4px}#hint,#status{margin:0;align-self:center}#stage{height:58vh;max-height:none;min-height:0} .controls{flex-direction:column;margin:0;justify-content:center;gap:6px}.dpad{flex:0 0 auto;max-width:none;grid-template-rows:repeat(2, minmax(48px,1fr))}#actions{flex:0 0 auto}#grab{min-height:100px;padding:4px}#grab svg{width:78px;height:78px}#clear{font-size:18px;margin:0}.cell{padding:1px}.cell svg{max-height:27px}}
+*{box-sizing:border-box}
+body{margin:0;background:#edf3eb;color:#19352d;font-family:Arial,Meiryo,sans-serif}
+main{max-width:1000px;margin:auto;padding:10px 12px 20px}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+h1{font-size:25px;margin:3px 0}a{color:#225941;font-weight:bold;padding:10px 4px}a:focus{outline:3px solid #b36a00;outline-offset:2px}
+p{margin:5px 0;line-height:1.4}#status{font-weight:bold;font-size:18px;min-height:26px}#count{font-size:22px;font-weight:bold;color:#225941}
+#stage{display:block;width:100%;height:auto;max-height:64vh;min-height:120px;touch-action:none;-webkit-user-select:none;user-select:none;background:#cce0dc;border-radius:14px;border:3px solid #28564d;cursor:grab;-webkit-tap-highlight-color:transparent}
+#stage[data-dragging="true"]{cursor:grabbing}#stage[aria-busy="true"]{cursor:default}
+#collection{margin-top:8px;background:#fff;border:2px solid #a5bcb0;border-radius:12px;padding:8px}
+#collection h2{font-size:17px;margin:0 0 5px}#tray{display:flex;flex-wrap:wrap}.cell{width:14.2857%;padding:2px}.cell svg{display:block;width:100%;height:auto;max-height:43px;background:#edf3ed;border-radius:6px;border:1px solid #c8d8cc}.cell.got svg{background:#fff3d0;border-color:#d0a34d}#clear{font-weight:bold;color:#225941;font-size:22px;text-align:center;margin:8px 0}[hidden]{display:none!important}
+@media(min-width:600px){.cell{width:8.33333%}}
+@media(orientation:landscape) and (max-height:500px){main{padding:4px 8px 8px;max-width:1100px}header a{padding:4px}h1{font-size:20px}#hint,#status{font-size:14px;margin:2px 0}#status{min-height:20px}#stage{height:62vh;max-height:none;min-height:0}.cell{width:5.55555%;padding:1px}.cell svg{max-height:27px}#collection{padding:4px;margin-top:4px}#collection h2{font-size:14px}#clear{font-size:18px;margin:2px 0}}
 </style></head><body><main>
 <header><h1>クレーンゲーム</h1><span id="count">0 / 35</span><a href="../../index.html">ゲームひろば</a></header>
-<p id="hint">矢印で 景品に あわせて、クレーンの ボタンを おそう。</p><p id="status" role="status" aria-live="polite">景品を えらぼう</p>
-<svg id="stage" viewBox="0 0 900 460" aria-label="景品35個とクレーン。矢印ボタンで操作" role="img"></svg>
-<div class="controls"><div class="dpad" role="group" aria-label="クレーンを移動"><button type="button" class="up" id="up" aria-label="上">↑</button><button type="button" class="left" id="left" aria-label="左">←</button><button type="button" class="down" id="down" aria-label="下">↓</button><button type="button" class="right" id="right" aria-label="右">→</button></div><div id="actions"><button type="button" id="grab" aria-label="つかむ"><svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path d="M48 7v15" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect x="32" y="20" width="32" height="20" rx="6" fill="#f5c75d" stroke="#fff" stroke-width="3"/><path d="M40 39 22 55v15l10 8M56 39 74 55v15l-10 8" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="64" r="15" fill="#f5c75d" stroke="#fff" stroke-width="3"/></svg></button></div></div>
+<p id="hint">指で クレーンを うごかして、景品の うえで はなそう。</p><p id="status" role="status" aria-live="polite">景品を えらぼう</p>
+<svg id="stage" viewBox="0 0 900 460" aria-label="景品35個とクレーン。指で移動し、景品の上で離す" role="img"></svg>
 <p id="clear" hidden>クリア！ 35こ ぜんぶ ゲット！</p>
 <section id="collection"><h2>ゲットした 景品</h2><div id="tray"></div></section>
 </main><script>
 (function(){'use strict';
-var NS='http://www.w3.org/2000/svg',stage=document.getElementById('stage'),tray=document.getElementById('tray'),grab=document.getElementById('grab'),status=document.getElementById('status'),count=document.getElementById('count'),clear=document.getElementById('clear');
+var NS='http://www.w3.org/2000/svg',stage=document.getElementById('stage'),tray=document.getElementById('tray'),status=document.getElementById('status'),count=document.getElementById('count'),clear=document.getElementById('clear');
 var colors=['#f4a34b','#eb7491','#5bb9e1','#86bd68','#a18be0','#f1cf55','#5fc5b6'];
 var shapes=['circle','box','star','heart','diamond','bear','car'];
 var prizes=[],collected=[],cells=[],aim={x:360,y:155},claw={x:360,y:155,z:70,open:1},held=null,dropping=null,busy=false,run=0,raf=0;
-var directions={up:[0,-1],left:[-1,0],down:[0,1],right:[1,0]},directionButtons={},lastDirection='',lastTap=0,streak=0;
-Object.keys(directions).forEach(function(key){directionButtons[key]=document.getElementById(key);});
-function resetSpeed(){lastDirection='';lastTap=0;streak=0;}
-function stepDirection(key,now){if(busy||collected.length===35||!directions[key])return;streak=(key===lastDirection&&now-lastTap<=350&&now>=lastTap)?Math.min(3,streak+1):0;lastDirection=key;lastTap=now;var step=18+streak*4,d=directions[key];aim.x=clamp(aim.x+d[0]*step,60,700);aim.y=clamp(aim.y+d[1]*step,145,381);claw.x=aim.x;claw.y=aim.y;draw();}
+var active=null,dragFrame=0;
 var OUT={x:786,y:352},MAX_W=54,MAX_H=46;
 var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -35,8 +41,8 @@ case 'diamond':a=path('M0 -22L25 -5 0 23 -25 -5Z',c,s,2)+path('M-25 -5H25M0 -22L
 case 'bear':a=ellipse(-17,-13,9,9,c)+ellipse(17,-13,9,9,c)+ellipse(0,1,23,20,c)+ellipse(0,9,11,8,'#fff0d4')+ellipse(-8,-2,2.6,3,s)+ellipse(8,-2,2.6,3,s)+ellipse(0,6,3,2.5,s);break;
 case 'car':a=path('M-25 7V-4L-15 -6 -9 -18H10L20 -6 25 -3V9H-25Z',c,s,2)+rect(-8,-15,17,10,2,'#d8f4fa',s)+ellipse(-15,11,7,7,s)+ellipse(15,11,7,7,s)+ellipse(-15,11,3,3,'#a9c5c4')+ellipse(15,11,3,3,'#a9c5c4');break;}
 return '<g transform="translate('+x+' '+y+') scale('+scale+')">'+a+'</g>';}
-function init(){run++;if(raf)cancelAnimationFrame(raf);raf=0;resetSpeed();busy=false;held=null;dropping=null;prizes=[];collected=[];aim={x:360,y:155};claw={x:360,y:155,z:70,open:1};for(var i=0;i<35;i++){var col=i%7,row=Math.floor(i/7),size=[.66,.83,1][(col+row*2)%3];prizes.push({id:i,kind:shapes[(col+row*2)%7],color:colors[(col*2+row)%7],size:size,x:90+col*94,y:145+row*59,state:'floor'});}tray.innerHTML='';cells=[];for(i=0;i<35;i++){var cell=document.createElement('div');cell.className='cell';cell.innerHTML='<svg viewBox="0 0 70 54" aria-hidden="true">'+rect(8,6,54,42,5,'none','#d7e3d8')+'</svg>';tray.appendChild(cell);cells.push(cell);}clear.hidden=true;status.textContent='景品を えらぼう';update();draw();}
-function update(){count.textContent=collected.length+' / 35';grab.disabled=busy||collected.length===35;Object.keys(directionButtons).forEach(function(key){directionButtons[key].disabled=grab.disabled;});}
+function init(){run++;if(raf)cancelAnimationFrame(raf);raf=0;if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;active=null;stage.removeAttribute('data-dragging');busy=false;held=null;dropping=null;prizes=[];collected=[];aim={x:360,y:155};claw={x:360,y:155,z:70,open:1};for(var i=0;i<35;i++){var col=i%7,row=Math.floor(i/7),size=[.66,.83,1][(col+row*2)%3];prizes.push({id:i,kind:shapes[(col+row*2)%7],color:colors[(col*2+row)%7],size:size,x:90+col*94,y:145+row*59,state:'floor'});}tray.innerHTML='';cells=[];for(i=0;i<35;i++){var cell=document.createElement('div');cell.className='cell';cell.innerHTML='<svg viewBox="0 0 70 54" aria-hidden="true">'+rect(8,6,54,42,5,'none','#d7e3d8')+'</svg>';tray.appendChild(cell);cells.push(cell);}clear.hidden=true;status.textContent='景品を えらぼう';update();draw();}
+function update(){count.textContent=collected.length+' / 35';stage.setAttribute('aria-busy',busy?'true':'false');}
 function candidate(x,y){var best=null,d=Infinity;for(var i=0;i<prizes.length;i++){var p=prizes[i];if(p.state!=='floor')continue;var dx=Math.abs(p.x-x),dy=Math.abs(p.y-y);if(dx<=26*p.size+38&&dy<=23*p.size+20&&dx*dx+dy*dy<d){best=p;d=dx*dx+dy*dy;}}return best;}
 function draw(){var a=rect(10,10,880,440,16,'#28564d')+rect(24,24,852,412,12,'#a4c9c5')+rect(41,86,818,326,10,'#dcece1','#628c81')+rect(49,93,682,307,7,'#c3dfcd');
 for(var r=0;r<5;r++)a+=path('M52 '+(174+r*59)+'H726','none','#b1d0ba',1);
@@ -51,9 +57,35 @@ a+=path('M'+(x-8)+' '+(cy-16)+'L'+(x-spread)+' '+(cy-2)+'L'+(x-spread)+' '+(cy+1
 stage.innerHTML=a;}
 function animate(to,ms,next,token){var from={x:claw.x,y:claw.y,z:claw.z,open:claw.open,drop:claw.drop||0},start=null;ms=reduced?Math.min(ms,100):ms;function frame(t){if(token!==run)return;if(start===null)start=t;var k=Math.min(1,(t-start)/ms),e=k*k*(3-2*k);for(var key in to)claw[key]=from[key]+(to[key]-from[key])*e;draw();if(k<1)raf=requestAnimationFrame(frame);else{raf=0;next();}}raf=requestAnimationFrame(frame);}
 function collect(p){p.state='collected';collected.push(p);var cell=cells[collected.length-1];cell.className='cell got';cell.innerHTML='<svg viewBox="0 0 70 54" aria-hidden="true">'+art(p,35,27,p.size*.9)+'</svg>';held=null;}
-function tryGrab(){if(busy||collected.length===35)return;resetSpeed();busy=true;update();var token=run,p=candidate(aim.x,aim.y);status.textContent=p?'つかんで いるよ':'もういちど ねらおう';var dest=p?{x:p.x,y:p.y}:aim;
+function tryGrab(){if(busy||collected.length===35)return;busy=true;update();var token=run,p=candidate(aim.x,aim.y);status.textContent=p?'つかんで いるよ':'もういちど ねらおう';var dest=p?{x:p.x,y:p.y}:aim;
 animate({x:dest.x,y:dest.y,z:0,open:1},420,function(){if(!p){animate({z:70},300,function(){busy=false;update();draw();},token);return;}p.state='held';held=p;animate({open:0},160,function(){animate({z:70},340,function(){status.textContent='でぐちに はこぶよ';animate({x:OUT.x,y:OUT.y},620,function(){animate({z:0},280,function(){animate({open:1},150,function(){dropping=held;held=null;claw.drop=0;animate({z:70,drop:70},300,function(){dropping=null;collect(p);update();status.textContent='もとの ばしょに もどるよ';var distance=Math.sqrt(Math.pow(OUT.x-dest.x,2)+Math.pow(OUT.y-dest.y,2));animate({x:dest.x,y:dest.y,z:70,open:1},Math.max(320,Math.min(850,distance*1.25)),function(){aim={x:dest.x,y:dest.y};busy=false;status.textContent=collected.length===35?'ぜんぶ ゲット！':'ゲット！ つぎの 景品を えらぼう';clear.hidden=collected.length!==35;update();draw();},token);},token);},token);},token);},token);},token);},token);},token);}
-Object.keys(directionButtons).forEach(function(key){directionButtons[key].addEventListener('click',function(){stepDirection(key,Date.now());});});
-grab.addEventListener('click',tryGrab);
-document.addEventListener('keydown',function(e){var key={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];if(!key||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();if(!e.repeat)stepDirection(key,Date.now());});init();
+// The entire cabinet is the input surface. Coordinates are mapped through the
+// SVG viewBox, including its letterbox offsets, so touch and aim agree.
+function point(ev){var m=stage.getScreenCTM();if(!m)return null;var pt=stage.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;pt=pt.matrixTransform(m.inverse());return pt;}
+function move(ev,immediate){var p=point(ev);if(!p)return false;aim={x:clamp(p.x,60,700),y:clamp(p.y,145,381)};claw.x=aim.x;claw.y=aim.y;
+if(immediate){if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;draw();}
+else if(!dragFrame){dragFrame=requestAnimationFrame(function(){dragFrame=0;if(!busy)draw();});}return true;}
+function begin(id,ev){if(busy||collected.length===35||active!==null)return false;var p=point(ev);if(!p||p.x<41||p.x>731||p.y<24||p.y>412)return false;active=id;stage.setAttribute('data-dragging','true');status.textContent='景品の うえで はなそう';move(ev,true);return true;}
+function finish(id,ev){if(active!==id)return;var p=point(ev);active=null;stage.removeAttribute('data-dragging');if(!p){if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;status.textContent='景品を えらぼう';draw();return;}move(ev,true);
+// A release outside the prize floor must never accidentally trigger a grab.
+if(p.x>=41&&p.x<=731&&p.y>=93&&p.y<=400&&candidate(aim.x,aim.y))tryGrab();
+else{status.textContent='景品を えらぼう';draw();}}
+function cancel(id){if(active!==id)return;active=null;stage.removeAttribute('data-dragging');if(dragFrame)cancelAnimationFrame(dragFrame);dragFrame=0;status.textContent='景品を えらぼう';draw();}
+if(window.PointerEvent){
+stage.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;if(begin(e.pointerId,e)){try{stage.setPointerCapture(e.pointerId);}catch(err){}e.preventDefault();}});
+stage.addEventListener('pointermove',function(e){if(active===e.pointerId){move(e,false);e.preventDefault();}});
+stage.addEventListener('pointerup',function(e){if(active===e.pointerId){finish(e.pointerId,e);e.preventDefault();}});
+stage.addEventListener('pointercancel',function(e){cancel(e.pointerId);});
+stage.addEventListener('lostpointercapture',function(e){cancel(e.pointerId);});
+}else{
+function touch(list,id){for(var i=0;i<list.length;i++)if(list[i].identifier===id)return list[i];return null;}
+stage.addEventListener('touchstart',function(e){if(active!==null){e.preventDefault();return;}var p=e.changedTouches[0];if(p&&begin(p.identifier,p))e.preventDefault();},{passive:false});
+stage.addEventListener('touchmove',function(e){var p=touch(e.changedTouches,active);if(p){move(p,false);e.preventDefault();}},{passive:false});
+stage.addEventListener('touchend',function(e){var p=touch(e.changedTouches,active);if(p){finish(p.identifier,p);e.preventDefault();}},{passive:false});
+stage.addEventListener('touchcancel',function(e){var p=touch(e.changedTouches,active);if(p)cancel(p.identifier);});
+stage.addEventListener('mousedown',function(e){if(e.button===0&&begin('mouse',e))e.preventDefault();});
+window.addEventListener('mousemove',function(e){if(active==='mouse')move(e,false);});
+window.addEventListener('mouseup',function(e){if(active==='mouse')finish('mouse',e);});
+}
+init();
 })();</script></body></html>

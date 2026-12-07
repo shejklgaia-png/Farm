@@ -18,3 +18,8 @@
 - [警備のMT：誘導棒の基本動作](https://keibinomt.jp/%E8%AA%98%E5%B0%8E%E6%A3%92%E3%81%AE%E5%9F%BA%E6%9C%AC%E5%8B%95%E4%BD%9C/) — 誘導棒の寸法・合図。
 - [北海道開発局：交通誘導の講習資料（PDF）](https://www.hkd.mlit.go.jp/ky/jg/gijyutu/dcmh0u0000001izo-att/dcmh0u0000001j98.pdf) — 写真・実演、明確な手信号と視認確認。
 - 方向別のポーズはゲーム視点向けの簡略化であり、実際の現場の合図を保証しない。
+
+## v3.0 追加調査（2026-12-07）
+- [横浜市営バス保土ケ谷営業所](https://commons.wikimedia.org/wiki/File:Yokohama_Municipal_Bus_Hodogaya_Depot.jpg) — 与謝野鋼管、2024-12-28、CC0 1.0。実際の営業所、舗装、周辺住宅、車両留置、構内設備を参照。画像データ取得失敗のため同梱せず。
+- [Poly Haven Asphalt 02](https://polyhaven.com/a/asphalt_02) — Rob Tuytel、CC0、3m幅の舗装テクスチャ。色・摩耗・粒状感の参照。画像データ取得失敗のため同梱せず。
+- いずれも外部URLからの実行時読み込みは行わない。写真素材の利用が許可されていても、実データを取得・確認できない場合は素材の採用を完了扱いにしない。

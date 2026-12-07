@@ -23,3 +23,11 @@
 - [横浜市営バス保土ケ谷営業所](https://commons.wikimedia.org/wiki/File:Yokohama_Municipal_Bus_Hodogaya_Depot.jpg) — 与謝野鋼管、2024-12-28、CC0 1.0。実際の営業所、舗装、周辺住宅、車両留置、構内設備を参照。画像データ取得失敗のため同梱せず。
 - [Poly Haven Asphalt 02](https://polyhaven.com/a/asphalt_02) — Rob Tuytel、CC0、3m幅の舗装テクスチャ。色・摩耗・粒状感の参照。画像データ取得失敗のため同梱せず。
 - いずれも外部URLからの実行時読み込みは行わない。写真素材の利用が許可されていても、実データを取得・確認できない場合は素材の採用を完了扱いにしない。
+
+## v3.1 実画像素材の採用（2026-12-07）
+全てCC0 1.0。取得画像の表示を確認済み。元配布元への直接接続が失敗したため、公開リポジトリに保存された再配布データを使用。HTMLへdata URIで内蔵し、実行時通信なし。下記のblob SHAを取得時に照合。
+- Asphalt 02 — Rob Tuytel / Poly Haven https://polyhaven.com/a/asphalt_02 。[取得元とライセンス](https://github.com/adithya-s-k/RCForge/blob/main/public/scenery/README.md) 、public/scenery/lite/asphalt-color.jpg、fdcbe5873ef975d66b996cbff50df7ba12567610、512px JPEG。
+- Grass 004 — ambientCG / Lennart Demes https://ambientcg.com/view?id=Grass004 。同RCForge、public/scenery/lite/turf-color.jpg、f1d7dec92990b5f42c0db07b3a6342ce6553e15f、512px JPEG。
+- Concrete034 — ambientCG https://ambientcg.com/view?id=Concrete034 。[取得元・出典](https://github.com/cktang88/3d-fps) 、public/assets/textures/Concrete034/Color.webp、579bb6a57b970109954161317ec97ea6090bbdd1、1024×512 WebP。
+- Corrugated Iron — Dimitrios Savva（撮影）、Jenelle van Heerden（加工） / Poly Haven https://polyhaven.com/a/corrugated_iron 。同3d-fps、public/assets/textures/corrugated_iron/Color.webp、c11f10cc59b2a29bed7678a74d923fe8ec349548、1024px WebP。
+- 保土ケ谷営業所の写真自体はWikimediaの原本・サムネイルとも取得できず、参照のみ。素材の合成は架空の営業所を表現するもの。

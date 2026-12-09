@@ -127,12 +127,13 @@ var dx=stage==='done'?230:stage==='depart'?p*230:0;vehicle(dx,false);
 if(stage==='feed'){
 var q=p<split?lift(anim.from,feed,p/split,18):{x:mix(feed.x,press.x,(p-split)/(1-split)),y:feed.y};
 groundedScrap(q.x,q.y,kind,mix(1.12,1,clamp(p/split)))}
+if(stage==='direct'){var q=lift(anim.from,press,p,10);groundedScrap(q.x,q.y,kind,mix(1.12,1,p))}
 if(stage==='ready')groundedScrap(press.x,press.y,kind,1);
 if(stage==='pressing'){
 var transform=clamp((p-.39)/.14);if(transform<1){var squash=1-.52*clamp((p-.29)/.24);g.save();g.globalAlpha=1-transform;g.translate(press.x,press.y);g.scale(1,squash);groundedScrap(0,0,kind,1);g.restore()}if(transform>0){g.save();g.globalAlpha=transform;bale(press.x,press.y,cargoScale);g.restore()}}
 if(stage==='eject')bale(mix(press.x,out.x,p),out.y,cargoScale);
 if(stage==='collect'&&!drag)bale(out.x,out.y,cargoScale);
-machineFront(ram,gate,stage==='pressing'||stage==='feed');
+machineFront(ram,gate,stage==='pressing'||stage==='feed'||stage==='direct');
 if(stage==='load'&&!drag)groundedScrap(start.x,start.y,kind,1.12);
 stripe(55,406,145,15);
 if(stage==='store'){var target=slot(count);var q=lift(anim.from,target,p,32);bale(q.x,q.y,cargoScale)}
@@ -147,6 +148,7 @@ if(stage==='done'){box(592,299,188,76,'#395b48','#a9d3a8',8);g.fillStyle='#d2f4c
 function play(next,ms,after,from){stage=next;drag=null;anim={t:performance.now(),ms:ms,from:from,after:after};invalidate()}
 function advance(t){if(anim&&t-anim.t>=anim.ms){var after=anim.after;anim=null;after()}}
 function feedIn(from){play('feed',feedMs,function(){stage='ready'},from||start)}
+function directIn(from){play('direct',280,function(){stage='ready'},from)}
 function compress(){play('pressing',2100,function(){play('eject',750/speed,function(){stage='collect'})})}
 function store(from){play('store',550,function(){count++;report(index,count,false);kind=(kind+1)%3;if(count>=total)play('depart',1600,function(){stage='done';report(index,count,true)});else stage='load'},from||out)}
 function near(p,x,y,rx,ry){return Math.abs(p.x-x)<=rx&&Math.abs(p.y-y)<=ry}
@@ -157,10 +159,47 @@ function down(e,p){if(pointer!==null||anim)return false;
  else if(stage==='ready'&&near(p,buttonX,buttonY,45,35)){compress();return false}else return false;
  pointer=e.pointerId;invalidate();return true
 }
-function move(e,p){if(e.pointerId!==pointer||!drag)return;drag.x=p.x-drag.ox+(drag.type==='scrap'?start.x:out.x);drag.y=p.y-drag.oy+(drag.type==='scrap'?start.y:out.y);if(Math.hypot(p.x-drag.ox,p.y-drag.oy)>12)drag.moved=true;invalidate()}
-function up(e,p){if(e.pointerId!==pointer)return;var d=drag;pointer=null;drag=null;if(!d){invalidate();return}if(Math.hypot(p.x-d.ox,p.y-d.oy)>12){d.moved=true;d.x=p.x-d.ox+(d.type==='scrap'?start.x:out.x);d.y=p.y-d.oy+(d.type==='scrap'?start.y:out.y)}
- if(d.type==='scrap'&&(!d.moved||near(p,267,340,92,85)))feedIn(d.moved?{x:d.x,y:d.y}:start);
- else if(d.type==='bale'&&(!d.moved||near(p,655,337,74,84)))store(d.moved?{x:d.x,y:d.y}:out);invalidate()
+// Sweep the dragged object's visible bounding rectangle along the actual pointer path.
+ // Contact uses object geometry, not the finger position or a release event.
+function bounds(type){
+ if(type==='bale')return {left:-18,right:18,top:-35,bottom:0};
+ var k=kind%3,z=1.12,foot=[23.2,26.2,24.55][k],ext=[[-31,35,-45,24],[-36,36,-40,27],[-36,36,-35,26]][k];
+ return {left:ext[0]*z,right:ext[1]*z,top:(ext[2]-foot)*z,bottom:(ext[3]-foot)*z}
+}
+function swept(a,b,shape,rect){
+ var minX=rect[0]-shape.right,maxX=rect[2]-shape.left,minY=rect[1]-shape.bottom,maxY=rect[3]-shape.top;
+ var lo=0,hi=1,dx=b.x-a.x,dy=b.y-a.y;
+ function axis(v,d,min,max){if(Math.abs(d)<1e-9)return v>=min&&v<=max;var x=(min-v)/d,y=(max-v)/d;if(x>y){var tmp=x;x=y;y=tmp}lo=Math.max(lo,x);hi=Math.min(hi,y);return lo<=hi}
+ return axis(a.x,dx,minX,maxX)&&axis(a.y,dy,minY,maxY)?lo:Infinity
+}
+function contact(a,b,type){
+ var shape=bounds(type),hits=type==='scrap'?
+ [{target:'direct',rect:[341,234,519,358]},{target:'feed',rect:[202,350,590,397]}]:
+ [{target:'store',rect:[594,315,780,391]}];
+ var best=null;
+ for(var i=0;i<hits.length;i++){var h=hits[i],t=swept(a,b,shape,h.rect);if(t!==Infinity&&(!best||t<best.t))best={target:h.target,t:t}}
+ return best
+}
+function accept(hit,from){
+ pointer=null;drag=null;
+ if(hit==='direct')directIn(from);else if(hit==='feed')feedIn(from);else store(from)
+}
+function move(e,p){
+ if(e.pointerId!==pointer||!drag)return;
+ var old={x:drag.x,y:drag.y},next={x:p.x-drag.ox+(drag.type==='scrap'?start.x:out.x),y:p.y-drag.oy+(drag.type==='scrap'?start.y:out.y)};
+ if(Math.hypot(p.x-drag.ox,p.y-drag.oy)>0.5)drag.moved=true;
+ var hit=contact(old,next,drag.type);
+ if(hit){accept(hit.target,{x:mix(old.x,next.x,hit.t),y:mix(old.y,next.y,hit.t)});return}
+ drag.x=next.x;drag.y=next.y;invalidate()
+}
+function up(e,p){
+ if(e.pointerId!==pointer||!drag)return;
+ move(e,p); // also covers a final movement not delivered as pointermove
+ if(e.pointerId!==pointer||!drag)return;
+ var d=drag;pointer=null;drag=null;
+ // Preserve the original tap shortcut; a non-contact drag can simply be retried.
+ if(!d.moved){if(d.type==='scrap')feedIn(start);else store(out)}
+ invalidate()
 }
 function cancel(e){if(e.pointerId===pointer){pointer=null;drag=null;invalidate()}}
 return {draw:draw,advance:advance,moving:function(){return !!anim},down:down,move:move,up:up,cancel:cancel,reset:function(){count=0;kind=index%3;stage='load';anim=null;drag=null;pointer=null;report(index,0,false)},inspect:function(){return {count:count,stage:stage,feedMs:feedMs}}};

@@ -66,10 +66,10 @@ box(361,177,140,173,'#1c292d','#64777b');g.restore();
 }
 function machineFront(piston,gate,lit){beginPress();
 metal(346,153,19,207,'#71858a','#b1c1c3');metal(499,153,19,207,'#71858a','#b1c1c3');
-metal(341,140,182,36,'#536b70','#a4b6b9');metal(396,173,65,42,'#758a90','#bcc8c9');
-metal(416,208,25,17+piston,'#81959b','#e1e7e7');
-metal(372,225+piston,113,22,'#657b80','#c0cdce');stripe(372,242+piston,113,10);
-stripe(345,345,173,13);
+metal(341,140,182,36,'#536b70','#a4b6b9');g.restore();
+metal(396,237,65,15,'#758a90','#bcc8c9');metal(416,252,25,10+piston,'#81959b','#e1e7e7');
+metal(372,262+piston,113,10,'#657b80','#c0cdce');stripe(372,272+piston,113,5);
+beginPress();stripe(345,345,173,13);
 for(var bx of [354,509])for(var by of [160,190,338])bolt(bx,by);
 if(gate>0){g.save();g.beginPath();g.rect(367,177,128,173);g.clip();var gy=177+gate-173;box(367,gy,128,14,'#789094','#40565b');box(367,gy+164,128,9,'#789094','#40565b');box(367,gy+14,9,150,'#789094','#40565b');box(486,gy+14,9,150,'#789094','#40565b');box(376,gy+14,110,150,'rgba(133,190,197,.13)','#91afb1');line(380,gy+39,394,gy+19,'rgba(218,241,240,.5)',2);g.restore()}
 metal(513,204,13,16,'#536b70','#a4b6b9');metal(513,260,13,16,'#536b70','#a4b6b9');box(521,184,62,102,'#687f81','#314549',5);box(529,193,46,25,'#233639','#aebfc1',2);
@@ -91,7 +91,7 @@ function draw(now){
 box(55,354,145,67,'#60767a','#32494d',4);box(62,361,131,45,'#354c52');
 var pile=[[82,394],[116,394],[82,359],[116,359]];for(var a=Math.min(4,total-count-1)-1;a>=0;a--)groundedScrap(pile[a][0],pile[a][1],(kind+a+1)%3,.46);
 var p=anim?Math.min(1,(now-anim.t)/anim.ms):0,ram=0,gate=0,shift=0;
-if(stage==='pressing'){gate=173*(p<.20?p/.20:p<.83?1:(1-p)/.17);ram=92*(p<.20?0:p<.53?(p-.20)/.33:p<.65?1:p<.83?(.83-p)/.18:0)}
+if(stage==='pressing'){gate=173*(p<.20?p/.20:p<.83?1:(1-p)/.17);ram=38*(p<.20?0:p<.53?(p-.20)/.33:p<.65?1:p<.83?(.83-p)/.18:0)}
 if(stage==='feed')shift=clamp((p-split)/(1-split))*270;else if(stage==='eject')shift=270+p*270;else if(stage==='ready'||stage==='pressing')shift=270;else if(stage==='collect'||stage==='store')shift=540;
 machineBack(shift);
 var dx=stage==='done'?230:stage==='depart'?p*230:0;vehicle(dx,false);

@@ -1,14 +1,37 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#26363c"><title>廃品リサイクル | Farm</title>
-<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#243239;font-family:Arial,Meiryo,sans-serif}body{display:flex;flex-direction:column;align-items:center;justify-content:center}#progress{height:36px;flex:none;color:#fff;font:bold 20px Arial,sans-serif;display:flex;align-items:center}#lines{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;padding:0 4px 4px}#lines>canvas{min-width:0;min-height:0}@media (min-aspect-ratio: 3/2){#lines{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}#lines>canvas{grid-column:span 2}#lines>canvas:last-child{grid-column:2 / span 2}}#finish{position:absolute;inset:0;background:#243239b8;display:none;align-items:center;justify-content:center;z-index:2}#finish.visible{display:flex}#finish button{background:#356348;color:#fff;border:3px solid #b5e1ab;border-radius:15px;padding:24px 45px;font:bold 28px Arial,sans-serif;cursor:pointer}canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}a{position:absolute;top:8px;left:8px;color:white;background:#243239e8;border:2px solid #a9bac0;border-radius:9px;text-decoration:none;padding:8px 14px;font-size:24px;line-height:1;z-index:1}a:focus{outline:3px solid white}</style></head>
-<body><a href="../../index.html" aria-label="ゲームひろばに戻る">‹</a><div id="progress" role="status">合計 0 / 15</div><div id="lines"><canvas id="game1" width="800" height="330" aria-label="ライン1 廃品リサイクル"></canvas><canvas id="game2" width="800" height="330" aria-label="ライン2 廃品リサイクル"></canvas><canvas id="game3" width="800" height="330" aria-label="ライン3 廃品リサイクル"></canvas></div><div id="finish"><button id="restart" type="button">✓ クリア！ もう一度</button></div>
+<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#243239;font-family:Arial,Meiryo,sans-serif}body{display:flex;align-items:center;justify-content:center}#progress{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#finish{position:absolute;inset:0;background:#243239b8;display:none;align-items:center;justify-content:center;z-index:2}#finish.visible{display:flex}#finish button{background:#356348;color:#fff;border:3px solid #b5e1ab;border-radius:15px;padding:24px 45px;font:bold 28px Arial,sans-serif;cursor:pointer}canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}a{position:absolute;top:8px;left:8px;color:white;background:#243239e8;border:2px solid #a9bac0;border-radius:9px;text-decoration:none;padding:8px 14px;font-size:24px;line-height:1;z-index:1}a:focus{outline:3px solid white}</style></head>
+<body><a href="../../index.html" aria-label="ゲームひろばに戻る">‹</a><div id="progress" role="status">合計 0 / 15</div><canvas id="game" width="800" height="708" aria-label="ひとつの工場内に並ぶ3本の廃品リサイクルライン"></canvas><div id="finish"><button id="restart" type="button">✓ クリア！ もう一度</button></div>
 <script>
 (function(){'use strict';
 var progress=document.getElementById('progress'),finish=document.getElementById('finish'),lanes=[];
 var totals=[0,0,0],done=[false,false,false];
+var c=document.getElementById('game'),g=c.getContext('2d',{alpha:false}),W=800,H=708,top=42,stride=222,offsetY=215,frame=0,activePointers={};
+function paintRect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
+function drawScene(now){
+ g.clearRect(0,0,W,H);paintRect(0,0,W,H,'#aeb9b6');
+ // One continuous industrial floor, with shared perimeter and longitudinal seams.
+ for(var x=0;x<W;x+=160){paintRect(x,42,2,H-42,'#a1afad')}
+ paintRect(0,0,W,42,'#33484d');g.fillStyle='#fff';g.font='bold 24px Arial';g.textAlign='center';g.fillText('廃品リサイクル   '+totals.reduce(function(a,b){return a+b},0)+' / 15',400,28);
+ for(var i=0;i<3;i++){
+  var y=top+i*stride;
+  paintRect(8,y+215,784,3,'#d6bd70');paintRect(8,y+218,784,1,'#83928d');
+  g.save();g.beginPath();g.rect(0,y,W,stride);g.clip();g.translate(0,y-offsetY);lanes[i].draw(now);g.restore();
+ }
+}
+function show(){if(!frame)frame=requestAnimationFrame(tick)}
+function tick(now){frame=0;lanes.forEach(function(l){l.advance(now)});drawScene(now);if(lanes.some(function(l){return l.moving()}))show()}
+function worldPos(e){var r=c.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s}}
+function local(p,i){return{x:p.x,y:p.y-top-i*stride+offsetY}}
+function installInput(){
+ c.addEventListener('pointerdown',function(e){var p=worldPos(e),i=Math.floor((p.y-top)/stride);if(i<0||i>=3||p.x<0||p.x>W)return;if(lanes[i].down(e,local(p,i))){activePointers[e.pointerId]=i;try{c.setPointerCapture(e.pointerId)}catch(_){}}});
+ c.addEventListener('pointermove',function(e){var i=activePointers[e.pointerId];if(i!==undefined)lanes[i].move(e,local(worldPos(e),i))});
+ c.addEventListener('pointerup',function(e){var i=activePointers[e.pointerId];if(i!==undefined){delete activePointers[e.pointerId];lanes[i].up(e,local(worldPos(e),i))}});
+ c.addEventListener('pointercancel',function(e){var i=activePointers[e.pointerId];if(i!==undefined){delete activePointers[e.pointerId];lanes[i].cancel(e)}});
+}
 function report(index,count,finished){totals[index]=count;done[index]=finished;progress.textContent='合計 '+totals.reduce(function(a,b){return a+b},0)+' / 15';if(done.every(function(v){return v}))finish.classList.add('visible')}
-function createLane(c,index){
-var g=c.getContext('2d',{alpha:false}),W=800,H=330,offsetY=106;
+function createLane(index){
+var pressScale=.55;function machineY(y){return 350+(y-350)*pressScale}function beginPress(){g.save();g.translate(0,350);g.scale(1,pressScale);g.translate(0,-350)}
 var speed=1.5,liftMs=1150*.38,beltMs=1150*.62/speed,feedMs=liftMs+beltMs,split=liftMs/feedMs;
 var total=5,count=0,stage='load',anim=null,drag=null,raf=0,kind=index%3;
 var start={x:151,y:393},feed={x:249,y:350},press={x:430,y:350},out={x:552,y:350},cargoScale=.60;
@@ -38,10 +61,10 @@ box(202,363,388,34,'#53676d','#283a40',3);
 for(var i=0;i<8;i++){var x=220+i*49;circle(x,380,11,'#293b41','#9caeb1');circle(x,380,4,'#9aabad')}
 box(204,350,383,13,'#303f43','#1d2b2f');g.save();g.beginPath();g.rect(204,350,383,13);g.clip();for(var j=0;j<15;j++){var xx=204+((j*27+belt)%383);line(xx,352,xx+6,361,'#8e9a9a',2)}g.restore()
 for(var x2 of [222,558]){metal(x2,397,15,16,'#536a70','#a5b2b2');box(x2-11,413,38,8,'#415258','#26363b')}
-box(347,154,167,204,'#283a40','#203037',5);
-box(361,177,140,173,'#1c292d','#64777b');
+beginPress();box(347,154,167,204,'#283a40','#203037',5);
+box(361,177,140,173,'#1c292d','#64777b');g.restore();
 }
-function machineFront(piston,gate,lit){
+function machineFront(piston,gate,lit){beginPress();
 metal(346,153,19,207,'#71858a','#b1c1c3');metal(499,153,19,207,'#71858a','#b1c1c3');
 metal(341,140,182,36,'#536b70','#a4b6b9');metal(396,173,65,42,'#758a90','#bcc8c9');
 metal(416,208,25,17+piston,'#81959b','#e1e7e7');
@@ -52,7 +75,7 @@ if(gate>0){g.save();g.beginPath();g.rect(367,177,128,173);g.clip();var gy=177+ga
 metal(513,204,13,16,'#536b70','#a4b6b9');metal(513,260,13,16,'#536b70','#a4b6b9');box(521,184,62,102,'#687f81','#314549',5);box(529,193,46,25,'#233639','#aebfc1',2);
 circle(540,205,5,lit?'#8ee37e':'#50675d');circle(556,205,5,stage==='pressing'?'#f8c04c':'#7f7152');
 circle(552,247,21,'#263c3c','#a4b8ba');circle(552,247,16,stage==='ready'?'#8cda56':'#4f8f56','#244d36');circle(547,242,5,'#b6df9b');
-metal(332,127,25,13,'#677d82','#a2b5b8');circle(344,122,8,lit?'#f5c648':'#8b805a','#4a5657');
+metal(332,127,25,13,'#677d82','#a2b5b8');circle(344,122,8,lit?'#f5c648':'#8b805a','#4a5657');g.restore();
 }
 function vehicle(dx,front){g.save();g.translate(dx,0);
 if(!front){
@@ -63,12 +86,12 @@ for(var i=0;i<count;i++){var q=slot(i);bale(q.x,q.y,cargoScale)}
 for(var x of [620,758]){box(x-5,389,10,14,'#26363b');circle(x,403,18,'#222e33','#172328');circle(x,403,8,'#9aabad','#566a70')}
 }else{box(594,354,122,12,'#526a70','#293d43');line(598,357,712,357,'#9aadb0',2)}
 g.restore()}
-function draw(now){g.clearRect(0,0,W,H);g.save();g.translate(0,-offsetY);box(0,0,W,540,'#e2e8e5');box(0,0,W,304,'#b9c8c8');for(var x=0;x<800;x+=160){box(x,0,10,303,'#819598');line(x+12,0,x+12,300,'#dbe4e1',3)}box(0,87,800,12,'#74898e');for(var i=0;i<3;i++){box(76+i*260,107,116,83,'#526b76','#657b81');box(82+i*260,113,104,70,'#a9cbd3');line(134+i*260,113,134+i*260,183,'#667f85',4)}box(0,304,800,236,'#aeb9b6');for(var j=0;j<4;j++)line(0,304+j*70,800,304+j*70,'#a0ada9',2);box(44,430,712,5,'#e4c76b');box(44,435,712,2,'#75847f');
+function draw(now){
 
 box(55,354,145,67,'#60767a','#32494d',4);box(62,361,131,45,'#354c52');
 var pile=[[82,394],[116,394],[82,359],[116,359]];for(var a=Math.min(4,total-count-1)-1;a>=0;a--)groundedScrap(pile[a][0],pile[a][1],(kind+a+1)%3,.46);
 var p=anim?Math.min(1,(now-anim.t)/anim.ms):0,ram=0,gate=0,shift=0;
-if(stage==='pressing'){gate=173*(p<.20?p/.20:p<.83?1:(1-p)/.17);ram=63*(p<.20?0:p<.53?(p-.20)/.33:p<.65?1:p<.83?(.83-p)/.18:0)}
+if(stage==='pressing'){gate=173*(p<.20?p/.20:p<.83?1:(1-p)/.17);ram=92*(p<.20?0:p<.53?(p-.20)/.33:p<.65?1:p<.83?(.83-p)/.18:0)}
 if(stage==='feed')shift=clamp((p-split)/(1-split))*270;else if(stage==='eject')shift=270+p*270;else if(stage==='ready'||stage==='pressing')shift=270;else if(stage==='collect'||stage==='store')shift=540;
 machineBack(shift);
 var dx=stage==='done'?230:stage==='depart'?p*230:0;vehicle(dx,false);
@@ -87,27 +110,34 @@ if(stage==='store'){var target=slot(count);var q=lift(anim.from,target,p,32);bal
 vehicle(dx,true);
 if(drag){if(drag.type==='scrap')groundedScrap(drag.x,drag.y,kind,1.12);else bale(drag.x,drag.y,cargoScale)}
 if(stage==='load'&&!drag)arrow(170,303,235,327,now);
-if(stage==='ready')arrow(552,177,552,222,now);
+if(stage==='ready')arrow(552,machineY(155),552,machineY(222),now);
 if(stage==='collect'&&!drag)arrow(565,302,618,316,now);
-box(12,112,200,43,'#33484d','#829597',6);g.fillStyle='#fff';g.font='bold 23px Arial';g.textAlign='left';g.fillText('LINE '+(index+1)+'   '+count+'/5',24,140);
+g.fillStyle='#33484d';g.font='bold 23px Arial';g.textAlign='left';g.fillText('LINE '+(index+1)+'   '+count+'/5',18,250);
 if(stage==='done'){box(592,299,188,76,'#395b48','#a9d3a8',8);g.fillStyle='#d2f4cb';g.font='bold 27px Arial';g.textAlign='center';g.fillText('完了 ✓',686,346)}
-g.restore();
 }
-function show(){draw(performance.now())}
-function play(next,ms,after,from){stage=next;drag=null;anim={t:performance.now(),ms:ms,from:from};function tick(t){draw(t);if(t-anim.t<ms){raf=requestAnimationFrame(tick)}else{anim=null;after();show()}}raf=requestAnimationFrame(tick)}
+function play(next,ms,after,from){stage=next;drag=null;anim={t:performance.now(),ms:ms,from:from,after:after};show()}
+function advance(t){if(anim&&t-anim.t>=anim.ms){var after=anim.after;anim=null;after()}}
 function feedIn(from){play('feed',feedMs,function(){stage='ready'},from||start)}
 function compress(){play('pressing',2100,function(){play('eject',750/speed,function(){stage='collect'})})}
 function store(from){play('store',550,function(){count++;report(index,count,false);kind=(kind+1)%3;if(count>=total)play('depart',1600,function(){stage='done';report(index,count,true)});else stage='load'},from||out)}
-function pos(e){var r=c.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return{x:(e.clientX-r.left-(r.width-W*s)/2)/s,y:(e.clientY-r.top-(r.height-H*s)/2)/s+offsetY}}
 function near(p,x,y,rx,ry){return Math.abs(p.x-x)<=rx&&Math.abs(p.y-y)<=ry}
 var pointer=null;
-c.addEventListener('pointerdown',function(e){if(pointer!==null||anim)return;var p=pos(e);if(stage==='load'&&near(p,133,365,91,78)){drag={type:'scrap',x:start.x,y:start.y,ox:p.x,oy:p.y,moved:false};}else if(stage==='collect'&&near(p,out.x,out.y-24,61,64)){drag={type:'bale',x:out.x,y:out.y,ox:p.x,oy:p.y,moved:false}}else if(stage==='ready'&&near(p,552,247,58,82)){compress();return}else return;pointer=e.pointerId;try{c.setPointerCapture(pointer)}catch(_){}show()});
-c.addEventListener('pointermove',function(e){if(e.pointerId!==pointer||!drag)return;var p=pos(e);drag.x=p.x-drag.ox+(drag.type==='scrap'?start.x:out.x);drag.y=p.y-drag.oy+(drag.type==='scrap'?start.y:out.y);if(Math.hypot(p.x-drag.ox,p.y-drag.oy)>12)drag.moved=true;show()});
-c.addEventListener('pointerup',function(e){if(e.pointerId!==pointer)return;var p=pos(e),d=drag;pointer=null;drag=null;if(!d){show();return}if(Math.hypot(p.x-d.ox,p.y-d.oy)>12){d.moved=true;d.x=p.x-d.ox+(d.type==='scrap'?start.x:out.x);d.y=p.y-d.oy+(d.type==='scrap'?start.y:out.y)}if(d.type==='scrap'&&(!d.moved||near(p,267,340,92,85)))feedIn(d.moved?{x:d.x,y:d.y}:start);else if(d.type==='bale'&&(!d.moved||near(p,655,337,74,84)))store(d.moved?{x:d.x,y:d.y}:out);else show()});
-c.addEventListener('pointercancel',function(e){if(e.pointerId===pointer){pointer=null;drag=null;show()}});show();
-return {reset:function(){if(raf)cancelAnimationFrame(raf);raf=0;count=0;kind=index%3;stage='load';anim=null;drag=null;pointer=null;report(index,0,false);show()},inspect:function(){return {count:count,stage:stage,feedMs:feedMs}}};
+function down(e,p){if(pointer!==null||anim)return false;
+ if(stage==='load'&&near(p,133,365,91,65))drag={type:'scrap',x:start.x,y:start.y,ox:p.x,oy:p.y,moved:false};
+ else if(stage==='collect'&&near(p,out.x,out.y-24,61,64))drag={type:'bale',x:out.x,y:out.y,ox:p.x,oy:p.y,moved:false};
+ else if(stage==='ready'&&near(p,552,machineY(247),58,34)){compress();return false}else return false;
+ pointer=e.pointerId;show();return true
 }
-for(var i=0;i<3;i++)lanes.push(createLane(document.getElementById('game'+(i+1)),i));
-document.getElementById('restart').addEventListener('click',function(){finish.classList.remove('visible');lanes.forEach(function(l){l.reset()})});
+function move(e,p){if(e.pointerId!==pointer||!drag)return;drag.x=p.x-drag.ox+(drag.type==='scrap'?start.x:out.x);drag.y=p.y-drag.oy+(drag.type==='scrap'?start.y:out.y);if(Math.hypot(p.x-drag.ox,p.y-drag.oy)>12)drag.moved=true;show()}
+function up(e,p){if(e.pointerId!==pointer)return;var d=drag;pointer=null;drag=null;if(!d){show();return}if(Math.hypot(p.x-d.ox,p.y-d.oy)>12){d.moved=true;d.x=p.x-d.ox+(d.type==='scrap'?start.x:out.x);d.y=p.y-d.oy+(d.type==='scrap'?start.y:out.y)}
+ if(d.type==='scrap'&&(!d.moved||near(p,267,340,92,85)))feedIn(d.moved?{x:d.x,y:d.y}:start);
+ else if(d.type==='bale'&&(!d.moved||near(p,655,337,74,84)))store(d.moved?{x:d.x,y:d.y}:out);show()
+}
+function cancel(e){if(e.pointerId===pointer){pointer=null;drag=null;show()}}
+return {draw:draw,advance:advance,moving:function(){return !!anim},down:down,move:move,up:up,cancel:cancel,reset:function(){count=0;kind=index%3;stage='load';anim=null;drag=null;pointer=null;report(index,0,false)},inspect:function(){return {count:count,stage:stage,feedMs:feedMs}}};
+}
+for(var i=0;i<3;i++)lanes.push(createLane(i));
+installInput();drawScene(performance.now());
+document.getElementById('restart').addEventListener('click',function(){finish.classList.remove('visible');activePointers={};lanes.forEach(function(l){l.reset()});show()});
 })();
 </script></body></html>

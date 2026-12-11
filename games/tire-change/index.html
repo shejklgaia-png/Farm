@@ -36,6 +36,9 @@ main{position:relative;flex:1;min-height:0}
 <main>
   <svg id="board" xmlns="http://www.w3.org/2000/svg" aria-label="タイヤを交換する整備工場">
 <defs>
+<marker id="direction-tip" markerWidth="18" markerHeight="18" refX="15" refY="9" orient="auto" markerUnits="userSpaceOnUse">
+  <path d="M2 2 16 9 2 16 5 9Z" fill="#ffe06a" stroke="#243238" stroke-width="2" stroke-linejoin="round"/>
+</marker>
 <linearGradient id="bodypaint" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".48"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#16232b" stop-opacity=".42"/></linearGradient><linearGradient id="glass" x2=".3" y2="1"><stop stop-color="#b0d0db"/><stop offset="1" stop-color="#344f5e"/></linearGradient><radialGradient id="rubber"><stop stop-color="#4b5051"/><stop offset=".75" stop-color="#272e31"/><stop offset="1" stop-color="#11191c"/></radialGradient><radialGradient id="rim"><stop stop-color="#e7edf0"/><stop offset="1" stop-color="#82949d"/></radialGradient>
 <g id="wheel"><circle r="29" fill="url(#rubber)" stroke="#10191c" stroke-width="2"/><circle r="25" fill="none" stroke="#526066" stroke-width="1.5"/><circle r="19" fill="url(#rim)" stroke="#333f46" stroke-width="2"/><g fill="#44535a"><path d="M-3-16H3L5-6H-5Z"/><path d="M-3-16H3L5-6H-5Z" transform="rotate(72)"/><path d="M-3-16H3L5-6H-5Z" transform="rotate(144)"/><path d="M-3-16H3L5-6H-5Z" transform="rotate(216)"/><path d="M-3-16H3L5-6H-5Z" transform="rotate(288)"/></g><circle r="6" fill="#aab8bd" stroke="#46565e"/></g>
 <g id="hub"><circle r="23" fill="#202b30"/><circle r="17" fill="#b1bcc0" stroke="#65757b" stroke-width="3"/><circle r="11" fill="#596b72"/><circle r="5" fill="#d3dce0"/><g fill="#e3e7e8"><circle cy="-8" r="2"/><circle cx="8" r="2"/><circle cy="8" r="2"/><circle cx="-8" r="2"/></g></g>
@@ -67,7 +70,11 @@ main{position:relative;flex:1;min-height:0}
   var BAY_HEIGHT = 208;
   var GAP = 10;
   var WHEEL_X = [72, 223];
+  var USED_TIRE_X = [44, 109];
+  var TIRE_TRAY_Y = 177;
   var SUPPLY_X = 240;
+  var REMOVE_PATHS = ['M71 151Q68 168 49 176', 'M202 146Q171 177 114 177'];
+  var FIT_PATHS = ['M203 180C160 184 114 165 98 141', 'M205 181C167 180 162 154 191 134'];
   var colors = ['#497f9e', '#d0d5d5', '#b45b47', '#6c8b73', '#c6a158', '#7e7793'];
 
   var board = document.getElementById('board');
@@ -107,6 +114,16 @@ main{position:relative;flex:1;min-height:0}
       '" fill="none" stroke="#ffe06a" stroke-width="4" stroke-dasharray="7 4"/>';
   }
 
+  function directionGuide(path, showTray) {
+    var tray = showTray
+      ? '<circle cx="' + USED_TIRE_X[axle] + '" cy="' + TIRE_TRAY_Y +
+        '" r="24" fill="none" stroke="#9daeb0" stroke-width="2" stroke-dasharray="4 4"/>'
+      : '';
+    return '<g id="direction-guide" aria-hidden="true" fill="none" stroke-linecap="round">' + tray +
+      '<path d="' + path + '" stroke="#243238" stroke-width="10"/>' +
+      '<path d="' + path + '" stroke="#ffe06a" stroke-width="5.5" marker-end="url(#direction-tip)"/></g>';
+  }
+
   function hit(x, y, radius, action) {
     return '<circle data-act="' + action + '" cx="' + x + '" cy="' + y + '" r="' + radius + '" fill="transparent"/>';
   }
@@ -133,21 +150,22 @@ main{position:relative;flex:1;min-height:0}
     var x = WHEEL_X[axle];
     var out = '';
     for (var i = 0; i < axle + (stage > 0 ? 1 : 0); i++) {
-      out += tire(44 + i * 65, 177, true);
+      out += tire(USED_TIRE_X[i], TIRE_TRAY_Y, true);
     }
     if (stage < 2) {
-      out += '<g id="spare-tire">' + tire(SUPPLY_X, 177, false) + '</g>';
+      out += '<g id="spare-tire">' + tire(SUPPLY_X, TIRE_TRAY_Y, false) + '</g>';
     }
 
     out += ring(x, 111, 35);
     if (stage === 0) {
-      return out + hit(x, 111, 37, 'remove');
+      return out + directionGuide(REMOVE_PATHS[axle], true) + hit(x, 111, 37, 'remove');
     }
     if (stage === 1) {
       if (selected) {
-        out += '<circle cx="' + SUPPLY_X + '" cy="177" r="32" fill="none" stroke="#fff" stroke-width="3"/>';
+        out += '<circle cx="' + SUPPLY_X + '" cy="' + TIRE_TRAY_Y + '" r="32" fill="none" stroke="#fff" stroke-width="3"/>';
       }
-      return out + ring(SUPPLY_X, 177, 30) + hit(x, 111, 37, 'target') + hit(SUPPLY_X, 177, 36, 'fit');
+      return out + ring(SUPPLY_X, TIRE_TRAY_Y, 30) + directionGuide(FIT_PATHS[axle], false) +
+        hit(x, 111, 37, 'target') + hit(SUPPLY_X, TIRE_TRAY_Y, 36, 'fit');
     }
     return out + wrench(x, -32) + hit(x, 111, 37, 'tighten') + hit(x + 35, 92, 23, 'tighten');
   }
@@ -330,7 +348,7 @@ main{position:relative;flex:1;min-height:0}
   }
 
   function supply() {
-    return {x: positions[car].x + SUPPLY_X, y: positions[car].y + 177};
+    return {x: positions[car].x + SUPPLY_X, y: positions[car].y + TIRE_TRAY_Y};
   }
 
   function point(event, inverse) {
@@ -370,6 +388,7 @@ main{position:relative;flex:1;min-height:0}
       // Touch Events keep sending events to the original hit area until release.
       var artId = action === 'remove' ? 'mounted-tire' : 'spare-tire';
       document.getElementById(artId).setAttribute('visibility', 'hidden');
+      document.getElementById('direction-guide').setAttribute('visibility', 'hidden');
       held.innerHTML = tire(0, 0, action === 'remove');
       moveHeld();
     }

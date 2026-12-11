@@ -20,7 +20,7 @@
 
 - [POWER STATION](games/power-station/index.html)：v0.2。電源盤・冷却タンク・タービン・発進車両をSVGで作図し、12回のタップに連動して設備を起動するゲーム。巨大な操作領域と工程別効果音を維持。
 
-- [WALL SMASH](games/wall-smash/index.html)：筋肉質のキャラクターで壁を12回パンチして壊す、単体HTMLの軽量3D試作。
+- [WALL SMASH](games/wall-smash/index.html?v=11)：v1.1。3種類のリアル調2Dキャラクターで壁を12回パンチして壊す。人体の曲線・陰影、左右別の重心移動・肩と腕の連動・反動、下段の屈み動作、IKによる接触。単体HTML・外部依存なし。
 
 - [宝石箱](games/jewel-box/index.html)：4種類の宝石を形に合うクッション穴に収納し、蓋を閉める作業を5箱繰り返す。蓋の開閉と完成箱を下の5枠に並べるアニメーション付き。ドラッグ・タップ対応。
 

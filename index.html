@@ -33,13 +33,33 @@ footer{max-width:1120px;margin:26px auto 0;color:#465b50;font-size:14px;line-hei
 @media(max-width:850px){.slot{width:50%}}
 @media(max-width:540px){header{padding:15px 16px}main{padding:20px 14px 24px}.slot{width:100%}.art{height:145px}.copy{padding:15px}h1{font-size:26px}h2{font-size:23px}}
 @media(orientation:landscape) and (max-height:520px) and (min-width:650px){header{padding:8px 16px}.brand{font-size:24px}main{padding:12px 14px 20px}.slot{width:33.333%}.art{height:100px}.copy{padding:10px}h1{font-size:23px}.intro{font-size:15px;margin-bottom:12px}h2{font-size:20px}.desc{font-size:14px;margin-bottom:8px}.play{font-size:18px;padding:10px;min-height:48px}footer{margin-top:16px}}
+.sort-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#f3f5ef;padding:8px 0 10px;margin-bottom:8px}
+.sort-bar .intro{flex:1 1 220px;margin:0}
+.sort-bar button,.sort-controls button{font:inherit;font-weight:bold;min-height:48px;border:2px solid #225941;border-radius:10px;padding:8px 14px;background:#fff;color:#18332a;cursor:pointer;touch-action:manipulation}
+#sort-toggle{background:#225941;color:white;font-size:20px;box-shadow:0 3px 0 #163e2d}
+.sort-bar button:focus,.sort-controls button:focus{outline:3px solid #155c9a;outline-offset:2px}
+.sort-bar button[hidden],.sort-controls[hidden]{display:none}
+#sort-status{flex:1 0 100%;font-size:15px;color:#42594d;line-height:1.4;margin:0}
+#sort-status:empty{display:none}
+.games.sorting{display:block;margin:0}
+.sorting .slot{width:100%;padding:5px 0;align-items:center;gap:8px}
+.sorting .card{min-width:0;flex:1;box-shadow:none;border-radius:10px;flex-direction:row;align-items:center;pointer-events:none}
+.sorting .art{width:72px;height:58px;flex:none}
+.sorting .copy{padding:8px;min-width:0}
+.sorting h2{font-size:17px;margin:0;overflow-wrap:anywhere}
+.sorting .type,.sorting .desc,.sorting .play{display:none}
+.sort-controls{display:flex;gap:5px;align-items:center;flex:none}
+.sort-number{font-weight:bold;min-width:2ch;text-align:center}
+.sort-controls button{padding:6px 9px;min-width:58px;font-size:15px}
+.sort-controls button:disabled{opacity:.38;cursor:default}
+@media(max-width:420px){.sorting .art{width:42px;height:48px}.sorting .copy{padding:5px}.sorting h2{font-size:15px}.sort-controls{gap:4px}.sort-controls button{padding:5px;min-width:48px;font-size:14px}.sorting .slot{gap:4px}}
 </style>
 </head>
 <body>
 <header><div class="head"><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#bce187"/><path d="M10 27V10h17v5H16v4h9v5h-9v3z" fill="#18332a"/></svg>Farm</div><div class="sub">ゲームひろば</div></div></header>
 <main>
 <h1>あそびたい ゲームを えらぼう</h1>
-<p class="intro">すきな ゲームを おして はじめよう。</p>
+<div class="sort-bar"><p class="intro">すきな ゲームを おして はじめよう。</p><button type="button" id="sort-toggle" aria-pressed="false">ならびかえ</button><button type="button" id="sort-cancel" hidden>もどす</button><p id="sort-status" role="status" aria-live="polite"></p></div>
 <div class="games">
 <div class="slot"><a class="card" href="games/packing/index.html">
 <svg class="art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="180" fill="#d8e7ed"/><path d="M0 140H320V180H0Z" fill="#bed1d7"/><path d="M79 55l88-22 75 40-88 25z" fill="#c49b62" stroke="#533f2c" stroke-width="4" stroke-linejoin="round"/><path d="M79 55v75l75 32V98z" fill="#aa7944" stroke="#533f2c" stroke-width="4" stroke-linejoin="round"/><path d="M154 98v64l88-27V73z" fill="#e7bd82" stroke="#533f2c" stroke-width="4" stroke-linejoin="round"/><path d="M110 47l76 40v65l17-5V82l-76-39z" fill="#425b65"/><path d="M79 108l75 30 88-27" fill="none" stroke="#425b65" stroke-width="9"/><rect x="210" y="110" width="20" height="12" rx="2" fill="#f7d776" stroke="#533f2c" stroke-width="2"/></svg>
@@ -80,4 +100,69 @@ footer{max-width:1120px;margin:26px auto 0;color:#465b50;font-size:14px;line-hei
 </div>
 <footer>ゲームを やめるときは、ブラウザの「戻る」で この画面に もどれます。<br>Farm — ゲーム集</footer>
 </main>
+<script>
+(function(){
+  var grid=document.querySelector('.games'), toggle=document.getElementById('sort-toggle'), cancel=document.getElementById('sort-cancel'), status=document.getElementById('sort-status'), key='farm.gameOrder.v1';
+  var slots=Array.prototype.slice.call(grid.querySelectorAll('.slot')), editing=false, before=[];
+  function id(slot){return slot.querySelector('.card').getAttribute('href').split('?')[0].split('#')[0];}
+  function current(){return Array.prototype.slice.call(grid.querySelectorAll('.slot'));}
+  function apply(order){
+    var remaining=slots.slice();
+    if(Array.isArray(order)) order.forEach(function(name){
+      for(var i=0;i<remaining.length;i++) if(id(remaining[i])===name){grid.appendChild(remaining.splice(i,1)[0]);break;}
+    });
+    remaining.forEach(function(slot){grid.appendChild(slot);});
+  }
+  function refresh(){
+    var rows=current();
+    rows.forEach(function(slot,i){
+      var controls=slot.querySelector('.sort-controls');
+      controls.querySelector('.sort-number').textContent=String(i+1);
+      controls.querySelector('.sort-up').disabled=i===0;
+      controls.querySelector('.sort-down').disabled=i===rows.length-1;
+    });
+  }
+  function move(slot,delta){
+    if(!editing)return;
+    var rows=current(),i=rows.indexOf(slot),j=i+delta;
+    if(j<0||j>=rows.length)return;
+    if(delta<0)grid.insertBefore(slot,rows[j]);else grid.insertBefore(rows[j],slot);
+    refresh();
+    var next=slot.querySelector(delta<0?'.sort-up':'.sort-down');
+    if(next.disabled)next=slot.querySelector(delta<0?'.sort-down':'.sort-up');
+    next.focus();
+    status.textContent=slot.querySelector('h2').textContent+'：'+(j+1)+'番目';
+  }
+  slots.forEach(function(slot){
+    var card=slot.querySelector('.card'), title=slot.querySelector('h2').textContent, controls=document.createElement('div');
+    controls.className='sort-controls';controls.hidden=true;
+    controls.innerHTML='<span class="sort-number" aria-hidden="true"></span><button type="button" class="sort-up">↑ まえ</button><button type="button" class="sort-down">↓ うしろ</button>';
+    controls.querySelector('.sort-up').setAttribute('aria-label',title+'を前へ');
+    controls.querySelector('.sort-down').setAttribute('aria-label',title+'を後ろへ');
+    controls.querySelector('.sort-up').addEventListener('click',function(){move(slot,-1);});
+    controls.querySelector('.sort-down').addEventListener('click',function(){move(slot,1);});
+    card.addEventListener('click',function(e){if(editing)e.preventDefault();});
+    slot.appendChild(controls);
+  });
+  try{apply(JSON.parse(localStorage.getItem(key)));}catch(e){apply([]);}
+  function setMode(on){
+    editing=on;grid.classList.toggle('sorting',on);
+    toggle.textContent=on?'おわる・保存':'ならびかえ';
+    toggle.setAttribute('aria-pressed',String(on));cancel.hidden=!on;
+    slots.forEach(function(slot){
+      var card=slot.querySelector('.card');slot.querySelector('.sort-controls').hidden=!on;
+      if(on){card.setAttribute('tabindex','-1');card.setAttribute('aria-disabled','true');}
+      else{card.removeAttribute('tabindex');card.removeAttribute('aria-disabled');}
+    });
+    refresh();
+  }
+  toggle.addEventListener('click',function(){
+    if(!editing){before=current().map(id);setMode(true);status.textContent='↑ まえ・↓ うしろ を おして、すきな じゅんばんに しよう。';return;}
+    var saved=true;
+    try{localStorage.setItem(key,JSON.stringify(current().map(id)));}catch(e){saved=false;}
+    setMode(false);status.textContent=saved?'ならびじゅんを 保存しました。':'この画面だけ変更しました。端末への保存はできませんでした。';
+  });
+  cancel.addEventListener('click',function(){apply(before);setMode(false);status.textContent='ならびかえを 取り消しました。';toggle.focus();});
+})();
+</script>
 </body></html>

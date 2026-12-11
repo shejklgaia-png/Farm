@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#30251e"><title>どすこい！相撲バトル | Farm</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{touch-action:manipulation}</style><script>(function(){function noZoom(e){if(e.cancelable)e.preventDefault();}document.addEventListener('gesturestart',noZoom,{passive:false});document.addEventListener('gesturechange',noZoom,{passive:false});document.addEventListener('touchmove',function(e){if(e.touches.length>1)noZoom(e);},{passive:false});document.addEventListener('wheel',function(e){if(e.ctrlKey)noZoom(e);},{passive:false});})();</script><meta name="theme-color" content="#30251e"><title>どすこい！相撲バトル | Farm</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#30251e;color:#fff4df;font-family:Arial,Meiryo,sans-serif}body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;-webkit-tap-highlight-color:transparent}main{width:100%;max-width:1050px;padding:10px 12px;display:flex;flex-direction:column;gap:9px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:clamp(19px,4vw,30px);margin:0}a,button{color:inherit;font:inherit;font-weight:bold;touch-action:manipulation}a{padding:10px;text-decoration:none;background:#57473a;border-radius:9px}button{cursor:pointer;border:0;border-radius:12px;background:#57473a;padding:10px 14px}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #ffda75;outline-offset:3px}.progress{display:flex;align-items:center;gap:12px}.wins{display:flex;gap:7px}.win{height:18px;width:18px;border-radius:50%;background:#645445;border:2px solid #b49d77}.win.done{background:#ffd16a;border-color:#ffdf9a}.meter{flex:1;height:15px;background:#4e4135;border-radius:12px;overflow:hidden}.meter div{width:0;height:100%;background:#f4b65b;border-radius:12px;transition:width .1s linear}.arena{position:relative;overflow:hidden;border:3px solid #8e704b;border-radius:16px;background:#d6b27b}canvas{display:block;width:100%;height:auto;aspect-ratio:900/460;touch-action:none;cursor:pointer}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(42,26,13,.78);text-align:center;padding:12px}.overlay[hidden]{display:none}.overlay strong{font-size:clamp(28px,7vw,64px);color:#ffd477}.overlay button{background:#e8a744;color:#2d1e13;font-size:clamp(20px,4vw,30px);padding:14px 25px}.attack{width:100%;min-height:75px;background:#b73a29;border:3px solid #f0a46c;box-shadow:0 5px 0 #65251d;color:#fff7e5;font-size:clamp(28px,6vw,42px);touch-action:none;user-select:none;-webkit-user-select:none}.attack:active{box-shadow:0 2px 0 #65251d}.attack:disabled{opacity:.65;cursor:default}.hint{text-align:center;font-size:14px;color:#eddbc2;margin:0}.sr{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
 @media(orientation:landscape) and (max-height:600px){main{width:min(100%,calc((100vh - 145px)*1.956 + 24px));width:min(100%,calc((100dvh - 145px)*1.956 + 24px));gap:5px;padding:5px 8px}h1{font-size:20px}header a,header button{padding:5px 9px}.attack{min-height:48px;font-size:26px;padding:4px}.hint{display:none}.win{height:14px;width:14px}.meter{height:10px}}
@@ -325,7 +325,47 @@ c.addEventListener('contextrestored',function(){
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&(active()||needsDraw)){cancelFrame();lastDraw=-Infinity;schedule();}});
 // TouchEvent batches all newly placed fingers, including simultaneous touches.
 var touchMode=('ontouchstart' in window)||((navigator.maxTouchPoints||0)>0&&typeof window.TouchEvent==='function');
-var lastTouch=-Infinity;
+var lastTouch=-Infinity,advanceTouch=false,advancePointer=false,suppressAdvanceClick=false;
+var downPointers=new Set();
+function consume(e){if(e.cancelable)e.preventDefault();e.stopImmediatePropagation();}
+function resultTouch(e){
+ lastTouch=performance.now();
+ if(phase==='result'||advanceTouch){
+  var shouldAdvance=phase==='result'&&!advanceTouch;
+  advanceTouch=true;suppressAdvanceClick=true;consume(e);
+  if(shouldAdvance)reset();
+ }else{suppressAdvanceClick=false;}
+}
+function releaseTouch(e){if(e.touches.length===0)advanceTouch=false;}
+function resultPointer(e){
+ if(touchMode&&e.pointerType==='touch')return;
+ if(e.pointerType==='mouse'&&(e.button!==0||performance.now()-lastTouch<700))return;
+ downPointers.add(e.pointerId);
+ if(phase==='result'||advancePointer){
+  var shouldAdvance=phase==='result'&&!advancePointer;
+  advancePointer=true;suppressAdvanceClick=true;consume(e);
+  if(shouldAdvance)reset();
+ }else{suppressAdvanceClick=false;}
+}
+function releasePointer(e){downPointers.delete(e.pointerId);if(downPointers.size===0)advancePointer=false;}
+if(touchMode){
+ document.addEventListener('touchstart',resultTouch,{capture:true,passive:false});
+ document.addEventListener('touchend',releaseTouch,true);
+ document.addEventListener('touchcancel',releaseTouch,true);
+}
+if(window.PointerEvent){
+ document.addEventListener('pointerdown',resultPointer,true);
+ window.addEventListener('pointerup',releasePointer,true);
+ window.addEventListener('pointercancel',releasePointer,true);
+}else{
+ document.addEventListener('mousedown',function(e){if(e.button===0&&performance.now()-lastTouch>=700)resultPointer(e);},true);
+ window.addEventListener('mouseup',releasePointer,true);
+}
+window.addEventListener('blur',function(){advancePointer=advanceTouch=false;downPointers.clear();});
+document.addEventListener('click',function(e){
+ if(suppressAdvanceClick&&(e.detail>0||e.pointerType||performance.now()-lastTouch<700)){consume(e);return;}
+ if(phase==='result'){consume(e);reset();}
+},true);
 function bind(el){
  if(touchMode){el.addEventListener('touchstart',function(e){
   if(e.cancelable)e.preventDefault();lastTouch=performance.now();
@@ -339,7 +379,7 @@ function bind(el){
   if(e.button===0&&performance.now()-lastTouch>=700){if(e.cancelable)e.preventDefault();tap(1);}
  });}
 }
- bind(c);bind(attack);attack.addEventListener('click',function(e){if(e.detail===0&&!e.pointerType&&performance.now()-lastTouch>=700)tap(1);});next.addEventListener('click',reset);
+ bind(c);bind(attack);attack.addEventListener('click',function(e){if(e.detail===0&&!e.pointerType&&performance.now()-lastTouch>=700)tap(1);});
  sound.addEventListener('click',function(){muted=!muted;sound.textContent=muted?'音 OFF':'音 ON';sound.setAttribute('aria-pressed',!muted);if(muted)stopSounds();else hitSound(false);});
  updateUI();safeDraw(performance.now());if(needsDraw&&!contextLost&&g)schedule();
 })();

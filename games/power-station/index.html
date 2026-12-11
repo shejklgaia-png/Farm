@@ -49,8 +49,8 @@ header{display:flex;align-items:center;justify-content:space-between;flex-wrap:w
 @media(max-width:680px) and (orientation:portrait){#panel{flex-direction:column;min-height:0}#scene{flex:none}#scene svg{max-height:42vh}#hit,#finish{min-height:185px}#switch{min-height:100px;max-height:210px}}
 @media(orientation:landscape) and (max-height:480px){#panel{min-height:160px;gap:6px}#hit,#finish{min-height:165px;padding:8px;gap:5px}#switch{min-height:66px;font-size:50px}#label{font-size:21px;margin-top:2px}#cells i{height:14px}#scene{border-radius:10px}}
 @media(prefers-reduced-motion:reduce){#scene *,#switch{transition:none!important}}
-</style></head>
-<body><main><header><h1>POWER STATION</h1><button id="sound" aria-label="効果音の音量を変更">音：小</button></header>
+</style><style>#farmBack{box-sizing:border-box;display:inline-flex;position:static;align-items:center;justify-content:center;flex:0 0 auto;min-width:92px;min-height:44px;padding:8px 12px;margin:0;border:2px solid #9cbfaf;border-radius:9px;background:#225941;color:#fff;font:bold 16px/1.15 Arial,Meiryo,sans-serif;text-decoration:none;white-space:nowrap;touch-action:manipulation;cursor:pointer;z-index:auto}#farmBack:focus-visible{outline:3px solid #ffd76b;outline-offset:2px}#farmBack:active{background:#163e2d}</style></head>
+<body><main><header><a id="farmBack" href="../../index.html" aria-label="ゲームひろばへ戻る">← もどる</a><h1>POWER STATION</h1><button id="sound" aria-label="効果音の音量を変更">音：小</button></header>
 <div id="progress" role="progressbar" aria-label="起動進捗" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"></div>
 <p id="status" aria-live="polite"></p>
 <section id="panel"><div id="scene" aria-hidden="true"><svg viewBox="0 0 800 350" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

@@ -13,8 +13,8 @@ p{margin:5px 0;line-height:1.4}#status{font-weight:bold;font-size:18px;min-heigh
 #collection h2{font-size:17px;margin:0 0 5px}#tray{display:flex;flex-wrap:wrap}.cell{width:14.2857%;padding:2px}.cell svg{display:block;width:100%;height:auto;max-height:43px;background:#edf3ed;border-radius:6px;border:1px solid #c8d8cc}.cell.got svg{background:#fff3d0;border-color:#d0a34d}#clear{font-weight:bold;color:#225941;font-size:22px;text-align:center;margin:8px 0}[hidden]{display:none!important}
 @media(min-width:600px){.cell{width:8.33333%}}
 @media(orientation:landscape) and (max-height:500px){main{padding:4px 8px 8px;max-width:1100px}header a{padding:4px}h1{font-size:20px}#hint,#status{font-size:14px;margin:2px 0}#status{min-height:20px}#stage{height:62vh;max-height:none;min-height:0}.cell{width:5.55555%;padding:1px}.cell svg{max-height:27px}#collection{padding:4px;margin-top:4px}#collection h2{font-size:14px}#clear{font-size:18px;margin:2px 0}}
-</style></head><body><main>
-<header><h1>クレーンゲーム</h1><span id="count">0 / 35</span><a href="../../index.html">ゲームひろば</a></header>
+</style><style>#farmBack{box-sizing:border-box;display:inline-flex;position:static;align-items:center;justify-content:center;flex:0 0 auto;min-width:92px;min-height:44px;padding:8px 12px;margin:0;border:2px solid #9cbfaf;border-radius:9px;background:#225941;color:#fff;font:bold 16px/1.15 Arial,Meiryo,sans-serif;text-decoration:none;white-space:nowrap;touch-action:manipulation;cursor:pointer;z-index:auto}#farmBack:focus-visible{outline:3px solid #ffd76b;outline-offset:2px}#farmBack:active{background:#163e2d}@media(orientation:landscape) and (max-height:500px){#stage{height:min(62vh,calc(100vh - 142px))}}</style></head><body><main>
+<header><a id="farmBack" href="../../index.html" aria-label="ゲームひろばへ戻る">← もどる</a><h1>クレーンゲーム</h1><span id="count">0 / 35</span></header>
 <p id="hint">指で アームを うごかして、景品に ふれたら はなそう。</p><p id="status" role="status" aria-live="polite">景品を えらぼう</p>
 <svg id="stage" viewBox="0 0 900 460" aria-label="景品35個とクレーン。アームを指で動かし、景品に触れたら離す" role="img"></svg>
 <p id="clear" hidden>クリア！ 35こ ぜんぶ ゲット！</p>

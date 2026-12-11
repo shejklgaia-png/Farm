@@ -11,6 +11,9 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.text.InputType;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import android.view.WindowInsets;
@@ -28,6 +31,8 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> pendingFile;
     private AlertDialog backDialog, adminDialog;
     private FarmUpdates updates;
+    private FarmKiosk kiosk;
+    private boolean kioskRestored;
     private Button admin;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean checking, installing, checkedAtStartup;
@@ -40,6 +45,7 @@ public final class MainActivity extends Activity {
         getWindow().setStatusBarColor(0xff142b25);
         getWindow().setNavigationBarColor(0xff142b25);
         updates = new FarmUpdates(this);
+        kiosk = new FarmKiosk(this);
         web = new WebView(this);
         web.setBackgroundColor(0xff142b25);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -82,7 +88,7 @@ public final class MainActivity extends Activity {
                 if(admin != null) admin.setVisibility(View.GONE);
             }
             @Override public void onPageFinished(WebView view, String url) {
-                if(admin != null) admin.setVisibility(isHome(url)?View.VISIBLE:View.GONE);
+                if(admin != null){admin.setVisibility(View.VISIBLE);admin.setText(isHome(url)?(available!=null?"管理・更新あり":"管理"):"ひろば");}
                 if(isHome(url)&&!checkedAtStartup){checkedAtStartup=true;checkUpdates(false);}
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -122,8 +128,13 @@ public final class MainActivity extends Activity {
         int pad=(int)(12*getResources().getDisplayMetrics().density+.5f);
         ap.setMargins(pad,pad,pad,pad);
         frame.addView(admin,ap);
-        admin.setOnClickListener(v -> Toast.makeText(this,"管理メニューは長押しで開きます",Toast.LENGTH_SHORT).show());
-        admin.setOnLongClickListener(v -> { if(isHome(web.getUrl())) openAdmin(); return true; });
+        admin.setOnClickListener(v -> Toast.makeText(this,isHome(web.getUrl())?"管理メニューは長押しで開きます":"長押しでひろばに戻ります",Toast.LENGTH_SHORT).show());
+        admin.setOnLongClickListener(v -> {
+            if(isHome(web.getUrl()))openAdmin();
+            else new AlertDialog.Builder(this).setTitle("ひろばに戻りますか？")
+                .setNegativeButton("続ける",null).setPositiveButton("戻る",(d,w)->web.loadUrl(HOME)).show();
+            return true;
+        });
         setContentView(frame);
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
         immersive();
@@ -136,6 +147,7 @@ public final class MainActivity extends Activity {
     private boolean usable() { return !isFinishing()&&!isDestroyed()&&web!=null; }
     private void updateBadge() {
         if(admin==null)return;
+        if(!isHome(web.getUrl()))return;
         admin.setText(installing?"更新中":available!=null?"管理・更新あり":"管理");
     }
     private void checkUpdates(boolean showMenu) {
@@ -155,7 +167,68 @@ public final class MainActivity extends Activity {
     }
     private void openAdmin() {
         if(installing){Toast.makeText(this,"更新中です",Toast.LENGTH_SHORT).show();return;}
-        showAdmin();
+        if(kiosk.hasPin()) authenticate(this::showAdmin);
+        else showAdmin();
+    }
+    private EditText pinField(String hint) {
+        EditText field=new EditText(this);
+        field.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(12)});
+        field.setHint(hint);
+        return field;
+    }
+    private void authenticate(Runnable action) {
+        EditText pin=pinField("管理者PIN");
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("管理者認証").setView(pin)
+            .setNegativeButton("キャンセル",null).setPositiveButton("確認",null).create();
+        dialog.setOnDismissListener(d->immersive());
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(kiosk.waitSeconds()>0){pin.setError(kiosk.waitSeconds()+"秒後に再試行してください");return;}
+            if(!kiosk.verify(pin.getText().toString())){pin.setText("");pin.setError("PINが違います");return;}
+            dialog.dismiss();action.run();
+        });
+    }
+    private void createPin(Runnable action) {
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
+        int pad=(int)(20*getResources().getDisplayMetrics().density);box.setPadding(pad,0,pad,0);
+        EditText pin=pinField("6〜12桁の数字"),repeat=pinField("もう一度入力");
+        box.addView(pin);box.addView(repeat);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("管理者PINを設定")
+            .setMessage("解除に必要なPINです。職員が安全な場所に記録してください。")
+            .setView(box).setNegativeButton("キャンセル",null).setPositiveButton("保存",null).create();
+        dialog.setOnDismissListener(d->immersive());dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String value=pin.getText().toString();
+            if(!value.matches("[0-9]{6,12}")||!value.equals(repeat.getText().toString())){repeat.setError("6〜12桁の同じ数字を入力");return;}
+            try{kiosk.setPin(value);dialog.dismiss();action.run();}
+            catch(Exception e){repeat.setError("保存できませんでした");}
+        });
+    }
+    private void kioskAction() {
+        if(kiosk.locked()){
+            try{kiosk.exit();immersive();Toast.makeText(this,"キオスク解除",Toast.LENGTH_SHORT).show();}
+            catch(Exception e){Toast.makeText(this,"解除に失敗しました",Toast.LENGTH_LONG).show();}
+            return;
+        }
+        if(!kiosk.owner()){
+            new AlertDialog.Builder(this).setTitle("端末管理者設定が必要です")
+                .setMessage("施設の管理者がPCからADBでDevice Ownerを設定してください。通常の全画面モードは引き続き使用できます。")
+                .setPositiveButton("OK",null).show();return;
+        }
+        Runnable enter=()->{
+            try{kiosk.enter();immersive();Toast.makeText(this,"キオスク開始",Toast.LENGTH_SHORT).show();}
+            catch(Exception e){Toast.makeText(this,"キオスクを開始できませんでした",Toast.LENGTH_LONG).show();}
+        };
+        if(!kiosk.hasPin())createPin(enter);else enter.run();
+    }
+    private void releaseOwner() {
+        new AlertDialog.Builder(this).setTitle("端末管理権限を解除しますか？")
+            .setMessage("再びキオスクを使うにはPCで端末管理者設定が必要です。")
+            .setNegativeButton("キャンセル",null).setPositiveButton("解除",(d,w)->{
+                try{kiosk.releaseOwner();immersive();Toast.makeText(this,"端末管理権限を解除しました",Toast.LENGTH_SHORT).show();}
+                catch(Exception e){Toast.makeText(this,"解除できませんでした。端末管理者に確認してください",Toast.LENGTH_LONG).show();}
+            }).show();
     }
     private void showAdmin() {
         if(!usable()||!isHome(web.getUrl()))return;
@@ -163,13 +236,18 @@ public final class MainActivity extends Activity {
         String version=updates.current();
         if(version.length()>12)version=version.substring(0,12);
         String status=checking?"確認中":checkError!=null?checkError:available!=null?"新しいゲームデータがあります。":"最新の確認結果：更新なし";
-        AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle("管理者メニュー")
-            .setMessage("現在のゲームデータ： "+version+"\n"+status+"\n\n更新しても並び順などの端末内設定は維持されます。")
-            .setNegativeButton("閉じる",null);
-        if(available!=null){final FarmUpdates.Version v=available;b.setPositiveButton("更新する",(d,w)->confirmUpdate(v));}
-        else b.setPositiveButton("最新版を確認",(d,w)->checkUpdates(true));
-        if(!updates.isBundled())b.setNeutralButton("内蔵版に戻す",(d,w)->confirmRestore());
-        adminDialog=b.create();adminDialog.setOnDismissListener(d->immersive());adminDialog.show();
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
+        labels.add(available!=null?"ゲームを更新する":"最新版を確認");actions.add(()->{if(available!=null)confirmUpdate(available);else checkUpdates(true);});
+        if(!updates.isBundled()){labels.add("内蔵版に戻す");actions.add(this::confirmRestore);}
+        labels.add(kiosk.locked()?"キオスクを解除":"キオスクを開始");actions.add(this::kioskAction);
+        if(kiosk.hasPin()){labels.add("管理者PINを変更");actions.add(()->createPin(this::showAdmin));}
+        if(kiosk.owner()&&!kiosk.locked()){labels.add("端末管理権限を解除");actions.add(this::releaseOwner);}
+        adminDialog=new AlertDialog.Builder(this).setTitle("管理者メニュー｜"+(kiosk.locked()?"キオスク中":"通常"))
+            .setItems(labels.toArray(new String[0]),(d,w)->actions.get(w).run())
+            .setNegativeButton("閉じる",null).create();
+        adminDialog.setOnDismissListener(d->immersive());adminDialog.show();
+        Toast.makeText(this,status+" / "+version,Toast.LENGTH_SHORT).show();
     }
     private void confirmUpdate(FarmUpdates.Version version) {
         if(!isHome(web.getUrl())||installing)return;
@@ -220,11 +298,20 @@ public final class MainActivity extends Activity {
         super.onWindowFocusChanged(focused);
         if (focused) immersive();
     }
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); immersive(); }
+    @Override protected void onResume() {
+        super.onResume();if(web!=null)web.onResume();immersive();
+        if(!kioskRestored){kioskRestored=true;
+            if(kiosk.owner()&&kiosk.hasPin()&&kiosk.wanted())getWindow().getDecorView().post(()->{
+                if(!usable())return;
+                try{kiosk.enter();immersive();}catch(Exception e){Toast.makeText(this,"キオスク再開に失敗しました",Toast.LENGTH_LONG).show();}
+            });
+        }
+    }
     @Override protected void onPause() { if (web != null) web.onPause(); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) { if (web != null) web.saveState(state); super.onSaveInstanceState(state); }
     @Override public void onBackPressed() {
         if (web == null || (backDialog != null && backDialog.isShowing())) return;
+        if(kiosk.locked()) return;
         String url = web.getUrl();
         if (url == null || "/assets/index.html".equals(Uri.parse(url).getPath())) return;
         backDialog = new AlertDialog.Builder(this)

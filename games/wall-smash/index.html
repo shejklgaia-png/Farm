@@ -97,18 +97,23 @@ var sequences={
  kick3:{duration:875,contact:417,keys:[[0,0,0,0],[.10,.25,0,0],[.21,.80,0,.65],[.32,1,0,1],[.40,1,.60,.95],[.477,1,1,.85],[.54,.96,.85,.87],[.66,.93,.18,1],[.76,.65,0,.65],[.88,.22,0,.22],[1,0,0,0]]},
  walk:{duration:500,contact:-1,keys:[[0,0,0,0],[1,1,1,1]]}
 };
-function sample(seq,u){var k=seq.keys;u=clamp(u,0,1);for(var i=1;i<k.length;i++)if(u<=k[i][0]){var v=smooth((u-k[i-1][0])/(k[i][0]-k[i-1][0]));return [mix(k[i-1][1],k[i][1],v),mix(k[i-1][2],k[i][2],v),mix(k[i-1][3],k[i][3],v)]}return k[k.length-1].slice(1)}
+// Monotone cubic interpolation: continuous speed through intermediate poses,
+ // no overshoot or stop at each key unless the direction reverses.
+function sample(seq,u){
+ var k=seq.keys;u=clamp(u,0,1);
+ function slope(i,j){return (k[i+1][j]-k[i][j])/(k[i+1][0]-k[i][0])}
+ function tangent(i,j){if(i===0||i===k.length-1)return 0;var a=slope(i-1,j),b=slope(i,j);if(a*b<=0)return 0;var h0=k[i][0]-k[i-1][0],h1=k[i+1][0]-k[i][0],w0=2*h1+h0,w1=h1+2*h0;return (w0+w1)/(w0/a+w1/b)}
+ for(var i=1;i<k.length;i++)if(u<=k[i][0]){var h=k[i][0]-k[i-1][0],v=(u-k[i-1][0])/h,v2=v*v,v3=v2*v,out=[];for(var j=1;j<=3;j++){var a=k[i-1][j],b=k[i][j],x=(2*v3-3*v2+1)*a+(v3-2*v2+v)*h*tangent(i-1,j)+(-2*v3+3*v2)*b+(v3-v2)*h*tangent(i,j);out.push(clamp(x,Math.min(a,b),Math.max(a,b)))}return out}return k[k.length-1].slice(1)}
 function motionPose(name,u,bx){
- var q=sample(sequences[name],u),drive=q[0],extend=q[1],lift=q[2],kick=name==='kick2'||name==='kick3',rear=name==='cross',walk=name==='walk',m=style().mass;
+ var q=sample(sequences[name],u);if(sequences[name].contact>=0&&Math.abs(u-sequences[name].contact/sequences[name].duration)<1e-8){q[0]=1;q[1]=1;}var drive=q[0],extend=q[1],lift=q[2],kick=name==='kick2'||name==='kick3',rear=name==='cross',walk=name==='walk',m=style().mass;
  var targetY=name==='jab'?194:name==='cross'?275:name==='kick2'?356:437;
  var hip=[bx,304],lean=.055,turn=0,feet=[[bx-56,456],[bx+51,456]],footAngle=0;
  if(kick){hip[0]+=drive*30;hip[1]+=drive*3;lean-=drive*.20;turn=drive*.50;
  // Front support stays planted; rear leg folds, then extends; return via same chamber.
- var chamber=[bx+66,390],contact=[bx+165-32,targetY-9];
- feet[0]=[mix(feet[0][0],mix(chamber[0],contact[0],extend),lift),mix(feet[0][1],mix(chamber[1],contact[1],extend),lift)];
- // Exact contact frame. During extension the foot follows the chamber-to-target track.
- if(extend>0){var blend=Math.max(lift,smooth(extend*2));feet[0]=[mix(bx-56,mix(chamber[0],contact[0],extend),blend),mix(456,mix(chamber[1],contact[1],extend),blend)];}
- footAngle=0;
+ var chamber=[bx+65,390],contact=[bx+165-32,targetY-9];
+ var folded=[mix(bx-56,chamber[0],lift),mix(456,chamber[1],lift)];
+ feet[0]=[mix(folded[0],contact[0],extend),mix(folded[1],contact[1],extend)];
+ footAngle=-.48*extend;
  }else if(walk){var first=clamp(u*2,0,1),second=clamp(u*2-1,0,1);
  hip[0]+=101*smooth(u);hip[1]+=3*Math.sin(u*Math.PI*2);
  feet[1]=[bx+51+101*smooth(first),456-13*Math.sin(first*Math.PI)];
@@ -119,12 +124,12 @@ function motionPose(name,u,bx){
  var far=P(-19+(rear?turn*29:0),-105),near=P(19+(!kick&&!rear?turn*12:0),-103),head=P(0,-147);
  var wrists=[[head[0]+26,head[1]+20],[head[0]+43,head[1]+28]];
  if(!kick&&!walk){var idx=rear?0:1,sh=rear?far:near,end=[bx+140,targetY],dx=end[0]-sh[0],dy=end[1]-sh[1],dist=Math.hypot(dx,dy);if(dist>159.5){end=[sh[0]+dx*159.5/dist,sh[1]+dy*159.5/dist]}wrists[idx]=[mix(wrists[idx][0],end[0],extend),mix(wrists[idx][1],end[1],extend)];}
- return {hip:hip,lean:lean,feet:feet,hips:[[hip[0]-13*m,hip[1]+9],[hip[0]+13*m,hip[1]+9]],near:near,far:far,wrists:wrists,turn:turn,heel:kick?0:footAngle,kick:kick,extension:extend,back:rear,walk:walk};
+ return {hip:hip,lean:lean,feet:feet,hips:[[hip[0]-13*m,hip[1]+9],[hip[0]+13*m,hip[1]+9]],near:near,far:far,wrists:wrists,turn:turn,heel:footAngle,kick:kick,extension:extend,back:rear,walk:walk};
 }
 function drawMotion(q){
  var hip=q.hip,feet=q.feet;
  ellipse(hip[0]+6,ground+1,72,8,'rgba(0,0,0,.27)');
- if(!q.kick||q.extension<.03)ellipse(feet[0][0]+5,ground-1,25,3,'rgba(0,0,0,.22)');
+ if(!q.kick||feet[0][1]>450)ellipse(feet[0][0]+5,ground-1,25,3,'rgba(0,0,0,.22)');
  ellipse(feet[1][0]+5,ground-1,29,4,'rgba(0,0,0,.34)');
  leg(q.hips[0],feet[0],true,q.heel);leg(q.hips[1],feet[1],false,0);
  arm(q.far,q.wrists[0],true,q.back&&q.extension>.96);
@@ -153,6 +158,17 @@ function actor(t){
  sprite(active.name,u,active.to);
 }
 function drawPreviews(){var saved=c,old=selected;for(var j=0;j<options.length;j++){var canvas=$('pic'+j);selected=j;c=canvas.getContext('2d');c.clearRect(0,0,canvas.width,canvas.height);c.save();c.translate(canvas.width/2,canvas.height-8);c.scale(.55,.55);c.translate(0,-ground);drawMotion(motionPose('jab',0,0));c.restore()}selected=old;c=saved}
+
+function inspectSprites(){
+ var panel=document.createElement('section');panel.style.cssText='position:fixed;inset:0;z-index:20;background:#20282e;color:white;overflow:auto;padding:14px;font:16px system-ui';
+ var title=document.createElement('h2');title.textContent='WALL SMASH：全コマ確認';panel.appendChild(title);
+ var picker=document.createElement('select');options.forEach(function(k,j){var o=document.createElement('option');o.value=j;o.textContent=k.name;picker.appendChild(o)});picker.value=selected;panel.appendChild(picker);
+ var close=document.createElement('a');close.href=location.pathname+'?v=13';close.textContent='　ゲームに戻る';close.style.color='#ffd27a';panel.appendChild(close);
+ var content=document.createElement('div');panel.appendChild(content);
+ function show(){selected=Number(picker.value);prepareClips();content.textContent='';Object.keys(sequences).forEach(function(name){var clip=clips[name],label=document.createElement('h3');label.textContent=name+'：'+clip.n+'コマ / '+clip.duration+'ms'+(clip.contactIndex>=0?' / 接触 '+(clip.contactIndex+1)+'コマ目':'');content.appendChild(label);var sheet=document.createElement('div');sheet.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:5px';content.appendChild(sheet);for(var i=0;i<clip.n;i++){var frame=document.createElement('div');frame.style.cssText='border:1px solid '+(i===clip.contactIndex?'#ffcc66':'#52616c')+';background:#36454d;text-align:center';var pic=document.createElement('canvas');pic.width=clip.w;pic.height=clip.h;pic.style.cssText='width:100%;height:auto';var g=pic.getContext('2d');g.drawImage(clip.img,(i%clip.cols)*clip.w,Math.floor(i/clip.cols)*clip.h,clip.w,clip.h,0,0,clip.w,clip.h);frame.appendChild(pic);var caption=document.createElement('div');caption.textContent=(i+1)+(i===clip.contactIndex?' / HIT':'');frame.appendChild(caption);sheet.appendChild(frame)}})}
+ picker.addEventListener('change',show);document.body.appendChild(panel);show();
+}
+
 function background(){var g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#19272e');g.addColorStop(.8,'#45545a');g.addColorStop(1,'#21282a');c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle='#303d43';c.fillRect(0,70,W,12);c.fillRect(0,115,W,6);for(var x=46;x<W;x+=172){c.fillStyle='#243137';c.fillRect(x,0,17,ground);c.fillStyle='#52626a';c.fillRect(x+15,0,3,ground)}for(var j=0;j<5;j++){c.strokeStyle='rgba(170,191,194,.12)';c.lineWidth=2;c.strokeRect(40+j*185,96,146,245)}var f=c.createLinearGradient(0,ground-15,0,H);f.addColorStop(0,'#555454');f.addColorStop(1,'#282c2b');c.fillStyle=f;c.fillRect(0,ground-8,W,H-ground+8);for(var i=-4;i<8;i++)line([480+i*100,ground-8],[480+i*220,H],1,'rgba(210,205,192,.15)');line([0,ground],[W,ground],2,'#8c8171');c.fillStyle='#b8a05c';c.fillRect(0,ground+35,W,4);for(i=0;i<16;i++)poly([[i*70,ground+39],[i*70+24,ground+39],[i*70+7,ground+58],[i*70-17,ground+58]],'#302e29')}
 function brick(b){var x=b.x,y=b.y,w=b.w,h=b.h,g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,b.light);g.addColorStop(1,b.dark);c.fillStyle='#261c19';c.fillRect(x-2,y-2,w+4,h+4);c.fillStyle=g;c.fillRect(x,y,w,h);c.strokeStyle='#dc9b74';c.lineWidth=2;c.strokeRect(x+2,y+2,w-4,h-4);c.fillStyle='rgba(255,222,184,.11)';c.fillRect(x+3,y+3,w-6,5);for(var i=0;i<b.grain.length;i++){var q=b.grain[i];c.fillStyle=q[2]?'rgba(28,16,13,.15)':'rgba(255,224,190,.13)';c.fillRect(x+q[0]*w,y+q[1]*h,2,2)}if(b=== (active&&active.block)&&!active.hit&&active.wind>0){c.strokeStyle='rgba(255,206,103,.8)';c.lineWidth=2;c.strokeRect(x,y,w,h)}}
 function scene(){if(!sceneCache){sceneCache=document.createElement('canvas');sceneCache.width=W;sceneCache.height=H;sceneDirty=true}if(sceneDirty){var old=c;try{c=sceneCache.getContext('2d');background();blocks.forEach(function(b){if(!b.broken)brick(b)});sceneDirty=false}finally{c=old}}c.drawImage(sceneCache,0,0)}
@@ -190,6 +206,6 @@ for(var i=0;i<12;i++)progress.appendChild(document.createElement('i'));stage.add
 function showPicker(){picking=true;if(raf)cancelAnimationFrame(raf);raf=0;last=0;$('picker').hidden=false;stage.disabled=true;$('pick'+selected).focus()}
 function closePicker(){picking=false;$('picker').hidden=true;stage.disabled=completed;if(!completed&&(active||queue||bits.length||clouds.length||sparks.length||rings.length||shake||flash||doneAt)){if(active)active.start=performance.now()-active.age*1000;if(doneAt)doneAt=performance.now()+500;raf=requestAnimationFrame(tick)}else render(performance.now());$('choose').focus()}
 options.forEach(function(k,j){$('pick'+j).addEventListener('click',function(){selected=j;try{localStorage.setItem('farm-wall-fighter',String(j))}catch(e){}updatePick();picking=false;$('picker').hidden=true;reset();stage.focus()})});
-$('choose').addEventListener('click',showPicker);$('closepick').addEventListener('click',closePicker);window.addEventListener('resize',resize);updatePick();reset();drawPreviews();showPicker();
+$('choose').addEventListener('click',showPicker);$('closepick').addEventListener('click',closePicker);window.addEventListener('resize',resize);updatePick();reset();drawPreviews();showPicker();if(typeof location!=='undefined'&&/[?&]inspect=1(?:&|$)/.test(location.search))inspectSprites();
 })();
 </script></body></html>

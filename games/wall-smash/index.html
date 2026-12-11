@@ -89,7 +89,7 @@ function body(hip,lean,twist){var q=Math.round(clamp(twist,-.5,1)*4)/4,img=tile(
 // Frame references: Chottidao et al. 2022 Fig.1 (guard/jab/cross);
 // Barnamehei et al. 2020 p.53 (front kick, five sampled phases).
 // Independently authored poses, not copied photos or motion-capture data.
-var clips={},clipCharacter=-1,SPRITE_RATE=24,SPRITE_W=320,SPRITE_H=382,SPRITE_X=-112,SPRITE_Y=99,BAKE=.75;
+var clips={},clipCharacter=-1,SPRITE_RATE=24,SPRITE_W=320,SPRITE_H=382,SPRITE_X=-112,SPRITE_Y=99,BAKE=.65;
 var sequences={
  jab:{duration:500,contact:208,keys:[[0,0,0,0],[.10,.08,0,0],[.20,.28,.13,0],[.32,.76,.60,0],[.416,1,1,0],[.49,.94,.93,0],[.65,.49,.50,0],[.83,.12,.12,0],[1,0,0,0]]},
  cross:{duration:583,contact:250,keys:[[0,0,0,0],[.12,.15,0,0],[.23,.50,.16,0],[.34,.87,.66,0],[.429,1,1,0],[.50,.95,.94,0],[.64,.54,.52,0],[.82,.10,.12,0],[1,0,0,0]]},
@@ -141,7 +141,7 @@ function bakeClip(name){
  var old=c;try{c=img.getContext('2d');if(!c)return null;
  for(var i=0;i<n;i++){var time=i/(n-1)*seq.duration;
  // Explicitly preserve a contact cel and align the game hit to that cel.
- var contactIndex=Math.round(seq.contact/seq.duration*(n-1));
+ var contactIndex=seq.contact<0?-1:Math.round(seq.contact/seq.duration*(n-1));
  if(i===contactIndex&&seq.contact>=0)time=seq.contact;
  c.save();c.translate((i%cols)*w,Math.floor(i/cols)*h);c.beginPath();c.rect(0,0,w,h);c.clip();c.scale(w/SPRITE_W,h/SPRITE_H);c.translate(-SPRITE_X,-SPRITE_Y);drawMotion(motionPose(name,time/seq.duration,0));c.restore();
  }

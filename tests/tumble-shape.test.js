@@ -1,7 +1,7 @@
 const fs=require("fs"),path=require("path"),assert=require("assert");
 const h=fs.readFileSync(path.join(__dirname,"../games/tumble-shape/index.html"),"utf8");
 let js=h.match(/<script>([\s\S]*?)<\/script>/)[1];
-js=js.replace('resize();\n})();','resize();globalThis.TEST={get body(){return body},get running(){return running},get scale(){return scale},get effects(){return effects},get voices(){return voices},createBody,step,terrain,contacts,rotation,project,toss,halt,draw,resize,frame,get audio(){return audio}};\n})();');
+js=js.replace('resize();\n})();','resize();globalThis.TEST={get body(){return body},get running(){return running},get scale(){return scale},get cameraOffset(){return cameraOffset},get effects(){return effects},get voices(){return voices},createBody,step,terrain,contacts,rotation,project,mv,add,freeRise,fivefoldLift,toss,halt,draw,resize,frame,get audio(){return audio}};\n})();');
 const handlers={};
 let calls=0,invalid=0,raf=0,queue={},clock=0,plays=0;
 let seed=0xFA412026;const seeded=Object.create(Math);
@@ -36,11 +36,32 @@ for(let i=0;i<100;i++){
 }
 console.log({impacts,groundHits,wallHits,nonfinite,maxPen,maxY,sleep,minImpacts,maxImpacts,unique:signatures.size,maxAngular});
 assert.equal(nonfinite,0);assert.equal(signatures.size,100);assert(groundHits&&wallHits);assert(maxPen<.12);assert(minImpacts>=3);assert.equal(sleep,100);
+// Calibrate the ascent at all normal/reduced launch-speed extremes.
+let maxRiseError=0;
+for(const base of [2.1,3,3.6,4.2])for(const horizontal of [0,3.2,4.7,5.8,7,8.5]){
+ const ratio=T.freeRise(T.fivefoldLift(base,horizontal),horizontal)/T.freeRise(base,horizontal);
+ maxRiseError=Math.max(maxRiseError,Math.abs(ratio-5));assert(Math.abs(ratio-5)<.001);
+}
+function measuredRise(v){
+ const b=T.createBody();b.p=[0,10,0];b.v=[0,v,0];b.w=[0,0,0];let peak=b.p[1];
+ while(b.v[1]>0){T.step(b,1/120,()=>{});peak=Math.max(peak,b.p[1]);}
+ return peak-10;
+}
+for(const v of [2.1,3,3.6,4.2])assert(Math.abs(measuredRise(T.fivefoldLift(v,0))/measuredRise(v)-5)<.001);
+console.log("fivefold free-flight rise: max absolute ratio error",maxRiseError);
 function tick(ms){clock+=ms;const q=queue;queue={};Object.values(q).forEach(f=>f(clock));}
 const ev={clientX:140,clientY:120,pointerId:1,preventDefault(){}};
+handlers["generate:click"]();assert(T.body.v[1]>=3&&T.body.v[1]<=4.2);handlers["stop:click"]();
+handlers["field:pointerdown"](ev);handlers["field:pointerup"](ev);assert(T.body.v[1]>6);handlers["stop:click"]();
+handlers["field:pointerdown"](ev);handlers["field:pointerup"]({...ev,clientX:260});assert(T.body.v[1]>=3&&T.body.v[1]<=4.2);handlers["stop:click"]();
+
 for(const size of [[975,418],[390,844],[768,1024],[320,568],[1280,800]]){
  for(const id of ["field","arena"]){elems[id].clientWidth=size[0];elems[id].clientHeight=size[1]-120;}
  handlers["win:resize"]();assert(T.scale>0);
+ const y=T.body.p[1];T.body.p[1]=9;T.draw();
+ const highMin=Math.min(...T.body.verts.map(v=>T.project(T.add(T.body.p,T.mv(T.rotation(T.body.q),v)))[1]+T.cameraOffset));
+ assert(highMin>=11.999,"high-flying model is framed");
+ T.body.p[1]=y;T.draw();
  const prior=JSON.stringify(T.body.verts);
  handlers["field:pointerdown"](ev);handlers["field:pointerup"](ev);assert(T.running);
  for(let i=0;i<120;i++)tick(1000/60);
@@ -53,7 +74,7 @@ for(const size of [[975,418],[390,844],[768,1024],[320,568],[1280,800]]){
 }
 handlers["volume:input"]({target:{value:"0"}});assert.equal(elems.volumeValue.textContent,"0%");
 const beforeMute=plays;handlers["generate:click"]();for(let i=0;i<240;i++)tick(1000/60);assert.equal(plays,beforeMute);
-for(let i=0;i<120;i++){T.toss(1,.5);tick(1000/60);assert(T.body.p[1]<4.5,"repeated launches cannot climb indefinitely");}
+for(let i=0;i<120;i++){T.toss(1,.5,true);tick(1000/60);assert(T.body.p[1]<7.5,"repeated high launches cannot climb indefinitely");}
 context.document.hidden=true;handlers["doc:visibilitychange"]();assert(!T.running);assert.equal(Object.keys(queue).length,0);
 context.document.hidden=false;
 // Reinitialize in a browser lacking PointerEvent and exercise the Touch Events fallback.

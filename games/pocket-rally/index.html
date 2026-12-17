@@ -324,12 +324,6 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  #buttons.simulator #pedals button{font-size:clamp(12px,3.2vw,18px)}
 }
 @media(max-width:380px){#topHome{gap:3px}#prefs{font-size:11px;padding:0 6px}#topHome .wallet{font-size:12px}}
-#rotatePhone{display:none}
-@media (orientation:portrait){
- #rotatePhone{display:flex;position:fixed;inset:0;z-index:100;background:#0f2349;color:white;align-items:center;justify-content:center;gap:20px;flex-direction:column;text-align:center;font-size:clamp(16px,4.2vw,26px)}
- #rotatePhone svg{width:110px;height:82px;color:#ffda32}
- #rotatePhone button{padding:13px 22px;background:#ffda32;color:#132344;border-radius:14px}
-}
 .tuning .driveModes button{font-size:clamp(11px,2vh,15px);padding:9px 2px}
 #buttons.freeTurn #steer .grip{background:#0f6483;border-color:#89fafa}
 #buttons.freeTurn #steer .press,#buttons #steer .held{background:#ffca22;color:#16214a}
@@ -371,6 +365,26 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #buttons.simulator:not(.oneHand) #thumb{align-self:end;width:min(34vw,50vh,352px);height:clamp(52px,18vh,122px);pointer-events:auto}
 .tuning .driveModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:420px){.tuning .driveModes{grid-template-columns:1fr 1fr}}
+@media(max-aspect-ratio:11/10){
+ #buttons.oneHand{--gap:clamp(4px,.75vh,8px);--row:clamp(29px,min(11vw,5.05vh),62px);grid-template-columns:min(56vw,33vh,320px)}
+ #buttons.oneHand #pedals button{font-size:clamp(12px,3.7vw,19px)}
+ #buttons.oneHand~#driveRead{left:0;bottom:6%;transform:none}
+ #buttons.oneHand.leftHand~#driveRead{left:auto;right:0}
+ #buttons.simulator:not(.oneHand) #thumb{width:min(51vw,40vh,365px);height:clamp(56px,10vh,108px)}
+ #buttons.simulator:not(.oneHand)~#driveRead{left:0;bottom:calc(clamp(56px,10vh,108px) + 15px);transform:none}
+ #driveRead{font-size:clamp(11px,3vw,18px)}
+ #buttons.simulator~#notice{max-width:80vw;width:max-content;top:42%}
+ #drive.manualHUD #hudRight{display:flex;align-items:flex-end;gap:5px}
+ #drive.manualHUD #gps{width:clamp(76px,24vw,150px);height:clamp(76px,24vw,150px)}
+ #drive.manualHUD #region,#drive.manualHUD #serviceHud{display:flex}
+ #serviceHud,#grade{font-size:clamp(10px,2.8vw,16px);padding:4px 6px}
+ #hudLeft{max-width:56vw}
+ #nav{max-width:100%;font-size:clamp(11px,3.25vw,20px);gap:.4em;padding:.42em .55em}
+ #nav>div{min-width:0}
+ #goal{max-width:100%}
+ #bend{white-space:normal}
+ #score{font-size:clamp(10px,2.95vw,16px);line-height:1.4}
+}
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -421,7 +435,6 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  <div id="toast" hidden></div>
 </div>
 <div id="overlay" role="dialog" aria-modal="true" hidden></div>
-<div id="rotatePhone"><svg viewBox="0 0 110 82" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><rect x="8" y="25" width="94" height="51" rx="8"/><path d="M88 27V74M18 16Q50 -7 81 14M68 16L82 15 79 3"/></svg><div>端末を横向きにしてください</div><button id="fullWide">全画面で開く</button></div>
 <script id="simulation">
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), pick=n=>Math.floor(Math.random()*n);
@@ -6303,10 +6316,6 @@ function release(source){
  if(hold&&source===hold.source){clearTimeout(hold.timer);hold=null}
 }
 function setup(){
- el('fullWide').onclick=async()=>{
-  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch{}
-  try{await screen.orientation.lock('landscape')}catch{set('fullWide','端末の自動回転をオンにしてください')}
- };
  if(standalone){
   const update=el('farm');
   document.title='ポケットラリー';
@@ -6364,7 +6373,7 @@ const steerDirection={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1};
 const bindings={Space:'hand',ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'gripL',ArrowRight:'gripR',KeyQ:'driftL',KeyE:'driftR',KeyA:'laneL',KeyD:'laneR'};
 window.addEventListener('keydown',e=>{
  const k=e.code;
- if(e.repeat||innerHeight>=innerWidth)return;
+ if(e.repeat)return;
  if(panel==='lookup'&&k==='Enter'&&!e.isComposing){e.preventDefault();runAction('load');return}
  if(k==='Escape'){if(panel)runAction('close');else if(g)runAction('pause');return}
  if(panel)return;
@@ -6398,12 +6407,12 @@ function frame(now){
  if(steerKey&&steerKey.startsWith('Arrow')&&Math.abs(g.steer)<96){
   steerWheel(g,clamp(g.steer+steerDirection[steerKey]*dt*175,-96,96));dirty=true
  }
- const running=innerWidth>innerHeight&&g&&!panel&&(g.go||g.count);
+ const running=g&&!panel&&(g.go||g.count);
  if(running){driveTick(dt);handle()}
  const p=g&&g.p;
  radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
   !document.hidden&&(!panel||panel==='garage'||panel==='sound'),running?g.fx.scrape:0);
- const title=innerWidth>innerHeight&&!g&&!panel&&!document.hidden;
+ const title=!g&&!panel&&!document.hidden;
  if(!title)titleAt=0;
  if(dirty||running&&now-drawAt>=(low?31:15)||title&&now-titleAt>=(low?65:40)){
   const t=performance.now();drawAt=now;dirty=false;
@@ -6423,7 +6432,11 @@ function idle(){
  clearInput();swipe=null;silence();
  if(g&&!panel)pause();else saveNow();
 }
-window.addEventListener('resize',()=>{if(innerHeight>=innerWidth&&g&&!panel)idle();resize()});
+// Preserve the drive on rotation, but discard presses tied to old screen coordinates.
+window.addEventListener('resize',()=>{
+ if(g&&!panel){clearInput();swipe=null}
+ resize()
+});
 window.addEventListener('pagehide',idle);
 window.addEventListener('blur',idle);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)idle()});

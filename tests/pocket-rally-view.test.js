@@ -46,10 +46,10 @@ function canvas(width = 1, height = 1) {
   return target;
 }
 const {
-  profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
+  profile, newGame, defaults, command, advance, pose, titleDrive, titleSize, driver, tangent, enter, scene, carAspect,
   chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
 } = new Function('Math', 'document', sources.join('\n') + `
-  return {profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
+  return {profile, newGame, defaults, command, advance, pose, titleDrive, titleSize, driver, tangent, enter, scene, carAspect,
     chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
 `)(math, { createElement: () => canvas() });
 
@@ -88,23 +88,61 @@ for(const [width,height] of [[432,243],[190,432]]){
     game.view=view;
     const still=chaseCamera(width,height,game,false);
     const body=carAspect(still.cam,still.b);
-    for(const turn of [-1,1])for(const strength of [0,100,400]){
+    const radius=rig=>Math.hypot(rig.b.x-rig.cam.x,rig.b.z-rig.cam.z);
+    const onScreen=({cam,b})=>{
+      const a=Math.atan2(b.x-cam.x,b.z-cam.z);
+      return width/2+cam.f*Math.tan(a-cam.a);
+    };
+    for(const turn of [-1,1])for(const strength of [0,100,200,400]){
       game.p.queued=turn;game.p.slide=true;
       game.fx.lead=turn;game.orbit=strength;
-      const {cam,b}=chaseCamera(width,height,game,false);
-      const preview=carAspect(cam,b);
-      assert(Math.abs(preview.angle-body.angle)<1e-8);
+      const rig=chaseCamera(width,height,game,false),{cam,b}=rig;
+      const preview=carAspect(cam,b),delta=turn*strength*Math.PI/800;
+      assert(Math.abs(cam.a-still.cam.a-delta)<1e-8);
+      assert(Math.abs(radius(rig)-radius(still))<1e-8,'constant orbit radius');
+      const chord=Math.hypot(cam.x-still.cam.x,cam.z-still.cam.z);
+      assert(Math.abs(chord-2*radius(still)*Math.sin(Math.abs(delta)*.5))<1e-8,'eye follows arc');
+      assert(Math.abs(preview.angle-body.angle+delta)<1e-8,'side becomes visible');
       assert(Math.abs(preview.pitch-body.pitch)<1e-8);
       assert.equal(cameraRoll(game),0);
-      if(strength)assert(turn*(cam.a-still.cam.a)>0);
-      else assert.equal(cam.a,still.cam.a);
-      const a=Math.atan2(b.x-cam.x+cam.skew*(b.z-cam.z),b.z-cam.z);
-      const x=width/2+cam.reframe+cam.f*Math.tan(a-cam.a);
-      assert(x>width*.2 && x<width*.8,'player in frame');
+      assert.deepEqual(b,still.b,'reservation cannot rotate the vehicle');
+      assert(Math.abs(onScreen(rig)-onScreen(still))<1e-8,'no sideways camera pan');
+      scene(c,width,height,game,false);
     }
   }
 }
 
+for(const turn of [-1,1])for(const mode of ['grip','drift']){
+  const game=newGame('free',profile({orbit:200}));
+  game.p=driver(world.ways.findIndex(w=>w.choices.length===3 && w.choices.every(q=>!q.t||q.angle>20) && w.road.run>60));
+  const button=mode+(turn<0?'L':'R');
+  const before=pose(game.p);
+  command(game,button);
+  const {cam,b}=chaseCamera(432,243,game,false);
+  assert.deepEqual(b,before);
+  assert(Math.abs(carAspect(cam,b).angle+turn*Math.PI/4)<1e-8);
+  command(game,button);
+  assert.equal(game.fx.lead,0);
+  command(game,'gas');command(game,button);
+  for(let i=0;i<10;i++)advance(game,.1);
+  assert.equal(game.fx.lead,turn);
+  command(game,button);
+  for(let i=0;i<10;i++)advance(game,.1);
+  assert.equal(game.fx.lead,0);
+}
+// The title follows its own driver across junctions, including curved sections.
+assert.deepEqual(titleSize(360, 800, 3), {w: 864, h: 1920});
+assert.deepEqual(titleSize(800, 360, 1), {w: 1120, h: 504});
+const titleDriver = driver(world.starts[0]);
+let crossed = 0;
+for (let i = 0; i < 900; i++) {
+  const h = titleDriver.h;
+  titleDrive(titleDriver, .625);
+  const pt = pose(titleDriver);
+  assert(Number.isFinite(pt.x + pt.y + pt.z + pt.a));
+  if (titleDriver.h !== h) crossed++;
+}
+assert(crossed > 0);
 let poses = 0, scenes = 0;
 for (let n = 0; n < fleet.length; n++) {
   for (const pitch of [.05, .35, .95, 1.36]) for (let k = 0; k < 8; k++) {
@@ -200,7 +238,7 @@ for(const turn of [-1,1]){
   demo.fx.slip=1;demo.fx.trail=.8;demo.fx.dive=turn;
   const shifted=chaseCamera(432,244,demo,false).cam;
   const extra=turn*(shifted.a-neutral.a);
-  assert(extra>.14 && extra<.17, 'look into reserved turn');
+  assert(Math.abs(extra-Math.PI/8)<1e-8, 'default 22.5 degree orbit');
   const bank=cameraRoll(demo);
   assert.equal(bank,turn*.026);
   demo.orbit=0;

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="jp.farm.pocketrally" android:versionCode="10600" android:versionName="1.6.0">
+    package="jp.farm.pocketrally" android:versionCode="10601" android:versionName="1.6.1">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="ポケットラリー" android:icon="@drawable/racer"

@@ -12,12 +12,12 @@ math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
   roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
-  setDestination, clearNavigation, selectedExit, steerWheel, switchControls, turnPoint, raceControl, manualDrive,
+  setDestination, clearNavigation, selectedExit, buttonAngle,steerWheel, switchControls, turnPoint, raceControl, manualDrive,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
     roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
-    setDestination,clearNavigation,selectedExit,steerWheel,switchControls,turnPoint,raceControl,manualDrive,
+    setDestination,clearNavigation,selectedExit,buttonAngle,steerWheel,switchControls,turnPoint,raceControl,manualDrive,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
 const stars = world.stars;
@@ -644,6 +644,40 @@ function manual(sim,speed=55,h=straight){
   const g=clearRoad(newGame('free',profile({sim,racing:!sim})));
   g.p=driver(h);g.p.v=speed;press(g,'gas',speed>55?2:1);
   return g
+}
+// Upgrade old settings without changing a player's mode. The one-handed
+// layout uses the simulator physics, with its own persistent selection.
+assert(!profile().sim&&!profile().oneHand&&!profile().racing);
+assert(profile({sim:true}).sim&&!profile({sim:true}).oneHand);
+assert(profile({racing:true}).racing&&!profile({racing:true}).sim);
+const one=profile(JSON.parse(JSON.stringify(profile({oneHand:true,pressTime:true,hand:'left',response:'soft'}))));
+assert(one.oneHand&&one.sim&&!one.racing&&one.pressTime);
+assert.equal(one.hand,'left');assert.equal(one.response,'soft');
+assert.equal(profile({response:'invalid'}).response,'normal');
+assert.equal(buttonAngle(0,1,false,'normal'),0);
+for(const timed of [false,true]){
+  for(const k of ['soft','normal','fast']){
+    let last=0;
+    for(let i=0;i<=100;i++){
+      const v=buttonAngle(i/100,i/100,timed,k);
+      assert(v>=last&&v<=96);last=v;
+      near(buttonAngle(-i/100,i/100,timed,k),-v);
+    }
+    assert.equal(last,96);
+  }
+  const angles=['soft','normal','fast'].map(k=>buttonAngle(.5,.16,timed,k));
+  assert(angles[0]<angles[1]&&angles[1]<angles[2]);
+}
+for(const side of [-1,1]){
+  const g=clearRoad(newGame('free',one));
+  g.p=driver(both);g.p.left=tangent(g.p)+.01;g.p.v=120;press(g,'gas',2);
+  steerWheel(g,buttonAngle(side*.8,.4,false,'normal'));
+  for(const [i,pedal] of ['','brake','hand'].entries()){
+    if(pedal)press(g,pedal);
+    advance(g,.045);assert.equal(g.p.free.tech,i+1);
+    assert.equal(Math.sign(g.p.free.rate),side);
+  }
+  steerWheel(g,0);advance(g,.05);assert.equal(g.p.free.tech,0);
 }
 const wheel=manual(true);
 for(const n of [-180,-45,45,190,0]){

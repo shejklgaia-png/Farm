@@ -1268,6 +1268,15 @@ function trafficNear(a,b,reach){
  return b.x>=e.minX-pad&&b.x<=e.maxX+pad&&b.z>=e.minZ-pad&&b.z<=e.maxZ+pad
 }
 function trafficPose(a){return pose(a)}
+// Reserve the intersection before the turn, even when the chosen exit is
+// supplied by navigation or the road itself bends. No traffic is respawned.
+function turningNode(g){
+ const p=g.p;
+ if(p.arc)return p.arc.turning?p.arc.node:-1;
+ if(p.v<1||p.left-tangent(p)>clamp(p.v/3.6*2,24,96))return -1;
+ const exit=selectedExit(g)||branch(p,defaultTurn(p));
+ return exit.t||exit.angle>=14?p.i:-1
+}
 function bendLimit(s,q){
  return Math.round(s.grip*clamp(Math.sqrt(q.radius/17),.69,2.75));
 }
@@ -1422,6 +1431,7 @@ function junction(g){
  g.fx.entryLead=g.fx.lead;
  enter(p,t,sway);
  if(p.arc){
+  p.arc.turning=!!t||q.angle>=14;
   p.arc.fast=fast;p.arc.slide=drift;p.arc.cap=fast?s.hi:q.angle>=14?limit:Infinity;
   if(g.sim){p.arc.sim=true;tightenDrift(g,type);steerWheel(g,g.steer)}
  }
@@ -1643,7 +1653,7 @@ function step(g,dt){
   }
  }
  if(g.done)return;
- const car=pose(p);
+ const car=pose(p),reserved=turningNode(g),approach=p.arc?p.arc.prev:p.h;
  for(const a of g.traffic){
   const metres=(a.cruise||12)*dt;
   if(a.arc){
@@ -1651,7 +1661,10 @@ function step(g,dt){
    if(a.arc.s>=a.arc.len){a.left-=a.arc.s-a.arc.len;a.arc=null}
   }else{
    const stop=tangent(a);
-   if(a.left>stop+2.5||signal(a.h,g.time)>=0)a.left-=metres;
+   if(a.i===reserved&&a.h!==approach){
+    // Ease to a stop, never reversing a car already at the line.
+    a.left-=Math.min(metres,Math.max(0,a.left-stop-5)*dt*3);
+   }else if(a.left>stop+2.5||signal(a.h,g.time)>=0)a.left-=metres;
    if(a.left<=stop){
     const extra=stop-a.left;
     const t=Math.random()<.68?defaultTurn(a):choices(a)[pick(choices(a).length)].t;
@@ -1659,7 +1672,19 @@ function step(g,dt){
    }
   }
   // A road cannot cross the expressway without a shared interchange.
-  if(g.cool<=0&&p.v>9&&trafficNear(a,car,2.19)&&separation(car,pose(a))<2.18){
+  // A vehicle committed before a late reservation must clear the turn
+  // continuously. Do not count the same overlap on the first exit frame.
+  if(!trafficNear(a,car,5)){
+   if(a.clearing)a.clearing=false;
+   continue
+  }
+  const gap=separation(car,pose(a));
+  if(p.arc?.turning&&gap<5)a.clearing=true;
+  if(a.clearing){
+   if(gap<5)continue;
+   a.clearing=false
+  }
+  if(g.cool<=0&&p.v>9&&gap<2.18){
    g.hurt++;g.car.hp=Math.max(0,g.car.hp-(s.body==='dump'?4:9));harm(g,Math.min(26,9+Math.round(p.v*.086)));p.v*=s.body==='dump'?.79:.44;p.boost=0;
    if(p.arc)p.arc.fast=false;
    g.fx.hit=1;g.cool=1.6;g.combo=0;event(g,'hit','接触！');
@@ -3820,7 +3845,7 @@ const drawCity = (function () {
   const horizon=cam.horizon+F*pitch,half=W*.5,slope=half/F;
   const datum=(cam.alt??world.ground(cx,cz))-pitch*(cam.subjectDepth||0);
   const eyeY=datum+eye;
-  const near=max(.3,F*eye/(H-cam.horizon)-.25),range=low?118:181;
+  const near=max(.3,F*eye/(H-cam.horizon)-.25),range=cam.panorama?(low?170:248):low?118:181;
   // Conservative upper bound for visible() at r <= 64 m.
   const reach=Math.hypot(range+64,(range+64)*slope+64*(1+slope))+1;
   const level=()=>horizon;
@@ -4057,7 +4082,7 @@ const drawCity = (function () {
    }
    nearby.sort((a,b)=>b.depth-a.depth);
    for(let phase=0;phase<3;phase++)for(const tile of nearby){
-    const d=tile.d*(low?2:1.32);
+    const d=tile.d*(cam.panorama?(low?1.4:1):low?2:1.32);
     for(const mark of tile.paint[phase])if(d<mark.far){
      const col=mark.color;
      kind=phase<2?phase+2:col==='#88a3bb'||col==='#7588a3'||col==='#8196ab'?5:4;
@@ -4289,6 +4314,9 @@ const drawCity = (function () {
   }
   // Put opaque geometry in the depth map before any transparent sprite.
   for(const tube of tubes){
+   // Once the player has emerged, the rising camera can still lie behind
+   // the portal. Cut away that roof instead of drawing it over the road.
+   if(cam.panorama&&!cam.inside&&focus&&tube.ends.every(v=>view(v.x,v.z).d<=focus.d+.5))continue;
    let entry=null,dist=Infinity;
    for(const v of tube.ends){
     const dx=cx-v.x,dz=cz-v.z;
@@ -5003,15 +5031,18 @@ function streetBearing(a,skew){
 function chaseCamera(W,H,g,low){
  const p=g.p,b=pose(p),geo=geometry(p),portrait=W/H<=1.1;
  const look=p.arc?Math.sin(p.arc.s/p.arc.len*Math.PI)*clamp(p.arc.delta*1.05,-1,1):0;
- const rear=!!g.rear,side=!rear&&g.view===1,high=!rear&&g.view===2;
+ const rear=!!g.rear,side=!rear&&g.view===1,panorama=!rear&&g.view===3,high=panorama||!rear&&g.view===2;
  const e=direction(p).road,at=roadAt(p);
- const shelter=e.tunnel&&!p.arc?ease((Math.min(at-e.lo-e.mouth,e.lo+e.exit-at)+25)/21):0;
- const h=H*(high?.135+shelter*.18:side?.29:portrait?.39:.344);
+ // Start descending at the edge of a tunnel's approach. Use a longer
+ // ramp for the elevated view, including the short tunnels in town.
+ const ramp=panorama?Math.min(51,e.mouth):25;
+ const shelter=e.tunnel&&!p.arc?ease((Math.min(at-e.lo-e.mouth,e.lo+e.exit-at)+ramp)/(ramp-4)):0;
+ const h=H*(panorama?.01+shelter*.305:high?.135+shelter*.18:side?.29:portrait?.39:.344);
  const zoom=1+g.fx.zoom,orbit=rear?0:g.fx.lead*orbitDegrees(g.orbit)*DEG;
- const base=H*(high?(portrait?.627:.704):portrait?.702:.847);
- const f=clamp(W*.66,H*.68,H*1.32)*(1-.056*p.v/190)*zoom*(high?.78:side?.92:1);
- const lift=high?13.4:side?5.15:portrait?3.95:3.77;
- const eye=lift+(3.74-lift)*shelter+(g.ahead&&!high&&!rear?1.12*(1-shelter):0);
+ const base=H*(panorama?(portrait?.65:.78):high?(portrait?.627:.704):portrait?.702:.847);
+ const f=clamp(W*.66,H*.68,H*1.32)*(1-.056*p.v/190)*zoom*(panorama?1:high?.78:side?.92:1);
+ const lift=panorama?32:high?13.4:side?5.15:portrait?3.95:3.77;
+ const eye=panorama?lift*Math.pow(3.74/lift,shelter):lift+(3.74-lift)*shelter+(g.ahead&&!high&&!rear?1.12*(1-shelter):0);
  const offset=side?Math.min(.39,W*.36/f):0;
  // Swing the eye around the car at fixed radius. The viewing ray turns
  // by the same angle, so the car stays anchored without screen panning.
@@ -5022,9 +5053,9 @@ function chaseCamera(W,H,g,low){
  const light=h=>[0,.89,0,0,0,.08,0,0,0][world.ways[h].road.zone];
  const fade=p.arc?.5-.5*Math.cos(Math.PI*p.arc.s/p.arc.len):1;
  const tint=p.arc?light(p.arc.prev)*(1-fade)+light(p.h)*fade:light(p.h);
- const cam={focus:b,tint,subjectDepth:depth,x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
+ const cam={focus:b,tint,panorama,subjectDepth:depth,x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
   a,horizon:h,eye,f,low,skew:geo.skew,bend:geo.bend*W*(rear?-1:1),
-  grade:geo.pitch*Math.cos(bearing-b.a)*.73,alt:geo.alt,inside:geo.tunnel,
+  grade:geo.pitch*Math.cos(bearing-b.a)*(panorama?.25+.48*shelter:.73),alt:geo.alt,inside:geo.tunnel,
   tracks:g.fx.tracks,elev:geo.elev};
  return {cam,look,portrait,high,side,b};
 }
@@ -5037,7 +5068,7 @@ function carAspect(cam,pos){
 let motionLayer;
 function cameraRoll(g){
  if(g.rear||!g.tilt||!g.fx.lean)return 0;
- return -g.fx.lean*(g.view===2?.014:.026)*(g.tilt/100)
+ return -g.fx.lean*(g.view===3?.008:g.view===2?.014:.026)*(g.tilt/100)
 }
 function scene(c,W,H,g,low){
  const f=g.fx,roll=cameraRoll(g),shake=f.hit*f.hit;
@@ -5058,20 +5089,22 @@ function driveFrame(c,W,H,g,low){
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
  function addCar(pos,o,tag){
   actor(pos,(cc,x,y,k,d)=>{
-   if(d<2.5||k<1)return;
+   if(d<2.5||(!cam.panorama&&k<1))return;
    const {angle,pitch}=carAspect(cam,pos);
-   const fade=clamp((d-cam.subjectDepth+4)/4,.24,1);
+   const fade=clamp((d-cam.subjectDepth+4)/4,.24,1)*
+    (cam.panorama?ease(((low?170:248)-d)/22):1);
    if(fade<1)cc.globalAlpha=fade;
-   const w=k*(2.22+(tallBody(o)?1.68:1.21)*Math.abs(Math.sin(angle)));
+   const width=k*(2.22+(tallBody(o)?1.68:1.21)*Math.abs(Math.sin(angle)));
+   const w=cam.panorama?Math.max(4,width*(cam.inside?1:1.15)):width;
    sprite(cc,x,y,w,angle,{...o,pitch,t},false);
    if(fade<1)cc.globalAlpha=1;
    if(tag&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
   });
  }
  for(const m of g.traffic){
-  if(!trafficNear(m,b,180))continue;
+  if(!trafficNear(m,b,cam.panorama?215:180))continue;
   const pos=trafficPose(m);
-  if(Math.abs(pos.x-b.x)+Math.abs(pos.z-b.z)<180){
+  if(cam.panorama?distance(pos,b)<215:Math.abs(pos.x-b.x)+Math.abs(pos.z-b.z)<180){
    addCar(pos,{body:['kei','race','truck','van','taxi','spyder','bus','offroad','pickup','food','dump','trash'][m.id%12],paint:m.paint,stripe:2},'');
   }
  }
@@ -5121,7 +5154,7 @@ function driveFrame(c,W,H,g,low){
  }
  for(const h of world.lights){
   const w=world.ways[h],v=world.nodes[w.to];
-  if(Math.cos(w.end-cam.a)<.38||Math.abs(b.x-v.x)+Math.abs(b.z-v.z)>165)continue;
+  if(Math.cos(w.end-cam.a)<.38||Math.abs(b.x-v.x)+Math.abs(b.z-v.z)>(cam.panorama?225:165))continue;
   const pt=offset(v,w.end,-w.road.width-1,-v.r-2.5);
   actor(pt,(cc,x,y,k,d)=>{
    if(d<1)return;
@@ -5135,7 +5168,7 @@ function driveFrame(c,W,H,g,low){
   const slide=p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
   const yaw=angle+bodySlip(p.arc)+(p.arc?0:p.yaw);
   const x=px,y=py+Math.sin(t*21)*H*.0016*(p.v/120);
-  const scale=(portrait?Math.min(W*.32,H*.209):H*.28)*(high?.53:side?.81:1)*(1+g.fx.zoom);
+  const scale=(portrait?Math.min(W*.32,H*.209):H*.28)*(cam.panorama?.39+.14*clamp((32-cam.eye)/28.26,0,1):high?.53:side?.81:1)*(1+g.fx.zoom);
   const w=scale*(tallBody(g.car)?.77:1)*(1+Math.abs(Math.sin(yaw))*.52);
   // Plumes widen behind the two contact patches, with a separate shower
   // of ballistic, short-lived sparks. Grip only produces the smaller wisp.
@@ -5248,11 +5281,12 @@ let save=profile(),persistent=true;
 try{save=profile(JSON.parse(localStorage.getItem(storage)||'{}'))}catch(e){persistent=false}
 let g=null,panel='',W,H,low=false,dirty=true,drawAt=0,mapAt=0,prev=0,stamp=0,slow=0,mileage=0;
 let toastTimer,hold=null,nextSave=0;
+const cameraNames=['追走','斜め後方','俯瞰','広域俯瞰'];
 let cameraView=0,cameraHold=null;
 function cycleCamera(){
  if(!g||panel)return;
- g.view=cameraView=(cameraView+1)%3;
- toast(['追走','斜め後方','俯瞰'][g.view]+' カメラ',720);
+ g.view=cameraView=(cameraView+1)%cameraNames.length;
+ toast(cameraNames[g.view]+' カメラ',720);
  dirty=true;
 }
 function rearView(on){
@@ -5397,7 +5431,7 @@ function help(){
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
  '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。中央の黄色線の右は対向車線です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。案内した施設には自動で停車します。道中で立ち寄るときは看板前でブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>街を選ぶ</h3><p>起動ごとに新しい街ができます。自由走行中に右上の地図を開き、目的地をタップするとナビを設定できます。「別の街を生成」で道路と建物の配置が変わります。気に入った街は番号を控えておくと、地図の下の「街番号」から呼び出せます。</p>'+
  '<p>荷物と乗客は接触やドリフトでダメージを受けます。送迎と搬送は赤信号も減点。接触なし、評価90以上で最高ランクです。</p>'+
- '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰に切り替わります。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、予約中の回り込み角度、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
+ '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰・広域俯瞰の順に切り替わります。広域俯瞰では高い位置から遠くの車や交差点を見渡せます。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、予約中の回り込み角度、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
  '<p>キーボードは ↑↓ で加減速、スペースで急停止。オートマは ←→ でグリップ、Q・E でドリフト、A・D で車線変更。シミュレータは ←→ 長押しでハンドルを回し、A・D で少し切ります。C で視点変更、V を押している間は後方確認。Esc で一時停止。</p>'+btn('close','OK','action gold wide'));
 }
 function audioButtons(){

@@ -83,7 +83,7 @@ for (const turn of [-1,1]) {
   }
 }
 for(const [width,height] of [[432,243],[190,432]]){
-  for(const view of [0,1,2]){
+  for(const view of [0,1,2,3]){
     const game=newGame('free',profile());
     game.view=view;
     const still=chaseCamera(width,height,game,false);
@@ -193,16 +193,17 @@ for (let zone = 0; zone < zones.length; zone++) {
     drawMap(radar, nav);
     assert.equal(world.map, cached);
     assert.deepEqual(pose(g.p), pos);
-    for (const [w,h] of [[960,540],[396,840]]) for (let view = 0; view < 4; view++) {
-      g.view = view % 3;
-      g.rear = view === 3;
+    for (const [w,h] of [[960,540],[396,840]]) for (let view = 0; view < 5; view++) {
+      g.view = view % 4;
+      g.rear = view === 4;
       const rig = chaseCamera(w,h,g,false);
       const a = carAspect(rig.cam,pos);
       if (!corner) {
         if (view === 0) assert(Math.abs(a.angle) < 1e-8);
         if (view === 1) assert(a.angle > .1);
         if (view === 2) assert(rig.cam.eye > 10);
-        if (view === 3) assert(Math.abs(a.angle) > 3.1);
+        if (view === 3) assert(rig.cam.panorama);
+        if (view === 4) assert(Math.abs(a.angle) > 3.1 && !rig.cam.panorama);
       }
       assert(rig.cam.subjectDepth > 0);
       surface.width = w;
@@ -380,6 +381,35 @@ for(const distance of [19,24,29]){
 }
 check.drawCity(testView.getContext('2d'),427,240,bridgeView,0,probes);
 assert.deepEqual(visible,[[29,1],[24,1],[19,1]],'objects under the road must be occluded');
+// Long-range road users remain visible from the fourth camera.
+for(const [width,height] of [[427,240],[193,420]]) {
+  elevated.view=3;
+  const rig=check.chaseCamera(width,height,elevated,false);
+  assert.equal(rig.cam.eye,32);
+  assert(rig.cam.panorama&&rig.high);
+  assert(rig.cam.subjectDepth>bridgeView.subjectDepth);
+  const canvasView=canvas(width,height), seen=[];
+  const car=check.roadPoint(68,deck.lo+deck.run*.03+154,-2);
+  const mark={...car,y:car.y+1,draw:(_c,x,y)=>seen.push([x,y])};
+  check.drawCity(canvasView.getContext('2d'),width,height,rig.cam,0,[mark]);
+  assert(seen.length===1&&seen[0][0]>0&&seen[0][0]<width&&seen[0][1]>0&&seen[0][1]<height);
+  elevated.rear=true;
+  assert(!check.chaseCamera(width,height,elevated,false).cam.panorama);
+  elevated.rear=false;
+  assert.equal(check.chaseCamera(width,height,elevated,true).cam.eye,32);
+}
+for(const e of check.world.roads.filter(e=>e.tunnel)){
+  for(const h of [e.id,e.id^1]){
+    const g=check.newGame('free',check.profile());g.view=3;
+    for(const fraction of [.08,.25,.5,.75,.85,.95]){
+      const at=e.lo+fraction*e.run;
+      g.p=check.driver(h,h&1?at:e.len-at);
+      const {cam}=check.chaseCamera(427,240,g,false);
+      if(cam.inside)assert(cam.eye<e.roof);
+      check.scene(testView.getContext('2d'),427,240,g,false);
+    }
+  }
+}
 for (const item of surfaces) assert.equal(item.stack, 0, 'unbalanced canvas save/restore');
 assert(sprites.size <= 18 && trafficSprites.size <= 46);
 console.log('Pocket Rally projection OK', {poses, scenes, terrainScenes});

@@ -366,6 +366,48 @@ for (const body of ['bus', 'dump', 'trash']) {
   result(g, true);
   wins++;
 }
+// Traffic approaches from all other arms. Reserve the junction even
+// against green traffic, with no car removal, reversal or teleport.
+for (const sign of [-1,1]) for(const drift of [false,true]){
+  const h=world.ways.findIndex(w=>w.choices.length===3&&!world.nodes[w.to].lights&&
+    w.choices.every(q=>!q.t||q.angle>55));
+  assert(h>=0);
+  const g=clearRoad(newGame('free',profile()));
+  g.p=driver(h);const r=tangent(g.p);
+  g.p.left=r+18;g.p.v=86;
+  const cars=choices(g.p).map(q=>({...driver(q.h^1,r+9),cruise:18}));
+  g.traffic=cars.slice();
+  press(g,(drift?'drift':'grip')+(sign<0?'L':'R'));press(g,'gas',2);
+  let entered=false;
+  for(let i=0;i<240;i++){
+    const before=cars.map(a=>a.left);
+    advance(g,1/60);
+    if(g.p.arc)entered=true;
+    if(entered&&!g.p.arc)break;
+    assert.equal(g.traffic.length,cars.length);
+    cars.forEach((a,k)=>{
+      assert.equal(g.traffic[k],a);
+      assert(!a.arc&&a.left>=r+5&&a.left<=before[k]);
+      assert(before[k]-a.left<=a.cruise/60+1e-7);
+    });
+  }
+  assert(entered&&!g.p.arc&&g.hurt===0);
+  advance(g,.15);
+  assert(cars.every(a=>a.left<r+4),'traffic did not resume after exit');
+}
+// A late reservation can meet a car already in the junction. Keep that car
+// moving, and suppress only its overlap until the two have separated.
+{
+  const h=world.ways.findIndex(w=>w.choices.length===3&&w.choices[2].angle>65);
+  const g=clearRoad(newGame('free',profile()));
+  g.p=driver(h);g.p.left=tangent(g.p)+.05;g.p.v=75;
+  const other=driver(h);other.cruise=9;
+  enter(other,1);g.traffic.push(other);
+  press(g,'gripR');press(g,'gas',2);advance(g,.08);
+  assert(g.p.arc&&other.arc.s>.6&&other.clearing&&g.hurt===0);
+  advance(g,1.7);
+  assert(!other.clearing);
+}
 // One long frame crosses the other car completely. The impact must count once
 // and only affect cargo/passengers already on board.
 function impact(mode, body, stage, frames) {

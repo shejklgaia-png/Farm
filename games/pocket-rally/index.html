@@ -334,6 +334,15 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  #buttons.simulator #pedals button{font-size:clamp(12px,3.2vw,18px)}
 }
 @media(max-width:380px){#topHome{gap:3px}#prefs{font-size:11px;padding:0 6px}#topHome .wallet{font-size:12px}}
+#rotatePhone{display:none}
+@media (orientation:portrait){
+ #rotatePhone{display:flex;position:fixed;inset:0;z-index:100;background:#0f2349;color:white;align-items:center;justify-content:center;gap:20px;flex-direction:column;text-align:center;font-size:clamp(16px,4.2vw,26px)}
+ #rotatePhone svg{width:110px;height:82px;color:#ffda32}
+ #rotatePhone button{padding:13px 22px;background:#ffda32;color:#132344;border-radius:14px}
+}
+.tuning .driveModes button{font-size:clamp(11px,2vh,15px);padding:9px 2px}
+#buttons.freeTurn #steer .grip{background:#0f6483;border-color:#89fafa}
+#buttons.freeTurn #steer .press,#buttons #steer .held{background:#ffca22;color:#16214a}
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -372,7 +381,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
   </div>
   <div id="buttons">
    <div id="steer"></div>
-   <div id="wheelPad" aria-label="ハンドル　左右45度で分岐">
+   <div id="wheelPad" aria-label="ハンドル　回して自由に操舵">
     <svg viewBox="0 0 120 120" class="scale" fill="none" stroke-width="3.5">
      <path d="M19 19l8 8M101 19l-8 8" stroke="#ffda47"/><path d="M60 3v8M3 60h6M117 60h-6" stroke="#99c4ed"/>
     </svg>
@@ -392,6 +401,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  <div id="toast" hidden></div>
 </div>
 <div id="overlay" role="dialog" aria-modal="true" hidden></div>
+<div id="rotatePhone"><svg viewBox="0 0 110 82" fill="none" stroke="currentColor" stroke-width="5" aria-hidden="true"><rect x="8" y="25" width="94" height="51" rx="8"/><path d="M88 27V74M18 16Q50 -7 81 14M68 16L82 15 79 3"/></svg><div>端末を横向きにしてください</div><button id="fullWide">全画面で開く</button></div>
 <script id="simulation">
 'use strict';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), pick=n=>Math.floor(Math.random()*n);
@@ -453,7 +463,7 @@ function profile(data={}){
  return {cars,n,lot:valid(data.lot,0),lotSeed:valid(data.lotSeed,sessionLotSeed),
   round:Math.min(80,valid(data.round,0)),bidder:valid(data.bidder,0),cash:valid(data.cash,600),owned:Array.isArray(data.owned)?data.owned:[],
   medals:data.medals||{},records:data.records||{},stars:valid(data.stars,0),km:valid(data.km,0),
-  sim:data.sim===true,hand:data.hand==='left'?'left':'right',
+  sim:data.sim===true,racing:data.sim!==true&&data.racing===true,hand:data.hand==='left'?'left':'right',
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
   ahead:data.ahead!==false,follow:Number.isFinite(data.follow)?clamp(Math.round(data.follow),10,200):FOLLOW_DEFAULT,
   music:data.music!==false,sfx:data.sfx!==false};
@@ -889,6 +899,7 @@ function turnPoint(c,lane,s){
  return b
 }
 function pose(p){
+ if(p.free){const {x,z,y,a}=p.free;return {x,z,y,a}}
  return p.arc?turnPoint(p.arc,p.lane,p.arc.s):roadPoint(p.h,direction(p).len-p.left,p.lane);
 }
 function enter(p,t,sway=0){
@@ -1020,6 +1031,7 @@ function insideTube(e,s){
 }
 function roadAt(p){return p.h&1?p.left:direction(p).len-p.left}
 function geometry(p,travel=true){
+ if(p.cross)return {pass:0,skew:0,bend:0,grade:0,alt:world.nodes[p.i].y,pitch:0,crest:0,elev:0,tunnel:0,stretch:1};
  const w=direction(p),e=w.road,zone=district(p);
  const at=roadAt(p),dir=(p.h&1)?-1:1;
  const grade=p.arc?0:dir*(roadY(e,at+.2)-roadY(e,at-.2))/.4;
@@ -1192,8 +1204,9 @@ function newGame(mode,save,zone=0,origin=null){
  const p=origin?driver(origin.h,origin.left,origin.lane):driver(h,Math.min(left,Math.max(86,left*.82)));
  const m=jobs[mode],car=save.cars[save.n],s=tune(car);
  if(origin)p.aim=origin.aim;
+ if(origin?.free){p.free={...origin.free,rate:0,tech:0,slip:0};p.cross=origin.cross}
  if(origin&&origin.arc)p.arc={...origin.arc,fast:false,slide:false,sway:origin.arc.sway};
- const g={mode,p,s,car,zone,fx:feel(),via:null,navGas:false,sim:save.sim,steer:0,orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
+ const g={mode,p,s,car,zone,fx:feel(),via:null,navGas:false,sim:save.sim,racing:save.racing,raceKey:'',override:0,steer:0,orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
   wait:0,stage:0,goal:null,goals:[],stars:save.stars,progress:0,combo:0,chain:0,earned:0,done:null,count:0,
   coins:[],traffic:[],out:0,road:district(p),drifts:0,passed:0,gap:38,track:[],rival:null,coinsPicked:0};
  let from=p.h,total=p.left;
@@ -1272,6 +1285,7 @@ function trafficPose(a){return pose(a)}
 // supplied by navigation or the road itself bends. No traffic is respawned.
 function turningNode(g){
  const p=g.p;
+ if(p.cross||manualDrive(g)&&p.left-tangent(p)<32)return p.i;
  if(p.arc)return p.arc.turning?p.arc.node:-1;
  if(p.v<1||p.left-tangent(p)>clamp(p.v/3.6*2,24,96))return -1;
  const exit=selectedExit(g)||branch(p,defaultTurn(p));
@@ -1284,24 +1298,168 @@ function stopRange(p){return Math.max(38,tangent(p)+18)}
 function take(g,amount,msg){
  g.earned+=amount;event(g,'coin',msg,amount);
 }
-const TURN_DEG=45,LOCK_DEG=120;
+const LOCK_DEG=120;
 const driftNames=['グリップ','パワードリフト','ブレーキングドリフト','ハンドブレーキドリフト'];
+// The car has its own heading in manual driving. The road graph only
+// supplies pavement boundaries, elevation, routes and mission triggers.
+function racingZone(p){
+ return !!p.cross||(!p.arc&&world.nodes[p.i].arms.length>=3&&p.left-tangent(p)<=15)
+}
+function manualDrive(g){
+ if(g.p.cross)return true;
+ if(g.p.arc||mapTarget(g)&&!g.override)return false;
+ return g.sim||g.racing&&racingZone(g.p)
+}
 function steerWheel(g,degrees){
  if(!g.sim)return;
- const p=g.p;
  g.steer=Number.isFinite(degrees)?clamp(degrees,-LOCK_DEG,LOCK_DEG):0;
- const dir=Math.sign(g.steer);
- p.queued=Math.abs(g.steer)>=TURN_DEG&&allowed(p,dir)?dir:0;
- p.slide=false;
- if(!g.go)g.fx.lead=p.arc?0:p.queued
+ if(Math.abs(g.steer)>4)g.override=1.35
 }
-function switchControls(g,sim){
- if(g.sim===sim)return;
- g.sim=sim;g.steer=0;
+function laneCentre(x){return clamp(Math.round((x+6)/4)*4-6,-6,6)}
+function switchControls(g,sim,racing=false){
+ if(g.sim===sim&&g.racing===racing)return;
+ g.sim=sim;g.racing=racing;g.steer=g.override=0;g.raceKey='';
  const p=g.p;
  p.queued=0;p.slide=false;p.yaw=0;
- p.aim=sim?p.lane:clamp(Math.round((p.lane+6)/4)*4-6,-6,6);
- if(!p.arc)g.fx.lead=0
+ p.aim=sim?p.lane:laneCentre(p.lane);
+ if(!p.arc)g.fx.lead=g.fx.aimOffset=0
+}
+function raceControl(g,key){
+ g.raceKey=key;
+ if(key)g.override=1.35
+}
+// The same arcs that draw the curb form the boundary for free steering.
+// Gaps between consecutive arcs are the actual exit lines.
+const roadEdges=new WeakMap();
+function junctionEdges(v){
+ let edges=roadEdges.get(v);
+ if(edges)return edges;
+ edges=[];
+ for(let i=0;i<v.arms.length;i++){
+  const h=v.arms[i],X=world.ways[h],Y=world.ways[v.arms[(i+1)%v.arms.length]];
+  const a=world.ways[h^1].end,delta=wrap(Y.start-a),n=Math.max(5,Math.ceil(Math.abs(delta)*8));
+  let last;
+  for(let j=0;j<=n;j++){
+   const u=j/n,width=X.road.width*(1-u)+Y.road.width*u-.95;
+   const point=arcPoint(v,a,delta,-width,u);
+   if(last)edges.push([last,point]);
+   last=point
+  }
+ }
+ roadEdges.set(v,edges);
+ return edges
+}
+function freeSteering(g,dt,ds){
+ const p=g.p;
+ if(!p.free)p.free={...pose(p),slip:0,rate:0,tech:0};
+ const b=p.free;
+ const raw=g.assistSteer??(g.sim?Math.sign(g.steer)*clamp((Math.abs(g.steer)-3)/93,0,1):
+  g.raceKey?(g.raceKey.endsWith('L')?-1:1):0);
+ const input=raw*(.62+.38*Math.abs(raw));
+ const drift=g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
+ const tech=drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?1+g.brake:2:0;
+ if(tech>b.tech){
+  if(!b.tech){g.drifts++;g.combo++;g.chain=7;harm(g,14)}
+  event(g,'drift',driftNames[tech]+'  ×'+g.combo);
+  p.v*=[1,.98,.93,.87][tech]
+ }
+ if(!tech&&b.tech&&b.driftTime>.42&&p.v>g.s.lo*.7&&g.gas&&!g.brake){
+  p.boost=.83;event(g,'boost')
+ }
+ b.driftTime=tech?(b.driftTime||0)+dt:0;
+ b.tech=tech;
+ // Curvature decreases with speed. Braking brings the tail around.
+ const radius=(5.8+.00142*p.v*p.v)*(82/g.s.grip)*[1,.86,.65,.48][tech];
+ const desired=input*Math.min(ds/Math.max(dt,.00001)/radius,3.5);
+ b.rate+=(desired-b.rate)*(1-Math.exp(-dt*(tech?13:19)));
+ if(p.v<.15)b.rate=0;
+ b.slip+=(input*[0,.36,.59,.82][tech]-b.slip)*(1-Math.exp(-dt*10));
+ const a=b.a+b.rate*dt*.5;
+ b.a=wrap(b.a+b.rate*dt);
+ return offset(b,a,0,ds)
+}
+function curb(g,b,angle){
+ const difference=wrap(b.a-angle);
+ if(Math.abs(difference)>.26&&g.cool<=0&&g.p.v>16){
+  g.p.v*=.68;g.fx.hit=.52;g.cool=.6;g.combo=0;g.p.boost=0;
+  event(g,'tap','路肩で減速')
+ }
+ b.a=wrap(angle);b.rate=0
+}
+function crossDrive(g,point){
+ const p=g.p,b=p.free,node=world.nodes[p.i];
+ // Only a mouth actually crossed by the car changes the route. Even a
+ // U-turn or a late switch to a different exit is possible here.
+ for(const h of node.arms){
+  const w=world.ways[h],a=w.start,dx=point.x-node.x,dz=point.z-node.z;
+  const s=dx*Math.sin(a)+dz*Math.cos(a),lane=dx*Math.cos(a)-dz*Math.sin(a);
+  if(s<node.r||Math.abs(lane)>w.road.width-.94||Math.cos(b.a-a)<=0)continue;
+  p.h=h;p.i=w.to;p.left=w.len-s;p.cross=false;p.lane=lane;
+  p.aim=g.sim?lane:laneCentre(lane);p.queued=0;p.slide=false;g.key='';
+  Object.assign(b,{x:point.x,z:point.z,y:roadPoint(h,s).y});
+  if(!g.sim){p.yaw=wrap(b.a-a);p.free=null}
+  return
+ }
+ for(const [u,v] of junctionEdges(node)){
+  if(!intersects(b,point,u,v))continue;
+  let a=bearing(u,v);
+  if(Math.cos(a-b.a)<0)a+=Math.PI;
+  curb(g,b,a);
+  return
+ }
+ b.x=point.x;b.z=point.z;b.y=node.y
+}
+function roadDrive(g,point){
+ const p=g.p,w=direction(p),b=p.free;
+ // Project the new world position onto the current road's local frame.
+ // No global nearest-road search: a bridge never switches to the street below.
+ let s=w.len-p.left,base;
+ for(let i=0;i<3;i++){
+  base=roadPoint(p.h,s);
+  s+=(point.x-base.x)*Math.sin(base.a)+(point.z-base.z)*Math.cos(base.a)
+ }
+ base=roadPoint(p.h,s);
+ const x=(point.x-base.x)*Math.cos(base.a)-(point.z-base.z)*Math.sin(base.a);
+ const edge=w.road.width-.95;
+ p.lane=clamp(x,-edge,edge);p.left=w.len-s;
+ if(p.lane!==x){
+  const dir=Math.cos(b.a-base.a)<0?Math.PI:0;
+  curb(g,b,base.a+dir-Math.sign(x)*.02*Math.cos(dir));
+  point=offset(base,base.a,p.lane)
+ }
+ b.x=point.x;b.z=point.z;b.y=base.y;
+ if(Math.cos(b.a-base.a)<-.08){
+  p.h^=1;p.i=w.from;p.left=s;p.lane=-p.lane;g.key=''
+ }
+ p.aim=p.lane;
+}
+function prepareDrive(g,dt){
+ const p=g.p;
+ const steer=g.sim?Math.abs(g.steer)>3:g.racing&&g.raceKey;
+ if(steer)g.override=1.35;
+ else g.override=Math.max(0,g.override-dt);
+ if(g.racing&&steer&&p.queued&&racingZone(p)){
+  p.queued=0;p.slide=false
+ }
+ if(steer&&p.arc&&(g.sim||world.nodes[p.arc.node].arms.length>=3)){
+  const c=p.arc;
+  p.free={...pose(p),slip:bodySlip(c),rate:0,tech:0};
+  p.h=c.prev;p.i=c.node;p.left=tangent(p);p.arc=null;p.cross=true;
+  p.slide=false;p.queued=0
+ }
+ g.assistSteer=null;
+ if(p.cross&&(!(g.sim||g.racing)||mapTarget(g)&&!g.override)){
+  // On a mode switch in the middle of the junction, steer to a valid
+  // exit before handing back to automatic lane keeping.
+  const q=selectedExit(g)||branch(p,defaultTurn(p)),w=world.ways[q.h];
+  const goal=roadPoint(q.h,world.nodes[p.i].r+1,-2);
+  const e=wrap(bearing(p.free,goal)-p.free.a);
+  g.assistSteer=clamp(1.65*e,-1,1)
+ }
+ if(p.free&&!manualDrive(g)){
+  p.yaw=wrap(p.free.a-roadAngle(direction(p),p.h,direction(p).len-p.left));
+  p.free=null;p.aim=laneCentre(p.lane)
+ }
 }
 function command(g,k){
  if(g.done||g.wait>0||g.parked)return;
@@ -1317,7 +1475,10 @@ function command(g,k){
   }
  }else if(g.sim){
   return;
+ }else if(g.racing&&racingZone(p)){
+  raceControl(g,k);return;
  }else if(k==='laneL'||k==='laneR'){
+  if(g.racing)g.override=1.35;
   const d=k==='laneL'?-4:4;
   if(Math.abs(p.aim+d)>6){event(g,'tap','道路の端です');return}
   p.aim+=d;
@@ -1327,7 +1488,7 @@ function command(g,k){
   if(slide&&branch(p,t).angle<14){event(g,'tap','緩い分岐です ・ グリップで通過');return}
   if(p.queued===t&&p.slide===slide){p.queued=0;p.slide=false}
   else{p.queued=t;p.slide=slide}
-  if(!g.go)g.fx.lead=p.arc?0:p.queued;
+  if(!g.go)setStoppedPreview(g);
  }
  event(g,'tap');
 }
@@ -1366,38 +1527,13 @@ function guidedStop(g){
 function arrive(g){
  clearNavigation(g);event(g,'pickup','目的地に到着！')
 }
-function driftInput(g,delta){
- if(!g.sim||g.p.v<g.s.lo||Math.abs(delta)<14*DEG||g.steer*Math.sign(delta)<TURN_DEG)return 0;
- return 1+g.brake
-}
-// Keep the entry and exit tangents fixed. A smaller circular segment
-// fits between two short straights. Refit only the part still ahead.
-function tightenDrift(g,type){
- const p=g.p,c=p.arc,prev=c.tight;
- if(!type||type<=(c.tech||0)||!c.sim||c.s>=(prev?prev.end:c.len))return;
- const base=c.radius-c.dir*p.lane,old=prev?prev.radius:base;
- const room=(7.9+p.lane*c.dir)/Math.max(.001,base*(1/Math.cos(c.delta*.5)-1));
- const radius=base*(1-Math.min(.54,room)*[0,.12,.56,1][type]);
- const at=pose(p),a=prev?Math.max(c.s,prev.start):c.s,b=prev?prev.end:c.len;
- const remaining=(b-a)/old;
- const inset=(old-radius)*Math.tan(remaining*.5);
- const start=a+inset,end=start+remaining*radius;
- const exit=prev?prev.exit:turnPoint(c,p.lane,c.len);
- c.tight={start,end,origin:offset(at,at.a,0,start-c.s),exit,radius};
- c.len=end+(c.len-b)+inset;
- if(!c.tech){g.drifts++;g.combo++;g.chain=7;harm(g,14)}
- c.tech=type;c.fast=true;c.slide=true;c.cap=Infinity;
- p.v*=[1,.98,.93,.87][type];
- event(g,'drift',driftNames[type]+'  ×'+g.combo)
-}
 function bodySlip(c){
  if(!c)return 0;
  return Math.sin(clamp(c.s/c.len,0,1)*Math.PI)*clamp(c.delta*1.05,-1,1)*slipAngle(c)
 }
 function slipAngle(c){return c&&c.slide?(c.tech?[0,.38,.63,.92][c.tech]:.54):.075}
-function junction(g){
- const p=g.p,s=g.s;
- const q=selectedExit(g)||branch(p,defaultTurn(p));
+function passNode(g){
+ const p=g.p;
  collectStar(g);
  g.passedShop=null;
  if(g.via===p.i)event(g,'tap','施設を通過 ・ 再案内中');
@@ -1409,11 +1545,15 @@ function junction(g){
  if(signal(p.h,g.time)<0&&(g.mode==='taxi'||g.mode==='rescue')&&g.stage){
   harm(g,13);event(g,'tap','赤信号 ・ 快適度ダウン');
  }
+}
+function junction(g){
+ const p=g.p,s=g.s;
+ const q=selectedExit(g)||branch(p,defaultTurn(p));
+ passNode(g);
  const t=q.t,limit=bendLimit(s,q);
- const type=driftInput(g,q.delta);
  const drift=!g.sim&&t&&p.slide&&q.angle>=14,fast=drift&&p.v>=s.lo&&p.v<=s.hi;
  let sway=0;
- if(!type&&q.angle>=14){
+ if(q.angle>=14){
   if(fast){
    sway=s.body==='kei'?2.55:3.4;
    p.v*=.94;g.drifts++;g.combo++;g.chain=7;
@@ -1428,12 +1568,11 @@ function junction(g){
    p.v=Math.min(p.v,limit);
   }
  }
- g.fx.entryLead=g.fx.lead;
+ g.fx.entryLead=g.fx.lead;g.fx.entryOffset=g.fx.aimOffset;
  enter(p,t,sway);
  if(p.arc){
   p.arc.turning=!!t||q.angle>=14;
   p.arc.fast=fast;p.arc.slide=drift;p.arc.cap=fast?s.hi:q.angle>=14?limit:Infinity;
-  if(g.sim){p.arc.sim=true;tightenDrift(g,type);steerWheel(g,g.steer)}
  }
 }
 function aiStep(g,dt){
@@ -1475,32 +1614,54 @@ function aiStep(g,dt){
 }
 // Transient effects live in the simulation, so a second render never moves
 // the camera or duplicates the same rear-tyre contacts.
-function feel(){return {lead:0,lean:0,course:null,entryLead:0,dive:0,diveSpeed:0,zoom:0,hit:0,trail:0,slip:0,last:null,tracks:[]}}
+function feel(){return {lead:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,trail:0,slip:0,last:null,tracks:[]}}
 // Sample the same road on both sides of the car, without reading a
 // junction exit that the player hasn't chosen. Work only in simulation
 // time, so a second draw, rear view or a low frame rate cannot add lag.
+function sightDistance(p){return Math.min(96,24+p.v/1.8)}
+// The target lies on the selected road, beyond its entry tangent. Never
+// follow an unchosen branch beyond the next junction. All angles are relative
+// to the smoothed course so the camera can orbit without rotating the car.
+function exitAim(g,turn,course){
+ const p=g.p,road=world.ways[turn.h],r=world.nodes[road.from].r;
+ const s=Math.min(road.len-world.nodes[road.to].r,r+Math.max(42,sightDistance(p)*.8));
+ const point=roadPoint(turn.h,s),dir=Math.sign(turn.delta);
+ const yaw=wrap(bearing(pose(p),point)-course);
+ const angle=orbitDegrees(g.orbit)*DEG;
+ const open=ease((110-(p.left-tangent(p)))/96);
+ const limit=angle+(Math.PI/2-angle)*open;
+ return dir*clamp(dir*yaw,0,limit)
+}
+function setStoppedPreview(g){
+ const f=g.fx,p=g.p;
+ f.lead=p.arc?0:p.queued;f.aimOffset=0;
+ if(f.lead&&g.ahead&&g.orbit){
+  f.aimOffset=exitAim(g,branch(p,p.queued),f.course??pose(p).a)-f.lead*orbitDegrees(g.orbit)*DEG
+ }
+}
 function followCourse(g,dt,heading){
  const f=g.fx,p=g.p;
  if((!g.ahead&&g.follow===200)||f.course===null){f.course=heading;return}
  const smooth=(200-g.follow)/100;
  let target=heading;
- if(!p.arc&&p.v>1&&smooth>0){
+ if(!p.free&&!p.arc&&p.v>1&&smooth>0){
   const w=direction(p),s=w.len-p.left,span=p.v/3.6*.57*Math.min(smooth,1);
   const past=roadAngle(w,p.h,Math.max(0,s-span));
   const ahead=roadAngle(w,p.h,Math.min(w.len,s+span));
   const edge=Math.min(s-world.nodes[w.from].r,p.left-tangent(p));
   target+=.25*ease(edge/Math.min(5,span))*(wrap(past-heading)+wrap(ahead-heading))
  }
- // Average two upcoming road tangents, stopping at the junction.
+ // Blend two road tangents with the chord to the distant target.
  // Blend in near road ends to avoid jumps when the next road changes.
- if(g.ahead&&p.v>1&&!p.arc){
+ if(g.ahead&&p.v>1&&!p.arc&&!p.cross){
   const w=direction(p),s=w.len-p.left;
-  const reach=Math.min(46,8+p.v/3.6,p.left);
+  const reach=Math.min(sightDistance(p),p.left);
   const edge=s-world.nodes[w.from].r;
   if(reach>1&&edge>0){
-   const near=roadAngle(w,p.h,s+reach*.25),far=roadAngle(w,p.h,s+reach*.75);
-   const hint=.5*(wrap(near-heading)+wrap(far-heading));
-   const weight=.82*ease(edge/14)*ease(p.v/24);
+   const near=roadAngle(w,p.h,s+reach*.2),far=roadAngle(w,p.h,s+reach*.6);
+   const chord=bearing(roadPoint(p.h,s),roadPoint(p.h,s+reach));
+   const hint=.25*(wrap(near-heading)+wrap(far-heading))+.5*wrap(chord-heading);
+   const weight=(p.free?.38:.82)*ease(edge/14)*ease(p.v/24);
    target+=weight*(clamp(hint,-17*DEG,17*DEG)-wrap(target-heading))
   }
  }
@@ -1514,20 +1675,32 @@ function followCourse(g,dt,heading){
 }
 function dynamics(g,dt,before,heading){
  followCourse(g,dt,heading);
- const p=g.p,f=g.fx,arc=p.arc,turn=arc?null:selectedExit(g);
+ const p=g.p,f=g.fx,arc=p.arc,turn=arc||p.cross?null:selectedExit(g);
  const fade=(n,s)=>1-Math.exp(-n*s);
  const mix=(k,x,n)=>f[k]+=(x-f[k])*fade(n,dt);
  const u=arc?clamp(arc.s/arc.len,0,1):0;
- const bend=arc?Math.sin(u*Math.PI)*clamp(arc.delta,-1,1):0;
+ const bend=p.free?clamp(p.free.rate*.52,-1,1):arc?Math.sin(u*Math.PI)*clamp(arc.delta,-1,1):0;
  // A manual reservation reaches the chosen angle. Navigation eases in
  // only as the next turn approaches, ignoring tiny course corrections.
  // Retire the reservation as the camera actually turns. Cancelling it
  // at the junction would send the lens back the other way on entry.
  const turning=arc&&arc.delta*f.entryLead>0&&Math.abs(arc.delta)>14*DEG;
  const remaining=turning?1-clamp(wrap(f.course-arc.a)/arc.delta,0,1):0;
- const preview=arc?f.entryLead*remaining:p.queued||(turn&&turn.angle>=14?clamp(turn.delta,-1,1)*ease((78-p.left+tangent(p))/72):0);
- mix('lead',preview,(arc?12:8)*(.4+.003*g.follow));
+ const approach=ease(((g.ahead?120:78)-p.left+tangent(p))/(g.ahead?106:72));
+ const preview=arc?f.entryLead*remaining:p.queued||(turn&&turn.angle>=14?clamp(turn.delta,-1,1)*approach:0);
+ const orbitRate=(arc?12:8)*(.4+.003*g.follow);
+ mix('lead',preview,orbitRate);
  if(Math.abs(f.lead-preview)<.001)f.lead=preview;
+ let correction=0;
+ if(g.ahead&&g.orbit){
+  if(arc)correction=f.entryOffset*remaining;
+  else if(turn&&preview){
+   const aim=exitAim(g,turn,f.course);
+   correction=aim*(p.queued?1:approach)-preview*orbitDegrees(g.orbit)*DEG
+  }
+ }
+ mix('aimOffset',correction,orbitRate);
+ if(Math.abs(f.aimOffset-correction)<.0002)f.aimOffset=correction;
  mix('lean',bend*clamp(p.v/105,0,1),9);
  const acc=(p.v-before)/dt;
  // A damped body on the axles. The target comes from acceleration, so
@@ -1539,14 +1712,16 @@ function dynamics(g,dt,before,heading){
  mix('zoom',p.boost>0?-.079:acc<-6?.046:0,8);
  f.hit=Math.max(0,f.hit-dt*4.3);
  f.trail=Math.max(0,f.trail-dt*2.3);
- const slide=arc&&arc.slide&&p.v>8;
- const scrub=arc&&!arc.slide&&p.v>40?clamp((Math.abs(arc.delta)/DEG-48)/65,0,1)*clamp(p.v/(arc.cap||95),0,1):0;
+ const slide=(p.free?.tech||arc&&arc.slide)&&p.v>8;
+ // In free driving the car's actual turn rate determines tyre scrub.
+ const scrub=p.free&&!slide&&p.v>40?clamp((Math.abs(p.free.rate)-.48)*1.3,0,1)*clamp(p.v/82,0,1):
+  arc&&!arc.slide&&p.v>40?clamp((Math.abs(arc.delta)/DEG-48)/65,0,1)*clamp(p.v/(arc.cap||95),0,1):0;
  mix('slip',slide?1:scrub<.14?0:.11+scrub*.39,slide||scrub?19:6);
  if(slide)f.trail=1;
  if(!slide&&scrub<.19){f.last=null;return}
  const b=pose(p);
  if(f.last&&distance(f.last,b)<.46)return;
- const a=b.a+bodySlip(arc);
+ const a=b.a+(p.free?.slip??bodySlip(arc));
  const pair=[-1,1].map(sign=>{
   const rear=offset(b,a,sign*.67,-.14);
   return [offset(rear,a,-.105),offset(rear,a,.105)]
@@ -1578,12 +1753,12 @@ function step(g,dt){
   if(!g.wait)visit(g);
   return;
  }
+ prepareDrive(g,dt);
  const here=district(p);g.road=here;
  p.boost=Math.max(0,p.boost-dt);
  const geo=geometry(p),r=tangent(p);
  const reserve=g.car.fuel<=0,wear=clamp((55-g.car.hp)/55,0,1);
  const top=(s.top+(here===5?26:0)-(s.body==='offroad'?geo.grade*45:geo.pass*9+geo.grade*144))*(1-wear*.3);
- if(g.sim&&p.arc&&p.arc.sim&&g.steer)tightenDrift(g,driftInput(g,p.arc.delta));
  let vMax=g.gas===2?top:g.gas?55:0;
  if(p.boost>0&&g.gas)vMax=Math.max(p.v,top+12);
  if(p.arc)vMax=Math.min(p.arc.cap,vMax);
@@ -1592,7 +1767,7 @@ function step(g,dt){
  const a=g.gas?Math.max(3,drive-geo.grade*(s.body==='offroad'?6:23))+(p.boost?19:0):0;
  // Only stop at a chosen shop or at the end of map-supplied cruise.
  // A reserved turn lets the driver pass the shop and re-route.
- const autoStop=!p.arc&&guidedStop(g);
+ const autoStop=!p.arc&&!p.cross&&guidedStop(g);
  const dec=s.brake*(g.brake===2?2.6:g.brake||autoStop?1.2:.42);
  if(autoStop)vMax=Math.min(vMax,Math.sqrt(7.2*dec*Math.max(0,p.left-r)));
  const old=p.v;
@@ -1608,7 +1783,11 @@ function step(g,dt){
  g.car.fuel=Math.max(0,fuel-burn);
  if(fuel>15&&g.car.fuel<=15)event(g,'tap','燃料残り15% ・ 地図から給油所へ');
  if(fuel>0&&!g.car.fuel)event(g,'tap','予備燃料 ・ 32 km/h 制限');
- if(p.arc){
+ const manual=manualDrive(g);
+ const point=manual?freeSteering(g,dt,travel/Math.hypot(1,geo.grade)):null;
+ if(p.cross){
+  crossDrive(g,point)
+ }else if(p.arc){
   p.arc.s+=ds;
   if(p.arc.s>=p.arc.len){
    p.left-=p.arc.s-p.arc.len;
@@ -1619,14 +1798,13 @@ function step(g,dt){
    p.arc=null;
   }
  }else{
-  if(g.sim){
-   const steer=Math.sign(g.steer)*clamp((Math.abs(g.steer)-4)/86,0,1);
-   const rate=(s.body==='kei'?10:8)*clamp(p.v/38,0,1);
-   p.aim=clamp(p.lane+steer*rate*dt,-6,6)
+  if(manual)roadDrive(g,point);
+  else {
+   const shift=clamp(p.aim-p.lane,-dt*(s.body==='kei'?16:11),dt*(s.body==='kei'?16:11));
+   p.lane+=shift;
+   p.yaw+=((g.racing?0:shift/dt*.014)-p.yaw)*Math.min(1,dt*10);
+   p.left-=ds
   }
-  const shift=clamp(p.aim-p.lane,-dt*(s.body==='kei'?16:11),dt*(s.body==='kei'?16:11));
-  p.lane+=shift;p.yaw+=(shift/dt*.014-p.yaw)*Math.min(1,dt*10);
-  p.left-=ds;
   const site=roadside(g);
   const pullIn=site&&(g.via||g.brake===1&&!p.queued&&!g.gas);
   if((autoStop||g.brake&&(pullIn||!g.via&&p.i===g.goal&&names[g.mode]))&&p.left<=stopRange(p)){
@@ -1647,7 +1825,10 @@ function step(g,dt){
     event(g,'pickup',g.mode==='fire'?'放水中…':g.stage?'到着！':g.mode==='delivery'?'積み込み中…':'乗車中…');
     return;
    }
-  }else if(p.left<=r){
+  }else if(manual&&p.left<=tangent(p)){
+   passNode(g);p.left=tangent(p);p.cross=true;p.free.y=world.nodes[p.i].y;
+   p.queued=0;p.slide=false
+  }else if(!manual&&p.left<=r){
    const extra=r-p.left;p.left=r;junction(g);
    if(p.arc)p.arc.s=extra;else p.left-=extra;
   }
@@ -1679,7 +1860,7 @@ function step(g,dt){
    continue
   }
   const gap=separation(car,pose(a));
-  if(p.arc?.turning&&gap<5)a.clearing=true;
+  if((p.arc?.turning||p.cross)&&gap<5)a.clearing=true;
   if(a.clearing){
    if(gap<5)continue;
    a.clearing=false
@@ -5036,9 +5217,9 @@ function chaseCamera(W,H,g,low){
  // Start descending at the edge of a tunnel's approach. Use a longer
  // ramp for the elevated view, including the short tunnels in town.
  const ramp=panorama?Math.min(51,e.mouth):25;
- const shelter=e.tunnel&&!p.arc?ease((Math.min(at-e.lo-e.mouth,e.lo+e.exit-at)+ramp)/(ramp-4)):0;
+ const shelter=e.tunnel&&!p.arc&&!p.cross?ease((Math.min(at-e.lo-e.mouth,e.lo+e.exit-at)+ramp)/(ramp-4)):0;
  const h=H*(panorama?.01+shelter*.305:high?.135+shelter*.18:side?.29:portrait?.39:.344);
- const zoom=1+g.fx.zoom,orbit=rear?0:g.fx.lead*orbitDegrees(g.orbit)*DEG;
+ const zoom=1+g.fx.zoom,orbit=rear||!g.orbit?0:g.fx.lead*orbitDegrees(g.orbit)*DEG+(g.ahead?g.fx.aimOffset:0);
  const base=H*(panorama?(portrait?.65:.78):high?(portrait?.627:.704):portrait?.702:.847);
  const f=clamp(W*.66,H*.68,H*1.32)*(1-.056*p.v/190)*zoom*(panorama?1:high?.78:side?.92:1);
  const lift=panorama?32:high?13.4:side?5.15:portrait?3.95:3.77;
@@ -5165,8 +5346,8 @@ function driveFrame(c,W,H,g,low){
  }
  const hit=g.fx.hit>.05;
  actor(b,(c,px,py)=>{
-  const slide=p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
-  const yaw=angle+bodySlip(p.arc)+(p.arc?0:p.yaw);
+  const slide=p.free?.tech||p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
+  const yaw=angle+(p.free?.slip??(bodySlip(p.arc)+(p.arc?0:p.yaw)));
   const x=px,y=py+Math.sin(t*21)*H*.0016*(p.v/120);
   const scale=(portrait?Math.min(W*.32,H*.209):H*.28)*(cam.panorama?.39+.14*clamp((32-cam.eye)/28.26,0,1):high?.53:side?.81:1)*(1+g.fx.zoom);
   const w=scale*(tallBody(g.car)?.77:1)*(1+Math.abs(Math.sin(yaw))*.52);
@@ -5315,7 +5496,7 @@ function soundState(){
  el('sound').innerHTML=ico(save.sfx||save.music?'sound':'mute');
 }
 function clearInput(){
- stopCamera();centerWheel();
+ stopCamera();centerWheel();if(raceHold)release(raceHold.source);if(g)g.raceKey='';
  if(hold)clearTimeout(hold.timer);
  hold=null;
  document.querySelectorAll('.press').forEach(b=>b.classList.remove('press'));
@@ -5400,16 +5581,17 @@ function preferences(){
   return '<label class="rangeLine" for="'+id+'Range">'+title+'<b id="'+id+'Value">'+readout(id)+'</b></label>'+
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
- sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs">'+tab('controls.auto','オートマ',!save.sim)+tab('controls.sim','シミュレータ',save.sim)+'</div>'+
-  (save.sim?'<p class="small">左手のハンドルで車線を移動。左右45°から分岐を予約します。高速での旋回中はペダルでドリフトの強さを調整できます。</p>':
+ sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.racing)+tab('controls.racing','レーシング',save.racing)+tab('controls.sim','シミュレータ',save.sim)+'</div>'+
+  (save.racing?'<p class="small">道中は平行に車線変更。交差点では左右を押した長さで曲がります。グリップ・ドリフトは分岐の手前で予告もできます。</p>':'')+
+  (save.sim?'<p class="small">全区間で自由操舵。ハンドルを戻すと、その向きに直進します。高速で深く切るとドリフトします。</p>':
    '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左利き',save.hand==='left')+tab('handed.right','右利き',save.hand==='right')+'</div>')+
   '<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
   '<div class="rangeLine">進行方向の先読み<button id="aheadSwitch" class="pill" data-act="ahead" role="switch" aria-label="進行方向の先読み" aria-checked="'+save.ahead+'">'+(save.ahead?'オン':'オフ')+'</button></div>'+
-  '<p class="small">視点を少し上げ、カーブの先の道を早めに映します。</p>'+
+  '<p class="small">最大96m先を見渡し、右左折の予約中は選んだ道路の先を映します。</p>'+
   range('follow','カメラの角度追従速度')+
   '<p class="small">低いほどゆっくり向きが変わります。先読みオフ・200%で従来の追従速度です。</p>'+
   range('orbit','予約中の回り込み角度')+range('tilt','カーブ中の傾き')+
-  '<p class="small">車を中心にカメラが回ります。追走では0°で真後ろ、45°で斜め後ろ、90°で真横から映します。</p>'+
+  '<p class="small">0°で回り込みを停止。先読みオンでは設定角度から交差点に近づくにつれて出口へ向きます。オフでは設定角度で固定します。</p>'+
   btn('close',g?'運転に戻る':'決定','action gold wide'),'slim tuning');
  for(const k of ['follow','orbit','tilt']){
   const slider=el(k+'Range');
@@ -5425,14 +5607,15 @@ function help(){
  const s=tune(save.cars[save.n]);
  sheet('help','運転ガイド',
  '<h3>ペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
- '<h3>シミュレータ</h3><p>オプションで切り替えます。ハンドルを回すと角度に応じて横に移動し、離すと中央に戻ります。交差点に入るときに左右45°以上で、その方向に曲がります。'+s.lo+' km/h以上で14°以上のカーブに切り込むとパワードリフト。ブレーキでさらに小さく、ハンドブレーキで最も鋭く曲がり、速度も大きく落ちます。</p>'+
+ '<h3>レーシング</h3><p>道中は車線ボタンで平行移動。「自由操舵」が出たらグリップかドリフトを押して曲がります。長く押すほど深く曲がり、切り返しもできます。交差点より前の予告はカメラ用です。出口は自分で選びます。</p>'+
+ '<h3>シミュレータ</h3><p>ハンドルを回して全区間を自分で運転します。手を離すとハンドルが中央に戻り、進行方向を維持します。'+s.lo+' km/h以上で深く切るとパワードリフト。ブレーキ、急停止の順で旋回半径が小さくなります。</p>'+
  '<h3>ナビの自動走行</h3><p>地図で行き先を選ぶと、無操作でもグリップで案内どおりに曲がります。自由走行で停車中ならアクセル1段で発進し、目的地で停まります。ペダルを操作すると速度は手動に戻り、右左折の案内は続きます。ミッション本来のルートは手動です。</p>'+
  '<h3>オートマでの曲がり方</h3><p>左右の予約は次の交差点だけナビより優先します。同じボタンでもう一度押すと取消。道を外れても新しい経路で案内を続けます。薄いボタンは進めない方向です。行き先も予約もなければ道なりに進みます。</p>'+
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
  '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。中央の黄色線の右は対向車線です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。案内した施設には自動で停車します。道中で立ち寄るときは看板前でブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>街を選ぶ</h3><p>起動ごとに新しい街ができます。自由走行中に右上の地図を開き、目的地をタップするとナビを設定できます。「別の街を生成」で道路と建物の配置が変わります。気に入った街は番号を控えておくと、地図の下の「街番号」から呼び出せます。</p>'+
  '<p>荷物と乗客は接触やドリフトでダメージを受けます。送迎と搬送は赤信号も減点。接触なし、評価90以上で最高ランクです。</p>'+
  '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰・広域俯瞰の順に切り替わります。広域俯瞰では高い位置から遠くの車や交差点を見渡せます。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、予約中の回り込み角度、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
- '<p>キーボードは ↑↓ で加減速、スペースで急停止。オートマは ←→ でグリップ、Q・E でドリフト、A・D で車線変更。シミュレータは ←→ 長押しでハンドルを回し、A・D で少し切ります。C で視点変更、V を押している間は後方確認。Esc で一時停止。</p>'+btn('close','OK','action gold wide'));
+ '<p>キーボードは ↑↓ で加減速、スペースで急停止。オートマとレーシングは ←→ でグリップ、Q・E でドリフト、A・D で車線変更。シミュレータは ←→ 長押しでハンドルを回し、A・D で少し切ります。C で視点変更、V を押している間は後方確認。Esc で一時停止。</p>'+btn('close','OK','action gold wide'));
 }
 function audioButtons(){
  return '<div class="settings">'+btn('music','BGM　'+(save.music?'ON':'OFF'),'pill'+(save.music?' sel':''))+
@@ -5687,7 +5870,7 @@ function runAction(k){
    saveNow();dirty=true;break;
   case 'controls':case 'handed':case 'resetCamera':
    if(a==='controls'){
-    save.sim=b==='sim';if(g)switchControls(g,save.sim)
+    save.sim=b==='sim';save.racing=b==='racing';if(g)switchControls(g,save.sim,save.racing)
    }else if(a==='handed')save.hand=b;
    else{
     save.orbit=save.tilt=100;save.follow=FOLLOW_DEFAULT;save.ahead=true;
@@ -5767,21 +5950,20 @@ document.addEventListener('click',e=>{
  if(b&&!b.disabled)runAction(b.dataset.act);
  else if(e.target===overlay)runAction('close');
 });
-let wheelTouch=null,wheelKey='';
+let wheelTouch=null,wheelKey='',raceHold=null;
 function centerWheel(){
  wheelTouch=null;wheelKey='';
  if(g&&g.sim){steerWheel(g,0);dirty=true}
 }
 function wheelReadout(){
  const n=Math.round(g.steer),side=n<0?'左':'右';
- const turn=Math.abs(g.steer)>=TURN_DEG;
- const hint=turn?g.p.queued?side+'折':'分岐なし':Math.abs(n)>4?side+'へ':'中央';
+ const hint=g.p.free?.tech?'ドリフト':Math.abs(n)>3?side+'へ':'中央';
  const rim=el('rim');
  if(rim._angle!==n){
   rim._angle=n;rim.style.transform='rotate('+n+'deg)';
   set('degrees',(n>0?'+':'')+n+'°')
  }
- set('steerHint',hint);el('wheelPad').classList.toggle('turning',!!g.p.queued)
+ set('steerHint',hint);el('wheelPad').classList.toggle('turning',Math.abs(n)>3)
 }
 function bindWheel(){
  const pad=el('wheelPad');
@@ -5806,7 +5988,7 @@ function bindWheel(){
  })
 }
 const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL','driftR'];
-let prevHeading=null,lastTurn,lastSlide,wasReady;
+let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
 function hud(force){
  const p=g.p,path=getPath(g),to=path.length===1;
  const upcoming=!g.via&&to&&g.mode==='race'&&g.goals[g.stage+1];
@@ -5837,7 +6019,8 @@ function hud(force){
  set('bend',stop||q.angle<14?'':'カーブ '+Math.round(q.length-p.lane*q.delta)+' m ・ グリップ '+bendLimit(g.s,q)+' km/h');
  const color=red?'#ff9980':stop?'#ffde48':'#fff';
  if(el('next')._color!==color)el('next').style.color=el('next')._color=color;
- const queued=p.queued?(g.sim?driftNames[driftInput(g,branch(p,p.queued).delta)]:p.slide?'ドリフト':'グリップ')+(p.queued<0?' 左':' 右'):'';
+ const freeTurn=g.racing&&racingZone(p);
+ const queued=p.queued?(p.slide?'ドリフト':'グリップ')+(p.queued<0?' 左':' 右'):'';
  let info='';
  if(g.mode==='free')info='★ '+found()+' / 16　+'+g.earned+' C';
  if(g.mode==='race')info=g.time.toFixed(1)+' 秒　相手 '+g.passed+' / 4';
@@ -5845,7 +6028,7 @@ function hud(force){
  if(g.mode==='chase')info='距離 '+Math.round(g.gap)+' m　確保 '+Math.round(g.progress*100)+'%';
  if(names[g.mode])info=g.mode==='fire'?'鎮火 '+g.stage+' / 2':(g.mode==='delivery'?'荷物 ':'快適 ')+g.quality+'%';
  if(g.clock)info+='　残り '+Math.ceil(g.clock)+' 秒';
- if(queued)info+='\n予約　'+queued;
+ if(queued)info+=(g.racing?'\n予告　':'\n予約　')+queued;
  else if(p.aim>0)info+='\n対向車線';
  else if(mapTarget(g))info+=g.navGas?'\nナビ　自動走行':'\nナビ　自動右左折';
  set('score',info);
@@ -5867,10 +6050,11 @@ function hud(force){
   el('hand').classList.toggle('down',g.brake===2)
  }
  const way=direction(p);
- if(way!==prevHeading||p.queued!==lastTurn||p.slide!==lastSlide||driftOK!==wasReady){
+ if(way!==prevHeading||p.queued!==lastTurn||p.slide!==lastSlide||driftOK!==wasReady||wasFree!==freeTurn){
+  wasFree=freeTurn;el('buttons').classList.toggle('freeTurn',freeTurn);
   for(const k of steerKeys){
    const t=k.endsWith('L')?-1:1,slide=k.startsWith('drift'),b=el(k);
-   b.classList.toggle('blocked',!allowed(p,t)||slide&&branch(p,t).angle<14);
+   b.classList.toggle('blocked',!freeTurn&&(!allowed(p,t)||slide&&branch(p,t).angle<14));
    b.classList.toggle('chosen',p.queued===t&&p.slide===slide);
    if(slide)b.style.borderColor=driftOK?'#2affdb':''
   }
@@ -5881,7 +6065,8 @@ function hud(force){
  else if(autoStop&&arrival<70)note='まもなく自動停車';
  else if(g.wait<=0&&!g.gas&&p.v<1)note='アクセルで発進';
  else if((stop||site&&!p.queued)&&arrival<70&&!g.wait)note=site&&!g.via?(inBay?'ブレーキで入店':'まもなく '+services[site.type][0]):inBay?'ブレーキで停車！':'まもなく停車';
- else if(p.arc&&p.arc.tech)note=driftNames[p.arc.tech];
+ else if(p.free?.tech)note=driftNames[p.free.tech];
+ else if(freeTurn&&manualDrive(g))note='自由操舵 ・ 左右を押して旋回';
  else if(p.slide)note='ドリフト '+g.s.lo+'～'+g.s.hi+' km/h';
  else if(p.boost>0)note='TURBO !';
  visible('notice',!!note);if(note)set('notice',note);
@@ -5891,6 +6076,10 @@ function hud(force){
 }
 function trigger(key,source){
  if(!g||panel||g.done)return;
+ if(g.racing&&/^(grip|drift|lane)/.test(key)){
+  if(raceHold)el(raceHold.key).classList.remove('held');
+  raceHold={key,source};el(key).classList.add('held');raceControl(g,key)
+ }
  radio.enable();command(g,key);handle();dirty=true;hud(true);
  const b=el(key);b.classList.add('press');
  clearTimeout(b._tap);b._tap=setTimeout(()=>b.classList.remove('press'),130);
@@ -5906,9 +6095,16 @@ function trigger(key,source){
  }
 }
 function release(source){
+ if(raceHold&&source===raceHold.source){
+  el(raceHold.key).classList.remove('held');if(g)raceControl(g,'');raceHold=null
+ }
  if(hold&&source===hold.source){clearTimeout(hold.timer);hold=null}
 }
 function setup(){
+ el('fullWide').onclick=async()=>{
+  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch{}
+  try{await screen.orientation.lock('landscape')}catch{set('fullWide','端末の自動回転をオンにしてください')}
+ };
  if(standalone){
   const update=el('farm');
   document.title='ポケットラリー';
@@ -5957,14 +6153,16 @@ canvas.addEventListener('pointerdown',e=>{
 canvas.addEventListener('pointerup',e=>{
  if(!swipe||swipe.id!==e.pointerId)return;
  const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
- if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy))trigger(dx<0?'laneL':'laneR',e.pointerId);
+ if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)&&g&&!(g.racing&&racingZone(g.p))){
+  trigger(dx<0?'laneL':'laneR',e.pointerId);release(e.pointerId)
+ }
 });
 canvas.addEventListener('pointercancel',()=>swipe=null);
 const steerDirection={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1};
 const bindings={Space:'hand',ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'gripL',ArrowRight:'gripR',KeyQ:'driftL',KeyE:'driftR',KeyA:'laneL',KeyD:'laneR'};
 window.addEventListener('keydown',e=>{
  const k=e.code;
- if(e.repeat)return;
+ if(e.repeat||innerHeight>=innerWidth)return;
  if(panel==='lookup'&&k==='Enter'&&!e.isComposing){e.preventDefault();runAction('load');return}
  if(k==='Escape'){if(panel)runAction('close');else if(g)runAction('pause');return}
  if(panel)return;
@@ -5998,12 +6196,12 @@ function frame(now){
  if(wheelKey&&wheelKey.startsWith('Arrow')&&Math.abs(g.steer)<LOCK_DEG){
   steerWheel(g,g.steer+steerDirection[wheelKey]*dt*175);dirty=true
  }
- const running=g&&!panel&&(g.go||g.count);
+ const running=innerWidth>innerHeight&&g&&!panel&&(g.go||g.count);
  if(running){advance(g,dt);handle()}
  const p=g&&g.p;
- radio.update(p?p.v:0,!!(p&&p.arc&&p.arc.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
+ radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
   !document.hidden&&(!panel||panel==='garage'||panel==='sound'));
- const title=!g&&!panel&&!document.hidden;
+ const title=innerWidth>innerHeight&&!g&&!panel&&!document.hidden;
  if(!title)titleAt=0;
  if(dirty||running&&now-drawAt>=(low?31:15)||title&&now-titleAt>=(low?65:40)){
   const t=performance.now();drawAt=now;dirty=false;
@@ -6023,7 +6221,7 @@ function idle(){
  clearInput();swipe=null;silence();
  if(g&&!panel)pause();else saveNow();
 }
-window.addEventListener('resize',resize);
+window.addEventListener('resize',()=>{if(innerHeight>=innerWidth&&g&&!panel)idle();resize()});
 window.addEventListener('pagehide',idle);
 window.addEventListener('blur',idle);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)idle()});

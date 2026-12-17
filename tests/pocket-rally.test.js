@@ -12,12 +12,12 @@ math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
   roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
-  setDestination, clearNavigation, selectedExit, steerWheel, switchControls, turnPoint, tightenDrift, slipAngle,
+  setDestination, clearNavigation, selectedExit, steerWheel, switchControls, turnPoint, raceControl, manualDrive,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
     roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
-    setDestination,clearNavigation,selectedExit,steerWheel,switchControls,turnPoint,tightenDrift,slipAngle,
+    setDestination,clearNavigation,selectedExit,steerWheel,switchControls,turnPoint,raceControl,manualDrive,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
 const stars = world.stars;
@@ -609,17 +609,21 @@ for(const [kind,len] of [['zone',zones.length],['drive',4],['site',services.leng
 assert(guidedTurns>10);
 // A manual reservation takes precedence at one junction only. The next
 // guidance instruction is recalculated on the actual road taken.
-for(const sim of [false,true]){
-  const g=clearRoad(newGame('free',profile({sim})));
+for(const racing of [false,true]){
+  const g=clearRoad(newGame('free',profile({racing})));
   g.p=driver(both);g.p.left=tangent(g.p)+.1;
   const [left,,right]=choices(g.p);
   assert(setDestination(g,world.ways[left.h].to,left.h));
   assert.equal(selectedExit(g).h,left.h);
-  if(sim)steerWheel(g,60);else press(g,'gripR');
+  if(racing){
+    // With no steering, the map must still drive through the junction.
+    ride(g);continue;
+  }
+  press(g,'gripR');
   assert.equal(selectedExit(g).h,right.h);
   for(let i=0;i<10&&!g.p.arc;i++)advance(g,.1);
   assert.equal(g.p.h,right.h);
-  if(sim)steerWheel(g,0);
+
   assert(!g.p.queued);
   assert.equal(selectedExit(g).h,getPath(g)[1]);
   ride(g);
@@ -634,56 +638,72 @@ assert(!selectedExit(newGame('delivery',profile())));
 const settings=profile({hand:'left',sim:true,orbit:0,tilt:555});
 assert.equal(settings.orbit,0);assert.equal(settings.tilt,400);
 assert.equal(settings.hand,'left');assert.equal(profile().hand,'right');
-const wheel=clearRoad(newGame('free',settings));
-wheel.p=driver(both);
-for(const angle of [-120,-45,-44,0,44,45,120,220,0]){
-  steerWheel(wheel,angle);
-  assert.equal(wheel.p.queued,Math.abs(angle)>=45?Math.sign(angle):0);
-  assert(Math.abs(wheel.steer)<=120);
+// Manual steering changes world heading, even between junctions.
+const straight=world.ways.findIndex(w=>w.road.run>100&&!w.road.tunnel);
+function manual(sim,speed=55,h=straight){
+  const g=clearRoad(newGame('free',profile({sim,racing:!sim})));
+  g.p=driver(h);g.p.v=speed;press(g,'gas',speed>55?2:1);
+  return g
 }
-wheel.p.v=55;press(wheel,'gas');steerWheel(wheel,24);
-advance(wheel,.2);assert(wheel.p.lane>-2&&wheel.p.lane<-1);
-const smallShift=wheel.p.lane+2;
-steerWheel(wheel,0);advance(wheel,.15);near(wheel.p.lane,-2+smallShift);
-steerWheel(wheel,42);advance(wheel,.2);
-assert(wheel.p.lane+2>smallShift*2);
-steerWheel(wheel,90);switchControls(wheel,false);
+const wheel=manual(true);
+for(const n of [-180,-45,45,190,0]){
+  steerWheel(wheel,n);
+  assert(!wheel.p.queued&&Math.abs(wheel.steer)<=120);
+}
+const original=pose(wheel.p);
+steerWheel(wheel,32);advance(wheel,.3);
+assert(wrap(pose(wheel.p).a-original.a)>.05);
+steerWheel(wheel,0);advance(wheel,.3);
+const held=pose(wheel.p);
+advance(wheel,.15);
+assert(Math.abs(wrap(pose(wheel.p).a-held.a))<.003);
+assert(distance(held,pose(wheel.p))>1);
+switchControls(wheel,false);
 assert(!wheel.steer&&!wheel.p.queued&&[-6,-2,2,6].includes(wheel.p.aim));
-
-function simBend(input,speed=110){
-  const g=clearRoad(newGame('free',profile({sim:true})));
-  g.p=driver(both);g.p.left=tangent(g.p)+.01;
-  g.p.v=speed;press(g,'gas',2);steerWheel(g,65);
-  if(input)press(g,input);
-  advance(g,1/90);
-  assert(g.p.arc && g.p.arc.dir===1);
-  steerWheel(g,0);
-  return g;
+const racer=manual(false);
+press(racer,'laneL');advance(racer,.2);
+assert(racer.p.lane < -2 && racer.p.lane > -6);
+assert.equal(racer.p.yaw,0);
+assert(!manualDrive(racer));
+advance(racer,.3);near(racer.p.lane,-6);
+for(const sim of [false,true]){
+  const g=manual(sim,55,both);
+  g.p.left=tangent(g.p)+2;
+  advance(g,.22);
+  assert(g.p.cross&&g.p.free&&!g.p.arc);
+  const start=pose(g.p);
+  if(sim)steerWheel(g,70);else raceControl(g,'gripR');
+  advance(g,.2);const right=pose(g.p);
+  assert(wrap(right.a-start.a)>.08);
+  if(sim)steerWheel(g,-85);else raceControl(g,'gripL');
+  advance(g,.24);
+  assert(wrap(pose(g.p).a-right.a)<-.08);
+  assert(!g.p.arc,'a reservation must never lock a free trajectory');
+  const guided=clearRoad(newGame('free',profile({sim,racing:!sim})));
+  assert(navigate(guided,'zone',4));ride(guided);
 }
-const tiers=['','brake','hand'].map(k=>simBend(k));
-assert(!simBend('hand',52).p.arc.slide);
+function cornering(input,speed=110){
+  const g=manual(true,speed,both);
+  g.p.left=tangent(g.p)+.01;
+  steerWheel(g,80);if(input)press(g,input);
+  advance(g,.1);return g;
+}
+const tiers=['','brake','hand'].map(k=>cornering(k));
+assert.equal(cornering('hand',52).p.free.tech,0);
+const curvature=g=>g.p.free.rate/(g.p.v/3.6);
 for(const [i,g] of tiers.entries()){
-  const p=g.p,c=p.arc;
-  assert.equal(c.tech,i+1);
-  assert.equal(g.drifts,1);
+  assert.equal(g.p.free.tech,i+1);assert.equal(g.drifts,1);
   if(i){
-    assert(c.tight.radius<tiers[i-1].p.arc.tight.radius);
-    assert(slipAngle(c)>slipAngle(tiers[i-1].p.arc));
-    assert(p.v<tiers[i-1].p.v);
-  }
-  samePose(turnPoint(c,p.lane,c.len),roadPoint(p.h,world.ways[p.h].len-p.left,p.lane));
-  for(const s of [c.tight.start,c.tight.end]){
-    samePose(turnPoint(c,p.lane,s-1e-7),turnPoint(c,p.lane,s+1e-7));
+    assert(curvature(g)>curvature(tiers[i-1]));
+    assert(g.p.free.slip>tiers[i-1].p.free.slip);
+    assert(g.p.v<tiers[i-1].p.v);
   }
 }
-const changing=simBend('');
-for(const tech of [2,3]){
-  const p=changing.p,c=p.arc;
-  c.s=c.tight.start+.15*(c.tight.end-c.tight.start);
-  const origin=pose(p),radius=c.tight.radius;
-  tightenDrift(changing,tech);
-  samePose(origin,pose(p));assert(c.tight.radius<radius);
-  samePose(turnPoint(c,p.lane,c.tight.end-1e-7),turnPoint(c,p.lane,c.tight.end+1e-7));
+const changing=cornering('');
+for(const input of ['brake','hand']){
+  const was=pose(changing.p),t=changing.p.free.tech;
+  press(changing,input);advance(changing,.02);
+  assert(distance(was,pose(changing.p))<1 && changing.p.free.tech>t);
 }
 assert.equal(changing.drifts,1);
-console.log({guidedTrips,guidedTurns,driftRadii:tiers.map(g=>+g.p.arc.tight.radius.toFixed(2))});
+console.log({guidedTrips,guidedTurns,driftRadii:tiers.map(g=>+(1/curvature(g)).toFixed(2))});

@@ -113,7 +113,7 @@ for(const [width,height] of [[432,243],[190,432]]){
 }
 
 for(const turn of [-1,1])for(const mode of ['grip','drift']){
-  const game=newGame('free',profile({orbit:200}));
+  const game=newGame('free',profile({orbit:200,ahead:false}));
   game.p=driver(world.ways.findIndex(w=>w.choices.length===3 && w.choices.every(q=>!q.t||q.angle>20) && w.road.run>60));
   const button=mode+(turn<0?'L':'R');
   const before=pose(game.p);
@@ -281,7 +281,7 @@ for(const site of world.sites){
 // excluding caches and moving traffic. Reusing buffers across a different
 // camera size must leave the next full view intact.
 const check = new Function('Math','document','location', sources.join('\n') +
-  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity,advance,command,tangent,wrap,followCourse,cameraRoll}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
+  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity,advance,command,tangent,wrap,followCourse,cameraRoll,steerWheel,raceControl,branch,bearing,sightDistance}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
 // Reproduce the switchbacks in town 23 with the exact same car and inputs.
 assert.equal(check.profile({tilt:40,orbit:75}).follow,100);
 assert.equal(check.profile({follow:0}).follow,10);
@@ -333,6 +333,38 @@ for(const sign of [-1,1]){
     prev=now;
   }
   assert(sign*check.cameraRoll(g)<0,'tilt must reverse for both turn directions');
+}
+// At the same approach, framing follows the selected road in world space.
+assert.equal(check.sightDistance({v:160}),96);
+assert(check.sightDistance({v:80})>46);
+for(const sign of [-1,1]){
+  const g=check.newGame('free',check.profile());
+  g.p=check.driver(95);g.p.left=check.tangent(g.p)+4;
+  const key=sign<0?'gripL':'gripR';
+  check.command(g,key);
+  const {cam,b}=check.chaseCamera(432,243,g,false);
+  const q=check.branch(g.p,sign),w=check.world.ways[q.h];
+  const pt=check.roadPoint(q.h,Math.min(w.len-check.world.nodes[w.to].r,check.tangent(g.p)+42));
+  assert(Math.abs(check.wrap(cam.a-check.bearing(b,pt)))<1e-6,'frame the actual exit');
+  check.command(g,key);
+  assert.equal(g.fx.aimOffset,0);
+  for(const sim of [false,true]){
+    const game=check.newGame('free',check.profile({sim,racing:!sim}));
+    const p=game.p=check.driver(95);
+    p.left=check.tangent(p)+10;p.v=55;game.traffic=[];game.go=true;game.gas=1;
+    let entered=false;
+    for(let t=0;t<240;t++){
+      const steer=t>=50&&t<116;
+      if(sim)check.steerWheel(game,steer?sign*80:0);
+      else check.raceControl(game,steer?key:'');
+      check.advance(game,1/60);
+      assert(!p.arc&&!game.fx.hit);
+      if(p.cross)entered=true;
+      else if(entered)break;
+    }
+    assert(entered&&!p.cross);
+    assert.equal(p.h,q.h,'take the exit crossed by the car');
+  }
 }
 const testView = canvas(427,240), portrait = canvas(166,320);
 function drawDistricts() {

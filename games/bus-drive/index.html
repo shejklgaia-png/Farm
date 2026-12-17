@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101f32">
-<meta name="farm-game-version" content="1.0">
+<meta name="farm-game-version" content="1.1">
 <title>バスの運転 | Farm</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -114,6 +114,23 @@ footer{padding:12px 2%;justify-content:center;background:linear-gradient(#223951
  .dialog #again{width:90%}
  #exchange strong{display:inline;margin-right:8px;font-size:14px}
 }
+#switcher{display:flex;background:#21364c;border-radius:11px;padding:2px;margin:0 1%;white-space:nowrap}
+#switcher button{min-width:94px;padding:0 12px;border-radius:9px;color:#d1e4f8;font-size:16px}
+#switcher button[aria-pressed=true]{background:#65ebcb;color:#0a3040;box-shadow:0 2px 4px #06152655}
+#freeBadge{font-weight:bold;color:#65ebcb;margin:0 10px;font-size:14px;white-space:nowrap}
+#stop.prompt{border-color:#fff0a4;box-shadow:0 0 0 3px #ffda61 inset,0 4px #762524}
+#nav.warning #dir{color:#ff9a75}
+#nav.warning{border-color:#ffab83}
+#message.danger{background:#702b24;border-left-color:#ffcc60}
+.pair button.selected{background:#51e6c0;color:#0d2c3b;border-color:#b7fff0}
+@media(max-width:810px){.starting .brand{display:none}#switcher button{min-width:80px;font-size:15px;padding:0 8px}}
+@media(max-width:620px){
+ .starting #route,.starting .brand{display:none}#switcher{margin:auto}#commands{margin-left:0}
+ .starting #commands button{margin:0;min-width:44px}
+ #freeBadge{font-size:12px;margin:0 3px}#switcher button{font-size:14px;min-width:69px;padding:0 4px}
+}
+@media(max-width:350px){#switcher button{font-size:13px;min-width:61px;padding:0 3px}#switcher{padding:1px}.starting #farmBack{padding:0 4px}#freeBadge{font-size:11px}}
+@media(max-height:530px){#switcher{padding:0}}
 </style>
 </head>
 <body>
@@ -121,6 +138,10 @@ footer{padding:12px 2%;justify-content:center;background:linear-gradient(#223951
  <a href="../../index.html" id="farmBack">← もどる</a>
  <div class="brand"><svg width="29" height="29" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="18" rx="4"/><path d="M4 13h16M7 20v2m10-2v2M9 5h6M8 16h.3m7.4 0h.3"/></svg>バスの運転</div>
  <div id="route"><b id="routeNo"></b><div id="destination"></div></div>
+ <div id="switcher" role="group" aria-label="運転モード">
+  <button id="guided" aria-pressed="true">ナビ運転</button><button id="free" aria-pressed="false">自由運転</button>
+ </div>
+ <span id="freeBadge" hidden>自由運転</span>
  <div id="commands">
   <button id="sound" aria-label="音を消す" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
   <button id="pause" aria-label="一時停止"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
@@ -199,7 +220,7 @@ function makeRoute(last){
     var light=lights.indexOf(i)>=0;
     var cross={kind:'cross',a:a,s:s-10,x:x,z:z,turn:turn,red:light,wait:2.4+pick(16)/10,chosen:false};
     if(walks.indexOf(i)>=0){
-      // Unsignalised crossing. People start from the pavement once the bus has stopped.
+      // Pedestrians approach the crossing and react to the driver's brake input.
       cross.pedestrian=true;cross.walking=true;cross.dir=pick(2)?1:-1;cross.people=[];
       var walkers=1+pick(4);
       while(walkers--)cross.people.push({type:pick(8),color:pick(6),id:walkers});
@@ -245,14 +266,23 @@ function pose(r,s){
   }
   return result;
 }
-function newTrip(last){
+function newTrip(last,free){
   var r=makeRoute(last);
-  return {r:r,s:0,v:0,mode:'ready',go:0,braking:false,index:0,clock:0,t:0,served:0,
-    load:0,total:0,assist:false,turnHint:0,manual:0,bell:false};
+  var g={r:r,s:0,v:0,mode:'ready',go:0,braking:false,index:0,clock:0,t:0,served:0,
+    load:0,total:0,missed:0,redRuns:0,escapes:0,assist:false,turnHint:0,manual:0,bell:false};
+  if(free)enableFree(g);
+  return g;
 }
 function upcoming(g){return g.r.events[g.index]}
-function mustStop(g,e){return e.kind!=='cross'||e.red||e.walking||(!g.assist&&e.turn&&!e.chosen)}
+function needsBrake(e){return e&&(e.kind==='stop'||e.red||e.walking)}
+function turnPending(g,e){return !g.free&&!g.assist&&e.turn&&!e.chosen}
+function mustStop(g,e){
+  if(e.kind==='depot')return true;
+  if(needsBrake(e))return !!g.manual;
+  return turnPending(g,e);
+}
 function turnDue(g){
+  if(g.free)return !!g.r.next&&g.mode!=='board';
   var e=upcoming(g);
   return e&&e.kind==='cross'&&e.turn&&!g.assist&&!e.chosen&&e.s-g.s<=48;
 }
@@ -263,6 +293,7 @@ function moveBus(g){
   g.braking=false;
 }
 function chooseTurn(g,d){
+  if(g.free){selectExit(g,d);return}
   if(!turnDue(g))return;
   var e=upcoming(g);
   if(d!==e.turn){g.turnHint=1;return}
@@ -273,11 +304,15 @@ function brakeBus(g){
   if(g.mode!=='drive')return;
   var e=upcoming(g);
   // A brake tap near the target engages precision stopping. Elsewhere it stops freely.
-  if((e.kind!=='cross'||e.red||e.walking)&&e.s-g.s<=max(25,g.v*g.v/5+4))g.manual=1;
+  if(needsBrake(e)&&e.s-g.s<=36)g.manual=1;
   else {g.go=0;g.manual=0}
 }
 function advance(g,dt){
   var e=upcoming(g),d,cap,prev;
+  if(g.reaction){
+    g.reaction.time+=dt;
+    if(g.reaction.time>=g.reaction.duration)g.reaction=null;
+  }
   if(!e)return;
   g.turnHint=max(0,g.turnHint-dt);
   if(g.mode==='board'){
@@ -285,6 +320,7 @@ function advance(g,dt){
     if(g.t>=e.duration){
       g.load+=e.on.length-e.off.length;g.total+=e.on.length;g.served++;
       g.index++;g.mode='ready';g.t=0;g.bell=false;
+      if(g.r.block)updateNav(g);
     }
     return;
   }
@@ -296,15 +332,187 @@ function advance(g,dt){
   if(g.mode!=='drive')return;
   g.clock+=dt;d=e.s-g.s;cap=g.go;
   if((e.kind==='cross'&&e.turn&&d<26)||(g.index>0&&(prev=g.r.events[g.index-1]).turn&&prev.end>g.s))cap=min(cap,5.8);
-  if(mustStop(g,e))cap=min(cap,Math.sqrt(5.5*max(0,d)),g.manual?max(2,d*.38):12);
+  if(mustStop(g,e))cap=min(cap,Math.sqrt(5.5*max(0,d)),g.manual?max(2,d*.43):12);
+  if(g.reaction&&g.reaction.kind==='escape')cap=min(cap,2.6);
+  // Leave time to react to a light or crossing immediately after a missed stop.
+  if(g.reaction&&g.reaction.kind==='wave'&&needsBrake(e))cap=min(cap,4.5);
   g.braking=cap<g.v-.03||!!g.manual;
   g.v=clamp(cap,g.v-(g.go?4:5.5)*dt,g.v+2.55*dt);
   g.s+=g.v*dt;
   if(g.s>=e.s-.025){
-    if(!mustStop(g,e)){g.index++;g.manual=0;return}
+    if(!mustStop(g,e)){
+      if(e.kind==='stop'){
+        // Nobody boards or leaves a moving bus. Route back to this very platform.
+        g.missed++;g.bell=false;
+        g.reaction={kind:'wave',event:e,time:0,duration:2.3};
+        if(!g.r.block)startRecovery(g,e);
+        else {g.index++;updateNav(g)}
+      }else{
+        if(e.walking){
+          g.escapes++;
+          g.reaction={kind:'escape',event:e,time:0,duration:1.9};
+          // The bus keeps rolling while pedestrians sprint clear of its path.
+          g.v=min(g.v,2.6);
+        }else if(e.red){
+          g.redRuns++;
+          g.reaction={kind:'red',event:e,time:0,duration:2.1};
+        }
+        if(g.r.block)freeBlock(g,e.x,e.z,(e.h+e.turn+4)%4,e);
+        else g.index++;
+      }
+      g.manual=0;return;
+    }
     g.s=e.s;g.v=0;g.go=0;g.braking=true;g.manual=0;g.t=0;
     g.mode=e.kind==='depot'?'done':e.kind==='stop'?'board':e.red?'red':e.walking?'walk':'turn';
   }else if(!g.go&&g.v===0)g.mode='idle';
+}
+// Free driving uses integer grid intersections. 0=north, 1=east, 2=south, 3=west.
+var gridX=[0,1,0,-1],gridZ=[1,0,-1,0];
+function relativeTurn(from,to){return (to-from+5)%4-1}
+function arcMetres(turn){return turn?PI*.5*(10+turn*2.4):20}
+function platform(stop,step){
+  var h=(Math.round(stop.a*2/PI)+4)%4;
+  var x=Math.round(stop.x/step-gridX[h]*.5),z=Math.round(stop.z/step-gridZ[h]*.5);
+  return {x:x,z:z,h:h,offset:(stop.x-x*step)*gridX[h]+(stop.z-z*step)*gridZ[h]};
+}
+// Empty regular grid: straight stretches between the origin and destination need
+// no intermediate turns. Keep one street beyond each endpoint for turning around.
+// Dijkstra visits at most 6 x 6 x 4 states, even after a very long detour.
+function pathToStop(x,z,h,target,step,force){
+  function axis(a,b){
+    var xs=[a-1,a,a+1,b-1,b,b+1].sort(function(u,v){return u-v});
+    return xs.filter(function(v,i){return !i||v!==xs[i-1]});
+  }
+  // Add a small effort cost to bends so the GPS favours straight streets
+  // over zigzags. The distance shown uses actual lines and arcs.
+  function weight(turn){return arcMetres(turn)+(turn?12:0)}
+  if(x===target.x&&z===target.z&&force===relativeTurn(h,target.h))force=null;
+  var root={x:x,z:z,h:h,cost:0,travel:0,prev:null},head=root;
+  if(force!==null&&force!==undefined){
+    var dir=(h+force+4)%4;
+    head={x:x+gridX[dir],z:z+gridZ[dir],h:dir,cost:step-20+weight(force),travel:step-20+arcMetres(force),prev:root};
+  }
+  var xs=axis(head.x,target.x),zs=axis(head.z,target.z),seen=[],open=[head];
+  var best=null,low=Infinity;
+  function key(a,b,d){return (xs.indexOf(a)*zs.length+zs.indexOf(b))*4+d}
+  seen[key(head.x,head.z,head.h)]=head;
+  while(open.length){
+    var ix=0,i;
+    for(i=1;i<open.length;i++)if(open[i].cost<open[ix].cost)ix=i;
+    var v=open.splice(ix,1)[0];
+    if(v.cost>=low)break;
+    if(v!==seen[key(v.x,v.z,v.h)])continue;
+    var end=relativeTurn(v.h,target.h);
+    if(v.x===target.x&&v.z===target.z&&end!==2){
+      var cost=v.cost+weight(end)+target.offset-10;
+      if(cost<low){best=v;low=cost}
+      continue;
+    }
+    for(var t=-1;t<=1;t++){
+      var d=(v.h+t+4)%4,nx=xs[xs.indexOf(v.x)+gridX[d]],nz=zs[zs.indexOf(v.z)+gridZ[d]];
+      if(nx===undefined||nz===undefined)continue;
+      var k=key(nx,nz,d),line=(Math.abs(nx-v.x)+Math.abs(nz-v.z))*step-20,metres=v.cost+line+weight(t);
+      if(seen[k]&&seen[k].cost<=metres)continue;
+      var next={x:nx,z:nz,h:d,cost:metres,travel:v.travel+line+arcMetres(t),prev:v};
+      seen[k]=next;open.push(next);
+    }
+  }
+  var points=[],exit=target.h;
+  for(var node=best;node;node=node.prev){
+    points.push({x:node.x*step,z:node.z*step});
+    if(node.prev)exit=node.h;
+  }
+  return {via:points.reverse(),turn:relativeTurn(h,exit),length:best.travel+arcMetres(relativeTurn(best.h,target.h))+target.offset-10};
+}
+function freeTarget(g){return g.r.stops[g.served]||g.r.depot}
+function updateNav(g){
+  var r=g.r,e=upcoming(g),target=freeTarget(g),via=[],turn=0,arrival=target.s;
+  if(e&&e.kind==='cross'){
+    var result=pathToStop(e.x/r.step,e.z/r.step,e.h,platform(target,r.step),r.step,e.chosen?e.turn:null);
+    via=result.via;turn=result.turn;arrival=e.s+10+result.length;
+    if(!g.free){e.turn=turn;previewExit(r,e)}
+  }
+  via.push({x:target.x,z:target.z});
+  g.nav={via:via,turn:turn,arrival:arrival,revision:g.nav?g.nav.revision+1:1};
+}
+function makeTraffic(r,x,z,h,s){
+  // Decide traffic once on entering the block. Re-routing never resets the wait.
+  var e={kind:'cross',s:s,x:x,z:z,h:h,a:h*PI/2,turn:0,chosen:false,wait:2.4+pick(16)/10};
+  var roll=pick(10),walk=roll<2;
+  e.red=roll>=2&&roll<5;
+  for(var i=0;i<r.junctions.length;i++){
+    var source=r.junctions[i];
+    if(source.x===x&&source.z===z){
+      e.red=source.red;walk=!!source.pedestrian;break;
+    }
+  }
+  if(walk){
+    e.walking=true;e.pedestrian=true;e.dir=pick(2)?1:-1;e.people=[];
+    var n=1+pick(4);
+    while(n--)e.people.push({type:pick(8),color:pick(6),id:n});
+    e.wait=5.5+.34*(e.people.length-1);
+  }
+  return e;
+}
+// Lay out only the selected exit and the following block. Preview and physical
+// road use the same circular arc, including the lane offset for left-hand traffic.
+function previewExit(r,e){
+  var a=e.a,h=(e.h+e.turn+4)%4,dx=gridX[h],dz=gridZ[h];
+  var len=arcMetres(e.turn);
+  var bend={s:e.s+10,x:e.x-10*gridX[e.h]-2.4*gridZ[e.h],z:e.z-10*gridZ[e.h]+2.4*gridX[e.h],
+    a:a,k:e.turn/(10+e.turn*2.4),len:len};
+  e.end=bend.s+len;
+  r.segments.length=r.line+1;
+  r.segments.push(bend,{s:e.end,x:e.x+10*dx-2.4*dz,z:e.z+10*dz+2.4*dx,
+    a:h*PI/2,k:0,len:r.step-20});
+}
+function freeBlock(g,x,z,h,prev){
+  var r=g.r,step=r.step,dx=gridX[h],dz=gridZ[h],start=prev?10:27,s=prev?prev.end:0;
+  // Retain the previous approach for the trailing camera. History stays bounded.
+  if(prev)r.segments=r.segments.slice(r.line);
+  else r.segments=[{s:0,x:-2.4,z:27,a:0,k:0,len:step-37}];
+  r.line=r.segments.length-1;
+  r.events=prev?[prev]:[];g.index=r.events.length;
+  var dest=freeTarget(g),goal=platform(dest,step),here=goal.x*step===x&&goal.z*step===z&&goal.h===h&&goal.offset>start;
+  if(here){
+    dest.s=s+goal.offset-start;r.events.push(dest);
+  }
+  r.block={x:x,z:z,h:h};r.next=null;
+  if(here&&dest===r.depot)r.length=dest.s;
+  else{
+    r.length=Infinity;
+    var e=makeTraffic(r,x+dx*step,z+dz*step,h,s+step-start-20);
+    r.next=e;r.events.push(e);previewExit(r,e);
+  }
+  updateNav(g);
+}
+function enableFree(g){
+  var original=g.r;
+  g.free=true;g.assist=false;
+  g.r={no:original.no,dest:original.dest,step:original.step,layout:original.layout,seed:original.seed,
+    stops:original.stops,junctions:original.junctions,depot:{x:0,z:27,a:0,name:'みなと営業所',kind:'depot'}};
+  freeBlock(g,0,0,0,null);
+}
+function selectExit(g,d){
+  var e=g.r.next;
+  if(!e||g.mode==='board'||g.mode==='done')return;
+  // A second tap cancels the indicator and keeps the current lane.
+  e.turn=e.turn===d?0:d;e.chosen=e.turn!==0;
+  previewExit(g.r,e);updateNav(g);
+}
+
+// In guided mode a missed stop turns the published loop into a guided detour.
+// Retain the road under the bus, the upcoming light and the actual odometer.
+function startRecovery(g,stop){
+  var r=g.r,here=platform(stop,r.step),e=r.events[g.index+1],a=here.h*PI/2;
+  var start=stop.s-here.offset+10;
+  r.block={x:here.x*r.step,z:here.z*r.step,h:here.h};
+  r.depot={x:0,z:27,a:0,name:'みなと営業所',kind:'depot'};
+  r.length=Infinity;r.line=0;
+  r.segments=[{s:start,x:r.block.x+10*gridX[here.h]-2.4*gridZ[here.h],
+    z:r.block.z+10*gridZ[here.h]+2.4*gridX[here.h],a:a,k:0,len:r.step-20}];
+  e.h=here.h;e.chosen=false;r.next=e;r.events=[e];g.index=0;
+  updateNav(g);
 }
 </script>
 <script>
@@ -652,7 +860,7 @@ function busArt(kind,routeNo,dest){
   return cv;
 }
 // 停車中は背景と車体を一度だけ合成。扉と歩行だけ動かす。
-var drawWalker;
+var drawWalker,drawMissed;
 var drawBoarding=(function(){
   var layer,last,g,blue='#0064aa',ink='#172731',ivory='#f9e9c5',gold='#ffb72a';
   function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h);}
@@ -667,7 +875,7 @@ var drawBoarding=(function(){
     g.save();g.translate(x,y);g.scale(-1,1);g.font='bold '+size+'px Arial, "Noto Sans CJK JP", Meiryo, sans-serif';
     g.textAlign='center';g.fillStyle=color;g.fillText(txt,0,0,max);g.restore();
   }
-  function scenery(left,right,top,bottom,stop,trees,walls){
+  function scenery(left,right,top,bottom,stop,trees,walls,empty){
     var i,x,y,art,seed=113+stop.name.charCodeAt(0);
     function rand(){seed=seed*16807%2147483647;return seed/2147483647;}
     box(left,top,right-left,244-top,fade(top,122,'#59afec','#f9fbeb'));
@@ -697,6 +905,7 @@ var drawBoarding=(function(){
     caption(-116,72,23,'バス',blue,62);box(-197,117,162,37,blue);caption(-116,143,19,stop.name,'white',155);
     box(-148,159,65,92,'#eee');for(i=0;i<10;i++)box(-143,165+8*i,55,3,'#a6babe');
     box(-143,319,54,10,'#47525b');
+    if(empty)return;
     path([-28,293,1040,277,1090,303,972,313,86,313],'rgba(10,24,32,.4)');
     box(48,252,938,38,'#242b2f');
   }
@@ -758,12 +967,13 @@ var drawBoarding=(function(){
       g.restore();
     }
   }
-  function person(p,x,y,scale,dir,phase,alpha,street){
+  function person(p,x,y,scale,dir,phase,alpha,street,action){
     if(alpha<=0)return;
     var t=p.type,child=t===2,senior=t===6,coat=['#c74142','#18a195','#ed9226','#548adc','#9a61ac','#d26545'][p.color];
     var hair=senior?'#b9b8b0':p.id%3===0?'#583931':'#302827',skin=['#f2bd96','#dd9f73','#efb687','#bc805e'][p.id%4];
     var jacket=t===0?'#344459':t===1?'#283766':t===7?'#7995a6':coat;
-    var str=Math.sin(phase),front=str*23,bob=Math.abs(str)*3;
+    var waving=action==='wave',running=action==='run';
+    var str=waving?0:Math.sin(phase),front=str*(running?38:23),bob=Math.abs(str)*(running?6:3);
     if(!street)scale*=child ? .73 : senior ? .91 : 1;
     g.save();g.globalAlpha=alpha;
     g.translate(x,y);g.scale(dir*scale,scale);
@@ -776,6 +986,7 @@ var drawBoarding=(function(){
       path([dx-3,-6-dy,dx+10,-5-dy],'#252831',9);
     }
     g.translate(0,-bob);if(senior)g.rotate(.08);
+    if(running){g.translate(0,-75);g.rotate(.23);g.translate(0,75)}
     box(-4,-140,13,18,skin);
     path([-15,-124,-3,-132,11,-126,18,-76,-19,-75],jacket);
     if(t===1||t===0){path([-3,-131,10,-129,6,-100],'#ebebed');path([2,-126,6,-106],'#b74238',4);}
@@ -795,6 +1006,17 @@ var drawBoarding=(function(){
       box(-30,-113,16,3,child?'#ed786a':'#728d99');
       path([-20,-119,-6,-123,3,-109,-11,-90],'#263847',4);
     }
+    if(waving){
+      // Raised inner eyebrow, downturned mouth and a moving open palm.
+      path([6,-148,15,-144],ink,2.4);path([10,-133,13,-135,16,-133],ink,1.7);
+      var sway=Math.sin(phase)*.66,ex=24,ey=-134,wx=ex+30*Math.sin(sway),wy=ey-30*Math.cos(sway);
+      path([-7,-117,ex,ey,wx,wy],'rgba(19,33,44,.22)',17);
+      path([-7,-117,ex,ey,wx,wy],jacket,13);
+      g.save();g.translate(wx,wy);g.rotate(sway);
+      dot(0,-4,7,skin);for(var finger=-2;finger<=2;finger++)path([finger*2.1,-5,finger*3.6,-15+Math.abs(finger)*1.5],skin,3);
+      g.restore();
+      path([-25,-169,-34,-180,-19,-177,-25,-190],'#ffda68',3);
+    }
     var hand=-front*.7;
     if(t===4){
       hand=-28;path([-26,-76,-44,-34],ink,4);box(-65,-47,29,41,blue);box(-62,-43,3,32,'#5896c3');dot(-58,-4,5,ink);dot(-42,-4,5,ink);
@@ -809,11 +1031,31 @@ var drawBoarding=(function(){
     g.restore();
   }
   // 横断歩道では投影後の身長を受け取る。乗降シーンと同じ歩容と服装を使う。
-  drawWalker=function(ctx,x,y,pixelHeight,rider,phase,dir){
+  drawWalker=function(ctx,x,y,pixelHeight,rider,phase,dir,action){
     var prior=g;
     g=ctx;
-    person(rider,x,y,pixelHeight/160,dir,phase,ctx.globalAlpha,true);
+    person(rider,x,y,pixelHeight/160,dir,phase,ctx.globalAlpha,true,action);
     g=prior;
+  };
+  // Curbside cutaway. The closed bus continues past the original waiting group.
+  drawMissed=function(c,w,h,miss,no,dest,trees,walls){
+    var stop=miss.event,people=stop.on,s=Math.min(w/Math.max(540,people.length*87+165),h/475);
+    var x=w*.5+182*s,y=h*.78-355*s,progress=miss.time/miss.duration;
+    if(!layer)layer=document.createElement('canvas');
+    if(last!==miss||layer.width!==w||layer.height!==h){
+      layer.width=w;layer.height=h;g=layer.getContext('2d');
+      if(g){g.setTransform(-s,0,0,s,x,y);scenery((x-w)/s,x/s,-y/s,(h-y)/s,stop,trees,walls,true);last=miss}
+    }
+    g=c;g.save();g.translate(x,y);g.scale(-s,s);
+    if(last===miss){g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(layer,0,0);g.restore()}
+    else scenery((x-w)/s,x/s,-y/s,(h-y)/s,stop,trees,walls,true);
+    g.save();g.translate(-515+progress*1510,0);
+    path([-28,293,1040,277,1090,303,972,313,86,313],'rgba(10,24,32,.4)');
+    box(48,252,938,38,'#242b2f');bus(no,dest);doors(420,0);doors(954,0);g.restore();
+    for(var i=0;i<people.length;i++){
+      person(people[i],212+(i-(people.length-1)*.5)*83,366+6*(i%2),1.12,1,miss.time*9+i*1.4,1,false,'wave');
+    }
+    g.restore();
   };
   function clamp(a){return Math.max(0,Math.min(1,a));}
   return function(c,w,h,stop,elapsed,duration,routeNo,dest,trees,walls){
@@ -967,9 +1209,9 @@ function prepareArt(r){
 var W,H,F,horizon,eye,cx,cz,sa,ca,near,art,world,drawList=[],c,player;
 function camera(g){
   var b=player=pose(g.r,g.s),angle=pose(g.r,g.s-3.4).a+.13+.15*max(0,1-min(g.s,g.r.length-g.s)/32);
-  if(g.mode==='walk'){
+  if(g.mode==='walk'||isEscape(g)){
     // Look along the crossing through the windscreen. Keep the entire lane in view.
-    var e=upcoming(g);
+    var e=isEscape(g)?g.reaction.event:upcoming(g);
     angle=e.a;sa=sin(angle);ca=cos(angle);
     horizon=H*.405;F=min(W*.53,H*1.54);
     var dist=7.5;eye=min(3.7,.34*H*dist/F);
@@ -1044,11 +1286,13 @@ function face(img,a,b,ht,shade){
   }
 }
 function item(type,x,z,n,a,size){return {type:type,x:x,z:z,n:n,a:a||0,size:size||3,depth:0}}
-function buildWorld(r){
+function buildWorld(r,ox,oz){
   var list=[],roads=[],random=rng(197+r.seed),i,j,k,b,step=r.step;
   function add(type,x,z,n,a,size){list.push(item(type,x,z,n,a,size))}
   function road(x,z,dx,dz){
     var main=(!x&&!z&&dz),a=dx?PI/2:0;
+    // Road-local seeds let the scenery in a block survive arbitrary detours.
+    random=rng(1+Math.abs((r.seed*3527+x*7919+z*15551+dx*31469)%2147483646));
     roads.push({x:x,z:z,dx:dx,dz:dz});
     function put(type,pos,dist,n,size){add(type,x+pos*dx+side*dist*dz,z+pos*dz-side*dist*dx,n,a,size)}
     for(var side=-1;side<=1;side+=2){
@@ -1071,15 +1315,14 @@ function buildWorld(r){
       add('garage',-9.7,46,'みなと営業所',0,5);
     }
   }
-  var x0=0,x1=0,z1=0;
-  for(i=0;i<r.points.length;i++){b=r.points[i];x0=min(x0,b.x);x1=max(x1,b.x);z1=max(z1,b.z)}
-  for(i=x0-step;i<=x1+step;i+=step){
-    for(j=-step;j<=z1+step;j+=step){road(i,j,0,1);road(i,j,1,0)}
+  ox=ox||0;oz=oz||0;
+  for(i=ox-2*step;i<=ox+2*step;i+=step){
+    for(j=oz-2*step;j<=oz+2*step;j+=step){road(i,j,0,1);road(i,j,1,0)}
   }
   for(i=0;i<r.stops.length;i++){
     b=r.stops[i];add('stop',b.x-5.85*cos(b.a)+6*sin(b.a),b.z+5.85*sin(b.a)+6*cos(b.a),b,b.a,6);
   }
-  for(i=0;i<r.junctions.length;i++){
+  if(!r.block)for(i=0;i<r.junctions.length;i++){
     b=r.junctions[i];add('signal',b.x+7.4*sin(b.a),b.z+7.4*cos(b.a),b,b.a,7);
   }
   // Keep a gap in the planting at each bus stop.
@@ -1093,7 +1336,7 @@ function buildWorld(r){
   });
   // Only one opposing car per block. Keep it between the two crosswalks.
   var cars=[];
-  for(i=0;i<r.points.length-1;i++){
+  if(!r.block)for(i=0;i<r.points.length-1;i++){
     b=r.points[i];var a=r.junctions[i].a;
     cars.push(item('car',b.x,b.z,i%4,a,3));cars[i].base=b;
   }
@@ -1103,7 +1346,16 @@ function buildWorld(r){
     if(!cells[key])cells[key]=[];
     cells[key].push(obj);
   });
-  return {cells:cells,roads:roads,cars:cars};
+  return {cells:cells,roads:roads,cars:cars,ox:ox,oz:oz,dynamic:!!r.block};
+}
+function localStreets(r,step){
+  var ox=Math.round(player.x/step)*step,oz=Math.round(player.z/step)*step;
+  if(ox!==world.ox||oz!==world.oz||!!r.block!==world.dynamic)world=buildWorld(r,ox,oz);
+  if(r.block&&world.block!==r.block){
+    world.block=r.block;
+    var car=item('car',r.block.x,r.block.z,(Math.abs(r.block.x+r.block.z)/step)%4,r.block.h*PI/2,3);
+    car.base=r.block;world.cars=[car];
+  }
 }
 function street(o,s){
   var x=o.x,z=o.z,dx=o.dx,dz=o.dz,i,j;
@@ -1203,7 +1455,7 @@ function furniture(o,g){
     c.fillText(o.n,q[0],q[1]-3.84*k,k*4.25);break;
   case 'stop':
     sprite(art.sign[o.n.name],o.x,o.z,3.38);
-    if(g.served<=o.n.idx&&p.z>=near&&p.z<70){
+    if(g.served===o.n.idx&&p.z>=near&&p.z<70){
       for(i=0;i<o.n.on.length;i++){
         var t=i*.72+1,person=o.n.on[i],h=person.type===2?1.24:1.66;
         var pos=view(o.x-sin(o.a)*t-.8*cos(o.a),o.z-cos(o.a)*t+.8*sin(o.a));
@@ -1255,6 +1507,7 @@ function chevron(s,r){
 }
 function renderRoad(g){
   var angle=camera(g),i,o,b,d,j,k,step=g.r.step,e=upcoming(g);
+  localStreets(g.r,step);
   var skyHeight=max(horizon+1,W*.29),skyWidth=max(W,skyHeight*art.sky.width/art.sky.height);
   var sx=-((angle*skyWidth/PI+skyWidth*.29)%skyWidth+skyWidth)%skyWidth;
   c.drawImage(art.sky,sx,horizon-skyHeight+1,skyWidth,skyHeight);c.drawImage(art.sky,sx+skyWidth-.6,horizon-skyHeight+1,skyWidth,skyHeight);
@@ -1288,7 +1541,13 @@ function renderRoad(g){
       if(group)for(i=0;i<group.length;i++)include(group[i]);
     }
   }
-  if(g.mode!=='walk')for(i=0;i<world.cars.length;i++){
+  if(g.r.block){
+    for(i=0;i<g.r.events.length;i++){
+      b=g.r.events[i];
+      if(b.kind==='cross'&&!b.pedestrian)include(item('signal',b.x+7.4*sin(b.a),b.z+7.4*cos(b.a),b,b.a,7));
+    }
+  }
+  if(g.mode!=='walk'&&!isEscape(g))for(i=0;i<world.cars.length;i++){
     o=world.cars[i];b=o.base;
     var along=step-19-((g.clock*7+step*.31+i*51)%(step-38));
     if(cos(o.a-angle)<.77||Math.abs((b.x-player.x)*cos(o.a)-(b.z-player.z)*sin(o.a))>6)continue;
@@ -1296,9 +1555,10 @@ function renderRoad(g){
     if(view(o.x,o.z).z<near)continue;
     slab(o.x,o.z,sin(o.a),cos(o.a),-1,-1,1.5,1,'rgba(8,27,43,.35)');include(o);
   }
-  if(e&&e.kind!=='depot'&&g.mode!=='red'&&g.mode!=='walk'){
+  if(e&&e.kind!=='depot'&&g.mode!=='red'&&g.mode!=='walk'&&!isEscape(g)){
     for(i=0;i<3;i++){
       d=12+i*5;
+      if(g.free&&e.kind==='cross'&&!e.chosen&&g.nav.turn&&g.s+d>e.s+9)continue;
       if(e.kind==='cross'&&!e.red&&!e.walking||g.s+d<e.s+3)chevron(g.s+d,g.r);
     }
   }
@@ -1311,7 +1571,7 @@ function renderRoad(g){
     furniture(o,g);
   }
   c.globalAlpha=1;c.imageSmoothingEnabled=true;
-  if(g.mode==='walk'){
+  if(g.mode==='walk'||isEscape(g)){
     var dash=c.createLinearGradient(0,H*.90,0,H);
     dash.addColorStop(0,'#425364');dash.addColorStop(.14,'#223744');dash.addColorStop(1,'#0c1c2c');
     c.beginPath();c.moveTo(0,H*.875);c.quadraticCurveTo(W*.24,H*.923,W,H*.898);
@@ -1325,10 +1585,11 @@ function renderRoad(g){
   }
   if(e&&e.walking&&e.s-g.s<65){
     for(i=0;i<e.people.length;i++){
-      var t=0,u=e.dir*(-5.9-i*.73);
+      var t=clamp((28-max(0,e.s-g.s))/28,0,1),u=e.dir*(-5.9-i*.73+t*4.6);
+      if(g.mode==='green')continue;
       var walker=view(e.x+u*cos(e.a)-9*sin(e.a),e.z-u*sin(e.a)-9*cos(e.a));
       var foot=screen(walker,0);
-      drawWalker(c,foot[0],foot[1],(e.people[i].type===2?1.3:1.78)*F/walker.z,e.people[i],t*10,e.dir);
+      drawWalker(c,foot[0],foot[1],(e.people[i].type===2?1.3:1.78)*F/walker.z,e.people[i],t*22,e.dir);
     }
   }
   coach(player,g.served===g.r.stops.length?art.bus.dead:art.bus.rear,g);
@@ -1336,8 +1597,9 @@ function renderRoad(g){
 
 // During a crossing, restore only the band occupied by pedestrians.
 var crossingCache,crossingEvent;
+function isEscape(g){return g.reaction&&g.reaction.kind==='escape'}
 function drawCrossing(g,force){
-  var e=upcoming(g);
+  var escape=isEscape(g),e=escape?g.reaction.event:upcoming(g);
   camera(g);
   var top=floor(horizon- .08*H),bottom=min(H,Math.ceil(horizon+(eye+.45)*F/7.5));
   if(force||e!==crossingEvent||!crossingCache||crossingCache.width!==W||crossingCache.height!==bottom-top){
@@ -1348,8 +1610,61 @@ function drawCrossing(g,force){
     if(layer){layer.drawImage(c.canvas,0,-top);crossingEvent=e}
   }else c.drawImage(crossingCache,0,top);
   for(var i=0;i<e.people.length;i++){
-    var t=max(0,g.t-.34*i),u=e.dir*(-5.9+(g.t-.34*i)*2.15);
-    drawWalker(c,W*.5+F*u/7.5,horizon+eye*F/7.5,(e.people[i].type===2?1.3:1.78)*F/7.5,e.people[i],t*10,e.dir);
+    var t=escape?g.reaction.time:g.t,dir=escape?-e.dir:e.dir;
+    var u=e.dir*(-1.3-i*.73+(escape?-Math.min(5.1,t*4.9):t*1.46));
+    var px=W*.5+F*u/7.5,base=horizon+eye*F/7.5;
+    drawWalker(c,px,base,(e.people[i].type===2?1.3:1.78)*F/7.5,e.people[i],escape?Math.min(t,1.04)*19:t*9,dir,escape&&t<1.04?'run':'');
+  }
+}
+// GPS stays north-up. Only the current position, the remaining road and the
+// exact target platform are shown. Keep work constant when travelling far away.
+function liveMap(m,g){
+  var r=g.r,bus=pose(r,g.s),via=g.nav.via,step=r.step,p,i;
+  var lowX=bus.x,highX=bus.x,lowZ=bus.z,highZ=bus.z;
+  for(i=0;i<via.length;i++){
+    p=via[i];lowX=min(lowX,p.x);highX=max(highX,p.x);lowZ=min(lowZ,p.z);highZ=max(highZ,p.z);
+  }
+  var scale=133/max(step*.8,highX-lowX,highZ-lowZ);
+  var ox=110-(lowX+highX)*scale*.5,oy=110+(lowZ+highZ)*scale*.5;
+  var pitch=step*scale;
+  while(pitch<19)pitch*=2;
+  m.fillStyle='#173749';m.fillRect(0,0,220,220);
+  for(i=(ox%pitch+pitch)%pitch;i<220;i+=pitch)line(m,i,0,i,220,'#385971',6);
+  for(i=(oy%pitch+pitch)%pitch;i<220;i+=pitch)line(m,0,i,220,i,'#385971',6);
+  var x=ox+bus.x*scale,y=oy-bus.z*scale;
+  m.beginPath();m.moveTo(x,y);
+  var prev=r.events[g.index-1];
+  if(prev&&prev.kind==='cross'&&g.s<prev.s+10)m.lineTo(ox+prev.x*scale,oy-prev.z*scale);
+  for(i=0;i<via.length;i++){p=via[i];m.lineTo(ox+p.x*scale,oy-p.z*scale)}
+  m.lineCap='round';m.lineJoin='round';m.strokeStyle='#082139';m.lineWidth=17;m.stroke();
+  m.strokeStyle='#58efca';m.lineWidth=9;m.stroke();
+  var tx=ox+p.x*scale,ty=oy-p.z*scale;
+  disc(m,tx,ty,14,'#102632');disc(m,tx,ty,11,'#fff');disc(m,tx,ty,7,'#ee7c34');
+  m.save();m.translate(x,y);m.rotate(bus.a);
+  m.beginPath();m.moveTo(0,-18);m.lineTo(12,12);m.lineTo(0,7);m.lineTo(-12,12);m.closePath();
+  m.strokeStyle='#0d2636';m.lineWidth=5;m.stroke();m.fillStyle='#ffcf56';m.fill();m.restore();
+}
+function meters(n){
+  n=max(0,Math.ceil(n));return n>=1000?(n/1000).toFixed(2)+' km':n+' m';
+}
+function turnName(n){return n<0?'左折':n>0?'右折':'直進'}
+function setStyle(free){
+  if(game.s||game.mode!=='ready'||paused||game.free===free)return;
+  if(free){
+    game.original=game.r;game.savedAssist=game.assist;enableFree(game);
+  }else if(game.original){
+    game.r=game.original;game.free=false;game.assist=game.savedAssist;game.nav=null;game.index=0;
+  }
+  mapKey='';world=buildWorld(game.r);update();
+}
+function displayMode(g){
+  var starting=g.mode==='ready'&&!g.s&&!paused;
+  show('switcher',starting);show('freeBadge',!!g.free&&!starting);
+  var mode=starting?'starting':'';
+  if(document.body.className!==mode)document.body.className=mode;
+  if(starting){
+    el('guided').setAttribute('aria-pressed',g.free?'false':'true');
+    el('free').setAttribute('aria-pressed',g.free?'true':'false');
   }
 }
 function el(id){return document.getElementById(id)}
@@ -1383,8 +1698,9 @@ function engine(){
   volume.gain.setTargetAtTime(active ? .025 : 0,t,.09);motor.frequency.setTargetAtTime(53+game.v*4,t,.17);
 }
 function drawMap(g){
-  var key=g.r.seed+'-'+floor(g.s/2)+'-'+g.served;if(key===mapKey)return;mapKey=key;
+  var key=g.r.seed+'-'+floor(g.s/2)+'-'+g.served+'-'+(g.nav?g.nav.revision:0);if(key===mapKey)return;mapKey=key;
   var m=el('map').getContext('2d'),r=g.r,i,p,x=0,z=0,l=0,a=0;
+  if(g.nav){liveMap(m,g);return}
   for(i=0;i<r.points.length;i++){p=r.points[i];x=max(x,p.x);l=min(l,p.x);z=max(z,p.z)}
   var scale=148/max(x-l,z),ox=110-(l+x)*scale/2,oy=110+z*scale/2;
   m.fillStyle='#1b394e';m.fillRect(0,0,220,220);
@@ -1407,12 +1723,16 @@ function drawMap(g){
   m.strokeStyle='#18334d';m.lineWidth=6;m.stroke();m.fillStyle='#ffcf56';m.fill();m.restore();
 }
 function ui(g){
+  displayMode(g);
   var e=upcoming(g),r=g.r,dist=e?Math.max(0,Math.ceil(e.s-g.s)):0,mode=g.mode;
   var board=mode==='board',done=mode==='done',due=turnDue(g),hold=mode==='red'||mode==='walk';
-  var sign=e&&e.turn||0,text='',below='',message='',alert=false,icon=arrows[1+sign],load=g.load;
+  var sign=g.nav?g.nav.turn:(e&&e.turn||0),text='',below='',message='',alert=false,icon=arrows[1+sign],load=g.load;
   var stop=r.stops[g.served],next=stop?stop.name:'みなと営業所',back=!stop;
   var served=back?'回送':(g.served+1)+' / '+r.stops.length;
   var speed=Math.round(g.v*3.6);
+  var ask=mode==='drive'&&needsBrake(e)&&dist<=36&&!g.manual&&!!g.go;
+  var note=g.reaction,selected=g.free&&r.next?r.next.turn:0;
+  var nearStop=needsBrake(e)&&dist<=36;
   label('routeNo',back?'回送':r.no);
   label('destination',back?'みなと営業所':r.dest+' ゆき');
   if(el('speed').textContent!==String(speed)){
@@ -1425,45 +1745,63 @@ function ui(g){
     load+=clamp(1+floor((g.t-1.72)/.42),0,e.on.length)-clamp(1+floor((g.t-1.02)/.42),0,e.off.length);
   }else if(!done){
     drawMap(g);
+    var targetLine=next+'　'+(g.nav?meters(g.nav.arrival-g.s):'');
     if(e.kind==='cross'){
-      text=(sign<0?'左折':sign>0?'右折':'直進')+'　'+dist+' m';
-      below=(back?'帰庫':'次は')+'　'+next;
-      if(e.red||e.walking){
-        below=(e.red?'赤信号':'横断歩道')+'　自動停止';alert=true;
-      }
+      text=turnName(sign)+'　'+meters(dist);
+      below=g.nav?targetLine:(back?'帰庫':'次は')+'　'+next;
       if(hold){
-        text=e.red?'信号待ち':'歩行者が横断中';icon=waiting;
+        text=e.red?'信号待ち':'歩行者が横断中';icon=waiting;alert=true;
         below=e.red?'青まで あと '+Math.ceil(e.wait-g.t)+' 秒':'渡り終わるまで待ちます';
       }else if(mode==='turn'){
-        text=sign<0?'左折します':'右折します';below='黄色のボタンを押そう';
+        text=turnName(sign)+'します';below='黄色のボタンを押そう';
       }else if(mode==='green'){
-        text=e.pedestrian?'横断完了':'青信号';below=sign<0?'左折します':sign>0?'右折します':'直進します';
-      }
-      if(e.chosen&&!hold&&mode!=='green'&&!e.red&&!e.walking)below=(sign<0?'左折':'右折')+'を選択しました';
+        text=e.pedestrian?'横断完了':'青信号';
+        below=g.free&&sign&&!selected?'ナビは'+turnName(sign)+'　未選択は直進':turnName(sign)+'します';
+      }else if(needsBrake(e)&&dist<=46){
+        text=(e.red?'赤信号':'横断歩道')+'　'+meters(dist);alert=true;
+        below=e.walking?'歩行者がいます':'停止線で止まろう';
+      }else if(e.chosen&&!g.free)below=turnName(sign)+'を選択しました';
     }else{
-      text=next;below=(back?'営業所':served)+'　あと '+dist+' m';
-      if(dist<27){alert=true;below='まもなく到着　'+dist+' m'}
+      text=next;below=(back?'営業所':served)+'　あと '+meters(dist);
+      if(dist<=36){alert=true;below=(back?'帰庫まで':'バス停まで')+'　'+meters(dist)}
     }
     var previous=r.events[g.index-1];
-    if(previous&&previous.turn&&g.s<previous.end){
-      text=previous.turn<0?'左折中':'右折中';icon=arrows[1+previous.turn];
-      below=(back?'帰庫':'次は')+'　'+next;alert=false;
+    if(previous&&previous.turn&&g.s<previous.end&&!nearStop){
+      text=turnName(previous.turn)+'中';icon=arrows[1+previous.turn];
+      below=g.nav?targetLine:(back?'帰庫':'次は')+'　'+next;alert=false;
     }
     if(mode==='ready'||mode==='green'||mode==='idle'){
       message=mode==='idle'?'停車中　発進で再開':!g.s?'発進で営業所を出発':back&&mode==='ready'?'全員降車　発進で営業所へ':'発進を押そう';
-    }else if(due&&!hold)message=(g.turnHint?'ナビを確認　':'')+(sign<0?'左折':'右折')+'を押そう';
-    else if(g.manual)message='停車位置に合わせています';
-    else if(mode==='drive'&&dist<24&&mustStop(g,e))message=e.red?'赤信号で自動停止':e.walking?'横断歩道で自動停止':'停止を押そう';
-    var nav=el('nav'),dir=el('direction');
+    }else if(g.manual)message='停車位置に合わせています';
+    else if(ask)message=(e.red?'赤信号':e.walking?'歩行者':'バス停')+'　停止を押そう';
+    else if(g.free&&selected&&!hold)message='次の交差点で'+turnName(selected)+'　もう一度で取消';
+    else if(g.free&&e.kind==='cross'&&!hold&&dist<=56)message='左折・右折を選ぶ　押さずに直進';
+    else if(g.free&&!hold&&g.s<30)message='曲がる方向を選べます';
+    else if(!g.free&&due&&!hold)message=(g.turnHint?'ナビを確認　':'')+turnName(sign)+'を押そう';
+    if(note&&!(note.kind==='wave'&&nearStop&&note.time>1.15)){
+      alert=true;
+      if(note.kind==='wave'){
+        text=note.event.name+'を通過';below=note.event.on.length?'お客さんが待っています':'降りる人がいます';
+        if(!ask&&!g.manual)message='同じバス停へ再案内します';
+      }else if(note.kind==='escape'){
+        text='歩行者が退避中';below='横断歩道を通過';message='次は手前で停止しよう';
+      }else{
+        text='赤信号を通過';below='次は手前で停止しよう';message='';
+      }
+    }
+    var nav=el('nav'),dir=el('direction'),navClass=ask||note?'warning':alert?'alert':'';
     if(dir.getAttribute('d')!==icon)dir.setAttribute('d',icon);
-    if(nav.className!==(alert?'alert':''))nav.className=alert?'alert':'';
+    if(nav.className!==navClass)nav.className=navClass;
     label('headline',text);label('subline',below);
   }
   label('riders',load);
+  var stopClass=ask?'prompt':'',msgClass=ask||note?'danger':'';
+  if(el('stop').className!==stopClass)el('stop').className=stopClass;
+  if(el('message').className!==msgClass)el('message').className=msgClass;
   show('message',!!message&&!paused);label('message',message);
   var locked=paused||board||done;
   for(var j=-1;j<=1;j+=2){
-    var btn=el(j<0?'left':'right'),choice=due&&sign===j,chosen=sign===j&&e&&e.chosen;
+    var btn=el(j<0?'left':'right'),choice=!g.free&&due&&sign===j,chosen=g.free?selected===j:sign===j&&e&&e.chosen;
     var name=choice?'choice':chosen?'selected':'';
     if(btn.className!==name)btn.className=name;
     if(btn.disabled!==!!(locked||!due))btn.disabled=locked||!due;
@@ -1474,24 +1812,25 @@ function ui(g){
   el('pause').disabled=done;
   show('veil',paused||done);
   if(paused||done){
-    show('easy',!done);show('resume',!done);show('again',done);
+    show('easy',!done&&!g.free);show('resume',!done);show('again',done);
     label('title',done?'営業所に到着！':'一時停止');
-    label('summary',done?r.stops.length+'か所のバス停で '+g.total+'人を運びました。'+(r.length/1000).toFixed(2)+' km の運転、おつかれさまでした！':'発進を押すと走り続けます。曲がる前に、ナビと同じ方向を押します。停止でいつでも止まれます。');
+    label('summary',done?r.stops.length+'か所のバス停で '+g.total+'人を運びました。'+(r.length/1000).toFixed(2)+' km の運転、おつかれさまでした！':(g.free?'左右で曲がる方向を選びます。もう一度押すと直進します。':'ナビと同じ方向を押します。')+'赤信号・歩行者・バス停では「停止」を押そう。');
     label('easy','自動で曲がる　'+(g.assist?'オン':'オフ'));
     el('easy').setAttribute('aria-pressed',g.assist?'true':'false');
   }
 }
 function paint(force){
   var g=game,mode=g.mode;
-  if(force||mode!==previousScene||mode==='drive'||mode==='walk'||mode==='board'){
-    if(mode==='board')drawBoarding(c,W,H,upcoming(g),g.t,upcoming(g).duration,g.r.no,g.r.dest,art.tree,art.wall);
-    else if(mode==='walk')drawCrossing(g,force);
+  if(force||g.reaction||previousScene==='reaction'||mode!==previousScene||mode==='drive'||mode==='walk'||mode==='board'){
+    if(g.reaction&&g.reaction.kind==='wave')drawMissed(c,W,H,g.reaction,g.r.no,g.r.dest,art.tree,art.wall);
+    else if(mode==='board')drawBoarding(c,W,H,upcoming(g),g.t,upcoming(g).duration,g.r.no,g.r.dest,art.tree,art.wall);
+    else if(mode==='walk'||isEscape(g))drawCrossing(g,force);
     else renderRoad(g);
   }
-  previousScene=mode;ui(g);
+  previousScene=g.reaction?'reaction':mode;ui(g);
 }
 function schedule(){
-  if(!frameId&&!paused&&!document.hidden&&/^(drive|board|red|walk)$/.test(game.mode))frameId=requestAnimationFrame(tick);
+  if(!frameId&&!paused&&!document.hidden&&(game.reaction||/^(drive|board|red|walk)$/.test(game.mode)))frameId=requestAnimationFrame(tick);
 }
 function tick(now){
   frameId=0;
@@ -1530,7 +1869,9 @@ function setPause(v){
   el('pause').setAttribute('aria-label',v?'再開':'一時停止');update();
 }
 function startTrip(){
-  var prev=game;game=newTrip(prev&&prev.r.layout);game.assist=!!(prev&&prev.assist);
+  var prev=game,free=prev?!!prev.free:/(?:^|[?&])mode=free(?:&|$)/.test(location.search);
+  game=newTrip(prev&&prev.r.layout);game.assist=!!(prev&&prev.assist);
+  if(free){game.original=game.r;enableFree(game)}
   world=buildWorld(game.r);prepareArt(game.r);mapKey='';paused=false;resize();
 }
 function bind(id,fn){
@@ -1541,6 +1882,8 @@ function bind(id,fn){
     fn();
   });
 }
+bind('free',function(){setStyle(true)});
+bind('guided',function(){setStyle(false)});
 bind('go',function(){moveBus(game);update()});
 bind('stop',function(){brakeBus(game);update()});
 bind('left',function(){chooseTurn(game,-1);update()});

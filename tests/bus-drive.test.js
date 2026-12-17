@@ -100,6 +100,7 @@ function drive(g, style, dt) {
       moveBus(g);
       if (style === 'early') moveBus(g); // Repeated taps must not skip a stop.
     }
+    if (g.mode === 'drive' && (e.kind==='stop'||e.red||e.walking) && !g.manual && e.s-g.s<24)brakeBus(g);
     if (g.mode === 'red' || g.mode === 'walk' || g.mode === 'board') {
       const boarding = g.mode === 'board', state = g.mode;
       near(g.s, e.s);
@@ -166,6 +167,7 @@ function drive(g, style, dt) {
     assert(g.v >= 0 && g.v <= 12);
   }
   assert.equal(g.mode, 'done', 'trip failed to finish');
+  assert.equal(g.missed+g.redRuns+g.escapes,0);
   assert.equal(waited, reds);
   assert.equal(walked, walks.length);
   crossings += walked;
@@ -202,3 +204,157 @@ assert.equal(stopCounts.size, 3);
 assert(wrongTaps > 0);
 assert.equal(types.size, 8);
 console.log({ trips: 384, paths: paths.size, passengers, waits, crossings, wrongTaps });
+
+// Keep the actual signal, passengers and departure lane through route changes.
+function checkSteering() {
+  const g = newTrip(null, true);
+  const stop = upcoming(g), cross = g.r.next;
+  const here = pose(g.r, g.s);
+  chooseTurn(g, 1);
+  assert.equal(cross.turn, 1);
+  chooseTurn(g, 1);
+  assert.equal(cross.turn, 0);
+  samePose(pose(g.r, g.s), here);
+  moveBus(g);
+  while (stop.s - g.s > 33) advance(g, 1 / 30);
+  brakeBus(g);
+  while (g.mode === 'drive') advance(g, 1 / 30);
+  assert.equal(g.mode, 'board');
+  advance(g, stop.duration);
+  assert.equal(upcoming(g), cross);
+  cross.red = true;
+  cross.walking = false;
+  moveBus(g);
+  while (cross.s - g.s > 15) advance(g, 1 / 30);
+  brakeBus(g);
+  while (g.mode === 'drive') advance(g, 1 / 30);
+  assert.equal(g.mode, 'red');
+  advance(g, 1);
+  const before = g.nav;
+  const turn = before.turn === 1 ? -1 : 1;
+  chooseTurn(g, turn);
+  const after = g.nav;
+  assert.equal(after.turn, turn);
+  assert.notDeepEqual(after.via, before.via);
+  assert.equal(g.t, 1);
+  assert.equal(g.mode, 'red');
+  assert.equal(upcoming(g), cross);
+  chooseTurn(g, turn);
+  assert.equal(cross.turn, 0);
+  near(g.nav.arrival, before.arrival);
+  assert.deepEqual(g.nav.via, before.via);
+  chooseTurn(g, -1);
+  chooseTurn(g, 1);
+  assert.equal(g.nav.turn, 1);
+  advance(g, cross.wait - 1);
+  assert.equal(g.mode, 'green');
+}
+checkSteering();
+
+let detours = 0, passedStops = 0, passedLights = 0, fled = 0;
+function detourTrip(free, i) {
+  const g = newTrip(null, free), start = pose(g.r, 0);
+  const missed = g.r.stops[i % g.r.stops.length];
+  const skipped = new Set(), chosen = new Set();
+  const dt = 1 / [20, 30, 60][i % 3];
+  let bends = free ? 1 + i % 6 : 0;
+  g.assist = !free && i % 2 === 0;
+  let red, walk;
+  for (let frame = 0; g.mode !== 'done' && frame < 720 / dt; frame++) {
+    const e = upcoming(g), target = g.r.stops[g.served] || g.r.depot;
+    if (g.mode === 'ready' || g.mode === 'green') moveBus(g);
+    if (g.mode === 'board') {
+      assert.equal(e, target, 'skipped or reordered a stop');
+      const p = pose(g.r, g.s);
+      near(p.x, e.x - 2.4 * Math.cos(e.a));
+      near(p.z, e.z + 2.4 * Math.sin(e.a));
+      near(Math.cos(p.a - e.a), 1);
+      const load = g.load + e.on.length - e.off.length;
+      advance(g, e.duration + 0.01);
+      assert.equal(g.load, load);
+      continue;
+    }
+    if (g.mode === 'red' || g.mode === 'walk') {
+      assert.equal(g.v, 0);
+      advance(g, e.wait + 0.01);
+      continue;
+    }
+    const d = e.s - g.s;
+    if (e.kind === 'cross' && d < 40 && !chosen.has(e)) {
+      chosen.add(e);
+      if (!red || !walk) {
+        if (!red) {
+          red = e;
+          e.red = true;
+          e.walking = false;
+        } else {
+          walk = e;
+          e.red = false;
+          e.pedestrian = e.walking = true;
+          e.people = [{ type: 1, id: 0, color: 1 }];
+        }
+        skipped.add(e);
+      }
+      if (free) {
+        const old = pose(g.r, g.s);
+        let t = g.nav.turn;
+        if (bends > 0) {
+          t = t === -1 ? 1 : -1;
+          bends--;
+          detours++;
+        }
+        if (t) chooseTurn(g, t);
+        assert.equal(e.turn, t);
+        assert.equal(g.nav.turn, t);
+        samePose(old, pose(g.r, g.s));
+      } else if (turnDue(g)) chooseTurn(g, e.turn);
+    }
+    if (g.mode === 'turn') chooseTurn(g, e.turn);
+    const ignore = skipped.has(e) || (e === missed && !g.missed);
+    if (!ignore && !g.manual && (e.kind === 'stop' || e.red || e.walking) && d <= 5 + i % 31) brakeBus(g);
+    const load = g.load, total = g.total, served = g.served;
+    const prediction = g.nav && g.nav.arrival;
+    if (g.nav) {
+      const end = g.nav.via[g.nav.via.length - 1];
+      near(end.x, target.x);
+      near(end.z, target.z);
+      assert(prediction >= g.s - 1e-6);
+      assert(g.r.segments.length <= 5, 'street history grew');
+    }
+    const old = pose(g.r, g.s);
+    const s = g.s;
+    advance(g, dt);
+    if (e === upcoming(g)) continue;
+    samePose(old, pose(g.r, s));
+    if (e.kind === 'cross' && prediction != null) near(g.nav.arrival, prediction);
+    if (!ignore) continue;
+    assert.equal(g.mode, 'drive', 'unrequested stop');
+    assert(g.v > 0);
+    assert.equal(g.reaction.event, e);
+    assert.equal(g.load, load);
+    assert.equal(g.total, total);
+    assert.equal(g.served, served);
+    if (e === missed) {
+      assert.equal(g.reaction.kind, 'wave');
+      assert.equal(g.r.stops[g.served], missed);
+      assert(g.nav.arrival > g.s + g.r.step);
+    } else assert.equal(g.reaction.kind, e === red ? 'red' : 'escape');
+  }
+  assert.equal(g.mode, 'done');
+  assert.equal(g.load, 0);
+  assert.equal(g.served, g.r.stops.length);
+  assert.equal(g.total, g.r.stops.reduce((n, s) => n + s.on.length, 0));
+  assert.equal(g.missed, 1);
+  assert.equal(g.escapes, 1);
+  assert.equal(g.redRuns, 1);
+  assert(!g.reaction);
+  samePose(start, pose(g.r, g.s));
+  passedStops += g.missed;
+  passedLights += g.redRuns;
+  fled += g.escapes;
+}
+for (let i = 0; i < 96; i++) {
+  detourTrip(false, i);
+  detourTrip(true, i);
+}
+console.log({ recoveryTrips: 192, detours, passedStops, passedLights, fled });

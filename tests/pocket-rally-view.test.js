@@ -47,10 +47,10 @@ function canvas(width = 1, height = 1) {
 }
 const {
   profile, newGame, defaults, command, advance, pose, titleDrive, titleSize, driver, tangent, enter, scene, carAspect,
-  chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
+  chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE, siteAt, wards
 } = new Function('Math', 'document', sources.join('\n') + `
   return {profile, newGame, defaults, command, advance, pose, titleDrive, titleSize, driver, tangent, enter, scene, carAspect,
-    chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
+    chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE, siteAt, wards};
 `)(math, { createElement: () => canvas() });
 
 const surface = canvas(960, 540), c = surface.getContext('2d');
@@ -272,9 +272,30 @@ for(let n=0;n<fleet.length;n++){
 for(const seat of [0,1,2,3])for(const cabin of [0,1,2,3])for(const steering of [0,1,2]){
   cabinView(c,168,96,{...defaults(1),seat,cabin,steering});
 }
+{
+  const assets=pixels16.makeAssets(),facades=new Set(),beacons=new Set();
+  const hash=tile=>Buffer.from(tile.rgba.buffer).toString('base64');
+  assert.equal(wards.length,45);
+  assert.equal(new Set(wards.map(w=>w[0])).size,45);
+  assert.equal(new Set(assets.district.map(hash)).size,45);
+  for(let city=0;city<5;city++){
+    assert.deepEqual(wards.filter(w=>w[1]===city).map(w=>w[2]),[0,1,2,3,4,5,6,7,8]);
+    for(let type=0;type<6;type++){
+      const img=assets.block({city,shop:{type}});
+      assert(img.flank&&img.rear);
+      assert.equal(img,assets.store(city,type));
+      facades.add(hash(img));beacons.add(hash(assets.beacon(city,type)))
+    }
+  }
+  const rooms=Array.from({length:6},(_,k)=>hash(pixels16.shopRoom(k,0)));
+  assert.equal(new Set(rooms).size,6);
+  assert.equal(facades.size,30);assert.equal(beacons.size,30);
+}
 for(const site of world.sites){
-  const node=world.nodes[site.id];
-  demo.p=driver(node.arms[0]^1,node.r+14);demo.via=site.id;
+  const {x,z}=site.center;
+  assert.equal(siteAt(.5+(x-MAP_X)/MAP_SIZE,.5-(z-MAP_Z)/MAP_SIZE),site);
+  const e=world.ways[site.h].road;
+  demo.p=driver(site.h,e.len-site.s+18);demo.via=site.id;
   drawMap(atlas,demo,true);scene(c,432,244,demo,true);
 }
 // Stable work counts on a fixed town. Measure the driving surface alone,

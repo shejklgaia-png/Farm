@@ -11,12 +11,12 @@ const math = Object.create(Math);
 math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
-  roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
+  accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
   setDestination, clearNavigation, selectedExit, buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad, switchControls, turnPoint, raceControl, manualDrive,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
-    roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
+    accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
     setDestination,clearNavigation,selectedExit,buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad,switchControls,turnPoint,raceControl,manualDrive,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
@@ -180,7 +180,7 @@ assert.deepEqual(mod({roof: 2, stripe: 3, paint: colors[1]}), stock);
 const speeds=[];
 for (const n of [1,2]) {
   const g=clearRoad(newGame('free',profile()));
-  g.p=driver(world.ways.findIndex(w=>!world.nodes[w.to].site&&w.road.run>160));
+  g.p=driver(world.ways.findIndex(w=>!w.road.site&&w.road.run>160));
   press(g,'gas',n); assert.equal(g.gas,n);
   advance(g,1);speeds.push(g.p.v);
   press(g,'gas',4);assert.equal(g.gas,2);
@@ -470,6 +470,11 @@ assert(world.roads.some(e=>e.tunnel));
 assert(world.points.filter(n=>n.bridge).every(n=>n.y-n.floor>7.49));
 assert.equal(world.sites.length,100);
 assert(!html.includes('warp.') && !html.includes("btn('from."));
+assert.equal(world.nodes.filter(n=>n?.site).length,0);
+for(let country=0;country<5;country++){
+ const group=world.sites.filter(s=>s.city===country);
+ assert.deepEqual(services.map((_,k)=>group.filter(s=>s.type===k).length),[3,3,3,2,4,5])
+}
 let arrivals=0;
 for (let i=0;i<services.length;i++) {
   const g=clearRoad(newGame('free',profile()));
@@ -478,14 +483,14 @@ for (let i=0;i<services.length;i++) {
   const v=navigate(g,'site',i);
   assert(v && previous && g.via===v.id && g.goal===previous.id);
   samePose(pose(g.p),origin);
-  const alternatives=world.sites.filter(s=>s.type===i).map(s=>remaining(g.p,route(g.p,s.id,null,true)));
+  const alternatives=world.sites.filter(s=>s.type===i).map(s=>siteRoute(g.p,s).metres);
   near(v.metres,Math.min(...alternatives));
-  assert.equal(world.nodes[v.id].site.type,i);
+  assert.equal(world.sites[v.id-1].type,i);
   press(g,'gas',2);
   for(let tick=0;tick<2500 && !g.parked;tick++){
     const turn=firstTurn(getPath(g));
     if (!g.p.arc && turn && !g.p.queued) press(g,turn<0?'gripL':'gripR');
-    if (!g.p.arc && g.p.i===v.id && g.p.left<tangent(g.p)+16 && !g.brake) press(g,'brake',2);
+    if (!g.p.arc && world.ways[g.p.h].road.site?.id===v.id && g.p.left<siteLeft(world.sites[v.id-1],g.p.h)+3 && !g.brake) press(g,'brake',2);
     advance(g,.05);
   }
   assert.equal(g.parked,v.id,'missed '+services[i][0]);
@@ -600,7 +605,11 @@ function ride(g,site=false){
     }
   }
   assert.equal(site?g.parked:g.goal,site?id:null,'missed map destination');
-  assert.equal(g.p.i,id);
+  if(site){
+    const shop=world.sites[id-1];
+    assert.equal(world.ways[g.p.h].road.site,shop);
+    assert(Math.abs(g.p.left-siteLeft(shop,g.p.h))<=.4)
+  }else assert.equal(g.p.i,id);
   if(final!=null)assert.equal(g.p.h,final);
   assert(!g.p.v&&!g.gas&&!g.go);
   const stopped=pose(g.p);advance(g,1);samePose(stopped,pose(g.p));
@@ -617,6 +626,66 @@ for(const [kind,len] of [['zone',zones.length],['drive',4],['site',services.leng
   }
 }
 assert(guidedTurns>10);
+for(const shop of world.sites){
+ const e=world.ways[shop.h].road;
+ assert(e.site===shop&&!e.tunnel&&!e.bridge&&!e.link);
+ assert(shop.s-e.lo>=21&&e.hi-shop.s>=21);
+ assert(world.points.every(n=>distance(shop.center,n)>=n.r+17));
+ for(const h of [shop.h,shop.h+1]){
+  const g=clearRoad(newGame('free',profile({oneHand:!!(h&1)})));
+  const target=siteLeft(shop,h);
+  g.p=driver(h);setSite(g,shop.id);
+  assert.deepEqual(getPath(g),[h]);
+  near(siteRoute(g.p,shop).metres,(g.p.left-target)*e.factor);
+  ride(g,true);
+  const plan=accessPlan(g,shop),entry=visitPath(plan,false),out=visitPath(plan,true);
+  const hand=(shop.city===0||shop.city===2)?-1:1;
+  assert.equal(roadSide(h,target),hand);
+  assert.equal(plan.near,(h&1?-shop.side:shop.side)===hand);
+  assert.equal(entry.legs.some(l=>l.pass==='traffic'),!plan.near);
+  assert(out.legs.some(l=>l.pass==='merge'));
+  for(const path of [entry,out]){
+   assert(path.legs.some(l=>l.pass==='bike'||shop.city!==4&&l.pass==='walk'));
+   let pose=visitSample(path,0);
+   for(let i=1;i<=240;i++){
+    const next=visitSample(path,path.time*i/240);
+    assert(Math.hypot(next.x-pose.x,next.y-pose.y)<.6);
+    assert(Math.cos(next.angle-pose.angle)>.87);
+    pose=next
+   }
+  }
+  const a=visitSample(entry,entry.time),b=visitSample(out,0),c=visitSample(out,out.time);
+  near(a.x,0);near(a.y,plan.bay);near(b.x,a.x);near(b.y,a.y);near(Math.cos(b.angle-a.angle),plan.ramp?-1:1);
+  if(plan.staff){
+   assert(plan.box&&!plan.through&&plan.bay>plan.wall);
+   assert(entry.legs.some(l=>/受付/.test(l.action)))
+  }
+  if(plan.k===5){
+   assert(plan.pumps.length&&plan.through&&!entry.legs.concat(out.legs).some(l=>l.back));
+   assert(plan.pumps.every(([x,y])=>y>=1.5&&plan.lane+y<plan.wall))
+  }
+  if(plan.k===2||plan.k===3){
+    const before=g.car;g.car={...before};
+    const newer=accessPlan(g,shop),pickUp=visitPath(newer,true);
+    assert(newer.delivery&&newer.parkedCar===before);
+    near(visitSample(pickUp,0).x,-4);near(visitSample(pickUp,pickUp.time).x,11);
+    g.car=before
+  }
+  near(c.x,11);near(c.y,plan.exitY);near(Math.sin(c.angle),1);
+  if(shop.city===2&&!plan.through&&!plan.staff)assert(plan.reverse&&!out.legs.some(l=>l.back));
+  exitDriveway(g);assert(!roadside(g)&&!g.parked);
+  near(g.p.left,target-22);assert(g.p.h===h&&g.p.left>tangent(g.p));
+  near(g.p.lane,hand*(plan.near?6:2));near(g.p.v,0);
+  g.p=driver(h,target-2);
+  const pass=siteRoute(g.p,shop);
+  assert(pass.metres>0&&pass.path.length>1&&pass.h!==h);
+  g.passedShop=null;g.p=driver(h,target+5);g.p.v=36;g.go=true;
+  press(g,'brake');advance(g,1);
+  assert.equal(g.parked,shop.id);
+  leaveSite(g);g.p=driver(h,target+6);g.gas=1;g.go=true;g.p.v=55;
+  advance(g,1);assert(!g.parked&&g.p.v>0);
+ }
+}
 // Starting at either end of the same trunk, the far city's address must
 // remain routable before the first destination blocks have been drawn.
 for(const e of world.links)for(let dir=0;dir<2;dir++){
@@ -739,10 +808,10 @@ for(const side of [-1,1]){
  press(g,'hand');advance(g,3);assert.equal(g.p.v,0)
 }
 {
- const shop=world.ways.findIndex(w=>world.nodes[w.to].site);
+ const shop=world.ways.findIndex(w=>w.road.site);
  assert(shop>=0);
  const g=manual(true,28,shop),t={cruise:g.gas,brake:0};
- g.p.left=tangent(g.p)+.1;
+ g.p.left=siteLeft(world.ways[shop].road.site,shop)+.1;
  turnPad(g,t,42,2);advance(g,.04);
  assert(!g.parked);assert(g.p.v>20);
  endPad(g,t);

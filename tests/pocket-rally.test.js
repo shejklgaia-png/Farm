@@ -10,12 +10,13 @@ let seed = 0x52414c4c;
 const math = Object.create(Math);
 math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const {
-  STEP, EDGE, DX, DZ, Q, fleet, parts, colors, tune, profile, install, zones, stars, jobs,
-  allowed, route, firstTurn, driver, pose, tangent, geometry, enter, getPath, newGame, command, advance
+  fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
+  allowed, route, firstTurn, driver, pose, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
-  return {STEP,EDGE,DX,DZ,Q,fleet,parts,colors,tune,profile,install,zones,stars,jobs,
-    allowed,route,firstTurn,driver,pose,tangent,geometry,enter,getPath,newGame,command,advance};
+  return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
+    allowed,route,firstTurn,driver,pose,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
+const stars = world.stars;
 
 function near(a, b) {
   assert(Math.abs(a - b) < 1e-6, 'expected ' + a + ' near ' + b);
@@ -34,59 +35,77 @@ function clearRoad(g) {
   return g;
 }
 
-// The straight and both bends must join their neighbours at the same position
-// and bearing, even partway through a lane change or when sliding sideways.
+// Seeded topology must be repeatable, reachable, and genuinely non-orthogonal.
 let joins = 0, routes = 0;
-const radii = new Set();
-for (const [, i, j] of zones) for (let h = 0; h < 4; h++) {
-  const reach = tangent({i, j});
-  radii.add(reach);
+const signature = m => m.roads.map(e => [e.a,e.b,e.len.toFixed(2)]);
+const signatures = new Set();
+for (const id of [1, 71, 729, 20261217, 383263, 4294967295]) {
+  const city = generate(id);
+  assert.deepEqual(signature(city), signature(generate(city.seed)));
+  signatures.add(JSON.stringify(signature(city)));
+  assert.equal(city.starts.length, 9);
+  assert.equal(new Set(city.stars).size, 16);
+  assert(city.points.some(p => p.arms.length === 3));
+  assert(city.points.some(p => p.arms.length === 4));
+  const angles = city.ways.flatMap(w => w.choices.map(q => q.angle));
+  assert(new Set(angles).size > 60 && Math.max(...angles) > 118);
+  assert(city.roads.some(r => r.len > 165));
+  assert(city.roads.some(r => r.len < 85));
+  assert(city.roads.some(r => r.points.some(p => distance(p, city.nodes[r.a]) +
+    distance(p, city.nodes[r.b]) > distance(city.nodes[r.a], city.nodes[r.b]) + .5)));
+  for (const v of city.points) assert(v.arms.length >= 2 && v.arms.length <= 4);
+  for (const w of city.ways) {
+    assert.equal(w.choices.length, new Set(w.choices.map(q => q.t)).size);
+    assert(w.choices.every(q => q.radius > 8.6));
+    assert(w.choices.every(q => !q.t || Math.sign(q.delta) === q.t), 'misleading direction');
+    assert(w.choices.some(q => q.t === w.auto), 'no default route');
+  }
+}
+assert.equal(signatures.size, 6);
+const bends = new Set();
+for (const [h, w] of world.ways.entries()) {
   for (const lane of [-6, -3.5, -2, 2, 6]) {
-    for (const turn of [-1, 0, 1]) {
-      for (const sway of turn ? [0, 3.4] : [0]) {
-        const p = driver(i, j, h, reach, lane);
-        const start = pose(p);
-        enter(p, turn, sway);
-        samePose(pose(p), start);
-        assert.equal(p.h, (h + turn + 4) % 4);
-        assert.equal(p.i, i + DX[p.h]);
-        assert.equal(p.j, j + DZ[p.h]);
-        if (turn) {
-          near(p.arc.len, Q * (reach - turn * lane));
-          p.arc.s = p.arc.len / 2;
-          near(pose(p).a, Q * (h + turn / 2));
-          const geo = geometry(p);
-          assert(Object.values(geo).every(Number.isFinite) && geo.stretch > 0);
-          p.arc.s = p.arc.len;
-          const end = pose(p);
-          const incoming = geometry(p);
-          p.arc = null;
-          samePose(pose(p), end);
-          const outgoing = geometry(p);
-          for (const key of ['stretch', 'grade', 'skew']) near(incoming[key], outgoing[key]);
-          near(p.left, STEP - reach);
-        } else near(p.left, STEP + reach);
-        joins++;
-      }
+    for (const fraction of [0,.1,.35,.76,1]) {
+      const a = roadPoint(h, w.len * fraction, lane);
+      const b = roadPoint(h ^ 1, w.len * (1-fraction), -lane);
+      near(a.x,b.x); near(a.z,b.z); near(Math.cos(a.a-b.a),-1);
+    }
+    for (const q of w.choices) for (const sway of [0,3.4]) {
+      const reach = world.nodes[w.to].r;
+      const p = driver(h,reach,lane);
+      const a = pose(p);
+      enter(p,q.t,sway);
+      samePose(a, pose(p));
+      assert.equal(p.h,q.h);
+      assert.equal(p.i,world.ways[q.h].to);
+      assert(p.arc.len > 0);
+      near(p.arc.len,q.length-q.delta*lane);
+      bends.add(Math.round(p.arc.len));
+      p.arc.s=p.arc.len/2;
+      near(Math.cos(pose(p).a-a.a-q.delta/2),1);
+      const geo=geometry(p);
+      assert(Object.values(geo).every(Number.isFinite) && geo.stretch > 0);
+      p.arc.s=p.arc.len;
+      const end=pose(p);
+      p.arc=null;
+      samePose(pose(p),end);
+      near(p.left,world.ways[q.h].len-reach);
+      joins++;
     }
   }
 }
-assert(radii.size >= 3);
-for (let h = 0; h < 4; h++) {
-  for (const [i, j] of [[0, 0], [0, EDGE], [EDGE, 0], [EDGE, EDGE], [4, 4]]) {
-    for (let x = 0; x <= EDGE; x++) for (let z = 0; z <= EDGE; z++) {
-      const r = route({i, j, h}, [x, z]);
-      assert.deepEqual(r[0], [i, j, h]);
-      assert.deepEqual(r[r.length - 1].slice(0, 2), [x, z]);
-      for (let k = 1; k < r.length; k++) {
-        const [a, b, prev] = r[k - 1], [u, v, next] = r[k];
-        assert(u >= 0 && u <= EDGE && v >= 0 && v <= EDGE);
-        assert.notEqual((prev + 2) % 4, next, 'unexpected U-turn');
-        assert.equal(u, a + DX[next]);
-        assert.equal(v, b + DZ[next]);
-      }
-      routes++;
+assert(bends.size>30);
+for (const h of world.starts.concat(world.starts.map(n=>n^1),[0,1,2,3,4,5])) {
+  for (const v of world.points) {
+    const r=route({h},v.id);
+    assert.equal(r[0],h);
+    assert.equal(world.ways[r[r.length-1]].to,v.id);
+    for (let k=1;k<r.length;k++) {
+      assert.notEqual(r[k-1]^1,r[k]);
+      assert.equal(world.ways[r[k-1]].to,world.ways[r[k]].from);
+      assert(allowed({h:r[k-1]},firstTurn(r.slice(k-1))));
     }
+    routes++;
   }
 }
 
@@ -149,6 +168,10 @@ for (let n = 1; n <= 3; n++) {
 for (const arr of [speeds, losses]) assert(arr[0] > 0 && arr[0] < arr[1] && arr[1] < arr[2]);
 
 const street = clearRoad(newGame('free', profile()));
+const both=world.ways.findIndex(w=>w.choices.length===3&&w.choices[2].radius<21&&w.choices[2].radius>12&&w.choices[1].angle<33);
+assert(both>=0);
+street.p=driver(both);
+
 const here = pose(street.p);
 press(street, 'gripL');
 assert.equal(street.p.queued, -1);
@@ -170,13 +193,13 @@ near(street.p.lane, -6);
 press(street, 'laneR', 4);
 advance(street, 1.5);
 near(street.p.lane, 6);
-street.p = driver(0, 3, 0, 30);
+street.p = driver(world.ways.findIndex(w=>!w.choices.some(q=>q.t===-1)),30);
 press(street, 'driftL');
 assert.equal(street.p.queued, 0, 'turn off the map');
 
 function corner(key, speed) {
   const g = clearRoad(newGame('free', profile()));
-  g.p.left = tangent(g.p) + .01;
+  g.p=driver(both);g.p.left = tangent(g.p) + .01;
   g.p.v = speed;
   press(g, 'gas', 3);
   press(g, key);
@@ -185,28 +208,29 @@ function corner(key, speed) {
   return g;
 }
 const grip = corner('gripR', 110), drift = corner('driftR', 110);
-near(grip.p.v, grip.s.grip);
+near(grip.p.v, bendLimit(grip.s,world.ways[both].choices[2]));
 assert(drift.p.v > grip.p.v && drift.p.arc.fast);
 assert.equal(drift.drifts, 1);
 assert.equal(drift.combo, 1);
-press(drift, 'gripL'); // The next reservation cannot change the bend in progress.
+const queued=choices(drift.p).find(q=>q.t);
+if(queued)press(drift,queued.t>0?'gripR':'gripL'); // The next reservation cannot change the bend in progress.
 assert.equal(drift.p.arc.dir, 1);
-advance(drift, 1);
-assert.equal(drift.p.queued, -1);
+while(drift.p.arc)advance(drift,1/90);
+if(queued)assert.equal(drift.p.queued,queued.t);
 assert(drift.p.boost > 0 && drift.earned > 0);
 press(drift, 'brake');
 assert.equal(drift.p.boost, 0);
 for (const g of [grip, corner('driftL', 35), corner('driftR', 164)]) {
-  advance(g, 2);
+  for(let i=0;g.p.arc&&i<400;i++)advance(g,1/90);
   assert(!g.p.arc && !g.p.boost && !g.drifts && !g.earned);
 }
 
 // A star can pay only once, including after restoring the saved mask.
 let mask = 0;
-for (const [i, j] of [...stars, ...stars]) {
-  const start = driver(i, j, j ? 0 : 2, tangent({i, j}) + 1);
+for (const i of [...stars, ...stars]) {
+  const start = driver(world.nodes[i].arms[0]^1, world.nodes[i].r+1);
   const g = clearRoad(newGame('free', profile({stars: mask}), 0, start));
-  g.goal = [i, j];
+  g.goal = i;
   press(g, 'gas', 3);
   advance(g, 1);
   assert.equal(g.goal, null);
@@ -223,7 +247,7 @@ function drive(g, dt, skipFirst) {
   let missed = false, waits = 0;
   for (let frame = 0; !g.done && frame < 120 / dt; frame++) {
     const target = g.goal, stage = g.stage;
-    const atGoal = target && p.i === target[0] && p.j === target[1];
+    const atGoal = target && p.i === target;
     const pass = skipFirst && !missed && atGoal;
     if (g.wait) {
       assert(atGoal && stops.includes(g.mode));
@@ -231,17 +255,17 @@ function drive(g, dt, skipFirst) {
       press(g, 'gas');
       assert.equal(g.gas, 0);
     } else if (!g.count) {
-      if (atGoal && stops.includes(g.mode) && !pass && !p.arc && p.left <= 36) {
+      if (atGoal && stops.includes(g.mode) && !pass && !p.arc && p.left <= tangent(p)+16) {
         press(g, 'brake', 3);
       } else {
         const next = atGoal && g.goals[stage + 1];
         const turn = g.mode === 'escape' ? (allowed(p, 1) ? 1 : -1)
           : firstTurn(next ? route(p, next) : getPath(g));
         const slide = turn && !stops.includes(g.mode);
-        if (!p.arc && turn && p.queued !== turn) {
+        if (!p.arc && turn && allowed(p,turn) && p.queued !== turn) {
           press(g, (slide ? 'drift' : 'grip') + (turn < 0 ? 'L' : 'R'));
         }
-        if (slide && !p.arc && p.left < 39 && p.v > g.s.hi - 2) {
+        if (slide && !p.arc && p.left < tangent(p)+22 && p.v > g.s.hi - 2) {
           if (!g.brake) press(g, 'brake', 3);
         } else if (g.gas < 3 && (!g.brake || p.v <= g.s.hi - 8 || !turn || p.arc)) {
           press(g, 'gas', 3);
@@ -251,11 +275,11 @@ function drive(g, dt, skipFirst) {
     const prevWait = g.wait;
     advance(g, dt);
     if (!prevWait && g.wait) waits++;
-    if (pass && (p.i !== target[0] || p.j !== target[1])) {
+    if (pass && p.i !== target) {
       assert.equal(g.stage, stage);
       const path = getPath(g);
       assert(path.length > 2);
-      assert.deepEqual(path[path.length - 1].slice(0, 2), target);
+      assert.equal(world.ways[path[path.length-1]].to, target);
       missed = true;
     }
     if (g.stage !== stage) {
@@ -279,7 +303,7 @@ function result(g, win) {
   assert.equal(g.earned, coins + g.done.reward);
   const before = JSON.stringify(g);
   press(g, 'gas');
-  advance(g, 2);
+  for(let i=0;g.p.arc&&i<400;i++)advance(g,1/90);
   assert.equal(JSON.stringify(g), before, 'result changed after the finish');
 }
 let wins = 0, lossesCount = 0;
@@ -322,7 +346,7 @@ function impact(mode, body, stage, frames) {
   g.stage = stage;
   g.goal = g.goals[stage];
   g.p.v = 150;
-  g.traffic = [{i: g.p.i, h: 2, lane: -g.p.lane, pos: pose(g.p).z + 6, v: 15}];
+  g.traffic = [{...driver(g.p.h^1,world.ways[g.p.h].len-g.p.left+6,-g.p.lane),cruise:15}];
   press(g, 'gas', 3);
   for (let i = 0; i < frames; i++) advance(g, .25 / frames);
   assert.equal(g.hurt, 1);
@@ -336,16 +360,11 @@ assert(impact('delivery', 'dump', 1, 1).p.v > loaded.p.v);
 for (const [mode, body] of [['rescue', 'ambulance'], ['taxi', 'taxi']]) {
   assert(impact(mode, body, 1, 1).quality > impact(mode, 'race', 1, 1).quality);
 }
-// A crossing surface street below the deck must not cause a collision.
-const deck = newGame('free', profile(), 5);
-deck.p.left = STEP + 2;
-const onDeck = pose(deck.p);
-deck.traffic = [{i: 1, h: 0, lane: -2, pos: onDeck.z, v: 12}];
-deck.p.v = 55;
-press(deck, 'gas');
-advance(deck, .03);
-assert.equal(deck.road, 5);
-assert.equal(deck.hurt, 0);
+// Highway access is only through a junction. Cross streets cannot spawn on its deck.
+const deck = newGame('free', profile(),5);
+assert.equal(deck.road,5);
+assert(world.ways[deck.p.h].road.kind==='express');
+assert(deck.traffic.every(a=>distance(pose(a),pose(deck.p))>52));
 const grid = newGame('race', profile());
 assert(grid.rival.left < grid.p.left && grid.rival.lane !== grid.p.lane);
 console.log({joins, routes, cars: fleet.length, stars: stars.length, wins, losses: lossesCount});

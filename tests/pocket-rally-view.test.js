@@ -35,10 +35,10 @@ function canvas(width = 1, height = 1) {
 }
 const {
   profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-  chaseCamera, vehicle, sprite, sprites, trafficSprites, zones, fleet
+  chaseCamera, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
 } = new Function('Math', 'document', sources.join('\n') + `
   return {profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-    chaseCamera, vehicle, sprite, sprites, trafficSprites, zones, fleet};
+    chaseCamera, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
 `)(math, { createElement: () => canvas() });
 
 const surface = canvas(960, 540), c = surface.getContext('2d');
@@ -64,14 +64,30 @@ for (let n = 0; n < fleet.length; n++) {
   }
 }
 const saved = profile();
+for (const [w,h,dpr] of [[1280,720,1],[390,844,3],[960,540,2],[1024,768,1],[320,568,1]]) {
+  for (const low of [true,false]) {
+    const size = rasterSize(w,h,dpr,low);
+    assert(Math.max(size.w,size.h) <= (low?368:480));
+    assert(Math.abs((size.w/size.h)/(w/h)-1) < .005);
+  }
+}
+const atlas = canvas(720,720).getContext('2d');
+const radar = canvas(264,264).getContext('2d');
+for (const node of world.points) {
+  const p = mapNode(node);
+  const u = .5 + (p.x - MAP_X) / MAP_SIZE;
+  const v = .5 - (p.z - MAP_Z) / MAP_SIZE;
+  assert(u > 0 && u < 1 && v > 0 && v < 1);
+  assert.equal(nearestJunction(u,v), node.id, 'map hit test');
+}
 for (let zone = 0; zone < zones.length; zone++) {
   const g = newGame(['free','race','delivery','rescue','chase','fire','taxi','escape','free'][zone], saved, zone);
   g.car = defaults(zone);
-  g.goal = [g.p.i, g.p.j];
+  g.goal = g.p.i;
   for (const corner of [false,true]) {
     if (corner) {
       // The elevated mountain turn previously projected a cliff through the camera.
-      if (zone === 4) g.p = driver(1, 6, 0, 12, -5.6);
+      if (zone === 4) g.p = driver(world.starts[4], 12, -5.6);
       g.p.left = tangent(g.p);
       enter(g.p, -1, 2.3);
       g.p.arc.s = g.p.arc.len * .56;
@@ -79,6 +95,13 @@ for (let zone = 0; zone < zones.length; zone++) {
       g.p.arc.fast = g.p.arc.slide = true;
     }
     const pos = pose(g.p);
+    const nav = {...g, goal: world.stars[zone]};
+    drawMap(atlas, nav, true);
+    const cached = world.map;
+    assert(cached && cached.width === 720);
+    drawMap(radar, nav);
+    assert.equal(world.map, cached);
+    assert.deepEqual(pose(g.p), pos);
     for (const [w,h] of [[960,540],[396,840]]) for (let view = 0; view < 4; view++) {
       g.view = view % 3;
       g.rear = view === 3;

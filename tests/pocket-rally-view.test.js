@@ -124,10 +124,10 @@ for(const turn of [-1,1])for(const mode of ['grip','drift']){
   command(game,button);
   assert.equal(game.fx.lead,0);
   command(game,'gas');command(game,button);
-  for(let i=0;i<10;i++)advance(game,.1);
+  for(let i=0;i<14;i++)advance(game,.1);
   assert.equal(game.fx.lead,turn);
   command(game,button);
-  for(let i=0;i<10;i++)advance(game,.1);
+  for(let i=0;i<14;i++)advance(game,.1);
   assert.equal(game.fx.lead,0);
 }
 // The title follows its own driver across junctions, including curved sections.
@@ -240,7 +240,7 @@ for(const turn of [-1,1]){
   const extra=turn*(shifted.a-neutral.a);
   assert(Math.abs(extra-Math.PI/8)<1e-8, 'default 22.5 degree orbit');
   const bank=cameraRoll(demo);
-  assert.equal(bank,turn*.026);
+  assert.equal(bank,-turn*.026);
   demo.orbit=0;
   assert.equal(chaseCamera(432,244,demo,false).cam.a,neutral.a);
   assert.equal(cameraRoll(demo),bank);
@@ -280,7 +280,59 @@ for(const site of world.sites){
 // excluding caches and moving traffic. Reusing buffers across a different
 // camera size must leave the next full view intact.
 const check = new Function('Math','document','location', sources.join('\n') +
-  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
+  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity,advance,command,tangent,wrap,followCourse,cameraRoll}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
+// Reproduce the switchbacks in town 23 with the exact same car and inputs.
+assert.equal(check.profile({tilt:40,orbit:75}).follow,100);
+assert.equal(check.profile({follow:0}).follow,10);
+assert.equal(check.profile({follow:400}).follow,200);
+assert.equal(check.profile().ahead,true);
+assert.equal(check.profile({ahead:false}).ahead,false);
+function winding(follow, hz=60, ahead=true) {
+  const g=check.newGame('free',check.profile({follow,orbit:0,ahead}));
+  const w=check.world.ways[14];
+  g.p=check.driver(14,w.len-w.road.lo);
+  g.p.v=83;g.go=true;g.gas=2;g.traffic=[];
+  let last=check.chaseCamera(432,243,g,false).cam.a, yaw=0,peak=0,error=0;
+  for(let i=0;i<3*hz;i++){
+    check.advance(g,1/hz);
+    const rig=check.chaseCamera(432,243,g,false);
+    const delta=Math.abs(check.wrap(rig.cam.a-last));
+    const aim=check.roadPoint(14,w.len-Math.max(0,g.p.left-40));
+    error+=Math.abs(check.wrap(Math.atan2(aim.x-rig.cam.x,aim.z-rig.cam.z)-rig.cam.a));
+    yaw+=delta;peak=Math.max(peak,delta*hz);last=rig.cam.a;
+    assert(Math.abs(check.wrap(last-rig.b.a))<=22*Math.PI/180+1e-8);
+    assert.equal(check.chaseCamera(432,243,g,true).cam.a,last);
+  }
+  return {yaw,peak,last,error,p:g.p};
+}
+const instant=winding(200,60,false),normal=winding(100),slow=winding(10);
+const off=winding(100,60,false);
+assert.deepEqual(normal.p,off.p);
+assert(normal.error<off.error*.85,'road ahead stays closer to the centre');
+assert.deepEqual(slow.p,instant.p);
+assert.deepEqual(normal.p,instant.p);
+assert(slow.yaw<normal.yaw&&normal.yaw<instant.yaw*.65);
+assert(normal.peak<instant.peak*.7);
+assert(Math.abs(check.wrap(normal.last-winding(100,30).last))<.015);
+const seam=check.newGame('free',check.profile());
+seam.fx.course=Math.PI-.015;
+check.followCourse(seam,.01,-Math.PI+.015);
+assert(Math.abs(check.wrap(seam.fx.course-Math.PI))<.015);
+for(const sign of [-1,1]){
+  const h=check.world.ways.findIndex(w=>w.choices.some(q=>q.t===sign&&Math.abs(q.angle-90)<4));
+  const g=check.newGame('free',check.profile());
+  g.p=check.driver(h);g.p.left=check.tangent(g.p)+.5;g.p.v=90;g.traffic=[];
+  check.command(g,sign>0?'gripR':'gripL');
+  check.command(g,'gas');check.command(g,'gas');
+  let prev=check.chaseCamera(432,243,g,false).cam.a;
+  for(let i=0;i<25;i++){
+    check.advance(g,1/60);
+    const now=check.chaseCamera(432,243,g,false).cam.a;
+    assert(sign*check.wrap(now-prev)>-.002,'reservation reversed on entry');
+    prev=now;
+  }
+  assert(sign*check.cameraRoll(g)<0,'tilt must reverse for both turn directions');
+}
 const testView = canvas(427,240), portrait = canvas(166,320);
 function drawDistricts() {
   testView.uploads = testView.paths = testView.images = testView.edges = 0;

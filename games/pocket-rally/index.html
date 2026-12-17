@@ -90,6 +90,8 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #buttons.simulator #steer,#buttons:not(.simulator) #wheelPad{display:none}
 #prefs{gap:4px;padding:0 .72em}
 #prefs svg{width:1.1em}
+#aheadSwitch{font-size:14px;min-width:78px;padding:7px 12px}
+#aheadSwitch[aria-checked="true"]{background:#114bb6;color:white}
 .tuning h3{font-size:16px;margin:0 0 5px}
 .tuning .tabs{margin-bottom:8px}
 .tuning .tabs button{flex:1}
@@ -441,6 +443,7 @@ function tune(o){
 }
 const sessionLotSeed=Date.now()>>>0;
 // Keep the original 0..400 save scale. The UI and camera use half-degrees.
+const FOLLOW_DEFAULT=100;
 const orbitDegrees=percent=>Math.round(percent*90/400*2)/2;
 function profile(data={}){
  const cars=readCollection(data);
@@ -452,6 +455,7 @@ function profile(data={}){
   medals:data.medals||{},records:data.records||{},stars:valid(data.stars,0),km:valid(data.km,0),
   sim:data.sim===true,hand:data.hand==='left'?'left':'right',
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
+  ahead:data.ahead!==false,follow:Number.isFinite(data.follow)?clamp(Math.round(data.follow),10,200):FOLLOW_DEFAULT,
   music:data.music!==false,sfx:data.sfx!==false};
 }
 function install(save,k,v){
@@ -1189,7 +1193,7 @@ function newGame(mode,save,zone=0,origin=null){
  const m=jobs[mode],car=save.cars[save.n],s=tune(car);
  if(origin)p.aim=origin.aim;
  if(origin&&origin.arc)p.arc={...origin.arc,fast:false,slide:false,sway:origin.arc.sway};
- const g={mode,p,s,car,zone,fx:feel(),via:null,navGas:false,sim:save.sim,steer:0,orbit:save.orbit,tilt:save.tilt,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
+ const g={mode,p,s,car,zone,fx:feel(),via:null,navGas:false,sim:save.sim,steer:0,orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
   wait:0,stage:0,goal:null,goals:[],stars:save.stars,progress:0,combo:0,chain:0,earned:0,done:null,count:0,
   coins:[],traffic:[],out:0,road:district(p),drifts:0,passed:0,gap:38,track:[],rival:null,coinsPicked:0};
  let from=p.h,total=p.left;
@@ -1415,6 +1419,7 @@ function junction(g){
    p.v=Math.min(p.v,limit);
   }
  }
+ g.fx.entryLead=g.fx.lead;
  enter(p,t,sway);
  if(p.arc){
   p.arc.fast=fast;p.arc.slide=drift;p.arc.cap=fast?s.hi:q.angle>=14?limit:Infinity;
@@ -1460,8 +1465,45 @@ function aiStep(g,dt){
 }
 // Transient effects live in the simulation, so a second render never moves
 // the camera or duplicates the same rear-tyre contacts.
-function feel(){return {lead:0,lean:0,dive:0,diveSpeed:0,zoom:0,hit:0,trail:0,slip:0,last:null,tracks:[]}}
-function dynamics(g,dt,before){
+function feel(){return {lead:0,lean:0,course:null,entryLead:0,dive:0,diveSpeed:0,zoom:0,hit:0,trail:0,slip:0,last:null,tracks:[]}}
+// Sample the same road on both sides of the car, without reading a
+// junction exit that the player hasn't chosen. Work only in simulation
+// time, so a second draw, rear view or a low frame rate cannot add lag.
+function followCourse(g,dt,heading){
+ const f=g.fx,p=g.p;
+ if((!g.ahead&&g.follow===200)||f.course===null){f.course=heading;return}
+ const smooth=(200-g.follow)/100;
+ let target=heading;
+ if(!p.arc&&p.v>1&&smooth>0){
+  const w=direction(p),s=w.len-p.left,span=p.v/3.6*.57*Math.min(smooth,1);
+  const past=roadAngle(w,p.h,Math.max(0,s-span));
+  const ahead=roadAngle(w,p.h,Math.min(w.len,s+span));
+  const edge=Math.min(s-world.nodes[w.from].r,p.left-tangent(p));
+  target+=.25*ease(edge/Math.min(5,span))*(wrap(past-heading)+wrap(ahead-heading))
+ }
+ // Average two upcoming road tangents, stopping at the junction.
+ // Blend in near road ends to avoid jumps when the next road changes.
+ if(g.ahead&&p.v>1&&!p.arc){
+  const w=direction(p),s=w.len-p.left;
+  const reach=Math.min(46,8+p.v/3.6,p.left);
+  const edge=s-world.nodes[w.from].r;
+  if(reach>1&&edge>0){
+   const near=roadAngle(w,p.h,s+reach*.25),far=roadAngle(w,p.h,s+reach*.75);
+   const hint=.5*(wrap(near-heading)+wrap(far-heading));
+   const weight=.82*ease(edge/14)*ease(p.v/24);
+   target+=weight*(clamp(hint,-17*DEG,17*DEG)-wrap(target-heading))
+  }
+ }
+ // Follow the shortest arc across +/- pi. Catch up progressively in a
+ // hairpin, keeping the road in view even with the slowest setting.
+ const lag=wrap(f.course-heading);
+ const catchUp=ease((Math.abs(lag)/DEG-12)/10);
+ const tau=(g.ahead?.26:.21)*smooth/(1+catchUp*4);
+ const next=lag+wrap(target-f.course)*(tau>0?1-Math.exp(-dt/tau):1);
+ f.course=heading+clamp(next,-22*DEG,22*DEG)
+}
+function dynamics(g,dt,before,heading){
+ followCourse(g,dt,heading);
  const p=g.p,f=g.fx,arc=p.arc,turn=arc?null:selectedExit(g);
  const fade=(n,s)=>1-Math.exp(-n*s);
  const mix=(k,x,n)=>f[k]+=(x-f[k])*fade(n,dt);
@@ -1469,8 +1511,12 @@ function dynamics(g,dt,before){
  const bend=arc?Math.sin(u*Math.PI)*clamp(arc.delta,-1,1):0;
  // A manual reservation reaches the chosen angle. Navigation eases in
  // only as the next turn approaches, ignoring tiny course corrections.
- const preview=arc?0:p.queued||(turn&&turn.angle>=14?clamp(turn.delta,-1,1)*ease((78-p.left+tangent(p))/72):0);
- mix('lead',preview,arc?12:8);
+ // Retire the reservation as the camera actually turns. Cancelling it
+ // at the junction would send the lens back the other way on entry.
+ const turning=arc&&arc.delta*f.entryLead>0&&Math.abs(arc.delta)>14*DEG;
+ const remaining=turning?1-clamp(wrap(f.course-arc.a)/arc.delta,0,1):0;
+ const preview=arc?f.entryLead*remaining:p.queued||(turn&&turn.angle>=14?clamp(turn.delta,-1,1)*ease((78-p.left+tangent(p))/72):0);
+ mix('lead',preview,(arc?12:8)*(.4+.003*g.follow));
  if(Math.abs(f.lead-preview)<.001)f.lead=preview;
  mix('lean',bend*clamp(p.v/105,0,1),9);
  const acc=(p.v-before)/dt;
@@ -1540,6 +1586,7 @@ function step(g,dt){
  const dec=s.brake*(g.brake===2?2.6:g.brake||autoStop?1.2:.42);
  if(autoStop)vMax=Math.min(vMax,Math.sqrt(7.2*dec*Math.max(0,p.left-r)));
  const old=p.v;
+ if(g.fx.course===null)g.fx.course=pose(p).a;
  p.v+=clamp(vMax-p.v,-dec*dt,a*dt);
  if(old>=70&&p.v<70&&g.brake===2)harm(g,9);
  if(g.brake===1&&g.gas&&p.v<=55)g.brake=0;
@@ -1623,7 +1670,7 @@ function step(g,dt){
    c.t=1;g.coinsPicked++;take(g,5,'');
   }
  }
- dynamics(g,dt,old);
+ dynamics(g,dt,old,car.a);
  aiStep(g,dt);
  if(g.mode==='escape'){
   // Patrol follows the same travelled route, losing time on sudden bends.
@@ -4964,11 +5011,12 @@ function chaseCamera(W,H,g,low){
  const base=H*(high?(portrait?.627:.704):portrait?.702:.847);
  const f=clamp(W*.66,H*.68,H*1.32)*(1-.056*p.v/190)*zoom*(high?.78:side?.92:1);
  const lift=high?13.4:side?5.15:portrait?3.95:3.77;
- const eye=lift+(3.74-lift)*shelter;
+ const eye=lift+(3.74-lift)*shelter+(g.ahead&&!high&&!rear?1.12*(1-shelter):0);
  const offset=side?Math.min(.39,W*.36/f):0;
  // Swing the eye around the car at fixed radius. The viewing ray turns
  // by the same angle, so the car stays anchored without screen panning.
- const bearing=streetBearing(b.a,geo.skew)-offset+(rear?Math.PI:orbit);
+ const course=!g.ahead&&g.follow===200?b.a:g.fx.course??b.a;
+ const bearing=streetBearing(course,geo.skew)-offset+(rear?Math.PI:orbit);
  const aim=side?Math.atan(.105*W/f):0;
  const a=bearing+aim,depth=f*eye/(base-h),dist=depth/Math.cos(aim);
  const light=h=>[0,.89,0,0,0,.08,0,0,0][world.ways[h].road.zone];
@@ -4976,7 +5024,7 @@ function chaseCamera(W,H,g,low){
  const tint=p.arc?light(p.arc.prev)*(1-fade)+light(p.h)*fade:light(p.h);
  const cam={focus:b,tint,subjectDepth:depth,x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
   a,horizon:h,eye,f,low,skew:geo.skew,bend:geo.bend*W*(rear?-1:1),
-  grade:geo.pitch*(rear?-1:Math.cos(orbit-offset))*.73,alt:geo.alt,inside:geo.tunnel,
+  grade:geo.pitch*Math.cos(bearing-b.a)*.73,alt:geo.alt,inside:geo.tunnel,
   tracks:g.fx.tracks,elev:geo.elev};
  return {cam,look,portrait,high,side,b};
 }
@@ -4987,7 +5035,10 @@ function carAspect(cam,pos){
   pitch:clamp(Math.atan2(cam.eye-.65,Math.hypot(dx,dz)),.05,.95)};
 }
 let motionLayer;
-function cameraRoll(g){return g.fx.lean*(g.rear?0:g.view===2?.014:.026)*(g.tilt/100)}
+function cameraRoll(g){
+ if(g.rear||!g.tilt||!g.fx.lean)return 0;
+ return -g.fx.lean*(g.view===2?.014:.026)*(g.tilt/100)
+}
 function scene(c,W,H,g,low){
  const f=g.fx,roll=cameraRoll(g),shake=f.hit*f.hit;
  const motion=Math.abs(roll)>.00005||shake>.001;
@@ -5309,23 +5360,27 @@ function applyLayout(){
 }
 function preferences(){
  const tab=(id,title,on)=>btn(id,title,on?'sel':'');
- const readout=k=>k==='orbit'?orbitDegrees(save.orbit)+'°  ('+Math.round(save.orbit)+'%)':save.tilt+'%';
+ const readout=k=>k==='orbit'?orbitDegrees(save.orbit)+'°  ('+Math.round(save.orbit)+'%)':save[k]+'%';
  const range=(id,title)=>{
-  const angle=id==='orbit';
+  const angle=id==='orbit',speed=id==='follow';
   return '<label class="rangeLine" for="'+id+'Range">'+title+'<b id="'+id+'Value">'+readout(id)+'</b></label>'+
-   '<input type="range" id="'+id+'Range" min="0" max="'+(angle?90:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save.tilt)+'">'
+   '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs">'+tab('controls.auto','オートマ',!save.sim)+tab('controls.sim','シミュレータ',save.sim)+'</div>'+
   (save.sim?'<p class="small">左手のハンドルで車線を移動。左右45°から分岐を予約します。高速での旋回中はペダルでドリフトの強さを調整できます。</p>':
    '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左利き',save.hand==='left')+tab('handed.right','右利き',save.hand==='right')+'</div>')+
   '<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
+  '<div class="rangeLine">進行方向の先読み<button id="aheadSwitch" class="pill" data-act="ahead" role="switch" aria-label="進行方向の先読み" aria-checked="'+save.ahead+'">'+(save.ahead?'オン':'オフ')+'</button></div>'+
+  '<p class="small">視点を少し上げ、カーブの先の道を早めに映します。</p>'+
+  range('follow','カメラの角度追従速度')+
+  '<p class="small">低いほどゆっくり向きが変わります。先読みオフ・200%で従来の追従速度です。</p>'+
   range('orbit','予約中の回り込み角度')+range('tilt','カーブ中の傾き')+
   '<p class="small">車を中心にカメラが回ります。追走では0°で真後ろ、45°で斜め後ろ、90°で真横から映します。</p>'+
   btn('close',g?'運転に戻る':'決定','action gold wide'),'slim tuning');
- for(const k of ['orbit','tilt']){
+ for(const k of ['follow','orbit','tilt']){
   const slider=el(k+'Range');
   slider.oninput=()=>{
-   save[k]=k==='orbit'?clamp(+slider.value,0,90)*400/90:clamp(Math.round(+slider.value),0,400);
+   save[k]=k==='orbit'?clamp(+slider.value,0,90)*400/90:clamp(Math.round(+slider.value),+slider.min,+slider.max);
    if(g)g[k]=save[k];
    set(k+'Value',readout(k));dirty=true
   };
@@ -5342,7 +5397,7 @@ function help(){
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
  '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。中央の黄色線の右は対向車線です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。案内した施設には自動で停車します。道中で立ち寄るときは看板前でブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>街を選ぶ</h3><p>起動ごとに新しい街ができます。自由走行中に右上の地図を開き、目的地をタップするとナビを設定できます。「別の街を生成」で道路と建物の配置が変わります。気に入った街は番号を控えておくと、地図の下の「街番号」から呼び出せます。</p>'+
  '<p>荷物と乗客は接触やドリフトでダメージを受けます。送迎と搬送は赤信号も減点。接触なし、評価90以上で最高ランクです。</p>'+
- '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰に切り替わります。長押しで後方確認、離すと元の視点に戻ります。予約中の回り込みとカーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
+ '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰に切り替わります。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、予約中の回り込み角度、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
  '<p>キーボードは ↑↓ で加減速、スペースで急停止。オートマは ←→ でグリップ、Q・E でドリフト、A・D で車線変更。シミュレータは ←→ 長押しでハンドルを回し、A・D で少し切ります。C で視点変更、V を押している間は後方確認。Esc で一時停止。</p>'+btn('close','OK','action gold wide'));
 }
 function audioButtons(){
@@ -5590,11 +5645,20 @@ function runAction(k){
   case 'home':start(null);break;
   case 'help':help();break;
   case 'prefs':preferences();break;
+  case 'ahead':
+   save.ahead=!save.ahead;
+   if(g)g.ahead=save.ahead;
+   el('aheadSwitch').setAttribute('aria-checked',String(save.ahead));
+   set('aheadSwitch',save.ahead?'オン':'オフ');
+   saveNow();dirty=true;break;
   case 'controls':case 'handed':case 'resetCamera':
    if(a==='controls'){
     save.sim=b==='sim';if(g)switchControls(g,save.sim)
    }else if(a==='handed')save.hand=b;
-   else{save.orbit=save.tilt=100;if(g)g.orbit=g.tilt=100}
+   else{
+    save.orbit=save.tilt=100;save.follow=FOLLOW_DEFAULT;save.ahead=true;
+    if(g){g.orbit=g.tilt=100;g.follow=FOLLOW_DEFAULT;g.ahead=true}
+   }
    applyLayout();saveNow();preferences();break;
   case 'pause':pause();break;
   case 'sound':soundMenu();break;

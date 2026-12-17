@@ -679,6 +679,35 @@ for(const side of [-1,1]){
   }
   steerWheel(g,0);advance(g,.05);assert.equal(g.p.free.tech,0);
 }
+// Scraping must carry the car forward while the chassis catches up, on
+// both walls, with no instantaneous change to its heading or speed.
+for(const side of [-1,1])for(const hz of [30,60,120]){
+  const g=manual(true,100),p=g.p,w=world.ways[p.h];
+  const edge=w.road.width-.95;
+  p.lane=side*(edge-.01);p.left-=8;
+  const base=pose(p);
+  p.free={...base,rate:0,slip:0,tech:0,a:base.a+side*Math.PI/4};
+  const before=pose(p),start=p.left;
+  advance(g,1/hz);
+  assert.equal(g.fx.wallSide,side);
+  assert(g.fx.scrape>0 && p.v>91 && p.v<100);
+  assert(Math.abs(wrap(pose(p).a-before.a))<2.2/hz);
+  assert(p.left<start && Math.abs(p.lane)<=edge);
+  advance(g,.27);
+  assert(p.left<start-3 && g.fx.scrape>0);
+  assert(Math.abs(wrap(pose(p).a-base.a))<.65);
+  steerWheel(g,-side*78);advance(g,.6);
+  assert(side*p.lane<edge-.3 && !g.fx.scrape);
+}
+// The very first step of a perpendicular hit also has bounded yaw.
+for(const sign of [-1,1]){
+  const g=manual(true,110),p=g.p;
+  p.left-=10;p.lane=sign*(world.ways[p.h].road.width-.96);
+  const start=pose(p);p.free={...start,rate:0,slip:0,tech:0,a:start.a+sign*1.55};
+  advance(g,.1);
+  assert(Math.abs(wrap(pose(p).a-start.a))>1.3 && g.fx.scrape>0);
+  assert(p.dist<1,'count only distance travelled, not motion into the wall');
+}
 const wheel=manual(true);
 for(const n of [-180,-45,45,190,0]){
   steerWheel(wheel,n);

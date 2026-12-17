@@ -1226,7 +1226,7 @@ function newGame(mode,save,zone=0,origin=null){
  const p=origin?driver(origin.h,origin.left,origin.lane):driver(h,Math.min(left,Math.max(86,left*.82)));
  const m=jobs[mode],car=save.cars[save.n],s=tune(car);
  if(origin)p.aim=origin.aim;
- if(origin?.free){p.free={...origin.free,rate:0,tech:0,slip:0};p.cross=origin.cross}
+ if(origin?.free){p.free={...origin.free,rate:0,tech:0,slip:0,contact:0};p.cross=origin.cross}
  if(origin&&origin.arc)p.arc={...origin.arc,fast:false,slide:false,sway:origin.arc.sway};
  const g={mode,p,s,car,zone,fx:feel(),via:null,navGas:false,sim:save.sim,racing:save.racing,raceKey:'',override:0,steer:0,orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
   wait:0,stage:0,goal:null,goals:[],stars:save.stars,progress:0,combo:0,chain:0,earned:0,done:null,count:0,
@@ -1386,7 +1386,10 @@ function freeSteering(g,dt,ds){
  const b=p.free;
  const raw=g.assistSteer??(g.sim?Math.sign(g.steer)*clamp((Math.abs(g.steer)-3)/93,0,1):
   g.raceKey?(g.raceKey.endsWith('L')?-1:1):0);
- const input=raw*(.62+.38*Math.abs(raw));
+ // Retain steering away from the wall, but damp further lock into it.
+ b.contact=Math.max(0,(b.contact||0)-dt);
+ const against=b.contact>0&&raw*b.wall>0;
+ const input=raw*(.62+.38*Math.abs(raw))*(against?.12:1);
  const drift=g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
  const tech=drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?1+g.brake:2:0;
  if(tech>b.tech){
@@ -1394,7 +1397,7 @@ function freeSteering(g,dt,ds){
   event(g,'drift',driftNames[tech]+'  ×'+g.combo);
   p.v*=[1,.98,.93,.87][tech]
  }
- if(!tech&&b.tech&&b.driftTime>.42&&p.v>g.s.lo*.7&&g.gas&&!g.brake){
+ if(!tech&&b.tech&&!b.contact&&b.driftTime>.42&&p.v>g.s.lo*.7&&g.gas&&!g.brake){
   p.boost=.83;event(g,'boost')
  }
  b.driftTime=tech?(b.driftTime||0)+dt:0;
@@ -1404,43 +1407,82 @@ function freeSteering(g,dt,ds){
  const desired=input*Math.min(ds/Math.max(dt,.00001)/radius,3.5);
  b.rate+=(desired-b.rate)*(1-Math.exp(-dt*(tech?13:19)));
  if(p.v<.15)b.rate=0;
- b.slip+=(input*[0,.36,.59,.82][tech]-b.slip)*(1-Math.exp(-dt*10));
+ b.slip+=((against?0:input)*[0,.36,.59,.82][tech]-b.slip)*(1-Math.exp(-dt*10));
  const a=b.a+b.rate*dt*.5;
  b.a=wrap(b.a+b.rate*dt);
  return offset(b,a,0,ds)
 }
-function curb(g,b,angle){
- const difference=wrap(b.a-angle);
- if(Math.abs(difference)>.26&&g.cool<=0&&g.p.v>16){
-  g.p.v*=.68;g.fx.hit=.52;g.cool=.6;g.combo=0;g.p.boost=0;
-  event(g,'tap','路肩で減速')
- }
- b.a=wrap(angle);b.rate=0
+// The wall constrains displacement immediately. The chassis keeps its
+// own heading and loses speed over time as it rubs along the boundary.
+function curb(g,b,angle,side,dt){
+ const p=g.p,f=g.fx,d=wrap(angle-b.a);
+ if(p.v<=.15)return;
+ const pressure=Math.abs(Math.sin(d)),speed=clamp(p.v/20,0,1);
+ const limit=dt*speed*(.22+Math.min(1.85,4.6*Math.abs(d)));
+ b.a=wrap(b.a+clamp(d,-limit,limit));
+ if(b.rate*side>0)b.rate*=Math.exp(-32*dt);
+ b.wall=side;b.contact=.075;
+ // Avoid charging friction for rounding errors on a parallel wall.
+ const pushing=g.sim?g.steer*side>3:g.raceKey&&g.raceKey.endsWith(side<0?'L':'R');
+ if(pressure<.012&&!pushing)return;
+ const strength=clamp((p.v-2)/65,0,1)*(.54+.46*Math.min(1,pressure*2.5));
+ if(f.scrape<.02&&pressure>.26&&p.v>16)g.combo=0;
+ f.wallSide=side;f.scrape=Math.max(f.scrape,strength);
+ p.boost=0;
+ p.v*=Math.exp(-dt*(.31+1.8*pressure*pressure)*speed)
 }
-function crossDrive(g,point){
+// Sweep the full displacement. At a rounded corner the slide can reach
+// a second edge within this very step. Only apply drag and yaw once.
+function slideCorner(g,b,point,node,dt){
+ let from=b,angle,side;
+ for(let pass=0;pass<5;pass++){
+  let first=2,edge=null;
+  for(const segment of junctionEdges(node)){
+   const [u,v]=segment;
+   const start=cross(u,v,from),end=cross(u,v,point);
+   if(start*end>0||start===end||cross(from,point,u)*cross(from,point,v)>0)continue;
+   const t=start/(start-end);
+   if(t>=0&&t<first){first=t;edge=segment}
+  }
+  if(!edge)break;
+  const [u,v]=edge;
+  angle=bearing(u,v);
+  if(Math.cos(angle-b.a)<0)angle+=Math.PI;
+  const tx=Math.sin(angle),tz=Math.cos(angle);
+  const dx=point.x-from.x,dz=point.z-from.z;
+  side=dx*tz-dz*tx>0?1:-1;
+  const sx=from.x+dx*first-side*.0005*tz,sz=from.z+dz*first+side*.0005*tx;
+  const slide=(dx*tx+dz*tz)*(1-first);
+  from={x:sx,z:sz};
+  point.x=sx+slide*tx;
+  point.z=sz+slide*tz;
+ }
+ if(side)curb(g,b,angle,side,dt);
+ return point
+}
+function crossDrive(g,point,dt){
  const p=g.p,b=p.free,node=world.nodes[p.i];
+ point=slideCorner(g,b,point,node,dt);
  // Only a mouth actually crossed by the car changes the route. Even a
  // U-turn or a late switch to a different exit is possible here.
  for(const h of node.arms){
   const w=world.ways[h],a=w.start,dx=point.x-node.x,dz=point.z-node.z;
   const s=dx*Math.sin(a)+dz*Math.cos(a),lane=dx*Math.cos(a)-dz*Math.sin(a);
-  if(s<node.r||Math.abs(lane)>w.road.width-.94||Math.cos(b.a-a)<=0)continue;
-  p.h=h;p.i=w.to;p.left=w.len-s;p.cross=false;p.lane=lane;
-  p.aim=g.sim?lane:laneCentre(lane);p.queued=0;p.slide=false;g.key='';
+  if(s<node.r)continue;
+  const extent=w.road.width-.95,prev=(b.x-node.x)*Math.sin(a)+(b.z-node.z)*Math.cos(a);
+  const before=(b.x-node.x)*Math.cos(a)-(b.z-node.z)*Math.sin(a);
+  const at=prev<s?before+(lane-before)*clamp((node.r-prev)/(s-prev),0,1):lane;
+  if(Math.abs(at)>extent+.01||s<=prev)continue;
+  p.h=h;p.i=w.to;p.left=w.len-s;p.cross=false;p.lane=clamp(lane,-extent,extent);
+  if(p.lane!==lane)point=offset(point,a,p.lane-lane);
+  p.aim=g.sim?p.lane:laneCentre(p.lane);p.queued=0;p.slide=false;g.key='';
   Object.assign(b,{x:point.x,z:point.z,y:roadPoint(h,s).y});
   if(!g.sim){p.yaw=wrap(b.a-a);p.free=null}
   return
  }
- for(const [u,v] of junctionEdges(node)){
-  if(!intersects(b,point,u,v))continue;
-  let a=bearing(u,v);
-  if(Math.cos(a-b.a)<0)a+=Math.PI;
-  curb(g,b,a);
-  return
- }
  b.x=point.x;b.z=point.z;b.y=node.y
 }
-function roadDrive(g,point){
+function roadDrive(g,point,dt){
  const p=g.p,w=direction(p),b=p.free;
  // Project the new world position onto the current road's local frame.
  // No global nearest-road search: a bridge never switches to the street below.
@@ -1454,8 +1496,8 @@ function roadDrive(g,point){
  const edge=w.road.width-.95;
  p.lane=clamp(x,-edge,edge);p.left=w.len-s;
  if(p.lane!==x){
-  const dir=Math.cos(b.a-base.a)<0?Math.PI:0;
-  curb(g,b,base.a+dir-Math.sign(x)*.02*Math.cos(dir));
+  const reverse=Math.cos(b.a-base.a)<-.08;
+  curb(g,b,base.a+(reverse?Math.PI:0),Math.sign(x)*(reverse?-1:1),dt);
   point=offset(base,base.a,p.lane)
  }
  b.x=point.x;b.z=point.z;b.y=base.y;
@@ -1645,7 +1687,7 @@ function aiStep(g,dt){
 }
 // Transient effects live in the simulation, so a second render never moves
 // the camera or duplicates the same rear-tyre contacts.
-function feel(){return {lead:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,trail:0,slip:0,last:null,tracks:[]}}
+function feel(){return {lead:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,scrape:0,wallSide:0,trail:0,slip:0,last:null,tracks:[]}}
 // Sample the same road on both sides of the car, without reading a
 // junction exit that the player hasn't chosen. Work only in simulation
 // time, so a second draw, rear view or a low frame rate cannot add lag.
@@ -1773,6 +1815,7 @@ function step(g,dt){
  if(!g.go)return;
  const p=g.p,s=g.s;
  g.time+=dt;
+ g.fx.scrape=Math.max(0,g.fx.scrape-dt*7);
  g.cool=Math.max(0,g.cool-dt);g.chain-=dt;
  if(g.chain<=0)g.combo=0;
  if(g.clock>0){
@@ -1806,7 +1849,14 @@ function step(g,dt){
  p.v+=clamp(vMax-p.v,-dec*dt,a*dt);
  if(old>=70&&p.v<70&&g.brake===2)harm(g,9);
  if(g.brake===1&&g.gas&&p.v<=55)g.brake=0;
- const travel=(p.v+old)*dt/7.2,ds=travel/geo.stretch;
+ let travel=(p.v+old)*dt/7.2;
+ const ds=travel/geo.stretch,manual=manualDrive(g),inJunction=p.cross;
+ if(manual){
+  const point=freeSteering(g,dt,travel/Math.hypot(1,geo.grade));
+  const b=p.free,x=b.x,z=b.z;
+  if(p.cross)crossDrive(g,point,dt);else roadDrive(g,point,dt);
+  if(b.contact>0)travel=Math.min(travel,Math.hypot(b.x-x,b.z-z)*Math.hypot(1,geo.grade))
+ }
  p.dist+=travel;
  g.car.odo+=travel;
  const burn=travel*(1+(p.v/210)**2*.42+Math.max(0,geo.grade)*1.35+(p.boost?1:0))/140;
@@ -1814,11 +1864,7 @@ function step(g,dt){
  g.car.fuel=Math.max(0,fuel-burn);
  if(fuel>15&&g.car.fuel<=15)event(g,'tap','燃料残り15% ・ 地図から給油所へ');
  if(fuel>0&&!g.car.fuel)event(g,'tap','予備燃料 ・ 32 km/h 制限');
- const manual=manualDrive(g);
- const point=manual?freeSteering(g,dt,travel/Math.hypot(1,geo.grade)):null;
- if(p.cross){
-  crossDrive(g,point)
- }else if(p.arc){
+ if(p.arc){
   p.arc.s+=ds;
   if(p.arc.s>=p.arc.len){
    p.left-=p.arc.s-p.arc.len;
@@ -1828,9 +1874,8 @@ function step(g,dt){
    }
    p.arc=null;
   }
- }else{
-  if(manual)roadDrive(g,point);
-  else {
+ }else if(!inJunction){
+  if(!manual){
    const shift=clamp(p.aim-p.lane,-dt*(s.body==='kei'?16:11),dt*(s.body==='kei'?16:11));
    p.lane+=shift;
    p.yaw+=((g.racing?0:shift/dt*.014)-p.yaw)*Math.min(1,dt*10);
@@ -4766,10 +4811,36 @@ const radio = (function () {
   }
  }
 
- function update(speed,slide,boost,mode,active){
+ // A single short loop, with uneven metal knocks over abrasive noise.
+ // Start it on contact only. Pausing or separating fades the same voice.
+ let rubbing=null;
+ function rub(level,speed){
+  if(!level&&!rubbing)return;
+  if(!rubbing){
+   if(!kit.rub){
+    let seed=459;
+    kit.rub=sample(.8,t=>{
+     const beat=t*12.5,i=Math.floor(beat),u=(beat-i)*.08;
+     seed=seed*16807%2147483647;
+     const noise=seed/1073741824-1,ring=2*Math.PI*u*(163+i%3*18);
+     return noise*.14+Math.exp(-u*65)*(.45*noise+.36*Math.sin(ring)+.16*Math.sin(ring*4.8))
+    })
+   }
+   const src=ac.createBufferSource();
+   src.buffer=kit.rub;src.loop=true;
+   const gain=bus(drive,0);
+   src.connect(gain);src.start();
+   rubbing={src,gain}
+  }
+  const {src,gain}=rubbing;
+  glide(gain.gain,level*.29,.012);
+  if(level)glide(src.playbackRate,.62+Math.min(speed,175)*.0045,.04);
+  else{src.stop(ac.currentTime+.065);rubbing=null}
+ }
+ function update(speed,slide,boost,mode,active,scrape=0){
   if(!ac)return;
   const live=!!active&&!hidden(),t=ac.currentTime;
-  if(on!==live){on=live;mix();last=-1}
+  if(on!==live){on=live;mix();last=-1;if(!live)rub(0,0)}
   if(!on)return;
   const soft=mode==='garage'||mode==='title',police=mode==='chase'||mode==='escape',hot=police||mode==='race';
   if(music){
@@ -4780,6 +4851,7 @@ const radio = (function () {
   if(t-last<.024)return;
   last=t;
   const v=Math.min(260,Math.max(0,Number(speed)||0)),gear=Math.min(5,Math.floor(v/37));
+  rub(!soft&&sfx&&v>2?scrape:0,v);
   const rise=Math.max(-1,Math.min(1,(v-previous)*.75));previous=v;
   const rev=51+gear*14+(v-gear*37)*1.67+rise*5+(boost?22:0)+(slide?10:0);
   glide(motor.hz,rev,.066);glide(motor.filter.frequency,rev*3.6,.045);
@@ -5424,7 +5496,27 @@ function driveFrame(c,W,H,g,low){
   const show={...g.car,brake:!!g.brake,boost:!g.rear&&!!p.boost,t,pitch,suspension:Math.round(clamp(fx.dive,-1,1)*7)*.012};
   if(g.mode==='chase'||g.mode==='rescue'||g.mode==='fire')show.roof=4;
   if(g.mode==='taxi')show.roof=3;
-  sprite(c,x,y,w,yaw,show,true);
+  if(fx.scrape>.01&&p.v>2){
+   const power=fx.scrape,side=fx.wallSide,cycle=t*75;
+   const jolt=.6*Math.sin(cycle)+.4*Math.sin(cycle*1.73);
+   const rise=Math.abs(Math.sin(cycle*.51))*power;
+   c.save();c.translate(x+w*power*.023*jolt,y-w*.018*rise);
+   c.rotate((side*.034+jolt*.024)*power);c.translate(-x,-y);
+   sprite(c,x,y,w,yaw,show,true);
+   c.restore();
+   // Short, trailing sparks on the side touching the wall.
+   const sx=x+side*w*.43*Math.cos(yaw),sy=y-w*(.1-side*Math.sin(yaw)*.15);
+   c.save();
+   for(let j=0;j<(low?4:9);j++){
+    const u=(j*.39+t*5.1)%1,k=Math.sin(j*18.3);
+    const dx=w*(side*(.04+.11*k)-.23*Math.sin(yaw)),dy=w*(.12+.31*k);
+    const tx=sx+dx*u,ty=sy+dy*u+w*.16*u*u;
+    c.globalAlpha=power*(1-u*u);c.lineWidth=Math.max(1,w*.023);
+    c.strokeStyle=j%2?'#ff9f26':'#fff099';c.beginPath();c.moveTo(tx,ty);
+    c.lineTo(tx-dx*.24,ty-(dy+.28*w*u)*.24);c.stroke()
+   }
+   c.restore()
+  }else sprite(c,x,y,w,yaw,show,true);
  });
  drawCity(c,W,H,cam,t,actors);
  if(p.v>126||p.boost){
@@ -6310,7 +6402,7 @@ function frame(now){
  if(running){driveTick(dt);handle()}
  const p=g&&g.p;
  radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
-  !document.hidden&&(!panel||panel==='garage'||panel==='sound'));
+  !document.hidden&&(!panel||panel==='garage'||panel==='sound'),running?g.fx.scrape:0);
  const title=innerWidth>innerHeight&&!g&&!panel&&!document.hidden;
  if(!title)titleAt=0;
  if(dirty||running&&now-drawAt>=(low?31:15)||title&&now-titleAt>=(low?65:40)){

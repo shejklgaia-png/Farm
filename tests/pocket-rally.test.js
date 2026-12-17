@@ -11,12 +11,12 @@ const math = Object.create(Math);
 math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
-  accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
+  accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY, services, navigate, remaining, lotPoint,lotVehicle,startLot, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
   setDestination, clearNavigation, selectedExit, buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad, switchControls, turnPoint, raceControl, manualDrive,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
-    accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
+    accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY,services,navigate,remaining,lotPoint,lotVehicle,startLot,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
     setDestination,clearNavigation,selectedExit,buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad,switchControls,turnPoint,raceControl,manualDrive,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
@@ -490,14 +490,14 @@ for (let i=0;i<services.length;i++) {
   for(let tick=0;tick<2500 && !g.parked;tick++){
     const turn=firstTurn(getPath(g));
     if (!g.p.arc && turn && !g.p.queued) press(g,turn<0?'gripL':'gripR');
-    if (!g.p.arc && world.ways[g.p.h].road.site?.id===v.id && g.p.left<siteLeft(world.sites[v.id-1],g.p.h)+3 && !g.brake) press(g,'brake',2);
+    if (!g.p.lot && !g.p.arc && world.ways[g.p.h].road.site?.id===v.id && g.p.left<siteLeft(world.sites[v.id-1],g.p.h)+3 && !g.brake) press(g,'brake',2);
     advance(g,.05);
   }
   assert.equal(g.parked,v.id,'missed '+services[i][0]);
   assert.equal(g.p.v,0);
   const arrived=pose(g.p);
-  leaveSite(g);
-  samePose(pose(g.p),arrived);
+  exitDriveway(g);
+  samePose(pose(g.p),arrived);advance(g,22);assert(!g.p.lot);
   assert.equal(g.via,null);
   assert.equal(getPath(g).slice(-1)[0],previous.h);
   assert(!roadside(g));arrivals++;
@@ -608,7 +608,12 @@ function ride(g,site=false){
   if(site){
     const shop=world.sites[id-1];
     assert.equal(world.ways[g.p.h].road.site,shop);
-    assert(Math.abs(g.p.left-siteLeft(shop,g.p.h))<=.4)
+    assert(g.p.lot&&g.p.lot.path.plan.site===shop);
+    const room=g.p.lot.path.plan;
+    near(g.p.lot.sample.y,room.bay);
+    const bay=lotPoint(shop,room.flow*(room.ramp?5.2:room.berth),room.bay);
+    near(distance(bay,pose(g.p)),0);near(bay.y,pose(g.p).y);
+    if(room.ramp)assert(bay.y<shop.center.y-2.6)
   }else assert.equal(g.p.i,id);
   if(final!=null)assert.equal(g.p.h,final);
   assert(!g.p.v&&!g.gas&&!g.go);
@@ -644,48 +649,111 @@ for(const shop of world.sites){
   assert.equal(plan.near,(h&1?-shop.side:shop.side)===hand);
   assert.equal(entry.legs.some(l=>l.pass==='traffic'),!plan.near);
   assert(out.legs.some(l=>l.pass==='merge'));
+  // A three-point swept envelope covers the front, centre and rear.
+  // Check the closest parts of islands, bridge rails and occupied spaces.
+  const fixed=[];
+  const baseLane=plan.lane-(plan.deep?4.08:0);
+  for(const [u,v] of plan.pumps)for(const a of [-.62,0,.62])
+   fixed.push([u+a,baseLane+v,1.34]);
+  for(const j of [-1,1]){
+   if(plan.box)fixed.push([j*(plan.door/2+.14),plan.wall,1.16]);
+   if(plan.canal)for(const d of [-1,1])for(const v of [2.3,4.4])
+    fixed.push([j*plan.gate+d*2.4,v,1.2]);
+  }
+  if(plan.k===2||plan.k===3)for(const dy of [-1,0,1])
+   fixed.push([plan.flow*4.35,plan.bay+dy,2.02]);
+  function clearance(sample){
+   for(const f of [-1.08,0,1.08]){
+    const u=plan.flow*(sample.x+Math.sin(sample.angle)*f);
+    const v=sample.y+Math.cos(sample.angle)*f;
+    for(const [a,b,r] of fixed)assert((u-a)**2+(v-b)**2>r*r,'blocked driveway '+shop.id)
+   }
+  }
   for(const path of [entry,out]){
    assert(path.legs.some(l=>l.pass==='bike'||shop.city!==4&&l.pass==='walk'));
    let pose=visitSample(path,0);
    for(let i=1;i<=240;i++){
-    const next=visitSample(path,path.time*i/240);
+    const next=visitSample(path,path.time*i/240);clearance(next);
     assert(Math.hypot(next.x-pose.x,next.y-pose.y)<.6);
     assert(Math.cos(next.angle-pose.angle)>.87);
     pose=next
    }
   }
   const a=visitSample(entry,entry.time),b=visitSample(out,0),c=visitSample(out,out.time);
-  near(a.x,0);near(a.y,plan.bay);near(b.x,a.x);near(b.y,a.y);near(Math.cos(b.angle-a.angle),plan.ramp?-1:1);
+  near(a.x,plan.ramp?5.2:plan.berth);near(a.y,plan.bay);near(b.x,a.x);near(b.y,a.y);near(Math.cos(b.angle-a.angle),1);
   if(plan.staff){
    assert(plan.box&&!plan.through&&plan.bay>plan.wall);
    assert(entry.legs.some(l=>/受付/.test(l.action)))
   }
   if(plan.k===5){
    assert(plan.pumps.length&&plan.through&&!entry.legs.concat(out.legs).some(l=>l.back));
-   assert(plan.pumps.every(([x,y])=>y>=1.5&&plan.lane+y<plan.wall))
+   assert(plan.pumps.every(([x,y])=>y>=1.5&&plan.lane+y-(plan.deep?4.08:0)<plan.wall))
   }
   if(plan.k===2||plan.k===3){
     const before=g.car;g.car={...before};
     const newer=accessPlan(g,shop),pickUp=visitPath(newer,true);
     assert(newer.delivery&&newer.parkedCar===before);
-    near(visitSample(pickUp,0).x,-4);near(visitSample(pickUp,pickUp.time).x,11);
+    for(const dy of [-1,0,1])fixed.push([0,plan.bay+dy,2.02]);
+    for(let j=0;j<=240;j++)clearance(visitSample(pickUp,pickUp.time*j/240));
+    near(visitSample(pickUp,0).x,-4.35);near(visitSample(pickUp,pickUp.time).x,15);
     g.car=before
   }
-  near(c.x,11);near(c.y,plan.exitY);near(Math.sin(c.angle),1);
+  near(c.x,15);near(c.y,plan.exitY);near(Math.sin(c.angle),1);
   if(shop.city===2&&!plan.through&&!plan.staff)assert(plan.reverse&&!out.legs.some(l=>l.back));
   exitDriveway(g);assert(!roadside(g)&&!g.parked);
-  near(g.p.left,target-22);assert(g.p.h===h&&g.p.left>tangent(g.p));
+  assert(g.p.lot?.path.out&&g.go);
+  const start=pose(g.p),meters=g.car.odo;
+  command(g,'brake');advance(g,.3);samePose(start,pose(g.p));
+  command(g,'gas');
+  let last=start;
+  for(let frame=0;g.p.lot&&frame<800;frame++){
+    advance(g,1/30);const pos=pose(g.p);
+    assert(distance(pos,last)<.7&&Math.abs(pos.y-last.y)<.4);
+    last=pos
+  }
+  assert(!g.p.lot&&!g.parked&&!g.go&&g.car.odo>meters+12);
+  near(distance(last,lotVehicle(out,c)),0);
+  near(g.p.left,target-30);assert(g.p.h===h&&g.p.left>tangent(g.p));
   near(g.p.lane,hand*(plan.near?6:2));near(g.p.v,0);
   g.p=driver(h,target-2);
   const pass=siteRoute(g.p,shop);
   assert(pass.metres>0&&pass.path.length>1&&pass.h!==h);
   g.passedShop=null;g.p=driver(h,target+5);g.p.v=36;g.go=true;
   press(g,'brake');advance(g,1);
+  assert(g.p.lot&&!g.parked);advance(g,22);
   assert.equal(g.parked,shop.id);
-  leaveSite(g);g.p=driver(h,target+6);g.gas=1;g.go=true;g.p.v=55;
+  exitDriveway(g);advance(g,22);g.p=driver(h,target+6);g.gas=1;g.go=true;g.p.v=55;
   advance(g,1);assert(!g.parked&&g.p.v>0);
  }
 }
+// Live traffic and crossing users are part of the same simulation as the
+// parking manoeuvre. Arrange an approaching driver at the outbound stop.
+let checks=0,waited=0;
+for(const shop of world.sites)for(const h of [shop.h,shop.h+1]){
+ const game=clearRoad(newGame('free',profile()));
+ const lane=(shop.city===0||shop.city===2)?-2:2;
+ game.p=driver(h,siteLeft(shop,h));
+ const other=h^1,car=driver(other,siteLeft(shop,other)-5,lane);
+ car.id=2;car.cruise=12;game.traffic=[car];
+ startLot(game,shop);
+ advance(game,.25);
+ assert(car.left<siteLeft(shop,other)-5||car.arc||car.h!==other);
+ advance(game,23);assert.equal(game.parked,shop.id);
+ exitDriveway(game);
+ const l=game.p.lot.path,merge=l.legs.find(r=>r.pass==='merge');
+ advance(game,merge.start-.5);
+ const approaching=driver(h,siteLeft(shop,h)-15-l.plan.outGate+11,lane);
+ approaching.cruise=10;approaching.id=8;game.traffic=[approaching];
+ let seen=false;
+ for(let j=0;game.go&&j<460;j++){
+  advance(game,.05);
+  if(game.p.lot?.action==='本線の車を先に通す')seen=true
+ }
+ assert(!game.p.lot&&!game.parked&&!game.go);checks++;
+ if(seen)waited++
+}
+assert(waited>0);
+console.log({driveways:checks,mergeWaits:waited});
 // Starting at either end of the same trunk, the far city's address must
 // remain routable before the first destination blocks have been drawn.
 for(const e of world.links)for(let dir=0;dir<2;dir++){

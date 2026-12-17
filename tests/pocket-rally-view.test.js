@@ -302,7 +302,7 @@ for(const site of world.sites){
 // excluding caches and moving traffic. Reusing buffers across a different
 // camera size must leave the next full view intact.
 const check = new Function('Math','document','location', sources.join('\n') +
-  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity,advance,command,tangent,wrap,followCourse,cameraRoll,steerWheel,raceControl,branch,bearing,sightDistance}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
+  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity,advance,command,tangent,wrap,followCourse,cameraRoll,steerWheel,raceControl,branch,bearing,sightDistance,startLot,siteLeft,exitDriveway,drivingSide,pose}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
 // Reproduce the switchbacks in town 23 with the exact same car and inputs.
 assert.equal(check.profile({tilt:40,orbit:75}).follow,100);
 assert.equal(check.profile({follow:0}).follow,10);
@@ -465,4 +465,39 @@ for(const e of check.world.roads.filter(e=>e.tunnel)){
 }
 for (const item of surfaces) assert.equal(item.stack, 0, 'unbalanced canvas save/restore');
 assert(sprites.size <= 18 && trafficSprites.size <= 46);
-console.log('Pocket Rally projection OK', {poses, scenes, terrainScenes});
+// Exercise the actual road projection, including the underground garage.
+// A parcel frame uses exactly one town raster, even in a high view.
+let parcels=0;
+assert(!html.includes('visitFilm')&&!html.includes('skipVisit'));
+for(let city=0;city<5;city++)for(let k=0;k<6;k++){
+ const site=check.world.sites.find(s=>s.type===k&&s.city===city);
+ for(let dir=0;dir<2;dir++){
+  const game=check.newGame('free',check.profile({oneHand:!!dir}));
+  const h=site.h+dir,canvasView=dir?portrait:testView;
+  const {width,height}=canvasView;
+  game.p=check.driver(h,check.siteLeft(site,h),check.drivingSide(city)*6);
+  game.traffic=[];game.coins=[];game.stars=65535;
+  const street=check.pose(game.p);
+  check.startLot(game,site);
+  assert.deepEqual(check.pose(game.p),street);
+  for(const out of [false,true]){
+   if(out)check.exitDriveway(game);
+   const l=game.p.lot;
+   for(const at of [.36,.86,1]){
+    for(let j=0;j<480&&l.t<l.path.time*at-.00001&&game.go;j++)check.advance(game,.05);
+    assert(l.t>=l.path.time*at-.00001);
+    const before=canvasView.uploads;
+    game.view=at===.36?dir+2:0;
+    const {cam,b}=check.chaseCamera(width,height,game,false);
+    assert([cam.x,cam.z,cam.a,cam.alt,cam.eye,b.x,b.z].every(Number.isFinite));
+    assert(Math.abs(cam.alt-b.y)<.001);
+    check.scene(canvasView.getContext('2d'),width,height,game,dir===1);
+    assert.equal(canvasView.uploads,before+1);
+    assert.equal(canvasView.stack,0);
+    parcels++;
+   }
+   assert.equal(!!game.parked,!out)
+  }
+ }
+}
+console.log('Pocket Rally projection OK', {poses, scenes, terrainScenes,parcels});

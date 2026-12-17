@@ -12,11 +12,11 @@ math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
   roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
-  allowed, route, firstTurn, driver, pose, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
+  allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
     roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
-    allowed,route,firstTurn,driver,pose,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
+    allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
 const stars = world.stars;
 
@@ -64,11 +64,20 @@ for (const id of [1, 71, 729, 20261217, 383263, 4294967295]) {
   }
 }
 assert.equal(signatures.size, 6);
+// The fast bounds check must keep every possible contact and every car in view.
+function withinReach(p, pos) {
+  for (const reach of [2.19, 180]) for (const side of [-1,1]) {
+    assert(trafficNear(p, {x:pos.x+side*(reach-.001), z:pos.z}, reach));
+    assert(trafficNear(p, {x:pos.x, z:pos.z+side*(reach-.001)}, reach));
+  }
+  assert(!trafficNear(p, {x:pos.x+3000, z:pos.z}, 180));
+}
 const bends = new Set();
 for (const [h, w] of world.ways.entries()) {
   for (const lane of [-6, -3.5, -2, 2, 6]) {
     for (const fraction of [0,.1,.35,.76,1]) {
       const a = roadPoint(h, w.len * fraction, lane);
+      withinReach(driver(h, w.len * (1-fraction), lane), a);
       const b = roadPoint(h ^ 1, w.len * (1-fraction), -lane);
       near(a.x,b.x); near(a.z,b.z); near(Math.cos(a.a-b.a),-1);
     }
@@ -84,6 +93,7 @@ for (const [h, w] of world.ways.entries()) {
       near(p.arc.len,q.length-q.delta*lane);
       bends.add(Math.round(p.arc.len));
       p.arc.s=p.arc.len/2;
+      withinReach(p, pose(p));
       near(Math.cos(pose(p).a-a.a-q.delta/2),1);
       const geo=geometry(p);
       assert(Object.values(geo).every(Number.isFinite) && geo.stretch > 0);
@@ -97,6 +107,10 @@ for (const [h, w] of world.ways.entries()) {
   }
 }
 assert(bends.size>30);
+for (const h of world.starts) {
+  const incoming = route({h}, world.ways[0].to, 0, true);
+  assert.equal(incoming.at(-1), 0, 'road zero is a valid required arrival');
+}
 for (const h of world.starts.concat(world.starts.map(n=>n^1),[0,1,2,3,4,5])) {
   for (const v of world.points) {
     const r=route({h},v.id);
@@ -107,6 +121,12 @@ for (const h of world.starts.concat(world.starts.map(n=>n^1),[0,1,2,3,4,5])) {
       assert.equal(world.ways[r[k-1]].to,world.ways[r[k]].from);
       assert(allowed({h:r[k-1]},firstTurn(r.slice(k-1))));
     }
+    // All queries may share the search, but never a mutable response.
+    const copy = r.slice();
+    r.pop();
+    const byDistance = route({h}, v.id, null, true);
+    assert.equal(world.ways[byDistance.at(-1)].to, v.id);
+    assert.deepEqual(route({h}, v.id), copy);
     routes++;
   }
 }

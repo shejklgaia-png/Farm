@@ -13,7 +13,7 @@ math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294
 // Reject invalid drawing commands even on CI without a native rasterizer.
 const surfaces = [];
 function canvas(width = 1, height = 1) {
-  const target = { width, height, stack: 0, paths: 0 };
+  const target = { width, height, stack: 0, paths: 0, images: 0, edges: 0 };
   const gradient = { addColorStop() {} };
   const context = new Proxy({ canvas: target, globalAlpha: 1 }, {
     get(obj, key) {
@@ -23,6 +23,8 @@ function canvas(width = 1, height = 1) {
         if (key === 'save') target.stack++;
         if (key === 'restore') assert(target.stack-- > 0);
         if (key === 'fill') target.paths++;
+        if (key === 'drawImage') target.images++;
+        if (key === 'lineTo') target.edges++;
         if (key === 'drawImage') assert(args[0]?.width > 0 && args[0]?.height > 0);
         if (key === 'arc' || key === 'ellipse') assert(args[2] >= 0);
         if (key === 'createLinearGradient' || key === 'createRadialGradient') return gradient;
@@ -171,6 +173,34 @@ for(const site of world.sites){
   demo.p=driver(node.arms[0]^1,node.r+14);demo.via=site.id;
   drawMap(atlas,demo,true);scene(c,432,244,demo,true);
 }
+// Stable work counts on a fixed town. Measure the driving surface alone,
+// excluding caches and moving traffic. Reusing buffers across a different
+// camera size must leave the next full view intact.
+const check = new Function('Math','document','location', sources.join('\n') +
+  '\nreturn {profile, newGame, scene}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
+const testView = canvas(427,240), portrait = canvas(166,320);
+function drawDistricts() {
+  testView.paths = testView.images = testView.edges = 0;
+  const stats = [];
+  for (let z = 0; z < zones.length; z++) {
+    const g = check.newGame('free', check.profile({lotSeed:101}), z);
+    g.traffic = []; g.coins = []; g.stars = 65535;
+    check.scene(testView.getContext('2d'), 427, 240, g, false);
+    stats.push([testView.paths,testView.images,testView.edges]);
+    g.rear = true;
+    check.scene(portrait.getContext('2d'), 166, 320, g, true);
+  }
+  return stats;
+}
+const work = drawDistricts();
+assert.deepEqual(drawDistricts(), work, 'changed geometry after switching cameras');
+// v1.3 drew 5,613 fills, 1,011 images and 47,476 edges here. Allow
+// headroom for minor artwork changes and also catch a missing render.
+const [fills, images, edges] = work.at(-1);
+assert(fills > 3100 && fills < 4200, 'road/terrain fills: ' + fills);
+assert(images > 750 && images < 980, 'wall/sprite draws: ' + images);
+assert(edges > 29000 && edges < 39000, 'path edges: ' + edges);
+console.log('Town 23', {fills, images, edges});
 for (const item of surfaces) assert.equal(item.stack, 0, 'unbalanced canvas save/restore');
 assert(sprites.size <= 18 && trafficSprites.size <= 46);
 console.log('Pocket Rally projection OK', {poses, scenes, terrainScenes});

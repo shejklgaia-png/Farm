@@ -1468,22 +1468,101 @@ function visitSample(route,time){
 }
 
 function streetTime(g){return g.time+(g.lotTime||0)}
-function pathUser(site,t){
- const bike=site.city===4||site.city===3&&site.type%2===0;
- const speed=bike?4.65:2.1,sign=site.id%2?1:-1;
- const u=((t*speed+site.id*8.73)%60-30)*sign;
- return {u,bike,speed:speed*sign,v:bike?.77:1.28}
+// People per 100 m of usable sidewalk, per side. Pedestrian lanes are
+// deterministic without touching the road, traffic or auction RNG streams.
+const footDensity=[5,11,8,2,.45,0,6.5,4,1.4];
+const pathsByRoad=new WeakMap();
+function footPaths(e){
+ const known=pathsByRoad.get(e);if(known)return known;
+ const paths=[];pathsByRoad.set(e,paths);
+ const density=footDensity[e.zone];
+ if(!density||e.bridge||e.link||e.tunnel||e.run<23)return paths;
+ const rng=randomStream(world.seed^Math.imul(385311,e.id+1)^0x7af378);
+ // The zebra ends 2.87 m and the stop bar 3.92 m from the tangent.
+ // Also reject other junctions that approach a curved sidewalk.
+ const margin=7,lo=e.lo+margin,hi=e.hi-margin;
+ const nodes=world.points.filter(n=>n.x>=e.minX-n.r-19&&n.x<=e.maxX+n.r+19&&
+   n.z>=e.minZ-n.r-19&&n.z<=e.maxZ+n.r+19);
+ for(const side of [-1,1]){
+  const site=e.site?.side===side?e.site:null;
+  const cycle=site&&(site.city===4||site.city===3&&site.type%2===0);
+  const gap=cycle?1.62:e.zone===4?1.02:1.16;
+  function pack(a,b){
+   if(b-a<8)return;
+   const atShop=site&&a<site.s+13&&b>site.s-13;
+   const count=Math.max(atShop?1:0,Math.floor((b-a)*density/100+rng()));
+   const centre=roadPoint(e.id,(a+b)/2,side*(e.width+gap));
+   const phase=rng(),step=1.22+rng()*.45;
+   for(let i=0;i<count+(atShop&&cycle?1:0);i++){
+    const bike=i===count,speed=bike?3.65:step;
+    const v=bike?.72:gap+(rng()-.5)*.36;
+    const phase0=bike?rng():(phase+i/count)%1;
+    paths.push({e,x:centre.x,z:centre.z,r:(b-a)*.5+5,side,a,b,v,speed,
+     phase:2*(b-a)*phase0,bike,site,style:bike?8:Math.floor(rng()*8),
+     scale:bike?1:.91+rng()*.14,key:e.id+'-'+paths.length})
+   }
+  }
+  function span(a,b){
+   if(b-a<8)return;
+   // No internal turnaround near a shop entrance or its exit.
+   if(site&&a<site.s+15&&b>site.s-15){
+    const l=Math.max(a,site.s-24),r=Math.min(b,site.s+24);
+    divide(a,l);pack(l,r);divide(r,b)
+   }else divide(a,b)
+  }
+  function divide(a,b){
+   const n=Math.ceil((b-a)/52);
+   for(let j=0;j<n;j++)pack(a+(b-a)*j/n,a+(b-a)*(j+1)/n)
+  }
+  let start=lo;
+  const n=Math.ceil((hi-lo)/2);
+  for(let i=0;i<=n;i++){
+   const s=lo+(hi-lo)*i/n,p=roadPoint(e.id,s,side*(e.width+gap));
+   for(const v of nodes){
+    if((p.x-v.x)**2+(p.z-v.z)**2<(v.r+6.8)**2){
+     span(start,s-2);start=s+2;break
+    }
+   }
+  }
+  span(start,hi)
+ }
+ return paths
 }
-function crossingUser(g,site){
- const t=streetTime(g)-(g.crossUser?.id===site.id?g.crossUser.delay:0);
- return pathUser(site,t)
+function walkTime(g){return streetTime(g)+(g.walkIdle||0)}
+// Reflect at both ends, never wrap a visible walker across the street.
+function footSample(w,t,delays,r){
+ const span=w.b-w.a,d=(w.phase+(t-(delays?.[w.key]||0))*w.speed)%(span*2);
+ r.s=w.a+(d<span?d:2*span-d);
+ r.speed=d<span?w.speed:-w.speed;
+ r.stride=Math.floor(d*(w.bike?2.2:5.35))&3;
+ return r
+}
+const walkProbe={};
+function footGate(g,l,dt){
+ const q=l.path.plan,site=q.site,r=l.sample;
+ const crossing=r.pass==='walk'||r.pass==='bike'||r.pass==='merge';
+ const gate=site.s-site.side*q.flow*(l.path.out?q.outGate:-q.gate);
+ for(const w of footPaths(world.ways[site.h].road)){
+  if(!w.site||gate<w.a-9||gate>w.b+9)continue;
+  const person=footSample(w,walkTime(g),g.walkDelay,walkProbe);
+  const offset=person.s-gate,near=Math.abs(offset),closing=offset*person.speed<0;
+  // Let anyone already crossing finish. Following walkers wait at the
+  // kerb until the tail clears, without rewinding their walking phase.
+  const clear=w.bike?3.05:2.55;
+  if(!dt){
+   if(near<clear)return w.bike?'自転車を先に通す':'歩行者を先に通す'
+  }else if(closing&&near>=clear&&near<clear+1.05&&
+    (crossing||!r.pass&&Math.abs(r.y-w.v)<4.65&&Math.abs(r.x-(l.path.out?q.outGate:-q.gate))<3.8)){
+   const delay=g.walkDelay||(g.walkDelay={});
+   delay[w.key]=(delay[w.key]||0)+dt
+  }
+ }
+ return ''
 }
 function crossingWait(g,lot,r){
  const q=lot.path.plan;
  if(r.pass==='bike'||r.pass==='walk'||r.pass==='merge'){
-  const w=crossingUser(g,q.site),dx=w.u-q.flow*r.x;
-  if(Math.abs(dx)<2.8||dx*w.speed<0&&Math.abs(dx)<Math.abs(w.speed)*1.28+2.35)
-   return w.bike?'自転車を先に通す':'歩行者を先に通す'
+  const user=footGate(g,lot,0);if(user)return user
  }
  if(r.pass==='traffic'||r.pass==='merge'){
   const target=r.pass==='merge'?q.outGate:-q.gate;
@@ -1524,12 +1603,7 @@ function tickLot(g,dt){
  const p=g.p,l=p.lot,path=l.path,q=path.plan,s=q.site;
  // A pedestrian approaching an occupied crossing waits at its edge,
  // including when the player has paused halfway across with the brake.
- const person=crossingUser(g,s),a=l.sample;
- const lateral=person.u-q.flow*a.x,approaching=lateral*person.speed<0;
- if(!a.pass&&approaching&&Math.abs(a.y-person.v)<3.12&&Math.abs(lateral)<3.65){
-  if(g.crossUser?.id!==s.id)g.crossUser={id:s.id,delay:0};
-  g.crossUser.delay+=dt
- }
+ footGate(g,l,dt);
  g.lotTime=(g.lotTime||0)+dt;
  const old=l.at;
  const current=l.sample;
@@ -5053,6 +5127,38 @@ function streets(res){
  }
 }
 
+// Four stride frames per outfit. Shared indexed poses go straight into
+// the town raster with the same depth test as the street furniture.
+function sidewalkArt(){
+ const colors=['#ef515b','#448eee','#1dc89d','#ffac34','#d476ed','#f4f1dd','#476082','#fa7396','#f8d443'];
+ const sprites=[];
+ for(let i=0;i<colors.length;i++)for(let step=0;step<4;step++){
+  const bike=i===8,t=new Tile(bike?20:12,22);
+  const x=bike?10:6,shoe='#192741',jeans=i%3?'#33476b':'#553046',coat=colors[i];
+  const skin=['#f7ba82','#c97b52','#ffce99','#925444'][i%4];
+  const hair=['#532e34','#322532','#30253b','#ffbb58'][i%4];
+  const kick=[-2,0,2,0][step];
+  if(bike){
+   for(const u of [4,15])t.b(u-2,15,5,7,shoe).b(u-3,16,7,5,shoe).b(u-2,16,5,5,0);
+   t.l(4,18,9,12,coat).l(9,12,11,18,coat).l(4,18,12,18,coat).l(12,18,15,13,coat).l(15,12,15,18,shoe).b(13,11,4,1,shoe)
+  }
+  for(const j of [-1,1]){
+   const foot=x+j*(1+kick),h=bike?17+(step<2?j:-j):20-(j===1&&step===1||j===-1&&step===3?1:0);
+   t.l(x+j,13,foot,h,jeans).l(x+j-1,13,foot-1,h,jeans).b(foot-1,h,3,1,shoe).b(foot-1,h+1,3,1,W)
+  }
+  const y=step%2?0:1;
+  t.b(x-3,7+y,6,7,sh(coat)).b(x-2,7+y,4,6,coat).b(x-1,8+y,1,3,lit(coat));
+  for(const j of [-1,1]){
+   const u=x+j*3,h=12+y-j*kick*.5;
+   t.l(u,8+y,u,h,coat).p(u,h+1,skin)
+  }
+  t.b(x-2,2+y,5,5,skin).b(x-2,1+y,5,2,hair).b(x-3,2+y,2,3,hair).p(x+1,4+y,shoe);
+  if(bike||i%3===1)t.b(x-3,y,6,3,coat).b(x-3,2+y,7,1,W);
+  if(i===2||i===6)t.b(x-4,8+y,2,5,'#883847');
+  sprites.push(t.image())
+ }
+ return sprites
+}
 function makeAssets(){
 
  const res={walls:[],plants:[],skies:cities.map((_,i)=>sky(i).image()),wheel:wheel().image(),lamp:lamp().image(),signs:[0,1,2,3].map(i=>sign(i).image()),exit:new Tile(40,16,W).b(1,1,38,14,'#12775a').print('BAY',2,W,17).print('ROUTE',9,W,14).b(6,4,2,9,W).l(3,6,6,3,W).l(7,3,10,6,W).image()};
@@ -5060,6 +5166,7 @@ function makeAssets(){
   let a=walls(n).image();a.flank=walls(n,1).image();a.rear=walls(n,2).image();res.walls.push(a)
  }
  for(let i=0;i<11;i++)res.plants.push((i<=5?plant(i):extra(i)).image());
+ res.people=sidewalkArt();
  streets(res);districtProps(res);
  res.gates=cities.map(v=>new Tile(56,16,W).b(1,1,54,14,'#057356').print(v[2],3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W).image());
  return res
@@ -5639,7 +5746,7 @@ const drawCity = (function () {
   }else prepare(city,true)
  }
  function* layout(id){
-  const cells=[],tiles=[],hills=[],tubes=[],island=world.islands[id];
+  const cells=[],tiles=[],hills=[],tubes=[],walks=[],island=world.islands[id];
   const roads=id===5?world.links:world.roads.filter(e=>e.city===id&&!e.link);
   let budget=0;
   const random=randomStream((world.seed^0xb01329ac)+id*2311);
@@ -5687,6 +5794,7 @@ const drawCity = (function () {
   const white='#fff8dc';
   for(const e of roads){
    if(++budget%2===0)yield;
+   walks.push(...footPaths(e));
    const first=world.nodes[e.a],last=world.nodes[e.b];
    const a=first.r,b=e.len-last.r,w=e.width,d=e.zone,stripe=e.link||e.city<2?'#ffca48':'#fff9db';
    const rural=d===3||d===4;
@@ -6091,7 +6199,7 @@ const drawCity = (function () {
     }
    }
   }
-  const batches={land,tiles:bucket(tiles),hills:bucket(hills),cells:bucket(cells),tubes};
+  const batches={land,walks:bucket(walks),tiles:bucket(tiles),hills:bucket(hills),cells:bucket(cells),tubes};
   for(const cell of cells)for(const o of cell.stuff)if(o.type==='wall'){
    o.art=assets.block(o);
    if(++budget%16===0)yield
@@ -6608,7 +6716,7 @@ const drawCity = (function () {
    if(clipped){c.save();c.clip('evenodd');return 1}
    return 0
   }
-  function billboard(tile,x,y,w,h,k,fog=0){
+  function billboard(tile,x,y,w,h,k,fog=0,opacity=1,flip=false){
    const x0=max(0,ceil(x-.5)),y0=max(0,ceil(y-.5)),x1=min(W,ceil(x+w-.5)),y1=min(H,ceil(y+h-.5));
    if(x0>=x1||y0>=y1)return;
    const tw=tile.width,th=tile.height,sx=tw/w,sy=th/h,src=tile.rgba,alpha=256-floor(fog*215);
@@ -6617,10 +6725,11 @@ const drawCity = (function () {
     let u=(x0+.5-x)*sx;
     for(let i=v*W+x0,end=v*W+x1;i<end;i++,u+=sx){
      if(zBuffer[i]>k*1.025)continue;
-     const pixel=src[row+min(tw-1,floor(u))];
+     const col=min(tw-1,floor(u)),pixel=src[row+(flip?tw-1-col:col)];
      if(!pixel)continue;
-     rgb[i]=alpha===256?pixel:blend(rgb[i],pixel,alpha);
-     zBuffer[i]=k
+     const ink=alpha===256?pixel:blend(rgb[i],pixel,alpha);
+     rgb[i]=opacity===1?ink:blend(rgb[i],ink,floor(opacity*256));
+     if(opacity>.45)zBuffer[i]=k
     }
    }
   }
@@ -7000,6 +7109,33 @@ const drawCity = (function () {
    if(actor.fixture&&blocks(p,actor.fixture,5.45))continue;
    if(visible(p,8)&&p.d>.25)list.push({actor,y:actor.y,side:p.x+shift(p.d)*p.d/F,d:p.d})
   }
+  // Keep all walkers in range, including the two sides of the next road.
+  // Reject whole sidewalk intervals before sampling an individual position.
+  const walkRange=cam.panorama?156:104;
+  if(cam.walk){
+   const stamp=cam.walk,probe={};
+   for(const part of built.values())for(const w of local(part.walks,cx,cz,walkRange+53)){
+    const dx=w.x-cx,dz=w.z-cz,r=w.r+19;
+    if(dx*dx+dz*dz>(walkRange+r)**2)continue;
+    const mid=view(w.x,w.z);
+    if(!visible(mid,r))continue;
+    stamp.nearby=true;
+    footSample(w,stamp.time,stamp.delay,probe);
+    const pt=sampleRoad(w.e,w.e.id,probe.s,w.side*(w.e.width+w.v));
+    const x=pt.x-cx,z=pt.z-cz,rr=x*x+z*z;
+    if(rr>=walkRange*walkRange)continue;
+    const p=view(pt.x,pt.z);
+    if(p.d<.65||!visible(p,1.45))continue;
+    const k=F/p.d,y=horizon+(eyeY-pt.y-.105)*k;
+    if(y<0||y-2*k>H)continue;
+    const opacity=ease((walkRange-Math.sqrt(rr))/32);
+    if(opacity<.01)continue;
+    w.d=p.d;w.y=pt.y+.105;w.sidePx=p.x+shift(p.d)*p.d/F;
+    w.opacity=opacity;w.frame=w.style*4+probe.stride;
+    w.flip=probe.speed*sin(pt.a-a)<0;
+    w.type='walker';list.push(w)
+   }
+  }
   list.sort((a,b)=>(b.sortDepth||b.d)-(a.sortDepth||a.d));
   background();
   for(const o of shadows){
@@ -7111,6 +7247,11 @@ const drawCity = (function () {
   for(const o of list){
    if(o.actor||o.type==='wall')continue;
    const k=F/o.d;
+   if(o.type==='walker'){
+    const tile=assets.people[o.frame],h=k*1.83*o.scale,w=h*tile.width/tile.height;
+    billboard(tile,half+o.sidePx*k-w*.5,horizon+(eyeY-o.y)*k-h,w,h,k,0,o.opacity,o.flip);
+    continue
+   }
    drawFlat(o,half+o.side*k,horizon+(eye+datum-(o.y??0))*k,k)
   }
   c.putImageData(frame,0,0);
@@ -7932,20 +8073,6 @@ function driveFrame(c,W,H,g,low){
  {
  const site=p.lot?.path.plan.site||direction(p).road.site;
  if(site&&separation(site.center,b)<64){
-  const user=crossingUser(g,site),near=lotPoint(site,user.u,user.v,.09);
-  if(Math.abs(user.u)<15)actor(near,(cc,x,y,k)=>{
-   cc.save();cc.translate(x,y);cc.scale(k,k);
-   const rect=(a,h,w,d,col)=>{cc.fillStyle=col;cc.fillRect(a,-h-d,w,d)};
-   if(user.bike){
-    cc.strokeStyle='#263856';cc.lineWidth=.092;
-    for(const j of [-.55,.55]){cc.beginPath();cc.arc(j,-.37,.32,0,Math.PI*2);cc.stroke()}
-    rect(-.57,.44,1.15,.11,'#fbe99e');rect(.41,.4,.1,.72,'#d9eaee')
-   }
-   for(const j of [-1,1])rect(j*.104-.066,.03+.11*(1+j*Math.sin(10*t)),.134,.74,'#1b3256');
-   rect(-.225,.68,.45,.71,user.bike?'#f7cc3c':'#d54062');
-   rect(-.165,1.38,.33,.36,'#ffc398');rect(-.21,1.67,.4,.14,user.bike?'#f5f8ff':'#553137');
-   cc.restore()
-  },0,.85,1.92);
   if(site.type===3){
    const c=site.city,k=site.type,q=layouts[c][k];
    const fromLane=(u,v,tag,body,paint,angle=0)=>{
@@ -8109,7 +8236,7 @@ function driveFrame(c,W,H,g,low){
    c.restore()
   }else sprite(c,x,y,w,yaw,show,true);
  });
- cam.dir=p.h;cam.street=direction(p).road;cam.lot=p.lot;drawCity(c,W,H,cam,t,actors);
+ cam.dir=p.h;cam.street=direction(p).road;cam.lot=p.lot;cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;
  if(p.v>126||p.boost){
   c.save();c.globalAlpha=p.boost?.58:.24;
   for(let i=0;i<(low?9:23);i++){
@@ -9105,11 +9232,19 @@ function frame(now){
  const p=g&&g.p;
  radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
   !document.hidden&&(!panel||panel==='garage'||panel==='sound'),running?g.fx.scrape:0);
+ // The street stays alive when the car is parked at the roadside.
+ // Menus and hidden tabs do not advance the local pedestrian clock.
+ const stroll=g&&!panel&&!running&&!g.done&&!document.hidden;
+ const idleWalk=stroll&&!dirty;
+ if(stroll){
+  g.walkIdle=(g.walkIdle||0)+dt;
+  if(now-drawAt>=(g.walkNearby?(low?120:80):420))dirty=true
+ }
  const title=!g&&!panel&&!document.hidden;
  if(!title)titleAt=0;
  if(dirty||running&&now-drawAt>=(low?31:15)||title&&now-titleAt>=(low?65:40)){
   const t=performance.now();drawAt=now;dirty=false;
-  if(g){scene(ctx,W,H,g,low);hud(!running)}
+  if(g){scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
    splash(ctx,W,H,save.cars[save.n],titleAt?Math.min(.12,(now-titleAt)/1000):0,low);
    titleAt=now

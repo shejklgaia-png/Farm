@@ -11,12 +11,12 @@ const math = Object.create(Math);
 math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
-  accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY, services, navigate, remaining, lotPoint,lotVehicle,startLot, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
+  accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY, services, navigate, remaining, lotPoint,lotVehicle,startLot,footPaths,footSample,walkTime, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
   setDestination, clearNavigation, selectedExit, buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad, switchControls, turnPoint, raceControl, manualDrive,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
-    accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY,services,navigate,remaining,lotPoint,lotVehicle,startLot,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
+    accessPlan,visitPath,visitSample,exitDriveway,roadSide,siteRoute,siteLeft,siteDistance,setSite,roadY,services,navigate,remaining,lotPoint,lotVehicle,startLot,footPaths,footSample,walkTime,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
     setDestination,clearNavigation,selectedExit,buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad,switchControls,turnPoint,raceControl,manualDrive,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
@@ -726,6 +726,39 @@ for(const shop of world.sites){
   advance(g,1);assert(!g.parked&&g.p.v>0);
  }
 }
+// A pedestrian has a single bounded path shared by normal driving and
+// facility access. Test both reversals and actual world-space clearance.
+const feet=zones.map(()=>[0,0]),keys=new Set();
+for(const e of world.roads){
+ const paths=footPaths(e);
+ assert.equal(paths,footPaths(e));
+ if(e.bridge||e.link||e.tunnel||e.zone===5){assert.equal(paths.length,0);continue}
+ feet[e.zone][1]+=2*Math.max(0,e.run-14);
+ if(e.site)assert(paths.some(w=>w.site===e.site&&!w.bike));
+ for(const w of paths){
+  if(!w.bike)feet[e.zone][0]++;
+  assert(!keys.has(w.key));keys.add(w.key);
+  assert(w.a>=e.lo+6.99&&w.b<=e.hi-6.99);
+  const width=w.b-w.a;
+  for(const edge of [2,3]){
+   const time=(edge*width-w.phase)/w.speed;
+   const before=footSample(w,time-.01,null,{}),after=footSample(w,time+.01,null,{});
+   near(before.s,after.s);near(before.speed,-after.speed)
+  }
+  for(let i=0;i<=10;i++){
+   const pos=roadPoint(e.id,w.a+width*i/10,w.side*(e.width+w.v));
+   for(const n of world.points){
+    if(Math.abs(pos.x-n.x)>n.r+6||Math.abs(pos.z-n.z)>n.r+6)continue;
+    assert(distance(pos,n)>n.r+4.4,'junction or crossing intrusion')
+   }
+  }
+ }
+}
+const rates=feet.map(([count,len])=>count*100/(len||1));
+assert(rates[1]>rates[2]&&rates[2]>rates[6]&&rates[6]>rates[0]);
+assert(rates[0]>rates[3]&&rates[3]>rates[4]&&rates[5]===0);
+console.log({sidewalks:keys.size,density:rates.map(n=>+n.toFixed(1))});
+
 // Live traffic and crossing users are part of the same simulation as the
 // parking manoeuvre. Arrange an approaching driver at the outbound stop.
 let checks=0,waited=0;
@@ -735,11 +768,13 @@ for(const shop of world.sites)for(const h of [shop.h,shop.h+1]){
  game.p=driver(h,siteLeft(shop,h));
  const other=h^1,car=driver(other,siteLeft(shop,other)-5,lane);
  car.id=2;car.cruise=12;game.traffic=[car];
- startLot(game,shop);
+ const walk=footPaths(world.ways[h].road).find(w=>w.site);
+ const sample=()=>footSample(walk,walkTime(game),game.walkDelay,{});
+ const old=sample();startLot(game,shop);assert.deepEqual(sample(),old);
  advance(game,.25);
  assert(car.left<siteLeft(shop,other)-5||car.arc||car.h!==other);
  advance(game,23);assert.equal(game.parked,shop.id);
- exitDriveway(game);
+ const atRest=sample();exitDriveway(game);assert.deepEqual(sample(),atRest);
  const l=game.p.lot.path,merge=l.legs.find(r=>r.pass==='merge');
  advance(game,merge.start-.5);
  const approaching=driver(h,siteLeft(shop,h)-15-l.plan.outGate+11,lane);

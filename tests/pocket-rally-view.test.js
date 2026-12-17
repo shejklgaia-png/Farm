@@ -468,6 +468,11 @@ assert(sprites.size <= 18 && trafficSprites.size <= 46);
 // Exercise the actual road projection, including the underground garage.
 // A parcel frame uses exactly one town raster, even in a high view.
 let parcels=0;
+const walkerTiles=pixels16.makeAssets().people;
+assert.equal(walkerTiles.length,36);
+assert(walkerTiles.reduce((sum,o)=>sum+o.rgba.byteLength,0)<42000);
+for(let i=0;i<walkerTiles.length;i+=4)
+ assert.notDeepEqual(walkerTiles[i].rgba,walkerTiles[i+1].rgba);
 assert(!html.includes('visitFilm')&&!html.includes('skipVisit'));
 for(let city=0;city<5;city++)for(let k=0;k<6;k++){
  const site=check.world.sites.find(s=>s.type===k&&s.city===city);

@@ -13,13 +13,23 @@ math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294
 // Reject invalid drawing commands even on CI without a native rasterizer.
 const surfaces = [];
 function canvas(width = 1, height = 1) {
-  const target = { width, height, stack: 0, paths: 0, images: 0, edges: 0 };
+  const target = { width, height, stack: 0, uploads: 0, paths: 0, images: 0, edges: 0 };
   const gradient = { addColorStop() {} };
   const context = new Proxy({ canvas: target, globalAlpha: 1 }, {
     get(obj, key) {
       if (key in obj) return obj[key];
       return obj[key] = (...args) => {
         for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) assert.fail(key + ' received ' + a);
+        if (key === 'createImageData') {
+          const [width,height] = args;
+          return {width,height,data:new Uint8ClampedArray(width*height*4)};
+        }
+        if (key === 'putImageData') {
+          const image = args[0];
+          assert.equal(image.data.length, image.width*image.height*4);
+          target.last = image;
+          target.uploads++;
+        }
         if (key === 'save') target.stack++;
         if (key === 'restore') assert(target.stack-- > 0);
         if (key === 'fill') target.paths++;
@@ -37,10 +47,10 @@ function canvas(width = 1, height = 1) {
 }
 const {
   profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-  chaseCamera, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
+  chaseCamera, cameraRoll, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
 } = new Function('Math', 'document', sources.join('\n') + `
   return {profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-    chaseCamera, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
+    chaseCamera, cameraRoll, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
 `)(math, { createElement: () => canvas() });
 
 const surface = canvas(960, 540), c = surface.getContext('2d');
@@ -149,7 +159,21 @@ for(const turn of [-1,1]){
   demo.fx.slip=1;demo.fx.trail=.8;demo.fx.dive=turn;
   const shifted=chaseCamera(432,244,demo,false).cam;
   const extra=turn*(shifted.a-neutral.a);
-  assert(extra>0 && extra<.11);
+  assert(extra>.14 && extra<.17, 'look into reserved turn');
+  const bank=cameraRoll(demo);
+  assert.equal(bank,turn*.026);
+  demo.orbit=0;
+  assert.equal(chaseCamera(432,244,demo,false).cam.a,neutral.a);
+  assert.equal(cameraRoll(demo),bank);
+  demo.orbit=400;demo.tilt=0;
+  assert(cameraRoll(demo)===0);
+  const spin=chaseCamera(432,244,demo,false).cam;
+  assert(turn*(spin.a-neutral.a)>extra*3.9);
+  demo.tilt=400;
+  assert.equal(cameraRoll(demo),bank*4);
+  assert.equal(chaseCamera(432,244,demo,false).cam.a,spin.a);
+  demo.rear=true;assert(cameraRoll(demo)===0);demo.rear=false;
+  demo.orbit=demo.tilt=100;
   const state=JSON.stringify(demo.fx);
   for(const zoom of [-.079,.046]){
     demo.fx.zoom=zoom;
@@ -177,16 +201,26 @@ for(const site of world.sites){
 // excluding caches and moving traffic. Reusing buffers across a different
 // camera size must leave the next full view intact.
 const check = new Function('Math','document','location', sources.join('\n') +
-  '\nreturn {profile, newGame, scene}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
+  '\nreturn {profile, newGame, scene,world,driver,roadPoint,chaseCamera,drawCity}')(math, {createElement: () => canvas()}, {search:'?seed=23'});
 const testView = canvas(427,240), portrait = canvas(166,320);
 function drawDistricts() {
-  testView.paths = testView.images = testView.edges = 0;
+  testView.uploads = testView.paths = testView.images = testView.edges = 0;
   const stats = [];
   for (let z = 0; z < zones.length; z++) {
     const g = check.newGame('free', check.profile({lotSeed:101}), z);
     g.traffic = []; g.coins = []; g.stars = 65535;
     check.scene(testView.getContext('2d'), 427, 240, g, false);
-    stats.push([testView.paths,testView.images,testView.edges]);
+    assert.equal(testView.uploads, z+1, 'one city upload per frame');
+    const {data,width,height} = testView.last;
+    assert.equal(width,427);assert.equal(height,240);
+    const words = new Uint32Array(data.buffer);
+    let hash = 0;
+    for(let i=0;i<words.length;i++){
+      if(data[i*4+3]!==255)assert.fail('hole at '+[z,i%width,Math.floor(i/width)]);
+      hash = Math.imul(hash ^ words[i],16777619);
+    }
+    assert(new Set(words).size>48,'missing scene detail');
+    stats.push([testView.paths,testView.images,testView.edges,hash]);
     g.rear = true;
     check.scene(portrait.getContext('2d'), 166, 320, g, true);
   }
@@ -194,13 +228,27 @@ function drawDistricts() {
 }
 const work = drawDistricts();
 assert.deepEqual(drawDistricts(), work, 'changed geometry after switching cameras');
-// v1.3 drew 5,613 fills, 1,011 images and 47,476 edges here. Allow
-// headroom for minor artwork changes and also catch a missing render.
+// The software raster handles the opaque geometry. Keep native path and
+// bitmap calls bounded, and verify the actual frame data across resizes.
+assert.equal(new Set(work.map(row=>row[3])).size,zones.length);
 const [fills, images, edges] = work.at(-1);
-assert(fills > 3100 && fills < 4200, 'road/terrain fills: ' + fills);
-assert(images > 750 && images < 980, 'wall/sprite draws: ' + images);
-assert(edges > 29000 && edges < 39000, 'path edges: ' + edges);
+assert(fills > 0 && fills < 100 && images === zones.length && edges < 200, 'native draw budget');
 console.log('Town 23', {fills, images, edges});
+const deck=check.world.ways[68].road;
+assert.equal(deck.sight,2);
+const elevated=check.newGame('free',check.profile());
+elevated.p=check.driver(68,deck.len-deck.lo-deck.run*.03);
+const bridgeView=check.chaseCamera(427,240,elevated,false).cam;
+const visible=[];
+const probes=[];
+for(const distance of [19,24,29]){
+  const point=check.roadPoint(68,deck.lo+deck.run*.03+distance,-2);
+  for(const drop of [-5,1]){
+    probes.push({...point,y:point.y+drop,radius:.3,height:.4,draw:()=>visible.push([distance,drop])});
+  }
+}
+check.drawCity(testView.getContext('2d'),427,240,bridgeView,0,probes);
+assert.deepEqual(visible,[[29,1],[24,1],[19,1]],'objects under the road must be occluded');
 for (const item of surfaces) assert.equal(item.stack, 0, 'unbalanced canvas save/restore');
 assert(sprites.size <= 18 && trafficSprites.size <= 46);
 console.log('Pocket Rally projection OK', {poses, scenes, terrainScenes});

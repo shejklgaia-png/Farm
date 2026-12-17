@@ -12,10 +12,12 @@ math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
   roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
+  setDestination, clearNavigation, selectedExit, steerWheel, switchControls, turnPoint, tightenDrift, slipAngle,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
     roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
+    setDestination,clearNavigation,selectedExit,steerWheel,switchControls,turnPoint,tightenDrift,slipAngle,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
 const stars = world.stars;
@@ -164,30 +166,27 @@ assert(mod({brake: 2}).brake > stock.brake && mod({intake: 1}).top > stock.top);
 assert(mod({wheels: 1}).grip > stock.grip && mod({wheels: 2}).hi > stock.hi);
 assert.deepEqual(mod({roof: 2, stripe: 3, paint: colors[1]}), stock);
 
-// Three accelerator and brake settings, mutual exclusion and no reverse.
-const speeds = [], losses = [];
-for (let n = 1; n <= 3; n++) {
-  const g = clearRoad(newGame('free', profile()));
-  press(g, 'gas', n);
-  assert.equal(g.gas, n);
-  advance(g, 1);
-  speeds.push(g.p.v);
-  press(g, 'gas', 4);
-  assert.equal(g.gas, 3);
-  g.p.v = 85;
-  press(g, 'brake', n);
-  assert.equal(g.gas, 0);
-  assert.equal(g.brake, n);
-  advance(g, .5);
-  losses.push(85 - g.p.v);
-  press(g, 'brake', 4);
-  assert.equal(g.brake, 3);
-  advance(g, 3);
-  near(g.p.v, 0);
-  press(g, 'gas');
-  assert.equal(g.brake, 0);
+// Two sustained speeds. Service brake steps down, handbrake always targets zero.
+const speeds=[];
+for (const n of [1,2]) {
+  const g=clearRoad(newGame('free',profile()));
+  g.p=driver(world.ways.findIndex(w=>!world.nodes[w.to].site&&w.road.run>160));
+  press(g,'gas',n); assert.equal(g.gas,n);
+  advance(g,1);speeds.push(g.p.v);
+  press(g,'gas',4);assert.equal(g.gas,2);
+  g.p.v=100;
+  press(g,'brake');assert.equal(g.gas,1);assert.equal(g.brake,1);
+  advance(g,.5);assert(g.p.v<100 && g.p.v>55);
+  advance(g,1);near(g.p.v,55);assert(!g.brake);
+  press(g,'brake');assert.equal(g.gas,0);
+  advance(g,3);near(g.p.v,0);
+  press(g,'gas');assert(!g.brake);
+  g.p.v=100;press(g,'hand');assert.equal(g.gas,0);assert.equal(g.brake,2);
+  advance(g,.5);assert(g.p.v<60);
+  advance(g,2);near(g.p.v,0);
+  press(g,'gas');assert.equal(g.gas,1);assert(!g.brake);
 }
-for (const arr of [speeds, losses]) assert(arr[0] > 0 && arr[0] < arr[1] && arr[1] < arr[2]);
+assert(speeds[0]>0 && speeds[0]<speeds[1]);
 
 const street = clearRoad(newGame('free', profile()));
 const both=world.ways.findIndex(w=>w.choices.length===3&&w.choices[2].radius<21&&w.choices[2].radius>12&&w.choices[1].angle<33);
@@ -223,7 +222,7 @@ function corner(key, speed) {
   const g = clearRoad(newGame('free', profile()));
   g.p=driver(both);g.p.left = tangent(g.p) + .01;
   g.p.v = speed;
-  press(g, 'gas', 3);
+  press(g, 'gas', 2);
   press(g, key);
   advance(g, 1 / 90);
   assert(g.p.arc && !g.p.queued && !g.p.slide);
@@ -253,7 +252,7 @@ for (const i of [...stars, ...stars]) {
   const start = driver(world.nodes[i].arms[0]^1, world.nodes[i].r+1);
   const g = clearRoad(newGame('free', profile({stars: mask}), 0, start));
   g.goal = i;
-  press(g, 'gas', 3);
+  press(g, 'gas', 2);
   advance(g, 1);
   assert.equal(g.goal, null);
   assert.equal(g.earned, mask === 65535 ? 0 : 150);
@@ -278,7 +277,7 @@ function drive(g, dt, skipFirst) {
       assert.equal(g.gas, 0);
     } else if (!g.count) {
       if (atGoal && stops.includes(g.mode) && !pass && !p.arc && p.left <= tangent(p)+16) {
-        press(g, 'brake', 3);
+        press(g, 'hand');
       } else {
         // Avoid a slower car in our lane when the adjacent lane is clear.
         // Use only the public lane buttons and positions visible ahead.
@@ -296,9 +295,9 @@ function drive(g, dt, skipFirst) {
           press(g, (slide ? 'drift' : 'grip') + (turn < 0 ? 'L' : 'R'));
         }
         if (slide && !p.arc && p.left < tangent(p)+22 && p.v > g.s.hi - 2) {
-          if (!g.brake) press(g, 'brake', 3);
-        } else if (g.gas < 3 && (!g.brake || p.v <= g.s.hi - 8 || !turn || p.arc)) {
-          press(g, 'gas', 3);
+          if (!g.brake) press(g, 'hand');
+        } else if (g.gas < 2 && (!g.brake || p.v <= g.s.hi - 8 || !turn || p.arc)) {
+          press(g, 'gas', 2);
         }
       }
     }
@@ -345,7 +344,7 @@ for (const mode of Object.keys(jobs).filter(m => m !== 'free')) {
     near(fail.p.dist, 0);
     near(fail.rival.dist, 0);
   }
-  press(fail, 'brake', 3);
+  press(fail, 'hand');
   advance(fail, 120);
   result(fail, false);
   lossesCount++;
@@ -377,7 +376,7 @@ function impact(mode, body, stage, frames) {
   g.goal = g.goals[stage];
   g.p.v = 150;
   g.traffic = [{...driver(g.p.h^1,world.ways[g.p.h].len-g.p.left+6,-g.p.lane),cruise:15}];
-  press(g, 'gas', 3);
+  press(g, 'gas', 2);
   for (let i = 0; i < frames; i++) advance(g, .25 / frames);
   assert.equal(g.hurt, 1);
   return g;
@@ -434,7 +433,7 @@ for (let i=0;i<services.length;i++) {
   for(let tick=0;tick<2500 && !g.parked;tick++){
     const turn=firstTurn(getPath(g));
     if (!g.p.arc && turn && !g.p.queued) press(g,turn<0?'gripL':'gripR');
-    if (!g.p.arc && g.p.i===v.id && g.p.left<tangent(g.p)+16 && !g.brake) press(g,'brake');
+    if (!g.p.arc && g.p.i===v.id && g.p.left<tangent(g.p)+16 && !g.brake) press(g,'brake',2);
     advance(g,.05);
   }
   assert.equal(g.parked,v.id,'missed '+services[i][0]);
@@ -474,15 +473,15 @@ assert(marks.fx.lead*side>0);
 press(marks,'gas',2);advance(marks,.28);
 assert(marks.fx.tracks.length && marks.fx.slip>0 && marks.fx.slip<.6 && !marks.fx.trail);
 const pedal=clearRoad(newGame('free',profile()));
-press(pedal,'gas',3);advance(pedal,1);
+press(pedal,'gas',2);advance(pedal,1);
 assert(pedal.fx.dive>.35 && pedal.car.fuel<100 && pedal.car.odo>0);
-press(pedal,'brake',3);advance(pedal,.21);
+press(pedal,'hand');advance(pedal,.21);
 assert(pedal.fx.dive<-.55 && pedal.fx.zoom>.02);
-pedal.p.boost=.9;press(pedal,'gas',3);advance(pedal,.28);
+pedal.p.boost=.9;press(pedal,'gas',2);advance(pedal,.28);
 assert(pedal.fx.zoom<-.05);
 assert(loaded.car.hp<100 && loaded.fx.hit>0);
 const empty=clearRoad(newGame('free',profile()));
-empty.car.fuel=0;press(empty,'gas',3);advance(empty,3);
+empty.car.fuel=0;press(empty,'gas',2);advance(empty,3);
 assert(empty.p.v<=32);
 
 const funds=profile({cash:8000,lotSeed:77});
@@ -532,3 +531,117 @@ assert.deepEqual(lotFor(broke),before);
 nextLot(broke);
 assert.equal(broke.cash,0);assert.equal(broke.round,0);
 console.log({slopes,arrivals,counters,auctionPriceRatios:wallets.map(average)});
+
+// A selected map route should drive itself from rest. No steering, acceleration
+// or braking events are injected on the way to these destinations.
+let guidedTrips=0,guidedTurns=0;
+function ride(g,site=false){
+  const id=site?g.via:g.goal, final=site?null:g.finishRoad;
+  let steps=0;
+  while((site?!g.parked:g.goal)&&steps++<3600){
+    const old=g.p.h, expected=getPath(g)[1];
+    advance(g,.1);
+    if(old!==g.p.h){
+      assert.equal(g.p.h,expected);
+      assert(!g.p.arc.slide && !g.p.arc.fast && !g.p.queued);
+      guidedTurns++;
+    }
+  }
+  assert.equal(site?g.parked:g.goal,site?id:null,'missed map destination');
+  assert.equal(g.p.i,id);
+  if(final!=null)assert.equal(g.p.h,final);
+  assert(!g.p.v&&!g.gas&&!g.go);
+  const stopped=pose(g.p);advance(g,1);samePose(stopped,pose(g.p));
+  guidedTrips++;
+}
+for(const [kind,len] of [['zone',zones.length],['drive',4],['site',services.length]]){
+  for(let i=0;i<len;i++){
+    const g=clearRoad(newGame('free',profile(),(i+2)%zones.length));
+    const here=pose(g.p);
+    assert(navigate(g,kind,i));
+    samePose(here,pose(g.p));
+    assert(g.go && g.gas===1 && !g.brake,'start on a map selection');
+    ride(g,kind==='site');
+  }
+}
+assert(guidedTurns>10);
+// A manual reservation takes precedence at one junction only. The next
+// guidance instruction is recalculated on the actual road taken.
+for(const sim of [false,true]){
+  const g=clearRoad(newGame('free',profile({sim})));
+  g.p=driver(both);g.p.left=tangent(g.p)+.1;
+  const [left,,right]=choices(g.p);
+  assert(setDestination(g,world.ways[left.h].to,left.h));
+  assert.equal(selectedExit(g).h,left.h);
+  if(sim)steerWheel(g,60);else press(g,'gripR');
+  assert.equal(selectedExit(g).h,right.h);
+  for(let i=0;i<10&&!g.p.arc;i++)advance(g,.1);
+  assert.equal(g.p.h,right.h);
+  if(sim)steerWheel(g,0);
+  assert(!g.p.queued);
+  assert.equal(selectedExit(g).h,getPath(g)[1]);
+  ride(g);
+  assert(navigate(g,'zone',4));
+  press(g,'hand');advance(g,.6);
+  assert(!g.navGas&&!g.gas&&!g.p.v&&g.goal);
+  clearNavigation(g);assert(!g.goal&&!g.via);
+  assert(navigate(g,'zone',3));
+  clearNavigation(g);assert(!g.go&&!g.gas&&!g.navGas);
+}
+assert(!selectedExit(newGame('delivery',profile())));
+const settings=profile({hand:'left',sim:true,orbit:0,tilt:555});
+assert.equal(settings.orbit,0);assert.equal(settings.tilt,400);
+assert.equal(settings.hand,'left');assert.equal(profile().hand,'right');
+const wheel=clearRoad(newGame('free',settings));
+wheel.p=driver(both);
+for(const angle of [-120,-45,-44,0,44,45,120,220,0]){
+  steerWheel(wheel,angle);
+  assert.equal(wheel.p.queued,Math.abs(angle)>=45?Math.sign(angle):0);
+  assert(Math.abs(wheel.steer)<=120);
+}
+wheel.p.v=55;press(wheel,'gas');steerWheel(wheel,24);
+advance(wheel,.2);assert(wheel.p.lane>-2&&wheel.p.lane<-1);
+const smallShift=wheel.p.lane+2;
+steerWheel(wheel,0);advance(wheel,.15);near(wheel.p.lane,-2+smallShift);
+steerWheel(wheel,42);advance(wheel,.2);
+assert(wheel.p.lane+2>smallShift*2);
+steerWheel(wheel,90);switchControls(wheel,false);
+assert(!wheel.steer&&!wheel.p.queued&&[-6,-2,2,6].includes(wheel.p.aim));
+
+function simBend(input,speed=110){
+  const g=clearRoad(newGame('free',profile({sim:true})));
+  g.p=driver(both);g.p.left=tangent(g.p)+.01;
+  g.p.v=speed;press(g,'gas',2);steerWheel(g,65);
+  if(input)press(g,input);
+  advance(g,1/90);
+  assert(g.p.arc && g.p.arc.dir===1);
+  steerWheel(g,0);
+  return g;
+}
+const tiers=['','brake','hand'].map(k=>simBend(k));
+assert(!simBend('hand',52).p.arc.slide);
+for(const [i,g] of tiers.entries()){
+  const p=g.p,c=p.arc;
+  assert.equal(c.tech,i+1);
+  assert.equal(g.drifts,1);
+  if(i){
+    assert(c.tight.radius<tiers[i-1].p.arc.tight.radius);
+    assert(slipAngle(c)>slipAngle(tiers[i-1].p.arc));
+    assert(p.v<tiers[i-1].p.v);
+  }
+  samePose(turnPoint(c,p.lane,c.len),roadPoint(p.h,world.ways[p.h].len-p.left,p.lane));
+  for(const s of [c.tight.start,c.tight.end]){
+    samePose(turnPoint(c,p.lane,s-1e-7),turnPoint(c,p.lane,s+1e-7));
+  }
+}
+const changing=simBend('');
+for(const tech of [2,3]){
+  const p=changing.p,c=p.arc;
+  c.s=c.tight.start+.15*(c.tight.end-c.tight.start);
+  const origin=pose(p),radius=c.tight.radius;
+  tightenDrift(changing,tech);
+  samePose(origin,pose(p));assert(c.tight.radius<radius);
+  samePose(turnPoint(c,p.lane,c.tight.end-1e-7),turnPoint(c,p.lane,c.tight.end+1e-7));
+}
+assert.equal(changing.drifts,1);
+console.log({guidedTrips,guidedTurns,driftRadii:tiers.map(g=>+g.p.arc.tight.radius.toFixed(2))});

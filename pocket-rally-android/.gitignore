@@ -1,0 +1,10 @@
+/out/
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+*.pass
+*.apk
+*.idsig
+__pycache__/

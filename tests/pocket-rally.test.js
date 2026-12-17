@@ -11,9 +11,11 @@ const math = Object.create(Math);
 math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
+  roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
   allowed, route, firstTurn, driver, pose, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
+    roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
     allowed,route,firstTurn,driver,pose,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
 const stars = world.stars;
@@ -258,6 +260,14 @@ function drive(g, dt, skipFirst) {
       if (atGoal && stops.includes(g.mode) && !pass && !p.arc && p.left <= tangent(p)+16) {
         press(g, 'brake', 3);
       } else {
+        // Avoid a slower car in our lane when the adjacent lane is clear.
+        // Use only the public lane buttons and positions visible ahead.
+        if (g.mode === 'taxi' && !p.arc && p.lane === p.aim && p.left > tangent(p)+6) {
+          const ahead = g.traffic.filter(a => !a.arc && a.h===p.h && a.left<p.left+5 && a.left>p.left-30);
+          if (ahead.some(a=>a.lane===p.lane) && !ahead.some(a=>a.lane!==p.lane)) {
+            press(g,p.lane===-6?'laneR':'laneL');
+          }
+        }
         const next = atGoal && g.goals[stage + 1];
         const turn = g.mode === 'escape' ? (allowed(p, 1) ? 1 : -1)
           : firstTurn(next ? route(p, next) : getPath(g));
@@ -368,3 +378,137 @@ assert(deck.traffic.every(a=>distance(pose(a),pose(deck.p))>52));
 const grid = newGame('race', profile());
 assert(grid.rival.left < grid.p.left && grid.rival.lane !== grid.p.lane);
 console.log({joins, routes, cars: fleet.length, stars: stars.length, wins, losses: lossesCount});
+
+// Road samples stay level at junction tangents, and reverse approaches see
+// equal heights with opposite grades. Entering and leaving a tunnel is local.
+let slopes = 0;
+for (const e of world.roads) {
+  near(roadY(e,e.lo),world.nodes[e.a].y);
+  near(roadY(e,e.hi),world.nodes[e.b].y);
+  assert(e.length3+1e-6 >= e.len);
+  for (const t of [.1,.25,.5,.8]) {
+    const s=e.lo+e.run*t, a=geometry(driver(e.id,e.len-s)), b=geometry(driver(e.id^1,s));
+    near(a.alt,b.alt);near(a.grade,-b.grade);
+    assert(Math.abs(a.grade)<.29);
+    if(e.tunnel)assert.equal(a.tunnel,+(t>.22 && t<.78));
+    slopes++;
+  }
+}
+assert(world.roads.some(e=>e.high>.21));
+assert(world.roads.some(e=>e.tunnel));
+assert(world.points.filter(n=>n.bridge).every(n=>n.y-n.floor>7.49));
+assert.equal(world.sites.length,20);
+assert(!html.includes('warp.') && !html.includes("btn('from."));
+let arrivals=0;
+for (let i=0;i<services.length;i++) {
+  const g=clearRoad(newGame('free',profile()));
+  const origin=pose(g.p);
+  const previous=navigate(g,'drive',3);
+  const v=navigate(g,'site',i);
+  assert(v && previous && g.via===v.id && g.goal===previous.id);
+  samePose(pose(g.p),origin);
+  const alternatives=world.sites.filter(s=>s.type===i).map(s=>remaining(g.p,route(g.p,s.id,null,true)));
+  near(v.metres,Math.min(...alternatives));
+  assert.equal(world.nodes[v.id].site.type,i);
+  press(g,'gas',2);
+  for(let tick=0;tick<2500 && !g.parked;tick++){
+    const turn=firstTurn(getPath(g));
+    if (!g.p.arc && turn && !g.p.queued) press(g,turn<0?'gripL':'gripR');
+    if (!g.p.arc && g.p.i===v.id && g.p.left<tangent(g.p)+16 && !g.brake) press(g,'brake');
+    advance(g,.05);
+  }
+  assert.equal(g.parked,v.id,'missed '+services[i][0]);
+  assert.equal(g.p.v,0);
+  const arrived=pose(g.p);
+  leaveSite(g);
+  samePose(pose(g.p),arrived);
+  assert.equal(g.via,null);
+  assert.equal(getPath(g).slice(-1)[0],previous.h);
+  assert(!roadside(g));arrivals++;
+}
+for (const [kind,len] of [['zone',zones.length],['drive',4]]) {
+  const g=newGame('free',profile()),start=pose(g.p);
+  for(let i=0;i<len;i++){
+    const dest=navigate(g,kind,i);
+    assert(dest && g.goal===dest.id);
+    if(kind==='drive')assert.equal(world.ways[getPath(g).slice(-1)[0]].road.sight,i);
+    samePose(pose(g.p),start);
+  }
+}
+const during=newGame('delivery',profile());
+const pickup=during.goal;
+assert(!navigate(during,'zone',1) && !navigate(during,'site',3));
+assert(navigate(during,'site',5) && during.goal===pickup);
+const bent=corner('driftR',98);
+advance(bent,.16);
+const resumed=newGame('free',profile(),0,bent.p);
+samePose(pose(bent.p),pose(resumed.p));
+assert(bent.fx.trail && bent.fx.tracks.length && bent.fx.slip>.75 && bent.fx.lean>0);
+const sharp=world.ways.findIndex(w=>w.choices.some(q=>q.t && q.angle>83));
+assert(sharp>=0);
+const marks=clearRoad(newGame('free',profile()));
+marks.p=driver(sharp);marks.p.v=100;marks.p.left=tangent(marks.p)+.5;
+const side=choices(marks.p).find(q=>q.t && q.angle>83).t;
+press(marks,side<0?'gripL':'gripR');
+assert(marks.fx.lead*side>0);
+press(marks,'gas',2);advance(marks,.28);
+assert(marks.fx.tracks.length && marks.fx.slip>0 && marks.fx.slip<.6 && !marks.fx.trail);
+const pedal=clearRoad(newGame('free',profile()));
+press(pedal,'gas',3);advance(pedal,1);
+assert(pedal.fx.dive>.35 && pedal.car.fuel<100 && pedal.car.odo>0);
+press(pedal,'brake',3);advance(pedal,.21);
+assert(pedal.fx.dive<-.55 && pedal.fx.zoom>.02);
+pedal.p.boost=.9;press(pedal,'gas',3);advance(pedal,.28);
+assert(pedal.fx.zoom<-.05);
+assert(loaded.car.hp<100 && loaded.fx.hit>0);
+const empty=clearRoad(newGame('free',profile()));
+empty.car.fuel=0;press(empty,'gas',3);advance(empty,3);
+assert(empty.p.v<=32);
+
+const funds=profile({cash:8000,lotSeed:77});
+funds.cars[0].fuel=54;funds.cars[0].hp=33;
+assert(serviceCar(funds,'fuel',25));
+assert.equal(funds.cars[0].fuel,79);
+assert(serviceCar(funds,'hp',100));assert.equal(funds.cars[0].hp,100);
+assert(!serviceCar(funds,'hp',25));assert.equal(funds.cash,8000-25-108);
+assert(buyNew(funds,4));assert(!buyNew(funds,4));
+assert.equal(funds.cars[funds.n].body,'ambulance');
+assert.equal(funds.cars[funds.n].series,1);
+const wallets=[[],[]],prices=new Set(),cabins=new Set(),paintwork=new Set();
+let counters=0;
+for(let i=0;i<640;i++){
+  let s=profile({cash:5000,lotSeed:71,lot:i});
+  const lot=lotFor(s);
+  const {car,market,value,offset}=lot;
+  assert.equal(value,Math.round(market*(100+offset)/100));
+  assert(Math.abs(offset)<=18 && car.series===2 && car.hp<100 && car.odo>0);
+  cabins.add([car.seat,car.cabin,car.steering].join());
+  paintwork.add([car.paint,car.wing,car.roof].join());
+  prices.add(offset);
+  let result;
+  for(let j=0;j<40;j++){
+    result=bid(s,j%3===2?3:1);
+    assert(result);
+    if(result.won)break;
+    assert.equal(s.cash,5000);
+    assert.equal(lotFor(s).leader,result.leader);
+    assert.equal(lotFor(s).price,result.price);
+    counters++;
+    const copy=profile(JSON.parse(JSON.stringify(s)));
+    assert.deepEqual(lotFor(copy),lotFor(s));
+    s=copy;
+  }
+  assert(result.won && s.cash===5000-result.price);
+  assert.deepEqual(profile(JSON.parse(JSON.stringify(s))).cars[s.n],car);
+  if(lot.luxury<.28)wallets[0].push(result.price/value);
+  if(lot.luxury>.8)wallets[1].push(result.price/value);
+}
+const average=a=>a.reduce((sum,v)=>sum+v,0)/a.length;
+assert(prices.size===37 && cabins.size>28 && paintwork.size>80 && counters>640);
+assert(wallets.every(a=>a.length>20) && average(wallets[1])>average(wallets[0])+.12);
+const broke=profile({cash:0}),before=lotFor(broke);
+assert(!bid(broke) && !buyNew(broke,0));
+assert.deepEqual(lotFor(broke),before);
+nextLot(broke);
+assert.equal(broke.cash,0);assert.equal(broke.round,0);
+console.log({slopes,arrivals,counters,auctionPriceRatios:wallets.map(average)});

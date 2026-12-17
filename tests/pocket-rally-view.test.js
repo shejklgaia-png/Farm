@@ -35,10 +35,10 @@ function canvas(width = 1, height = 1) {
 }
 const {
   profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-  chaseCamera, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
+  chaseCamera, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
 } = new Function('Math', 'document', sources.join('\n') + `
   return {profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-    chaseCamera, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
+    chaseCamera, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
 `)(math, { createElement: () => canvas() });
 
 const surface = canvas(960, 540), c = surface.getContext('2d');
@@ -122,6 +122,55 @@ for (let zone = 0; zone < zones.length; zone++) {
     }
   }
 }
+const demo = newGame('free',profile());
+let terrainScenes = 0;
+for (const k of [0,1,2,3]) {
+  const road = world.roads.find(e=>e.sight===k);
+  assert(road);
+  for(const h of [road.id, road.id^1]) for(const f of [.24,.5,.81]){
+    const s=road.lo+road.run*f;
+    demo.p=driver(h,h&1?s:road.len-s);
+    demo.road=road.zone;demo.view=k===3?2:0;
+    const {cam}=chaseCamera(480,270,demo,false);
+    assert(Math.abs(cam.alt-pose(demo.p).y) < 1e-8);
+    if(k===3 && f===.5)assert(cam.inside && cam.eye<5);
+    for (const low of [true,false]){
+      surface.width=480;surface.height=270;
+      scene(c,480,270,demo,low);terrainScenes++;
+    }
+  }
+}
+demo.view=0;
+const neutral=chaseCamera(432,244,demo,false).cam;
+for(const turn of [-1,1]){
+  demo.fx.lead=turn;demo.fx.lean=turn;demo.fx.hit=.5;
+  demo.fx.slip=1;demo.fx.trail=.8;demo.fx.dive=turn;
+  const shifted=chaseCamera(432,244,demo,false).cam;
+  const extra=turn*(shifted.a-neutral.a);
+  assert(extra>0 && extra<.11);
+  const state=JSON.stringify(demo.fx);
+  for(const zoom of [-.079,.046]){
+    demo.fx.zoom=zoom;
+    const {cam}=chaseCamera(432,244,demo,false);
+    assert.equal(Math.sign(cam.f-neutral.f),Math.sign(zoom));
+    scene(c,432,244,demo,false);
+  }
+  demo.fx.zoom=0;
+  assert.equal(JSON.stringify(demo.fx),state);
+}
+for(let n=0;n<fleet.length;n++){
+  for (const suspension of [-.084,.084]) {
+    vehicle(c,132,250,140,1.29,{...defaults(n),pitch:.22,suspension});
+  }
+}
+for(const seat of [0,1,2,3])for(const cabin of [0,1,2,3])for(const steering of [0,1,2]){
+  cabinView(c,168,96,{...defaults(1),seat,cabin,steering});
+}
+for(const site of world.sites){
+  const node=world.nodes[site.id];
+  demo.p=driver(node.arms[0]^1,node.r+14);demo.via=site.id;
+  drawMap(atlas,demo,true);scene(c,432,244,demo,true);
+}
 for (const item of surfaces) assert.equal(item.stack, 0, 'unbalanced canvas save/restore');
 assert(sprites.size <= 18 && trafficSprites.size <= 46);
-console.log('Pocket Rally projection OK', {poses, scenes});
+console.log('Pocket Rally projection OK', {poses, scenes, terrainScenes});

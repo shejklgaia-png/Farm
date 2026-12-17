@@ -146,11 +146,11 @@ assert(crossed > 0);
 let poses = 0, scenes = 0;
 for (let n = 0; n < fleet.length; n++) {
   for (const pitch of [.05, .35, .95, 1.36]) for (let k = 0; k < 8; k++) {
-    const before = surface.paths;
+    const before = surface.paths+surface.uploads;
     vehicle(c, 240, 395, 160, k * Math.PI / 4, {
       ...defaults(n), pitch, wing: k % 3, intake: k % 3, roof: k % 5
     });
-    assert(surface.paths > before, fleet[n][0]);
+    assert(surface.paths+surface.uploads > before, fleet[n][0]);
     poses++;
   }
 }
@@ -189,7 +189,7 @@ for (let zone = 0; zone < zones.length; zone++) {
     const nav = {...g, goal: world.stars[zone]};
     drawMap(atlas, nav, true);
     const cached = world.map;
-    assert(cached && cached.width === 720);
+    assert(cached && cached.width === 1440);
     drawMap(radar, nav);
     assert.equal(world.map, cached);
     assert.deepEqual(pose(g.p), pos);
@@ -290,15 +290,15 @@ assert.equal(check.profile().ahead,true);
 assert.equal(check.profile({ahead:false}).ahead,false);
 function winding(follow, hz=60, ahead=true) {
   const g=check.newGame('free',check.profile({follow,orbit:0,ahead}));
-  const w=check.world.ways[14];
-  g.p=check.driver(14,w.len-w.road.lo);
+  const w=check.world.ways[2];
+  g.p=check.driver(2,w.len-w.road.lo);
   g.p.v=83;g.go=true;g.gas=2;g.traffic=[];
   let last=check.chaseCamera(432,243,g,false).cam.a, yaw=0,peak=0,error=0;
   for(let i=0;i<3*hz;i++){
     check.advance(g,1/hz);
     const rig=check.chaseCamera(432,243,g,false);
     const delta=Math.abs(check.wrap(rig.cam.a-last));
-    const aim=check.roadPoint(14,w.len-Math.max(0,g.p.left-40));
+    const aim=check.roadPoint(2,w.len-Math.max(0,g.p.left-40));
     error+=Math.abs(check.wrap(Math.atan2(aim.x-rig.cam.x,aim.z-rig.cam.z)-rig.cam.a));
     yaw+=delta;peak=Math.max(peak,delta*hz);last=rig.cam.a;
     assert(Math.abs(check.wrap(last-rig.b.a))<=22*Math.PI/180+1e-8);
@@ -339,7 +339,7 @@ assert.equal(check.sightDistance({v:160}),96);
 assert(check.sightDistance({v:80})>46);
 for(const sign of [-1,1]){
   const g=check.newGame('free',check.profile());
-  g.p=check.driver(95);g.p.left=check.tangent(g.p)+4;
+  g.p=check.driver(64);g.p.left=check.tangent(g.p)+4;
   const key=sign<0?'gripL':'gripR';
   check.command(g,key);
   const {cam,b}=check.chaseCamera(432,243,g,false);
@@ -348,9 +348,9 @@ for(const sign of [-1,1]){
   assert(Math.abs(check.wrap(cam.a-check.bearing(b,pt)))<1e-6,'frame the actual exit');
   check.command(g,key);
   assert.equal(g.fx.aimOffset,0);
-  for(const sim of [false,true]){
+  for(const sim of [true]){
     const game=check.newGame('free',check.profile({sim,racing:!sim}));
-    const p=game.p=check.driver(95);
+    const p=game.p=check.driver(64);
     p.left=check.tangent(p)+10;p.v=55;game.traffic=[];game.go=true;game.gas=1;
     let entered=false;
     for(let t=0;t<240;t++){

@@ -48,6 +48,10 @@ for (const id of [1, 71, 729, 20261217, 383263, 4294967295]) {
   assert.deepEqual(signature(city), signature(generate(city.seed)));
   signatures.add(JSON.stringify(signature(city)));
   assert.equal(city.starts.length, 9);
+  assert.equal(city.islands.length,5);assert.equal(city.links.length,5);
+  assert.equal(new Set(city.roads.map(e=>e.ward)).size,45);
+  assert(city.links.every(e=>e.width>=11&&e.run>300));
+  assert(city.roads.every(e=>Number.isFinite(e.length3)));
   assert.equal(new Set(city.stars).size, 16);
   assert(city.points.some(p => p.arms.length === 3));
   assert(city.points.some(p => p.arms.length === 4));
@@ -135,6 +139,12 @@ for (const h of world.starts.concat(world.starts.map(n=>n^1),[0,1,2,3,4,5])) {
 
 // Purchasing unlocks a part across the fleet. Equipping and painting are per car.
 assert.equal(new Set(fleet.map(f => f[0])).size, fleet.length);
+const legacy=profile().cars.slice(0,15);
+legacy.push({...legacy[2],series:2,paint:colors[4],odo:2400});
+const migrated=profile({cars:legacy,n:15});
+assert.equal(migrated.n,20);assert.deepEqual(migrated.cars[20],legacy[15]);
+assert.equal(migrated.cars[15].body,'motoGP');
+assert.equal(fleet.length,20);
 const save = profile({cash: 50000});
 const stock = tune(save.cars[0]);
 for (const [key, [, options, prices]] of Object.entries(parts)) {
@@ -458,7 +468,7 @@ for (const e of world.roads) {
 assert(world.roads.some(e=>e.high>.21));
 assert(world.roads.some(e=>e.tunnel));
 assert(world.points.filter(n=>n.bridge).every(n=>n.y-n.floor>7.49));
-assert.equal(world.sites.length,20);
+assert.equal(world.sites.length,100);
 assert(!html.includes('warp.') && !html.includes("btn('from."));
 let arrivals=0;
 for (let i=0;i<services.length;i++) {
@@ -580,7 +590,7 @@ let guidedTrips=0,guidedTurns=0;
 function ride(g,site=false){
   const id=site?g.via:g.goal, final=site?null:g.finishRoad;
   let steps=0;
-  while((site?!g.parked:g.goal)&&steps++<3600){
+  while((site?!g.parked:g.goal)&&steps++<10500){
     const old=g.p.h, expected=getPath(g)[1];
     advance(g,.1);
     if(old!==g.p.h){
@@ -607,6 +617,21 @@ for(const [kind,len] of [['zone',zones.length],['drive',4],['site',services.leng
   }
 }
 assert(guidedTurns>10);
+// Starting at either end of the same trunk, the far city's address must
+// remain routable before the first destination blocks have been drawn.
+for(const e of world.links)for(let dir=0;dir<2;dir++){
+  const g=clearRoad(newGame('free',profile({oneHand:!!dir})));
+  g.p=driver(e.id+dir);
+  const before=pose(g.p),city=e.link[1-dir];
+  assert(navigate(g,'ward',city*9));samePose(before,pose(g.p));
+  assert.equal(world.nodes[g.goal].city,city);
+  ride(g);
+}
+for(let i=0;i<45;i++){
+  const g=clearRoad(newGame('free',profile()));
+  assert(navigate(g,'ward',i));
+  assert.equal(world.ways[g.finishRoad].road.ward,i);
+}
 // A manual reservation takes precedence at one junction only. The next
 // guidance instruction is recalculated on the actual road taken.
 for(const racing of [false,true]){
@@ -648,8 +673,8 @@ function manual(sim,speed=55,h=straight){
 // Upgrade old settings without changing a player's mode. The one-handed
 // layout uses the simulator physics, with its own persistent selection.
 assert(!profile().sim&&!profile().oneHand&&!profile().racing);
-assert(profile({sim:true}).sim&&!profile({sim:true}).oneHand);
-assert(profile({racing:true}).racing&&!profile({racing:true}).sim);
+assert(profile({sim:true}).sim&&profile({sim:true}).oneHand);
+assert(!profile({racing:true}).racing&&!profile({racing:true}).sim);
 const one=profile(JSON.parse(JSON.stringify(profile({oneHand:true,pressTime:true,hand:'left',response:'soft'}))));
 assert(one.oneHand&&one.sim&&!one.racing&&one.pressTime);
 assert.equal(one.hand,'left');assert.equal(one.response,'soft');
@@ -692,7 +717,7 @@ for(const side of [-1,1]){
    const g=manual(true,speed,both),t={cruise:g.gas,brake:0};
    g.p.left=tangent(g.p)+.01;
    turnPad(g,t,side*96,tech);
-   assert.equal(g.brake,Math.max(0,tech-1));
+   assert.equal(g.brake,tech===2?1:0);
    if(tech===1)assert.equal(g.gas,2);
    advance(g,.06);assert.equal(g.p.free.tech,speed===110?tech:0);
    assert.equal(Math.sign(g.p.free.rate),side);
@@ -707,8 +732,11 @@ for(const side of [-1,1]){
   assert.equal(g.p.free.tech,tech)
  }
  turnPad(g,t,0,3);assert.equal(g.brake,0);assert.equal(g.gas,2);
- turnPad(g,t,side*40,3);advance(g,1.5);endPad(g,t);
- assert.equal(g.p.v,0);assert.equal(g.gas,0);assert.equal(g.brake,0)
+ turnPad(g,t,side*40,3);
+ const before=g.p.v;advance(g,.15);assert(g.p.v<before-8);assert.equal(g.sidePulse,0);
+ for(let i=0;i<15;i++){turnPad(g,t,side*(36+i),3);assert.equal(g.sidePulse,0);advance(g,.05)}
+ endPad(g,t);assert(g.p.v>0);assert.equal(g.gas,2);assert.equal(g.brake,0);
+ press(g,'hand');advance(g,3);assert.equal(g.p.v,0)
 }
 {
  const shop=world.ways.findIndex(w=>world.nodes[w.to].site);
@@ -771,10 +799,10 @@ assert(!wheel.steer&&!wheel.p.queued&&[-6,-2,2,6].includes(wheel.p.aim));
 const racer=manual(false);
 press(racer,'laneL');advance(racer,.2);
 assert(racer.p.lane < -2 && racer.p.lane > -6);
-assert.equal(racer.p.yaw,0);
+assert(racer.p.yaw<0);
 assert(!manualDrive(racer));
 advance(racer,.3);near(racer.p.lane,-6);
-for(const sim of [false,true]){
+for(const sim of [true]){
   const g=manual(sim,55,both);
   g.p.left=tangent(g.p)+2;
   advance(g,.22);

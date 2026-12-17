@@ -1375,6 +1375,10 @@ function tightenDrift(g,type){
  p.v*=[1,.98,.93,.87][type];
  event(g,'drift',driftNames[type]+'  ×'+g.combo)
 }
+function bodySlip(c){
+ if(!c)return 0;
+ return Math.sin(clamp(c.s/c.len,0,1)*Math.PI)*clamp(c.delta*1.05,-1,1)*slipAngle(c)
+}
 function slipAngle(c){return c&&c.slide?(c.tech?[0,.38,.63,.92][c.tech]:.54):.075}
 function junction(g){
  const p=g.p,s=g.s;
@@ -1481,7 +1485,7 @@ function dynamics(g,dt,before){
  if(!slide&&scrub<.19){f.last=null;return}
  const b=pose(p);
  if(f.last&&distance(f.last,b)<.46)return;
- const a=b.a+bend*slipAngle(arc);
+ const a=b.a+bodySlip(arc);
  const pair=[-1,1].map(sign=>{
   const rear=offset(b,a,sign*.67,-.14);
   return [offset(rear,a,-.105),offset(rear,a,.105)]
@@ -3277,7 +3281,9 @@ function render(c,x,y,width,yaw,o){
  let t=library.get(key);
  if(!t){t=materials(o);if(library.size>=16)library.delete(library.keys().next().value);library.set(key,t)}
  const w=c.canvas.width,h=c.canvas.height,pixels=c.createImageData(w,h),rgb=new Uint32Array(pixels.data.buffer),depth=new Float32Array(w*h).fill(-1000);
- const co=Math.cos(yaw),si=Math.sin(yaw),u=Math.sin(o.pitch),v=Math.cos(o.pitch),a=Math.abs(co),b=Math.abs(si);
+ // The textured racer's +Z points to the tail. Positive road yaw
+ // points the nose to screen right in a chase view.
+ const co=Math.cos(yaw),si=-Math.sin(yaw),u=Math.sin(o.pitch),v=Math.cos(o.pitch),a=Math.abs(co),b=Math.abs(si);
  const f=width===36&&b<.01?1:width/(a*35+b*42),yy=Math.round(y-f*u*(15*a+13*b)),tilt=o.suspension||0;
  function pt(X,Y,Z){let k=Z*co-X*si;return [x+f*(X*co+Z*si),yy+f*(k*u-Y*v),k*v+Y*u]}
  function panel(A,B,C,img,flip=false){
@@ -3300,7 +3306,7 @@ function render(c,x,y,width,yaw,o){
  }
  function box(X,Y,Z,dx,dy,dz,back,top,side,nose=back,spring=true){
   const lo=X-dx/2,hi=X+dx/2,l=Z-dz/2,r=Z+dz/2,y0=Y,y1=Y+dy,near=co>=0?r:l,sideX=si>=0?lo:hi;
-  const q=(i,j,k)=>pt(i,j+(spring?k*tilt:0),k);
+  const q=(i,j,k)=>pt(i,j+(spring?-k*tilt:0),k);
   panel(q(lo,y1,near),q(hi,y1,near),q(lo,y0,near),co>=0?back:nose,co<0);
   panel(q(sideX,y1,r),q(sideX,y1,l),q(sideX,y0,r),side,si<0);
   panel(q(lo,y1,l),q(hi,y1,l),q(lo,y1,r),top)
@@ -3721,7 +3727,7 @@ const drawCity = (function () {
   if(!assets)assets=pixels16.makeAssets();if(town!==world)layout();
   const {x:cx,z:cz,a,eye,f:F,low}=cam, sa=sin(a), ca=cos(a);
   const pitch=cam.grade||0;
-  const horizon=cam.horizon+F*pitch,half=W*.5,slope=half/F;
+  const horizon=cam.horizon+F*pitch,half=W*.5+(cam.reframe||0),slope=max(half,W-half)/F;
   const datum=(cam.alt??world.ground(cx,cz))-pitch*(cam.subjectDepth||0);
   const eyeY=datum+eye;
   const near=max(.3,F*eye/(H-cam.horizon)-.25),range=low?118:181;
@@ -4863,15 +4869,18 @@ function chaseCamera(W,H,g,low){
  const lift=high?13.4:side?5.15:portrait?3.95:3.77;
  const eye=lift+(3.74-lift)*shelter;
  const offset=side?Math.min(.39,W*.36/f):0;
- // Orbit to the outside of the reserved turn, aiming the lens into the
- // exit. A small extra pan leaves space ahead without cropping the car.
- const bearing=streetBearing(b.a,geo.skew)+lead*.105-offset+(rear?Math.PI:0);
- const a=bearing+Math.atan((lead*.032+(side?.105:0))*W/f);
- const dist=f*eye/((base-h)*Math.cos(a-bearing));
+ // Turn the lens, keeping the camera on its original line to the car.
+ // Preserve the car's scale and viewing elevation even at 400% preview.
+ const bearing=streetBearing(b.a,geo.skew)-offset+(rear?Math.PI:0);
+ const bias=side?.105:0,baseAim=Math.atan(bias*W/f);
+ const aim=lead*.105+Math.atan((lead*.032+bias)*W/f);
+ const a=bearing+aim,depth=f*eye/(base-h),dist=depth/Math.cos(aim);
+ const pan=f*Math.tan(aim)-bias*W;
+ const reframe=pan-clamp(pan,-W*.17,W*.17);
  const light=h=>[0,.89,0,0,0,.08,0,0,0][world.ways[h].road.zone];
  const fade=p.arc?.5-.5*Math.cos(Math.PI*p.arc.s/p.arc.len):1;
  const tint=p.arc?light(p.arc.prev)*(1-fade)+light(p.h)*fade:light(p.h);
- const cam={focus:b,tint,subjectDepth:dist*Math.cos(a-bearing),x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
+ const cam={focus:b,tint,subjectDepth:depth,viewDistance:depth/Math.cos(baseAim),reframe,x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
   a,horizon:h,eye,f,low,skew:geo.skew,bend:geo.bend*W*(rear?-1:1),
   grade:geo.pitch*(rear?-1:1)*.73,alt:geo.alt,inside:geo.tunnel,
   tracks:g.fx.tracks,elev:geo.elev};
@@ -4881,7 +4890,7 @@ function carAspect(cam,pos){
  const dz=pos.z-cam.z,dx=pos.x-cam.x+cam.skew*dz;
  const yaw=streetBearing(pos.a,cam.skew)-Math.atan2(dx,dz);
  return {angle:Math.atan2(Math.sin(yaw),Math.cos(yaw)),
-  pitch:clamp(Math.atan2(cam.eye-.65,Math.hypot(dx,dz)),.05,.95)};
+  pitch:clamp(Math.atan2(cam.eye-.65,pos===cam.focus?cam.viewDistance:Math.hypot(dx,dz)),.05,.95)};
 }
 let motionLayer;
 function cameraRoll(g){return g.fx.lean*(g.rear?0:g.view===2?.014:.026)*(g.tilt/100)}
@@ -4979,7 +4988,7 @@ function driveFrame(c,W,H,g,low){
  const hit=g.fx.hit>.05;
  actor(b,(c,px,py)=>{
   const slide=p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
-  const yaw=angle+look*slipAngle(p.arc)+(p.arc?0:p.yaw);
+  const yaw=angle+bodySlip(p.arc)+(p.arc?0:p.yaw);
   const x=px,y=py+Math.sin(t*21)*H*.0016*(p.v/120);
   const scale=(portrait?Math.min(W*.32,H*.209):H*.28)*(high?.53:side?.81:1)*(1+g.fx.zoom);
   const w=scale*(tallBody(g.car)?.77:1)*(1+Math.abs(Math.sin(yaw))*.52);
@@ -4990,8 +4999,11 @@ function driveFrame(c,W,H,g,low){
    const drifting=fx.trail>0||slide;
    const power=fx.slip*(drifting?1:1.06),away=look||fx.lean;
    c.save();
+   const sa=Math.sin(yaw),ca=Math.cos(yaw),racer=g.car.body==='race';
+   const unit=w/(35*Math.abs(ca)+42*Math.abs(sa));
    for(const side of [-1,1]){
-    const ox=x+w*(side*.30+Math.sin(yaw)*.135),oy=y-w*((drifting?.04:.003)+side*look*.036);
+    const ox=x+(racer?unit*(side*14.5*ca-12*sa):w*(side*.30*ca-.28*sa));
+    const oy=y-(racer?unit*(3*ca+13*Math.abs(sa)-side*14.5*sa)*Math.sin(pitch):w*(.04-side*sa*.06));
     const count=drifting?(low?10:18):5;
     for(let i=0;i<count;i++){
      const u=(i/count+t*(drifting?1.56:2.1)+side*.18+10)%1;

@@ -47,10 +47,10 @@ function canvas(width = 1, height = 1) {
 }
 const {
   profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-  chaseCamera, cameraRoll, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
+  chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE
 } = new Function('Math', 'document', sources.join('\n') + `
   return {profile, newGame, defaults, pose, driver, tangent, enter, scene, carAspect,
-    chaseCamera, cameraRoll, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
+    chaseCamera, cameraRoll, bodySlip, pixels16, cabinView, vehicle, sprite, sprites, trafficSprites, world, zones, fleet, rasterSize, drawMap, nearestJunction, mapNode, MAP_X, MAP_Z, MAP_SIZE};
 `)(math, { createElement: () => canvas() });
 
 const surface = canvas(960, 540), c = surface.getContext('2d');
@@ -63,6 +63,47 @@ assert.equal(aspect(0, 7, Math.PI).angle, Math.PI);
 assert(aspect(0, 6).pitch > aspect(0, 40).pitch);
 for (const pitch of [.1, .1, .7]) sprite(c, 200, 250, 150, 0, {...defaults(0), pitch}, true);
 assert.equal(sprites.size, 2, 'camera elevation must affect the cache key');
+
+// Read the actual rear plate from the raster. A rightward nose must place
+// the rear plate on the left; testing only the numeric yaw misses this.
+for (const turn of [-1,1]) {
+  for (const tech of [0,1,2,3]) {
+    const yaw=bodySlip({s:5,len:10,delta:turn*1.4,slide:true,tech});
+    assert(turn*yaw>0);
+    const car=canvas(118,112);
+    pixels16.render(car.getContext('2d'),59,94,86,yaw,{...defaults(0),pitch:.52});
+    const data=car.last.data;
+    let xs=0,n=0;
+    for(let i=0;i<data.length;i+=4) {
+      if(data[i]===255 && data[i+1]===216 && data[i+2]===74) {
+        xs+=(i/4)%118+.5;n++;
+      }
+    }
+    assert(n>0 && turn*(xs/n-59)<-5,'rear plate should swing outside the bend');
+  }
+}
+for(const [width,height] of [[432,243],[190,432]]){
+  for(const view of [0,1,2]){
+    const game=newGame('free',profile());
+    game.view=view;
+    const still=chaseCamera(width,height,game,false);
+    const body=carAspect(still.cam,still.b);
+    for(const turn of [-1,1])for(const strength of [0,100,400]){
+      game.p.queued=turn;game.p.slide=true;
+      game.fx.lead=turn;game.orbit=strength;
+      const {cam,b}=chaseCamera(width,height,game,false);
+      const preview=carAspect(cam,b);
+      assert(Math.abs(preview.angle-body.angle)<1e-8);
+      assert(Math.abs(preview.pitch-body.pitch)<1e-8);
+      assert.equal(cameraRoll(game),0);
+      if(strength)assert(turn*(cam.a-still.cam.a)>0);
+      else assert.equal(cam.a,still.cam.a);
+      const a=Math.atan2(b.x-cam.x+cam.skew*(b.z-cam.z),b.z-cam.z);
+      const x=width/2+cam.reframe+cam.f*Math.tan(a-cam.a);
+      assert(x>width*.2 && x<width*.8,'player in frame');
+    }
+  }
+}
 
 let poses = 0, scenes = 0;
 for (let n = 0; n < fleet.length; n++) {

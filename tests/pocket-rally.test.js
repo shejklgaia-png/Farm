@@ -336,4 +336,16 @@ assert(impact('delivery', 'dump', 1, 1).p.v > loaded.p.v);
 for (const [mode, body] of [['rescue', 'ambulance'], ['taxi', 'taxi']]) {
   assert(impact(mode, body, 1, 1).quality > impact(mode, 'race', 1, 1).quality);
 }
+// A crossing surface street below the deck must not cause a collision.
+const deck = newGame('free', profile(), 5);
+deck.p.left = STEP + 2;
+const onDeck = pose(deck.p);
+deck.traffic = [{i: 1, h: 0, lane: -2, pos: onDeck.z, v: 12}];
+deck.p.v = 55;
+press(deck, 'gas');
+advance(deck, .03);
+assert.equal(deck.road, 5);
+assert.equal(deck.hurt, 0);
+const grid = newGame('race', profile());
+assert(grid.rival.left < grid.p.left && grid.rival.lane !== grid.p.lane);
 console.log({joins, routes, cars: fleet.length, stars: stars.length, wins, losses: lossesCount});

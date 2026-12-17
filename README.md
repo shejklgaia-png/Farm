@@ -46,7 +46,7 @@
 
 - [バスの運転](games/bus-drive/index.html?v=3)（v1.2）運転ボタンは触れた瞬間に反応します。　出庫前にナビ運転と[自由運転](games/bus-drive/index.html?v=3&mode=free)を選べます。自由運転では交差点で好きな方向へ進み、次の乗り場までの道順を随時更新します。どちらも操作は左折・右折・発進・停止。赤信号、歩行者のいる横断歩道、バス停では自分で止まります。コースと乗客は毎回変わり、4〜6か所のバス停を回って営業所に帰ればクリアです。軽量な疑似3D描画の単体HTMLです。
 
-- [ポケットラリー](games/pocket-rally/index.html?v=2)（v1.0）15車種で9エリアを走るカーアドベンチャー。自由走行、配達、送迎、レース、警察の追跡と逃走、消火、救急搬送を収録。アクセル・ブレーキは各3段、車線変更はボタンか左右スワイプ。交差点でグリップとドリフトを使い分けます。車種別カスタム・コイン・ベスト記録をブラウザに保存。外部依存のない単体HTMLです。 [直接プレイ](https://shejklgaia-png.github.io/Farm/games/pocket-rally/index.html?v=2)
+- [ポケットラリー](games/pocket-rally/index.html?v=3)（v1.1）15車種で9エリアを走るカーアドベンチャー。自由走行、配達、送迎、レース、警察の追跡と逃走、消火、救急搬送を収録。アクセル・ブレーキは各3段、車線変更はボタンか左右スワイプ。交差点でグリップとドリフトを使い分けます。カメラボタンで追走・斜め後方・俯瞰を切り替え、長押しで後方確認。ガレージでは車体を全周から見たり、上から屋根や荷台を確認したりできます。車種別カスタム・コイン・ベスト記録をブラウザに保存。外部依存のない単体HTMLです。 [直接プレイ](https://shejklgaia-png.github.io/Farm/games/pocket-rally/index.html?v=3)
 
 ## 開発資料
 - [開発ルール](AGENTS.md)
@@ -56,6 +56,6 @@
 
 - ゴロゴロ！3D　`node tests/tumble-shape.test.js`
 - バスの運転　`node tests/bus-drive.test.js`
-- ポケットラリー　`node tests/pocket-rally.test.js`
+- ポケットラリー　`node tests/pocket-rally.test.js`、`node tests/pocket-rally-view.test.js`
 
 対象端末での実機検証は別途必要です。

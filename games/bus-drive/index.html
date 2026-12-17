@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101f32">
-<meta name="farm-game-version" content="1.1">
+<meta name="farm-game-version" content="1.2">
 <title>バスの運転 | Farm</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -131,6 +131,11 @@ footer{padding:12px 2%;justify-content:center;background:linear-gradient(#223951
 }
 @media(max-width:350px){#switcher button{font-size:13px;min-width:61px;padding:0 3px}#switcher{padding:1px}.starting #farmBack{padding:0 4px}#freeBadge{font-size:11px}}
 @media(max-height:530px){#switcher{padding:0}}
+button:active:not(:disabled){box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 90px rgba(255,255,255,.18)}
+.pair button{position:relative}
+footer .pair button[data-tap]{transform:translateY(3px);filter:none;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 120px rgba(255,255,255,.15)}
+.pair button[data-tap]:after{content:attr(data-tap);position:absolute;right:5px;top:5px;width:24px;height:24px;line-height:24px;border-radius:50%;background:#fff;color:#0c3545;font-size:19px;letter-spacing:0;pointer-events:none}
+@media(max-width:780px){.pair button[data-tap]:after{top:3px;right:3px;width:18px;height:18px;line-height:18px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -1865,10 +1870,11 @@ function resize(){
 }
 function setPause(v){
   if(game.mode==='done')return;
-  paused=v;el('pauseIcon').setAttribute('d',v?'M7 4L19 12 7 20Z':'M8 5v14m8-14v14');
+  clearTap();paused=v;el('pauseIcon').setAttribute('d',v?'M7 4L19 12 7 20Z':'M8 5v14m8-14v14');
   el('pause').setAttribute('aria-label',v?'再開':'一時停止');update();
 }
 function startTrip(){
+  clearTap();
   var prev=game,free=prev?!!prev.free:/(?:^|[?&])mode=free(?:&|$)/.test(location.search);
   game=newTrip(prev&&prev.r.layout);game.assist=!!(prev&&prev.assist);
   if(free){game.original=game.r;enableFree(game)}
@@ -1884,10 +1890,48 @@ function bind(id,fn){
 }
 bind('free',function(){setStyle(true)});
 bind('guided',function(){setStyle(false)});
-bind('go',function(){moveBus(game);update()});
-bind('stop',function(){brakeBus(game);update()});
-bind('left',function(){chooseTurn(game,-1);update()});
-bind('right',function(){chooseTurn(game,1);update()});
+// Acknowledge controls independently of the road render and simulation clock.
+var tapTimer,tapped;
+function clearTap(){
+  clearTimeout(tapTimer);
+  if(tapped)tapped.removeAttribute('data-tap');
+  tapped=null;
+}
+function driveButton(id,d){
+  var button=el(id);
+  function press(){
+    if(button.disabled||paused)return;
+    var mark='✓';
+    if(d){
+      chooseTurn(game,d);
+      if(game.free&&!game.r.next.turn)mark='↑';
+      if(!game.free&&game.turnHint)mark='×';
+    }else if(id==='go')moveBus(game);
+    else brakeBus(game);
+    clearTap();tapped=button;
+    button.setAttribute('data-tap',mark);
+    tapTimer=setTimeout(clearTap,420);
+    ui(game);
+    enableAudio();tone(mark==='×'?245:id==='stop'?360:580,0,.08);engine();
+    if(!frameId)lastTick=stamp=0;
+    schedule();
+  }
+  if(window.PointerEvent){
+    button.addEventListener('pointerdown',function(e){
+      if(e.button===0)press();
+    });
+    // A physical click already ran on pointerdown. Keyboard and assistive
+    // activation produce a click with detail zero instead.
+    button.addEventListener('click',function(e){if(!e.detail)press();else if(sound&&audio&&audio.state==='suspended')enableAudio()});
+  }else{
+    button.addEventListener('touchstart',function(e){
+      if(e.cancelable){e.preventDefault();press()}
+    },false);
+    button.addEventListener('click',press);
+  }
+}
+driveButton('go',0);driveButton('stop',0);
+driveButton('left',-1);driveButton('right',1);
 bind('pause',function(){setPause(!paused)});
 bind('resume',function(){setPause(false)});
 bind('easy',function(){

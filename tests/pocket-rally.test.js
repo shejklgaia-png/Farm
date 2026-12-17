@@ -12,12 +12,12 @@ math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 42
 const {
   fleet, parts, colors, tune, profile, install, zones, jobs, world, generate, roadPoint, wrap, distance,
   roadY, services, navigate, remaining, leaveSite, roadside, serviceCar, buyNew, lotFor, bid, nextLot,
-  setDestination, clearNavigation, selectedExit, buttonAngle,steerWheel, switchControls, turnPoint, raceControl, manualDrive,
+  setDestination, clearNavigation, selectedExit, buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad, switchControls, turnPoint, raceControl, manualDrive,
   allowed, route, firstTurn, driver, pose, trafficNear, tangent, geometry, enter, getPath, newGame, command, advance, choices, bendLimit
 } = new Function('Math', script[1] + `
   return {fleet,parts,colors,tune,profile,install,zones,jobs,world,generate,roadPoint,wrap,distance,
     roadY,services,navigate,remaining,leaveSite,roadside,serviceCar,buyNew,lotFor,bid,nextLot,
-    setDestination,clearNavigation,selectedExit,buttonAngle,steerWheel,switchControls,turnPoint,raceControl,manualDrive,
+    setDestination,clearNavigation,selectedExit,buttonAngle,steerWheel,padTech,padAngle,turnPad,endPad,switchControls,turnPoint,raceControl,manualDrive,
     allowed,route,firstTurn,driver,pose,trafficNear,tangent,geometry,enter,getPath,newGame,command,advance,choices,bendLimit};
 `)(math);
 const stars = world.stars;
@@ -678,6 +678,51 @@ for(const side of [-1,1]){
     assert.equal(Math.sign(g.p.free.rate),side);
   }
   steerWheel(g,0);advance(g,.05);assert.equal(g.p.free.tech,0);
+}
+// Direct technique selection and pedal restoration in the four-row thumb pad.
+assert.deepEqual(padTech,[1,0,2,3]);
+for(const side of [-1,1]){
+ assert.equal(padAngle(.08*side,'fast'),0);
+ assert.equal(padAngle(.9*side,'normal'),96*side);
+ const x=.5*side;
+ assert(Math.abs(padAngle(x,'soft'))<Math.abs(padAngle(x,'normal')));
+ assert(Math.abs(padAngle(x,'normal'))<Math.abs(padAngle(x,'fast')));
+ for(const tech of padTech){
+  for(const speed of [52,110]){
+   const g=manual(true,speed,both),t={cruise:g.gas,brake:0};
+   g.p.left=tangent(g.p)+.01;
+   turnPad(g,t,side*96,tech);
+   assert.equal(g.brake,Math.max(0,tech-1));
+   if(tech===1)assert.equal(g.gas,2);
+   advance(g,.06);assert.equal(g.p.free.tech,speed===110?tech:0);
+   assert.equal(Math.sign(g.p.free.rate),side);
+   endPad(g,t);assert.equal(g.gas,t.cruise);assert.equal(g.brake,0);
+   assert.equal(g.steer,0);assert.equal(g.padTech,null)
+  }
+ }
+ const g=manual(true,130,both),t={cruise:g.gas,brake:0};
+ g.p.left=tangent(g.p)+.01;
+ for(const tech of [0,1,2,3,0]){
+  turnPad(g,t,side*82,tech);advance(g,.025);
+  assert.equal(g.p.free.tech,tech)
+ }
+ turnPad(g,t,0,3);assert.equal(g.brake,0);assert.equal(g.gas,2);
+ turnPad(g,t,side*40,3);advance(g,1.5);endPad(g,t);
+ assert.equal(g.p.v,0);assert.equal(g.gas,0);assert.equal(g.brake,0)
+}
+{
+ const shop=world.ways.findIndex(w=>world.nodes[w.to].site);
+ assert(shop>=0);
+ const g=manual(true,28,shop),t={cruise:g.gas,brake:0};
+ g.p.left=tangent(g.p)+.1;
+ turnPad(g,t,42,2);advance(g,.04);
+ assert(!g.parked);assert(g.p.v>20);
+ endPad(g,t);
+}
+{
+ const g=manual(true,0,both),t={cruise:1,brake:0};
+ turnPad(g,t,50,1);assert.equal(g.gas,2);
+ endPad(g,t);assert.equal(g.gas,1);
 }
 // Scraping must carry the car forward while the chassis catches up, on
 // both walls, with no instantaneous change to its heading or speed.

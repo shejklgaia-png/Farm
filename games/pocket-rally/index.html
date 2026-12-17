@@ -328,14 +328,6 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #buttons.freeTurn #steer .grip{background:#0f6483;border-color:#89fafa}
 #buttons.freeTurn #steer .press,#buttons #steer .held{background:#ffca22;color:#16214a}
 #buttons.simulator #steer,#buttons:not(.simulator) #thumb{display:none}
-#buttons.oneHand{--row:clamp(27px,8.6vh,62px);--gap:clamp(4px,1.15vh,9px);display:grid;inset-inline:auto 0;grid-template-columns:min(31vw,50vh,352px);grid-template-rows:var(--row) calc(1.62 * var(--row)) var(--row) var(--row);grid-template-areas:"gas" "turn" "brake" "hand";pointer-events:auto;touch-action:none}
-#buttons.oneHand.leftHand{inset-inline:0 auto}
-#buttons.oneHand #pedals{display:contents}
-#buttons.oneHand #pedals button{height:100%;font-size:clamp(12px,3.1vh,19px);gap:6px;border-radius:clamp(9px,2.6vh,18px)}
-#buttons.oneHand #gas{grid-area:gas}
-#buttons.oneHand #brake{grid-area:brake}
-#buttons.oneHand #hand{grid-area:hand}
-#buttons.oneHand .level{flex-basis:30%;width:30%;margin:0}
 #thumb{display:flex;gap:var(--gap);grid-area:turn}
 #buttons #thumb button{flex:1;height:100%;position:relative;display:flex;flex-direction:column;gap:0;background:linear-gradient(#24477ef5,#112447f5);border-radius:clamp(10px,3vh,20px);box-shadow:inset 0 -4px #0b1838,0 3px #061c4066}
 #thumb svg{width:54%;height:63%;pointer-events:none}
@@ -358,7 +350,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #thumb{align-self:stretch;min-height:0}
 #buttons #thumb button{min-height:0}
 #thumb i{flex-shrink:0}
-#buttons.oneHand #gas .level{max-width:62px}
+
 .tuning .inner h3{margin:6px 0}
 .tuning .inner .tabs{margin-bottom:4px}
 .tuning .inner p.small{margin:4px 0 8px}
@@ -366,10 +358,6 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 .tuning .driveModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:420px){.tuning .driveModes{grid-template-columns:1fr 1fr}}
 @media(max-aspect-ratio:11/10){
- #buttons.oneHand{--gap:clamp(4px,.75vh,8px);--row:clamp(29px,min(11vw,5.05vh),62px);grid-template-columns:min(56vw,33vh,320px)}
- #buttons.oneHand #pedals button{font-size:clamp(12px,3.7vw,19px)}
- #buttons.oneHand~#driveRead{left:0;bottom:6%;transform:none}
- #buttons.oneHand.leftHand~#driveRead{left:auto;right:0}
  #buttons.simulator:not(.oneHand) #thumb{width:min(51vw,40vh,365px);height:clamp(56px,10vh,108px)}
  #buttons.simulator:not(.oneHand)~#driveRead{left:0;bottom:calc(clamp(56px,10vh,108px) + 15px);transform:none}
  #driveRead{font-size:clamp(11px,3vw,18px)}
@@ -384,6 +372,45 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  #goal{max-width:100%}
  #bend{white-space:normal}
  #score{font-size:clamp(10px,2.95vw,16px);line-height:1.4}
+}
+#techPad{display:none}
+#buttons.oneHand{
+ --gap:clamp(4px,1vmin,7px);--padH:clamp(136px,45vh,220px);
+ display:flex;align-items:stretch;inset-inline:auto 0;width:min(39vw,330px);
+ height:var(--padH);touch-action:none;pointer-events:auto
+}
+#buttons.oneHand.leftHand{inset-inline:0 auto}
+#buttons.oneHand #thumb{display:none}
+#buttons.oneHand #pedals{display:grid;grid-template:1.25fr 1fr 1fr/1fr;flex:0 0 26%;order:-1}
+#buttons.oneHand.leftHand #pedals{order:1}
+#buttons.oneHand #techPad{display:grid;flex:1;grid-template-rows:1fr 1.22fr 1fr 1fr;gap:var(--gap);min-width:0}
+#buttons.oneHand #pedals button,#buttons.oneHand #techPad button{
+ padding:0;min-height:0;height:100%;font-size:clamp(11px,3.35vmin,16px);
+ border-radius:clamp(9px,3vmin,15px);box-shadow:inset 0 -3px #09162e66,0 2px 1px #08163777
+}
+#buttons.oneHand #pedals svg{display:none}
+#buttons.oneHand .level{flex-basis:59%;margin:0}
+#buttons.oneHand #techPad button{display:grid;grid-template:minmax(0,1fr)/1fr 44% 1fr;align-items:center;gap:0;background:var(--paint)}
+#techPad b{display:flex;align-items:center;justify-content:center;min-height:0;height:76%;margin:0 4px;border-radius:7px}
+#techPad svg{height:1.35em;max-height:100%;width:1.7em}
+#buttons.oneHand #techPad .held{border-color:#ffdf43;outline:2px solid #ffdf43;outline-offset:-3px}
+#techPad .sel{background:#ffdf43;color:#122147}
+#buttons.oneHand~#driveRead{left:0;bottom:4%;transform:none}
+#buttons.oneHand.leftHand~#driveRead{left:auto;right:0}
+@media(max-aspect-ratio:11/10){
+ #buttons.oneHand{width:min(100%,332px);--padH:clamp(130px,min(24vh,55vw),218px)}
+ #buttons.oneHand~#driveRead{bottom:calc(var(--readH) + 11px);font-size:clamp(10px,2.9vw,14px);padding:.32em .6em}
+ #drive.thumbHUD{--readH:clamp(130px,min(24vh,55vw),218px)}
+}
+@media(max-width:650px) and (min-aspect-ratio:11/10){
+ #buttons.oneHand #pedals button,#buttons.oneHand #techPad button{font-size:clamp(10px,1.84vw,12px)}
+}
+#buttons.oneHand~#notice{line-height:1.3;padding:.46em .72em}
+@media(min-aspect-ratio:11/10){
+ #buttons.oneHand~#notice{top:37%;max-width:43vw}
+}
+@media(min-aspect-ratio:7/10) and (max-aspect-ratio:11/10){
+ #buttons.oneHand~#notice{max-width:45vw;font-size:clamp(11px,2.1vmin,16px)}
 }
 </style></head>
 <body>
@@ -427,6 +454,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
     <button id="thumbL" aria-label="左に曲がる"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 18L22 2V11H44V25H22V34Z" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><i></i></button>
     <button id="thumbR" aria-label="右に曲がる"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M45 18L26 2V11H4V25H26V34Z" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><i></i></button>
    </div>
+   <div id="techPad"></div>
    <div id="pedals"></div>
   </div>
   <div id="driveRead"><b id="turnValue">直進</b>　<span id="pedalValue">停止</span></div>
@@ -1345,7 +1373,41 @@ function manualDrive(g){
  if(g.p.arc||mapTarget(g)&&!g.override)return false;
  return g.sim||g.racing&&racingZone(g.p)
 }
-// Both button layouts share the same steering curve and physics.
+// Only an active four-row pad overrides the simulator's automatic drift threshold.
+// Rows are ordered by thumb position, not by the strength of the slide.
+const padTech=[1,0,2,3];
+function padAngle(x,response){
+ const amount=clamp((Math.abs(x)-.085)/.795,0,1);
+ const exponent=response==='soft'?1.85:response==='fast' ? .92 : 1.25;
+ return amount?Math.sign(x)*(9+87*Math.pow(amount,exponent)):0
+}
+function turnPad(g,t,angle,tech){
+ steerWheel(g,angle);
+ if(!angle)tech=0;
+ if(g.padTech===tech)return;
+ g.padTech=tech;
+ if(g.done||g.wait||g.parked||!g.go)return;
+ if(tech>=2){
+  g.gas=0;g.brake=tech-1;g.p.boost=0
+ }else if(tech===1&&(g.p.v>1||g.gas)){
+  g.gas=2;g.brake=0
+ }else{
+  restorePad(g,t)
+ }
+}
+function restorePad(g,t){
+ if(!g.go||g.done||g.wait||g.parked)return;
+ // A brief press during launch must not cut the throttle. A full stop
+ // under braking must never launch again on release.
+ const stopped=g.p.v<=1&&g.brake;
+ g.gas=stopped?0:t.cruise;g.brake=t.brake;
+ if(stopped){t.cruise=0;g.navGas=false}
+}
+function endPad(g,t){
+ if(g.padTech!=null){restorePad(g,t);g.padTech=null}
+ steerWheel(g,0)
+}
+
 function buttonAngle(x,time,pressTime,response){
  const side=Math.abs(x)<.055?0:Math.sign(x);
  if(!side)return 0;
@@ -1403,8 +1465,8 @@ function freeSteering(g,dt,ds){
  b.contact=Math.max(0,(b.contact||0)-dt);
  const against=b.contact>0&&raw*b.wall>0;
  const input=raw*(.62+.38*Math.abs(raw))*(against?.12:1);
- const drift=g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
- const tech=drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?1+g.brake:2:0;
+ const drift=g.padTech!=null?g.padTech>0&&Math.abs(raw)>.04:g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
+ const tech=drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?(g.padTech??(1+g.brake)):2:0;
  if(tech>b.tech){
   if(!b.tech){g.drifts++;g.combo++;g.chain=7;harm(g,14)}
   event(g,'drift',driftNames[tech]+'  ×'+g.combo);
@@ -1895,7 +1957,7 @@ function step(g,dt){
    p.left-=ds
   }
   const site=roadside(g);
-  const pullIn=site&&(g.via||g.brake===1&&!p.queued&&!g.gas);
+  const pullIn=site&&(g.via||g.padTech!==2&&g.brake===1&&!p.queued&&!g.gas);
   if((autoStop||g.brake&&(pullIn||!g.via&&p.i===g.goal&&names[g.mode]))&&p.left<=stopRange(p)){
    // A brake request inside the painted bay locks the final metres. The
    // handover starts only once the vehicle comes to rest.
@@ -5721,6 +5783,7 @@ function applyLayout(){
  el('buttons').classList.toggle('oneHand',save.oneHand);
  el('buttons').classList.toggle('leftHand',(!save.sim||save.oneHand)&&save.hand==='left');
  el('drive').classList.toggle('manualHUD',save.sim);
+ el('drive').classList.toggle('thumbHUD',save.oneHand);
  dirty=true
 }
 function preferences(){
@@ -5733,11 +5796,12 @@ function preferences(){
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.racing)+tab('controls.racing','レーシング',save.racing)+tab('controls.sim','シミュレータ',save.sim&&!save.oneHand)+tab('controls.oneHand','片手操作',save.oneHand)+'</div>'+
   (save.racing?'<p class="small">道中は平行に車線変更。交差点では左右を押した長さで曲がります。グリップ・ドリフトは分岐の手前で予告もできます。</p>':'')+
-  (save.oneHand?'<p class="small">矢印から上へ滑らせると加速、下でブレーキ、さらに下で急停止。減速中に矢印へ戻すと元のアクセルに戻ります。</p>':
+  (save.oneHand?'<p class="small">4段の矢印を直接押すか、上下に滑らせて技を切り替えます。外側ほど深く旋回。制動・サイドは離すと解除し、急停止は停止まで効きます。</p>':
    save.sim?'<p class="small">左手の矢印で自由に旋回し、右手でペダルを操作します。</p>':'')+
   (!save.sim||save.oneHand?'<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>':'')+
-  (save.sim?'<h3>曲がり具合の決め方</h3><div class="tabs">'+tab('method.pos','押す位置',!save.pressTime)+tab('method.time','長押し',save.pressTime)+'</div>'+
-   '<p class="small">'+(save.pressTime?'短く押すと微調整、長く押すほど深く曲がります。':'矢印の内側で浅く、外側で深く曲がります。中央で直進します。')+'</p>'+
+  (save.sim&&!save.oneHand?'<h3>曲がり具合の決め方</h3><div class="tabs">'+tab('method.pos','押す位置',!save.pressTime)+tab('method.time','長押し',save.pressTime)+'</div>'+
+   '<p class="small">'+(save.pressTime?'短く押すと微調整、長く押すほど深く曲がります。':'矢印の内側で浅く、外側で深く曲がります。中央で直進します。')+'</p>':'')+
+  (save.sim?
    '<h3>操舵の感度</h3><div class="tabs">'+tab('response.soft','弱め',save.response==='soft')+tab('response.normal','標準',save.response==='normal')+tab('response.fast','強め',save.response==='fast')+'</div>':'')+
   '<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
   '<div class="rangeLine">進行方向の先読み<button id="aheadSwitch" class="pill" data-act="ahead" role="switch" aria-label="進行方向の先読み" aria-checked="'+save.ahead+'">'+(save.ahead?'オン':'オフ')+'</button></div>'+
@@ -5762,8 +5826,10 @@ function help(){
  sheet('help','運転ガイド',
  '<h3>ペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>レーシング</h3><p>道中は車線ボタンで平行移動。「自由操舵」が出たらグリップかドリフトを押して曲がります。長く押すほど深く曲がり、切り返しもできます。交差点より前の予告はカメラ用です。出口は自分で選びます。</p>'+
- '<h3>片手操作</h3><p>左右の矢印から指を上へ滑らせて加速、下へ滑らせてブレーキ、さらに下で急停止。ブレーキ中に矢印へ戻すと、走行中は元のアクセルに戻ります。止まりたいときは急停止で指を離してください。</p>'+
- '<h3>シミュレータと片手操作</h3><p>全区間を自由に操舵できます。シミュレータは左手で旋回、右手で加減速します。矢印の内側で浅く、外側で深く曲がり、離すとその向きに直進します。長押し式に変更すると押し続けるほど深く曲がります。'+s.lo+' km/h以上で深く切るとパワードリフト。ブレーキ、急停止の順で旋回半径が小さくなります。</p>'+
+ '<h3>片手操作</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
+ '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、パワーで全開ドリフト、制動でブレーキングドリフト、サイドで最も急なハンドブレーキドリフト。低速ではグリップのまま加減速します。</p>'+
+ '<p>離すと走行中は元のアクセル段に戻ります。停車や入店は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
+ '<h3>シミュレータ</h3><p>全区間を自由に操舵できます。シミュレータは左手で旋回、右手で加減速します。矢印の内側で浅く、外側で深く曲がり、離すとその向きに直進します。長押し式に変更すると押し続けるほど深く曲がります。'+s.lo+' km/h以上で深く切るとパワードリフト。ブレーキ、急停止の順で旋回半径が小さくなります。</p>'+
  '<h3>ナビの自動走行</h3><p>地図で行き先を選ぶと、無操作でもグリップで案内どおりに曲がります。自由走行で停車中ならアクセル1段で発進し、目的地で停まります。ペダルを操作すると速度は手動に戻り、右左折の案内は続きます。ミッション本来のルートは手動です。</p>'+
  '<h3>オートマでの曲がり方</h3><p>左右の予約は次の交差点だけナビより優先します。同じボタンでもう一度押すと取消。道を外れても新しい経路で案内を続けます。薄いボタンは進めない方向です。行き先も予約もなければ道なりに進みます。</p>'+
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
@@ -6109,11 +6175,19 @@ document.addEventListener('click',e=>{
  if(b&&!b.disabled)runAction(b.dataset.act);
  else if(e.target===overlay)runAction('close');
 });
-let thumb=null,steerKey='',raceHold=null,shortInput=0;
+let thumb=null,steerKey='',raceHold=null,shortInput=0,shortTech=null;
+const padRows=[];
 function showAngle(){
  if(!g||!g.sim)return;
  const strength=Math.round(Math.abs(g.steer)*100/96);
- for(const key of ['thumbL','thumbR']){
+ if(save.oneHand){
+  for(const [i,b] of padRows.entries()){
+   const active=thumb?.row===i;
+   b.classList.toggle('held',active);
+   b.firstElementChild.classList.toggle('sel',active&&g.steer<0);
+   b.lastElementChild.classList.toggle('sel',active&&g.steer>0)
+  }
+ }else for(const key of ['thumbL','thumbR']){
   const b=el(key),on=key==='thumbL'?g.steer<0:g.steer>0;
   b.classList.toggle('held',on);
   if(b._power!==(on?strength:0)){
@@ -6121,12 +6195,12 @@ function showAngle(){
   }
  }
  set('turnValue',strength?(g.steer<0?'左 ':'右 ')+strength+'%':'直進');
- set('pedalValue',g.brake===2?'急停止':g.brake?'減速':g.gas===2?'全開':g.gas?'巡航':'停止')
+ set('pedalValue',g.padTech!=null&&strength?(['グリップ','パワー','制動','サイド'][g.padTech]):g.brake===2?'急停止':g.brake?'減速':g.gas===2?'全開':g.gas?'巡航':'停止')
 }
 function clearThumb(){
- if(thumb){release(thumb.id);thumb=null}
+ if(thumb){release(thumb.id);if(thumb.single&&thumb.turning&&g)endPad(g,thumb);thumb=null}
  for(const k of ['gas','brake','hand'])el(k)?.classList.remove('contact');
- shortInput=0;steerKey='';
+ shortInput=0;shortTech=null;steerKey='';
  if(g&&g.sim){steerWheel(g,0);dirty=true;showAngle()}
 }
 function steerAt(t,x){
@@ -6135,69 +6209,64 @@ function steerAt(t,x){
  if(t.side!==side){t.age=0;t.side=side}
  steerWheel(g,buttonAngle(u,t.age,save.pressTime,save.response));
 }
-function pedalAt(t,y){
- // Ignore tiny vertical movements at a boundary. Crossing another row is deliberate.
- const band=y<t.top?'gas':y<t.bottom?'turn':y<t.stop?'brake':'hand';
- if(t.zone===band)return;
- if(t.zone&&Math.min(Math.abs(y-t.top),Math.abs(y-t.bottom),Math.abs(y-t.stop))<3)return;
- if(t.zone){
-  release(t.id);
-  if(t.zone!=='turn')el(t.zone).classList.remove('contact')
+function movePad(t,x,y){
+ if(!t.turning){
+  if(t.pedal!=='gas'||x<t.box.left||x>t.box.right||y<t.box.top||y>t.box.bottom)return;
+  release(t.id);el('gas').classList.remove('contact')
  }
- if(band==='turn'){
-  if((t.zone==='brake'||t.zone==='hand')&&t.cruise&&g.p.v>1&&!g.wait&&!g.parked&&!g.done){
-   g.brake=0;g.gas=t.cruise
-  }
-  t.turning=true
- }else{
-  if(band==='brake'||band==='hand'){
-   if(!g.brake)t.cruise=g.gas;
-   if(t.zone==='hand'&&band==='brake'&&!g.done&&!g.parked&&!g.wait)g.brake=1;
-  }
-  trigger(band,t.id);el(band).classList.add('contact')
+ if(t.row==null){
+  t.turning=true;t.cruise=g.gas;t.brake=g.brake;t.x=x
  }
- t.zone=band;
- t.anchor=t.turning&&band!=='turn'?t.x:null;
+ let row=0;
+ while(row<3&&y>=t.cuts[row])row++;
+ // A small dead band lets the thumb slide between rows without jitter.
+ if(t.row!=null&&row!==t.row&&Math.abs(y-t.cuts[Math.min(row,t.row)])<5)row=t.row;
+ if(Math.abs(x-t.x)>t.box.width*(row!==t.row ? .055 : .015))t.x=x;
+ t.row=row;
+ turnPad(g,t,padAngle((t.x-t.cx)/t.half,save.response),padTech[row]);
 }
 function bindThumb(){
  const pad=el('buttons');
  pad.addEventListener('pointerdown',e=>{
   if(!g?.sim||panel||g.done||e.button!==0)return;
-  if(!save.oneHand&&!el('thumb').contains(e.target))return;
+  const single=save.oneHand;
+  const area=el(single?'techPad':'thumb'),pedal=single&&e.target.closest('#pedals button');
+  if(!pedal&&!area.contains(e.target))return;
   e.preventDefault();e.stopPropagation();
-  if(thumb)return;
+  if(thumb||g.wait||g.parked)return;
   radio.enable();shortInput=0;steerKey='';pad.setPointerCapture(e.pointerId);
-  const box=el('thumb').getBoundingClientRect(),rect=id=>el(id).getBoundingClientRect();
-  const t=thumb={id:e.pointerId,cx:box.left+box.width/2,half:box.width/2,age:0,side:0,
-   top:(rect('gas').bottom+box.top)/2,bottom:(box.bottom+rect('brake').top)/2,
-   stop:(rect('brake').bottom+rect('hand').top)/2,cruise:g.gas,x:e.clientX};
-  if(save.oneHand)pedalAt(t,e.clientY);
-  else{t.turning=true;t.zone='turn'}
-  if(t.turning)steerAt(t,t.x);
+  const box=area.getBoundingClientRect();
+  const t=thumb={id:e.pointerId,box,cx:box.left+box.width/2,half:box.width/2,
+   single,age:0,side:0,x:e.clientX,turning:!pedal};
+  if(single){
+   const r=padRows.map(b=>b.getBoundingClientRect());
+   t.cuts=r.slice(1).map((b,i)=>(b.top+r[i].bottom)/2);
+   if(pedal){
+    t.pedal=pedal.id;pedal.classList.add('contact');trigger(t.pedal,t.id)
+   }else movePad(t,e.clientX,e.clientY)
+  }else steerAt(t,t.x);
   showAngle();dirty=true
  },true);
  pad.addEventListener('pointermove',e=>{
   const t=thumb;if(!t||t.id!==e.pointerId)return;
-  if(save.oneHand)pedalAt(t,e.clientY);
-  if(t.anchor==null||Math.abs(e.clientX-t.anchor)>.13*t.half){
-   t.anchor=null;t.x=e.clientX
-  }
-  if(t.turning)steerAt(t,t.x);
+  if(t.single)movePad(t,e.clientX,e.clientY);
+  else{t.x=e.clientX;steerAt(t,t.x)}
   showAngle();dirty=true
  });
  for(const key of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(key,e=>{
   if(!thumb||thumb.id!==e.pointerId)return;
-  const n=g.steer,missing=key==='pointerup'&&g.go&&g.p.v>1&&thumb.turning&&thumb.zone==='turn'&&n?Math.max(0,.055-thumb.age):0;
+  const n=g.steer,missing=key==='pointerup'&&g.go&&g.p.v>1&&thumb.turning&&n?Math.max(0,.055-thumb.age):0;
+  const tap=thumb.single&&missing?g.padTech:null;
   clearThumb();
-  if(missing){shortInput=missing;steerWheel(g,n)}
+  if(missing){shortInput=missing;shortTech=tap;steerWheel(g,n)}
  });
 }
 function driveTick(dt){
  if(!g.sim){advance(g,dt);return}
- if(thumb?.turning){thumb.age+=dt;steerAt(thumb,thumb.x)}
+ if(thumb?.turning){thumb.age+=dt;if(!thumb.single)steerAt(thumb,thumb.x)}
  if(shortInput){
   const part=Math.min(dt,shortInput);
-  advance(g,part);dt-=part;shortInput-=part;
+  g.padTech=shortTech;advance(g,part);g.padTech=null;dt-=part;shortInput-=part;
   if(shortInput<=0)steerWheel(g,0)
  }
  if(dt>0)advance(g,dt)
@@ -6259,10 +6328,11 @@ function hud(force){
   lastPedal.gas=g.gas;
   for(let i=0;i<2;i++)pedals.gas[i].classList.toggle('on',g.gas>i)
  }
- if(lastPedal.brake!==g.brake){
-  lastPedal.brake=g.brake;
-  el('brake').classList.toggle('down',g.brake===1);
-  el('hand').classList.toggle('down',g.brake===2)
+ const pedalBrake=g.padTech>=2?0:g.brake;
+ if(lastPedal.brake!==pedalBrake){
+  lastPedal.brake=pedalBrake;
+  el('brake').classList.toggle('down',pedalBrake===1);
+  el('hand').classList.toggle('down',pedalBrake===2)
  }
  const way=direction(p);
  if(way!==prevHeading||p.queued!==lastTurn||p.slide!==lastSlide||driftOK!==wasReady||wasFree!==freeTurn){
@@ -6276,10 +6346,11 @@ function hud(force){
   prevHeading=way;lastTurn=p.queued;lastSlide=p.slide;wasReady=driftOK
  }
  let note='';
- if(!g.go)note=g.mode==='free'?(g.sim?(save.pressTime?'アクセルで発進 ・ 長押しで深く旋回':'アクセルで発進 ・ 矢印の外側ほど急旋回'):'アクセルで発進 ・ 長押しで全開'):'アクセルでスタート';
+ if(!g.go)note=g.mode==='free'?(save.oneHand?'アクセルで発進 ・ 上下で技を変更':g.sim?(save.pressTime?'アクセルで発進 ・ 長押しで深く旋回':'アクセルで発進 ・ 矢印の外側ほど急旋回'):'アクセルで発進 ・ 長押しで全開'):'アクセルでスタート';
  else if(autoStop&&arrival<70)note='まもなく自動停車';
  else if(g.wait<=0&&!g.gas&&p.v<1)note='アクセルで発進';
  else if((stop||site&&!p.queued)&&arrival<70&&!g.wait)note=site&&!g.via?(inBay?'ブレーキで入店':'まもなく '+services[site.type][0]):inBay?'ブレーキで停車！':'まもなく停車';
+ else if(g.padTech>0&&!p.free?.tech&&p.v<g.s.lo)note='グリップ ・ '+g.s.lo+' km/h から';
  else if(p.free?.tech)note=driftNames[p.free.tech];
  else if(freeTurn&&manualDrive(g))note='自由操舵 ・ 左右を押して旋回';
  else if(p.slide)note='ドリフト '+g.s.lo+'～'+g.s.hi+' km/h';
@@ -6346,6 +6417,12 @@ function setup(){
  el('pedals').innerHTML='<button id="gas">'+ico('gas')+'アクセル<div class="level"><b></b><b></b></div></button>'+
   '<button id="brake">'+ico('brake')+'ブレーキ</button>'+
   '<button id="hand" aria-label="ハンドブレーキ" title="ハンドブレーキ">'+ico('hand')+'急停止</button>';
+ for(const [id,label,color] of [['power','パワー','#513d9bf5'],['grip','グリップ','#086878f5'],['braking','制動','#984015f5'],['side','サイド','#93255af5']]){
+  const b=document.createElement('button');
+  b.id='pad-'+id;b.style.setProperty('--paint',color);
+  b.innerHTML='<b>'+ico('lane')+'</b>'+label+'<b>'+ico('lane',true)+'</b>';
+  el('techPad').append(b);padRows.push(b)
+ }
  pedals.gas=el('gas').querySelectorAll('b');
  bindThumb();applyLayout();
  for(const b of document.querySelectorAll('#steer button,#pedals button')){

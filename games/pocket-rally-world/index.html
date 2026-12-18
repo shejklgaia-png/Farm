@@ -9723,7 +9723,6 @@ const drawCity = (function () {
  ];
  // Query only nearby batches. Expanded terrain must not add a full map
  // scan to every frame. Very large batches are always checked individually.
- const sample=[];
  function bucket(items){
   const by=new Map(),big=[];
   for(const o of items){
@@ -9732,13 +9731,19 @@ const drawCity = (function () {
    if(!by.has(k))by.set(k,[]);
    by.get(k).push(o)
   }
-  return {by,big}
+  // Each published sector owns its immutable buckets. Only the list of
+  // candidate references is cached, never a camera test or a rendered pose.
+  return {by,big,candidates:[],i0:NaN,i1:NaN,j0:NaN,j1:NaN}
  }
  function local(grid,x,z,r){
+  const i0=floor((x-r)/112),i1=floor((x+r)/112),j0=floor((z-r)/112),j1=floor((z+r)/112);
+  const sample=grid.candidates;
+  if(grid.i0===i0&&grid.i1===i1&&grid.j0===j0&&grid.j1===j1)return sample;
+  grid.i0=i0;grid.i1=i1;grid.j0=j0;grid.j1=j1;
   sample.length=0;
   for(const o of grid.big)sample.push(o);
-  for(let i=floor((x-r)/112);i<=floor((x+r)/112);i++)
-   for(let j=floor((z-r)/112);j<=floor((z+r)/112);j++){
+  for(let i=i0;i<=i1;i++)
+   for(let j=j0;j<=j1;j++){
     const bin=grid.by.get(i*128+j);if(bin)for(const o of bin)sample.push(o)
    }
   return sample
@@ -14537,11 +14542,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.2';
+  document.title='ポケットラリー WORLD 2.10.3';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.2',button=el('worldUpdate');
+   const here='2.10.3',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

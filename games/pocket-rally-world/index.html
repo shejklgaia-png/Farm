@@ -5572,6 +5572,7 @@ function steerWheel(g,degrees){
 }
 function laneCentre(x){return clamp(Math.round((x+6)/4)*4-6,-6,6)}
 function switchControls(g,sim,racing=false){
+ g.fx.manualLead=0;
  if(g.easyDrag){
   g.navGas=false;g.assistSteer=null;g.steer=g.override=0;
   g.p.queued=0;g.p.slide=false;
@@ -6040,7 +6041,7 @@ function aiStep(g,dt){
 }
 // Transient effects live in the simulation, so a second render never moves
 // the camera or duplicates the same rear-tyre contacts.
-function feel(){return {storeView:0,lead:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,scrape:0,wallSide:0,trail:0,slip:0,last:null,tracks:[]}}
+function feel(){return {storeView:0,lead:0,manualLead:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,scrape:0,wallSide:0,trail:0,slip:0,last:null,tracks:[]}}
 // Sample the same road on both sides of the car, without reading a
 // junction exit that the player hasn't chosen. Work only in simulation
 // time, so a second draw, rear view or a low frame rate cannot add lag.
@@ -6060,6 +6061,7 @@ function exitAim(g,turn,course){
 }
 function setStoppedPreview(g){
  const f=g.fx,p=g.p;
+ if(g.sim||g.easyDrag){f.lead=f.aimOffset=f.manualLead=0;return}
  f.lead=p.arc?0:p.queued;f.aimOffset=0;
  if(f.lead&&g.ahead&&g.orbit){
   f.aimOffset=exitAim(g,branch(p,p.queued),f.course??pose(p).a)-f.lead*orbitDegrees(g.orbit)*DEG
@@ -6070,7 +6072,7 @@ function followCourse(g,dt,heading){
  if((!g.ahead&&g.follow===200)||f.course===null){f.course=heading;return}
  const smooth=(200-g.follow)/100;
  let target=heading;
- if(!g.easyDrag&&!p.free&&!p.arc&&p.v>1&&smooth>0){
+ if(!g.sim&&!g.easyDrag&&!p.free&&!p.arc&&p.v>1&&smooth>0){
   const w=direction(p),s=w.len-p.left,span=p.v/3.6*.57*Math.min(smooth,1);
   const past=roadAngle(w,p.h,Math.max(0,s-span));
   const ahead=roadAngle(w,p.h,Math.min(w.len,s+span));
@@ -6079,7 +6081,7 @@ function followCourse(g,dt,heading){
  }
  // Blend two road tangents with the chord to the distant target.
  // Blend in near road ends to avoid jumps when the next road changes.
- if(!g.easyDrag&&g.ahead&&p.v>1&&!p.arc&&!p.cross){
+ if(!g.sim&&!g.easyDrag&&g.ahead&&p.v>1&&!p.arc&&!p.cross){
   const w=direction(p),s=w.len-p.left;
   const reach=Math.min(sightDistance(p),p.left);
   const edge=s-world.nodes[w.from].r;
@@ -6101,7 +6103,7 @@ function followCourse(g,dt,heading){
 }
 function dynamics(g,dt,before,heading){
  followCourse(g,dt,heading);
- const p=g.p,f=g.fx,arc=p.arc,turn=g.easyDrag||arc||p.cross?null:selectedExit(g);
+ const p=g.p,f=g.fx,arc=p.arc,direct=g.sim||g.easyDrag,turn=direct||arc||p.cross?null:selectedExit(g);
  const fade=(n,s)=>1-Math.exp(-n*s);
  const mix=(k,x,n)=>f[k]+=(x-f[k])*fade(n,dt);
  const u=arc?clamp(arc.s/arc.len,0,1):0;
@@ -6113,18 +6115,28 @@ function dynamics(g,dt,before,heading){
  const turning=arc&&arc.delta*f.entryLead>0&&Math.abs(arc.delta)>14*DEG;
  const remaining=turning?1-clamp(wrap(f.course-arc.a)/arc.delta,0,1):0;
  const approach=ease(((g.ahead?120:78)-p.left+tangent(p))/(g.ahead?106:72));
- const preview=arc?f.entryLead*remaining:p.queued||(turn&&turn.angle>=14?clamp(turn.delta,-1,1)*approach:0);
+ const preview=direct?0:arc?f.entryLead*remaining:p.queued||(turn&&turn.angle>=14?clamp(turn.delta,-1,1)*approach:0);
+ // The commanded steering, not the road or rear slip, determines where
+ // a manual driver intends to go. A navigation-controlled arc may look
+ // inside the actual bend, but never previews a distant junction.
+ const raw=Math.sign(g.steer)*clamp((Math.abs(g.steer)-3)/93,0,1);
+ const manualTarget=direct&&g.orbit&&!p.lot&&!g.parked&&!g.done&&p.v>.15?
+  (p.free?raw||clamp(g.assistSteer||0,-1,1):arc?bend:0)*ease(p.v/8):0;
+ // Camera-only state: no look value is fed back into steering or physics.
+ const lookRate=5+.055*g.follow;
+ mix('manualLead',manualTarget,lookRate);
+ if(Math.abs(f.manualLead-manualTarget)<.001)f.manualLead=manualTarget;
  const orbitRate=(arc?12:8)*(.4+.003*g.follow);
  mix('lead',preview,orbitRate);
  // A selected stop enters the frame gently. Do not sway the camera
  // past every shop or override a queued turn or hand steering.
- const shop=!g.easyDrag&&g.via&&!p.queued&&!g.override&&!p.cross&&g.ahead&&g.orbit?roadside(g):null;
+ const shop=!direct&&g.via&&!p.queued&&!g.override&&!p.cross&&g.ahead&&g.orbit?roadside(g):null;
  const toBay=shop?p.left-siteLeft(shop,p.h)+(arc?arc.len-arc.s:0):Infinity;
  const lookAtShop=shop?shop.side*(p.h&1?-1:1)*ease((57-toBay)/42):0;
  mix('storeView',lookAtShop,4*(.65+.0035*g.follow));
  if(Math.abs(f.lead-preview)<.001)f.lead=preview;
  let correction=0;
- if(g.ahead&&g.orbit){
+ if(!direct&&g.ahead&&g.orbit){
   if(arc)correction=f.entryOffset*remaining;
   else if(turn&&preview){
    const aim=exitAim(g,turn,f.course);
@@ -6255,7 +6267,7 @@ function step(g,dt){
   if(Math.ceil(g.count)!==old)event(g,g.count?'tick':'start',g.count?'':'GO !');
   return;
  }
- if(!g.go)return;
+ if(!g.go){g.fx.manualLead=0;return}
  const p=g.p,s=g.s;
  g.time+=dt;
  if(g.prRest>0)g.prRest=Math.max(0,g.prRest-dt);
@@ -12376,10 +12388,12 @@ function chaseCamera(W,H,g,low){
  const ramp=panorama?Math.min(51,e.mouth):25;
  const shelter=e.tunnel&&!p.arc&&!p.cross?ease((Math.min(at-e.lo-e.mouth,e.lo+e.exit-at)+ramp)/(ramp-4)):0;
  const h=H*(panorama?.01+shelter*.305:high?.135+shelter*.18:side?.29:portrait?.39:.344);
- const stopView=g.ahead&&g.orbit&&!rear&&!side&&!high&&!p.queued?g.fx.storeView||0:0;
+ const direct=g.sim||g.easyDrag;
+ const stopView=!direct&&g.ahead&&g.orbit&&!rear&&!side&&!high&&!p.queued?g.fx.storeView||0:0;
  const focusShop=Math.abs(stopView);
+ const manualOrbit=direct&&!rear&&!p.lot&&!g.parked&&g.go&&g.orbit?(g.fx.manualLead||0)*orbitDegrees(g.orbit)*DEG:0;
  const zoom=(1+g.fx.zoom)*(1-focusShop*(portrait?.26:.09)),orbit=rear||!g.orbit?0:
-  g.fx.lead*orbitDegrees(g.orbit)*DEG+(g.ahead?g.fx.aimOffset:0)+stopView*Math.min(orbitDegrees(g.orbit),portrait?22:13)*DEG;
+  direct?manualOrbit:g.fx.lead*orbitDegrees(g.orbit)*DEG+(g.ahead?g.fx.aimOffset:0)+stopView*Math.min(orbitDegrees(g.orbit),portrait?22:13)*DEG;
  const longCar=prLongBody(g.car);
  const base=H*(panorama?(portrait?.65:.78):high?(portrait?.627:.704):portrait?(longCar?.593:.702):longCar?.635:.744);
  let f=clamp(W*.66,H*(portrait&&!high&&!rear&&!side?.56:.68),H*1.32)*(1-.056*p.v/190)*zoom*(panorama?1:high?.78:side?.92:1);
@@ -12391,7 +12405,12 @@ function chaseCamera(W,H,g,low){
  const offset=side?Math.min(.39,W*.36/f)*(1-indoor):0;
  // Swing the eye around the car at fixed radius. The viewing ray turns
  // by the same angle, so the car stays anchored without screen panning.
- const course=!p.lot&&!g.ahead&&g.follow===200?b.a:g.fx.course??b.a;
+ let course=!p.lot&&!g.ahead&&g.follow===200?b.a:g.fx.course??b.a;
+ // Suppress opposing follow lag during active look-around. Otherwise a
+ // slow chase camera can face outside a curve despite a positive input.
+ // Blend to the true heading at a substantial orbit; at zero retain the
+ // original follow behavior, and leave rear/photo views independent.
+ if(manualOrbit)course=b.a+wrap(course-b.a)*(1-ease(Math.abs(manualOrbit)/(8*DEG)));
  let bearing=streetBearing(course,geo.skew)-offset+(rear?Math.PI:orbit);
  const rival=g.duel;
  const towards=portrait&&!high&&!rear&&!side&&rival?rival.side*(
@@ -12918,11 +12937,11 @@ function preferences(){
    '<h3>操舵の感度</h3><div class="tabs">'+tab('response.soft','弱め',save.response==='soft')+tab('response.normal','標準',save.response==='normal')+tab('response.fast','強め',save.response==='fast')+'</div>':'')+
   '<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
   '<div class="rangeLine">進行方向の先読み<button id="aheadSwitch" class="pill" data-act="ahead" role="switch" aria-label="進行方向の先読み" aria-checked="'+save.ahead+'">'+(save.ahead?'オン':'オフ')+'</button></div>'+
-  '<p class="small">最大96m先を見渡し、右左折の予約中は選んだ道路の先を映します。</p>'+
+  (save.sim||save.drag?'<p class="small">追従時の視界を調整します。操舵方向への回り込みは先読みのオン・オフに関係なく有効です。</p>':'<p class="small">最大96m先を見渡し、右左折の予約中は選んだ道路の先を映します。</p>')+
   range('follow','カメラの角度追従速度')+
   '<p class="small">低いほどゆっくり向きが変わります。先読みオフ・200%で従来の追従速度です。</p>'+
-  range('orbit','予約中の回り込み角度')+range('tilt','カーブ中の傾き')+
-  '<p class="small">0°で回り込みを停止。先読みオンでは設定角度から交差点に近づくにつれて出口へ向きます。オフでは設定角度で固定します。</p>'+
+  range('orbit',save.sim||save.drag?'旋回方向への回り込み角度':'予約中の回り込み角度')+range('tilt','カーブ中の傾き')+
+  (save.sim||save.drag?'<p class="small">操舵方向に回り込み、操舵量に応じて設定角度まで向きます。ハンドルを戻すと自然に後方へ戻ります。0°で回り込みを停止します。</p>':'<p class="small">0°で回り込みを停止。先読みオンでは設定角度から交差点に近づくにつれて出口へ向きます。オフでは設定角度で固定します。</p>')+
   btn('close',g?'運転に戻る':'決定','action gold wide'),'slim tuning');
  for(const k of ['follow','orbit','tilt','encounter']){
   const slider=el(k+'Range');
@@ -12951,7 +12970,7 @@ function help(){
  '<h3>沿道の施設</h3><p>地図の施設マークを選ぶと、入口で自動停車します。施設の手前から通過直後まで表示される入店ボタンを押してください。通過後は自動で後退します。構内は自動で走行します。ブレーキで待機、アクセルで再開できます。退店後はアクセルで再出発します。</p>'+
  '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。日本とロンドンは左側通行、アメリカ・フランス・オランダは右側通行です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。地図の店舗マークで個別の店も選べます。指定した店の入口で自動停車します。案内なしのときは道路脇の大看板を目印に、「ブレーキで入店」が出たら通常ブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>街を選ぶ</h3><p>起動ごとに新しい街ができます。自由走行中に右上の地図を開き、目的地をタップするとナビを設定できます。「別の街を生成」で道路と建物の配置が変わります。気に入った街は番号を控えておくと、地図の下の「街番号」から呼び出せます。</p>'+
  '<p>荷物と乗客は接触やドリフトでダメージを受けます。送迎と搬送は赤信号も減点。接触なし、評価90以上で最高ランクです。</p>'+
- '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰・広域俯瞰の順に切り替わります。広域俯瞰では高い位置から遠くの車や交差点を見渡せます。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、予約中の回り込み角度、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
+ '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰・広域俯瞰の順に切り替わります。広域俯瞰では高い位置から遠くの車や交差点を見渡せます。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、回り込み角度（オートマは予約方向、マニュアル・ドラッグ操舵は旋回方向）、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
  '<p>キーボードは ↑↓ で加減速、スペースで急停止。オートマは ←→ でグリップ、Q・E でドリフト、A・D で車線変更。マニュアルは ←→ 長押しで深く曲がり、A・D で少し切ります。C で視点変更、V を押している間は後方確認。Esc で一時停止。</p>'+btn('close','OK','action gold wide'));
 }
 function audioButtons(){
@@ -14387,11 +14406,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.9';
+  document.title='ポケットラリー WORLD 2.10.0';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.9',button=el('worldUpdate');
+   const here='2.10.0',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

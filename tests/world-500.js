@@ -12,6 +12,16 @@ for(let mode of modes){
  if(mode===3)Object.assign(o,{roof:4,wing:1,wheels:2,intake:2,brake:true,stripe:3});
  let mesh;
  try{mesh=model.build(id,Math.min(2,mode),0,o,x,0)}catch(e){console.log(x.id+1,e.stack.slice(0,250));process.exit(1)}
+ // The mesh supplies paired tyre contact patches, except on crawler tracks.
+ const tyres=mesh.contacts;
+ assert(tyres.length%2===0 && (tyres.length>=4 || ['loader','excavator','tractor','crane','plow','dump','truck'].includes(x.shape)),x.name);
+ let prev=null;
+ for(let j=0;j<tyres.length;j+=2){
+  const [u,z,r,w]=tyres[j],other=tyres[j+1];
+  assert(tyres[j].every(Number.isFinite)&&r>0&&w>0&&Math.abs(u+other[0])<.0001&&z===other[1]&&r===other[2],x.name);
+  if(prev&&z!==prev.z)assert(z-prev.z>=r+prev.r-.0001,'Axle clearance '+(x.id+1)+' '+x.name);
+  prev={z,r}
+ }
  let {data:d,n}=mesh;if(!n||!d.every(Number.isFinite)){issues.push([x.id+1,'nan']);continue}
  lo=Math.min(lo,n);hi=Math.max(hi,n);all+=n;
  let xmin=1e5,xmax=-1e5,ymin=1e5,ymax=-1e5,zmin=1e5,zmax=-1e5;

@@ -686,23 +686,19 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #prAtlas .atStage:has(.atCar+.atCar) .atCar div{font-size:clamp(13px,2vmin,21px);padding-top:6px}
 @media (max-aspect-ratio:1/1){#prAtlas .atBody{grid-template-columns:100%;grid-template-rows:51% minmax(0,1fr)}#prAtlas .atTop b{font-size:1.24em}#prAtlas .atRight{gap:5px}#prAtlas .atResults button{min-height:52px}#prAtlas .atTop button{padding:5px 7px}#prAtlas .atStage.multi .atCar div{font-size:13px}#prAtlas .atStage.multi small{font-size:10px}}
 @media (max-height:450px){#prAtlas{padding:5px 8px;gap:5px}#prAtlas :is(button,input,select){min-height:30px;padding:4px 6px}#prAtlas .atLeft,#prAtlas .atRight{gap:4px}#prAtlas .atStage.multi small{display:inline;margin-right:7px;font-size:10px}#prAtlas .atStage.multi .atCar div{font-size:12px}}
-#stickPad,#buttons.dragMode>:not(#stickPad){display:none!important}
-#buttons.dragMode{width:min(36vw,294px);inset-inline:auto 0;bottom:5px}
-#buttons.dragMode.leftHand{inset-inline:0 auto}
-#buttons.dragMode #stickPad{display:block!important;width:100%;pointer-events:auto;touch-action:none;user-select:none;text-align:center;font:bold 13px sans-serif;color:white;overflow:hidden;border-radius:20px;border:2px solid #d4edff;background:#0c2145e8}
-#stickText{display:block;background:#214d86;line-height:29px;color:#fff}
-#stickZone{display:flex;position:relative;flex-direction:column;justify-content:space-between;height:clamp(95px,19vh,130px);padding:7px 0;font-size:12px}
-#stickZone>div{display:flex;justify-content:space-between;align-items:center;line-height:28px;background:#ffffff12;padding:0 10px}
-#stickZone>div:before{content:"";position:absolute;left:50%;top:18%;bottom:18%;border-left:1px dashed #98bed8aa}
-#stickZone>div:after{content:"";position:absolute;left:19%;right:19%;top:50%;border-top:1px dashed #98bed8aa}
-@media(orientation:portrait) and (max-height:700px){#stickZone{height:clamp(80px,14vh,100px);padding:3px 0}#stickText{line-height:23px}}
-#stickZone span:first-child{color:#7bfad7}#stickZone span:nth-child(3){color:#ffbdab}
-#stickDot{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px;border:2px solid #fff8;border-radius:50%;background:#ffffff18}
-#stickPad.active #stickDot{background:#ffce4866;border-color:#ffde60}
-#stickPad.active #stickText{background:#12665b}
+#buttons.dragMode>:not(#pedals){display:none!important}
+#buttons.dragMode #pedals{grid-template-columns:clamp(110px,24vmin,165px)}
+#buttons.dragMode #pedals button{height:clamp(42px,9vh,72px);font-size:clamp(13px,2.2vmin,18px)}
+#buttons.dragMode #pedals #hand{font-size:clamp(11px,1.82vmin,15px)}
+#buttons.dragMode #hand svg{display:none}
+#buttons.dragMode #gas:active{background:#057888}
+#dragMeter{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);height:9px;width:min(29vw,190px);border-radius:9px;background:#10274ad9;border:1px solid white;pointer-events:none}
+#dragMeter:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid white}
+#dragMeter i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;background:#ffd654;border:2px solid #18274b;border-radius:100%}
+@media(orientation:portrait){#buttons.dragMode #pedals button{height:clamp(43px,7.5vh,70px)}#dragMeter{bottom:4%;width:22vw}}
 .tuning .driveModes{grid-template-columns:1fr 1.2fr 1fr}
 #buttons.dragMode~#notice{pointer-events:none;bottom:auto;top:42%;max-width:52vw}
-@media(orientation:portrait){#buttons.dragMode{width:min(100%,330px)}}
+
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -741,10 +737,8 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
    <button class="tool" id="region" data-act="map.zone"></button>
    <button id="serviceHud" data-act="map"></button>
   </div>
+  <div id="dragMeter" hidden><i></i></div>
   <div id="buttons">
-   <div id="stickPad"><b id="stickText">触れて発進 ・ 左右で操作</b>
-    <div id="stickZone"><span>自動アクセル</span><div><b>◀ 左</b><b>右 ▶</b></div><span>↓ ブレーキ　↙ ↘ ドリフト</span><i id="stickDot"></i></div>
-   </div>
    <div id="steer"></div>
    <div id="thumb">
     <button id="thumbL" aria-label="左に曲がる"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 18L22 2V11H44V25H22V34Z" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><i></i></button>
@@ -5573,7 +5567,7 @@ function freeSteering(g,dt,ds){
  b.contact=Math.max(0,(b.contact||0)-dt);
  const against=b.contact>0&&raw*b.wall>0;
  const input=raw*(.62+.38*Math.abs(raw))*(against?.12:1);
- const drift=g.easyDrag?g.dragAxis<(b.tech?-.15:-.32)&&Math.abs(raw)>(b.tech?.45:.62):g.padTech!=null?g.padTech>0&&Math.abs(raw)>.04:g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
+ const drift=g.easyDrag?g.brake>0&&Math.abs(raw)>(b.tech?.32:g.brake===2?.4:.62):g.padTech!=null?g.padTech>0&&Math.abs(raw)>.04:g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
  const tech=drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?(g.padTech??(1+g.brake)):2:0;
  if(tech>b.tech){
   if(!b.tech){g.drifts++;g.combo++;g.chain=7;harm(g,14)}
@@ -5706,12 +5700,12 @@ function roadDrive(g,point,dt){
 function prepareDrive(g,dt){
  const p=g.p;
  const steer=g.sim?Math.abs(g.steer)>3:g.racing&&g.raceKey;
- if(steer||g.dragAxis!=null)g.override=1.35;
+ if(steer)g.override=1.35;
  else g.override=Math.max(0,g.override-dt);
  if(g.racing&&steer&&p.queued&&racingZone(p)){
   p.queued=0;p.slide=false
  }
- if((steer||g.dragAxis!=null)&&p.arc&&(g.sim||world.nodes[p.arc.node].arms.length>=3)){
+ if(steer&&p.arc&&(g.sim||world.nodes[p.arc.node].arms.length>=3)){
   const c=p.arc;
   p.free={...pose(p),slip:bodySlip(c),rate:0,tech:0};
   p.h=c.prev;p.i=c.node;p.left=tangent(p);p.arc=null;p.cross=true;
@@ -6214,18 +6208,13 @@ function step(g,dt){
  if(reserve)vMax=Math.min(32,vMax);
  const surface=direction(p).road,permit=prApproach(g,surface),power=g.prGrip;
  vMax=Math.min(vMax*power,permit);
- const axis=g.dragAxis;
- if(g.easyDrag&&axis>0){
-  const turn=clamp((Math.abs(g.steer)-20)/76,0,1);
-  vMax=Math.min(vMax,top+(Math.min(62,top)-top)*Math.sqrt(turn))
- }
- const drive=s.accel*(axis>0?axis:g.gas===2?1:.52)*(1-.25*wear)*power;
- const a=g.gas?Math.max(axis>0?3*axis:3,drive-geo.grade*(s.body==='offroad'?6:23))+(p.boost?19:0):0;
+ const drive=s.accel*(g.gas===2?1:.52)*(1-.25*wear)*power;
+ const a=g.gas?Math.max(3,drive-geo.grade*(s.body==='offroad'?6:23))+(p.boost?19:0):0;
  // Only stop at a chosen shop or at the end of map-supplied cruise.
  // A reserved turn lets the driver pass the shop and re-route.
  const shop=roadside(g),autoStop=!p.arc&&!p.cross&&guidedStop(g);
  const entry=shop?siteLeft(shop,p.h):r,prevLeft=p.left,prevRoad=p.h;
- const dec=Math.max(s.brake*(axis<0?Math.max(autoStop?1.2:.42,.42-.9*axis+1.28*axis**4):g.brake===2?2.6:g.brake||autoStop?1.2:.42),
+ const dec=Math.max(s.brake*(g.brake===2?2.6:g.brake||autoStop?1.2:.42),
   permit<=p.v+7?Math.max(70,(p.v*p.v-400)/(7.2*Math.max(1,Math.abs(surface.tollS-roadAt(p))-5))):power<1?49:0);
  if(autoStop)vMax=Math.min(vMax,Math.sqrt(7.2*dec*Math.max(0,p.left-entry)));
  const old=p.v;
@@ -6280,7 +6269,7 @@ function step(g,dt){
   }
   const atShop=shop&&prevRoad===p.h&&!p.cross;
   const pullIn=atShop&&!p.queued&&(g.via?(autoStop||g.brake===1&&g.padTech!==2):
-   g.padTech!==2&&g.brake===1&&!g.gas&&(!g.easyDrag||Math.abs(g.steer)<25));
+   g.padTech!==2&&g.brake===1&&!g.gas&&(!g.easyDrag||p.v<12&&Math.abs(g.steer)<25));
   if(pullIn&&p.left<=entry+17){
    // A short braking window outside the driveway. Leave through the
    // same approach with the previous mission destination intact.
@@ -12664,6 +12653,7 @@ document.addEventListener('click',e=>{
  }
 },true);
 function clearInput(){
+ clearFeet();
  if(stick){interruptedPointer=stick.id;endDrag()}
  if(thumb)interruptedPointer=thumb.id;
  if(g)g.sidePulse=0;
@@ -12780,6 +12770,7 @@ function brief(m){
 }
 function applyLayout(){
  el('buttons').classList.toggle('dragMode',save.drag);
+ el('hand').lastChild.nodeValue=save.drag?'ハンドブレーキ':'急停止';
  el('buttons').classList.toggle('simulator',save.sim);
  el('buttons').classList.toggle('oneHand',save.oneHand);
  el('buttons').classList.toggle('leftHand',(!save.sim||save.oneHand)&&save.hand==='left');
@@ -12795,8 +12786,8 @@ function preferences(){
   return '<label class="rangeLine" for="'+id+'Range">'+title+'<b id="'+id+'Value">'+readout(id)+'</b></label>'+
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
- sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','１本ドラッグ',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.drag?'<p class="small">道路かパッドに触れると自動で加速します。指を左右に滑らせて運転し、中央に戻すと道に沿って姿勢が整います。交差点は自分で曲がります。<br>下に引くとブレーキ。速度が乗ったら斜め下に大きく引いてドリフト。指を離すと惰性で進みます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+ sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
+  (save.drag?'<p class="small">アクセル・ブレーキ・ハンドブレーキは押している間だけ効きます。アクセルは長押しで全開。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>上下の動きは無効です。速度が乗ったらハンドブレーキを押しながら大きく切ってドリフトできます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p>'+
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
@@ -12825,7 +12816,8 @@ function help(){
  sheet('help','運転ガイド',
  '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
- '<h3>ペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
+ '<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは押している間だけ効きます。指を離すと惰性走行します。</p>'+
+ '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、パワーで全開ドリフト、制動でブレーキングドリフト、サイドで最も急なハンドブレーキドリフト。サイドは押した瞬間だけ強く減速し、押し続けても制動は続きません。低速ではグリップのまま加減速します。</p>'+
  '<p>離すと走行中は元のアクセル段に戻ります。停車や入店は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
@@ -13958,61 +13950,77 @@ function movePad(t,x,y){
  t.row=row;
  turnPad(g,t,padAngle((t.x-t.cx)/t.half,save.response),padTech[row]);
 }
-// Independent analog axes. Never enqueue turns or snap to lanes.
+// Steering is relative to the touch origin. A separate steering finger
+// takes precedence over sliding a held pedal.
 let stick=null;
-function dragRead(){
- const t=stick,x=t?.dx||0,y=t?.dy||0;
- const label=x?(x<0?'左 ':'右 ')+Math.round(100*Math.abs(x))+'%':'直進';
- const pedal=y<0?'ブレーキ '+Math.round(-100*y)+'%':'自動アクセル';
- set('stickText',t?label+'　'+pedal:'触れて発進 ・ 左右で操作');
- const dot=el('stickDot');
- dot.style.left=(50+x*41)+'%';dot.style.top=(50-Math.min(0,y)*33)+'%';
- el('stickPad').classList.toggle('active',!!t)
-}
+const feet=new Map();
 function endDrag(){
- const t=stick;if(!t)return;
+ if(!stick)return;
  stick=null;
- if(g&&t.active){
-  steerWheel(g,0);g.dragAxis=null;
-  if(!g.navGas&&!g.p.lot&&!g.done&&g.duel?.phase!=='count')g.gas=g.brake=0;
-  dirty=true
- }
- dragRead()
+ if(g){steerWheel(g,0);dirty=true}
+ el('dragMeter').hidden=true
 }
 function dragMove(e){
- const t=stick;
- if(!t||e.pointerId!==t.id||!g||panel||g.done||g.wait||g.parked||g.duel?.phase==='count')return;
- const reach=t.unit*3.35;
- const x=e.clientX-t.x,down=e.clientY-t.y;
- const strength=clamp((Math.abs(x)-6)/(reach-6),0,1);
- const power=save.response==='soft'?1.8:save.response==='fast'?1.06:1.42;
- const dx=g.p.lot?0:Math.sign(x)*Math.pow(strength,power);
- // Ignore the slight downward arc of the thumb while steering.
- const threshold=t.dy<0?.48:.74;
- const dy=down>t.unit*threshold?-clamp((down/t.unit-.45)/1.55,.06,1):1;
- const last=t.dy;t.dx=dx;t.dy=dy;t.active=true;
- if(g.p.lot){
-  if(dy&&Math.sign(dy)!==Math.sign(last))command(g,dy>0?'gas':'brake')
- }else{
-  steerWheel(g,dx?Math.sign(dx)*3+93*dx:0);
-  g.dragAxis=dy;g.override=1.35;
-  if(dy&&Math.sign(dy)!==Math.sign(last))command(g,dy>0?'gas':'brake');
-  g.navGas=false;g.gas=dy>0?2:0;g.brake=dy<-.90?2:dy<0?1:0
+ if(!g||panel||g.done||g.wait||g.parked||g.p.lot)return;
+ const foot=feet.get(e.pointerId);
+ if(!stick&&foot&&Math.abs(e.clientX-foot.x)>7)stick=foot;
+ if(!stick||stick.id!==e.pointerId)return;
+ const x=e.clientX-stick.x;
+ const reach=clamp(Math.min(innerWidth,innerHeight)*.18,56,85);
+ const f=clamp((Math.abs(x)-6)/(reach-6),0,1);
+ const dx=Math.sign(x)*Math.pow(f,save.response==='soft'?1.8:save.response==='fast'?1.06:1.42);
+ steerWheel(g,dx?Math.sign(dx)*3+93*dx:0);
+ const meter=el('dragMeter');meter.hidden=false;
+ meter.firstElementChild.style.left=(50+43*dx)+'%';
+ dirty=true
+}
+function footKey(){
+ let key='';
+ for(const f of feet.values()){
+  if(f.key==='hand')return 'hand';
+  if(!key||f.key==='brake')key=f.key
  }
- dirty=true;dragRead()
+ return key
+}
+function pedalChange(prev){
+ const key=footKey();
+ if(key===prev||!g||panel||g.done||g.wait||g.parked||g.duel?.phase==='count')return;
+ if(key){
+  command(g,key);
+  if(!g.p.lot){
+   g.gas=key==='gas'?1:0;g.brake=key==='hand'?2:key==='brake'?1:0;
+   g.throttleTime=0
+  }
+ }else if(!g.p.lot){g.gas=g.brake=0;g.throttleTime=null}
+ if(key!=='gas')g.throttleTime=null;
+ handle();dirty=true;if(!panel)hud(true)
+}
+function clearFeet(){
+ if(!feet.size)return;
+ feet.clear();
+ if(g){g.throttleTime=null;if(!g.p.lot&&!g.navGas)g.gas=g.brake=0}
 }
 function bindDrag(){
- for(const area of [canvas,el('stickPad')]){
+ for(const area of [canvas,...el('pedals').querySelectorAll('button')]){
   area.addEventListener('pointerdown',e=>{
-   if(!save.drag||!g||panel||g.done||e.button!==0||g.wait||g.parked)return;
-   e.preventDefault();if(stick)return;
+   if(!save.drag||!g||panel||g.done||e.button!==0||g.wait||g.parked||g.duel?.phase==='count')return;
+   const finger={id:e.pointerId,x:e.clientX,key:area.id};
+   e.preventDefault();
+   if(area===canvas){
+    if(g.p.lot||stick&&!feet.has(stick.id))return;
+    endDrag();stick=finger
+   }
    radio.enable();area.setPointerCapture(e.pointerId);
-   stick={id:e.pointerId,x:e.clientX,y:e.clientY,unit:clamp(Math.min(innerWidth,innerHeight)*.055,17,25),dx:0,dy:0};
-   dragMove(e)
+   if(area!==canvas){
+    const prev=footKey();feet.set(finger.id,finger);pedalChange(prev)
+   }
   });
   area.addEventListener('pointermove',dragMove);
   for(const k of ['pointerup','pointercancel','lostpointercapture'])area.addEventListener(k,e=>{
-   if(stick?.id===e.pointerId)endDrag()
+   if(stick?.id===e.pointerId)endDrag();
+   if(feet.has(e.pointerId)){
+    const prev=footKey();feet.delete(e.pointerId);pedalChange(prev)
+   }
   })
  }
 }
@@ -14053,6 +14061,10 @@ function bindThumb(){
  });
 }
 function driveTick(dt){
+ if(g.throttleTime!=null&&g.easyDrag&&g.gas===1&&footKey()==='gas'){
+  g.throttleTime+=dt;
+  if(g.throttleTime>=.33){g.gas=2;g.throttleTime=null;dirty=true}
+ }
  if(g.p.lot){advance(g,dt);return}
  if(!g.sim){advance(g,dt);return}
  if(thumb?.turning){thumb.age+=dt;if(!thumb.single)steerAt(thumb,thumb.x)}
@@ -14072,7 +14084,7 @@ function hud(force){
   const q=lot.path.plan,arrival=!lot.path.out;
   set('goal',(arrival?'入庫　':'出庫　')+prService(q.site)[0]);
   set('next',lot.action);set('bend',q.label);
-  set('score',lot.stopped?(save.drag?'触れて再開':'アクセルで再開'):'構内自動走行');
+  set('score',lot.stopped?('アクセルで再開'):'構内自動走行');
   const a=el('arrow'),code=lot.stopped?'stop':lot.sample.back?'down':'up';
   if(a.dataset.code!==code){a.dataset.code=code;a.innerHTML=code==='down'?'R':ico(code)}
   set('speed',Math.round(g.p.v));set('grade',(q.ramp&&lot.sample.y>q.wall?'B1　':'')+Math.round(lot.at.y)+' m');
@@ -14165,14 +14177,14 @@ function hud(force){
  if(!g.go)note=g.mode==='free'?(save.oneHand?'アクセルで発進 ・ 上下で技を変更':g.sim?(save.pressTime?'アクセルで発進 ・ 長押しで深く旋回':'アクセルで発進 ・ 矢印の外側ほど急旋回'):'アクセルで発進 ・ 長押しで全開'):'アクセルでスタート';
  else if(autoStop&&arrival<70)note='まもなく自動停車';
  else if(g.wait<=0&&!g.gas&&p.v<1)note='アクセルで発進';
- else if(!g.via&&bayDistance<70&&!g.wait)note=inBay?'ブレーキで入店':'まもなく '+prService(site)[0];
+ else if(!g.via&&bayDistance<70&&!g.wait)note=inBay?(save.drag?'減速してブレーキで入店':'ブレーキで入店'):'まもなく '+prService(site)[0];
  else if(stop&&arrival<70&&!g.wait)note=inBay?'ブレーキで停車！':'まもなく停車';
  else if(g.padTech>0&&!p.free?.tech&&p.v<g.s.lo)note='グリップ ・ '+g.s.lo+' km/h から';
  else if(p.free?.tech)note=driftNames[p.free.tech];
  else if(freeTurn&&manualDrive(g))note='自由操舵 ・ 左右を押して旋回';
  else if(p.slide)note='ドリフト '+g.s.lo+'～'+g.s.hi+' km/h';
  else if(p.boost>0)note='TURBO !';
- if(save.drag&&(!g.go||note==='アクセルで発進'))note='触れて発進 ・ 左右でハンドル操作';
+ if(save.drag&&(!g.go||note==='アクセルで発進'))note='アクセルで発進 ・ 左右ドラッグで操舵';
  visible('notice',!!note);if(note){set('notice',note);el('notice').classList.toggle('longStart',!g.go&&prLongBody(g.car))}
  if(force||stamp-mapAt>95){
   drawMap(el('mini').getContext('2d'),g);mapAt=stamp;
@@ -14208,11 +14220,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.6.0';
+  document.title='ポケットラリー WORLD 2.7.0';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.6.0',button=el('worldUpdate');
+   const here='2.7.0',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14276,10 +14288,11 @@ function setup(){
  for(const b of document.querySelectorAll('#steer button,#pedals button')){
   b.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;
+   if(save.drag)return;
    e.preventDefault();b.setPointerCapture(e.pointerId);trigger(b.id,e.pointerId);
   });
   for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,e=>release(e.pointerId));
-  b.addEventListener('click',e=>{if((!e.detail&&!(e.pointerId>0))||!window.PointerEvent){trigger(b.id,'tap');release('tap')}});
+  b.addEventListener('click',e=>{if(!save.drag&&((!e.detail&&!(e.pointerId>0))||!window.PointerEvent)){trigger(b.id,'tap');release('tap')}});
  }
 }
 let swipe=null;

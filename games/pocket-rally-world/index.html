@@ -13051,7 +13051,7 @@ function openService(){
  switch(loc.type){
   case 0:case 1:tab=loc.type?'engine':'cars';garage(true);break;
   case 2:prAtStore(loc);break;
-  case 3:prPhone('auction',loc.id);break;
+  case 3:prAtStore(loc);break;
   case 4:case 5:maintenance();break
  }
 }
@@ -13095,7 +13095,7 @@ function shopPanel(key,o,content,foot,options={}){
  preview=o;
  const inside=garage?inCabin():showCabin&&!isBike(o);
  const label='<div class="venueTitle"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="'+shopVignettes[k]+'"/></svg></span>'+
-  '<div>'+services[k][0]+'<small>'+cities[city][2]+'　/　'+shopTitles[k]+'</small></div></div>';
+  '<div>'+phTxt(site?(k===3?phVenue(site):prService(site)[0]):services[k][0])+'<small>'+cities[city][2]+'　/　'+(site&&k===2&&['hotel','motel'].includes(prStore(site)?.kind)?'フロント':shopTitles[k])+'</small></div></div>';
  const angles=garage&&!inside?'<div class="angles">'+['斜め','正面','側面','背面','上から'].map((v,i)=>btn('angle.'+i,v,'angle')).join('')+'</div>':'';
  const cabin=!garage&&!isBike(o)&&(k===2||k===3);
  const model='<div class="bay'+(inside?' cockpit':'')+'"><canvas id="'+(garage?'turntable':'exhibit')+'" class="model" aria-label="'+carName(o)+'"></canvas>'+
@@ -13109,7 +13109,7 @@ function shopPanel(key,o,content,foot,options={}){
  const shell=overlay.querySelector('.venue');
  if(site&&g.mode==='free'&&![2,3].includes(k)){
   const camp=document.createElement('button');camp.className='lotNap';camp.textContent='車中泊';
-  camp.onclick=()=>prPhone('rest');shell.querySelector('.bar .wallet').before(camp)
+  camp.onclick=()=>phSleep(0);shell.querySelector('.bar .wallet').before(camp)
  }
  shell.style.setProperty('--shop',shopTints[k]);
  shell.querySelector('.bay').prepend(shopBackdrop(k,city));
@@ -13416,6 +13416,11 @@ function phPrice(x,type){
 }
 function phTitle(){return (ph.from?'在庫':'')||prApps[ph.app]?.[0]||'スマホ'}
 function phShell(html,heading,back='home'){
+ if(ph.local&&inShop()){
+  const dest=back==='back'?'back':'desk';
+  sheet('catalog',phBtn(dest,dest==='back'?'‹ 一覧':'‹ 店内','phSub')+(heading||phTitle()),html,'prMob catalog');
+  return
+ }
  const head=(back?phBtn(back,back==='home'?ico('phone'):'‹ 戻る','phSub'):'')+(heading||phTitle());
  sheet('phone',head,html,'prMob');
 }
@@ -13427,18 +13432,25 @@ function phFree(){
  if(g.mode!=='free'||g.parked||g.p.lot||g.duel?.phase==='count'){phNotice('フリードライブで道路に出てから使えます。');return false}
  return true
 }
-function prAtStore(s){
- const d=prStore(s);
- if(d.kind==='motel'||d.kind==='hotel')prPhone('rest',s.id);
- else prPhone('stock',s.id)
+function prAtStore(s,message=''){
+ const auction=s.type===3,d=prStore(s),hotel=d?.kind==='hotel',inn=hotel||d?.kind==='motel';
+ const row=(key,title,cost=0)=>purchase('desk.'+key,title,cost,false,key==='camp'?'second':'');
+ const actions=auction?row('auction','出品車を見る')+row('rx','特別競り RX'):
+  inn?row(hotel?'hotel':'motel',hotel?'宿泊する ・ 8時間':'宿泊する ・ 5時間',hotel?100:45):
+  row('stock','在庫車を見る　'+prStock(s).length+'台')+(d.kind==='dealer'?row('legacy','旧型RS在庫'):'');
+ const content='<div class="scroll serviceList">'+
+  '<p class="report" role="status">'+phTxt(message||(auction?'オークション受付':inn?'フロント　'+prTime(prClock()):d.desc))+'</p>'+
+  actions+(g.mode==='free'?row('camp','駐車場で車中泊 ・ 4時間'):'')+'</div>';
+ shopPanel('service',g.car,content,exitShop(),{tag:'愛車',detail:badgeInfo(g.car)})
 }
-function prPhone(app='home',id=null){
+function prPhone(app='home',id=null){openDirectory(app,id,false)}
+function openDirectory(app,id,local){
  if(!g)return;
  const city=phCity(),byBrand=new Map();
  for(const s of world.sites)if(s.type===2&&s.prRole==='dealer'){
   const k=prStore(s).make;if(!byBrand.has(k))byBrand.set(k,[]);byBrand.get(k).push(s)
  }
- ph={app,id,city,limit:-1,cat:0,page:0,term:'',tab:0,auctions:phLocal(),byBrand,turn:2.45,epoch:Math.floor(prClock()/4),posts:[],origin:pose(g.p)};
+ ph={local,app,id,city,limit:-1,cat:0,page:0,term:'',tab:0,auctions:phLocal(),byBrand,turn:2.45,epoch:Math.floor(prClock()/4),posts:[],origin:pose(g.p)};
  if(app==='meet'&&id!=null)ph.city=id;
  if(app==='stock')ph.from=siteById(id);
  if(app==='auction'&&id)ph.venue=id;
@@ -13632,6 +13644,11 @@ function phSleep(type){
  if(save.cash<price)return;
  save.cash-=price;prSleep(hours);g.prRest=Math.max(g.prRest||0,[180,300,420][type]);
  saveNow();dirty=true;
+ if(inShop()){
+  const site=inShop(),msg=hours+'時間休息　'+prTime(prClock())+'　操舵応答 ＋20%';
+  if([2,3].includes(site.type))prAtStore(site,msg);else{openService();toast(msg)}
+  return
+ }
  phShell(phCard('起床　'+prTime(prClock()),hours+'時間眠りました。操舵応答と車線変更速度 ＋20% / '+Math.round(g.prRest/60)+'分',btn('close','運転に戻る','phBtn phGo')+phBtn('app.rest','宿泊先一覧')),'休息完了')
 }
 function phCustomize(x,r){
@@ -13755,10 +13772,11 @@ function phBack(){
  if(ph.scroll)phQ('.inner').scrollTop=ph.scroll
 }
 overlay.addEventListener('click',e=>{
- const b=e.target.closest('[data-ph]');if(!b||b.disabled||panel!=='phone')return;
+ const b=e.target.closest('[data-ph]');if(!b||b.disabled||!['phone','catalog'].includes(panel))return;
  const [k,a,z]=b.dataset.ph.split('.'),n=+a;
  e.stopPropagation();radio.enable();radio.play('select');
  switch(k){
+  case 'desk':openService();break;
   case 'home':prPhone();break;
   case 'app':
    if(['map','photo','prefs'].includes(a)){if(g.parked){phNotice('出庫後に使えます。');break}runAction(a)}
@@ -13814,6 +13832,14 @@ function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='ph
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
+  case 'desk':{
+   const site=inShop();if(!site)return;
+   if(b==='legacy')dealer(1);
+   else if(b==='rx')auction();
+   else if(b==='stock'||b==='auction')openDirectory(b,site.id,true);
+   else phSleep(b==='hotel'?2:b==='motel'?1:0);
+   break
+  }
   case 'phone':if(!g)start('free');prPhone('home');break;
   case 'free':start('free');break;
   case 'close':if(g&&g.done)start('free');else close();break;
@@ -14231,11 +14257,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.0';
+  document.title='ポケットラリー WORLD 2.9.1';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.0',button=el('worldUpdate');
+   const here='2.9.1',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14324,7 +14350,7 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(e.repeat)return;
  if(panel==='lookup'&&k==='Enter'&&!e.isComposing){e.preventDefault();runAction('load');return}
- if(k==='Escape'){if(panel==='phone'&&el('phCar')){phBack();return}if(panel==='phone'&&ph.app!=='home'){prPhone();return}if(panel)runAction('close');else if(g)runAction('pause');return}
+ if(k==='Escape'){if(panel==='catalog'){if(el('phCar'))phBack();else openService();return}if(panel==='phone'&&el('phCar')){phBack();return}if(panel==='phone'&&ph.app!=='home'){prPhone();return}if(panel)runAction('close');else if(g)runAction('pause');return}
  if(panel)return;
  if(!g&&k==='Enter'){e.preventDefault();runAction('free');return}
  if(!g)return;

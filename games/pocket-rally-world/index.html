@@ -3758,6 +3758,8 @@ function tune(o){
 const sessionLotSeed=Date.now()>>>0;
 // Keep the original 0..400 save scale. The UI and camera use half-degrees.
 const FOLLOW_DEFAULT=100;
+const drawDistancePercent=n=>Number.isFinite(n)?clamp(Math.round(n),10,500):100;
+const drawDistanceScale=n=>drawDistancePercent(n)/100;
 const orbitDegrees=percent=>Math.round(percent*90/400*2)/2;
 function profile(data={}){
  const cars=readCollection(data);
@@ -3772,6 +3774,7 @@ function profile(data={}){
   oneHand:data.oneHand===true||data.sim===true,sim:data.oneHand===true||data.sim===true,
   pressTime:data.pressTime===true,response:['soft','fast'].includes(data.response)?data.response:'normal',
   drag:data.drag===true&&!data.sim&&!data.oneHand,racing:false,hand:data.hand==='left'?'left':'right',
+  drawDistance:drawDistancePercent(data.drawDistance),
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
   ahead:data.ahead!==false,follow:Number.isFinite(data.follow)?clamp(Math.round(data.follow),10,200):FOLLOW_DEFAULT,
   encounter:Number.isFinite(data.encounter)?clamp(Math.round(data.encounter),0,100):20,
@@ -5435,7 +5438,7 @@ function newGame(mode,save,zone=0,origin=null){
  if(origin)p.aim=origin.aim;
  if(origin?.free){p.free={...origin.free,rate:0,tech:0,slip:0,contact:0};p.cross=origin.cross}
  if(origin&&origin.arc)p.arc={...origin.arc,fast:false,slide:false,sway:origin.arc.sway};
- const g={mode,p,s,car,prRest:save.rest,zone,fx:feel(),via:null,navGas:false,easyDrag:save.drag,sim:save.sim||save.drag,racing:save.racing,raceKey:'',override:0,steer:0,orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
+ const g={mode,p,s,car,prRest:save.rest,zone,fx:feel(),via:null,navGas:false,easyDrag:save.drag,sim:save.sim||save.drag,racing:save.racing,raceKey:'',override:0,steer:0,drawDistance:drawDistancePercent(save.drawDistance),orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
   wait:0,stage:0,goal:null,goals:[],stars:save.stars,progress:0,combo:0,chain:0,earned:0,done:null,count:0,
   coins:[],traffic:[],out:0,road:district(p),drifts:0,passed:0,gap:38,track:[],rival:null,coinsPicked:0};
  g.encounter=save.encounter;g.encounterTimer=20;
@@ -9700,6 +9703,7 @@ const drawCity = (function () {
  // Topology stays available to the navigator. A sector owns its geometry
  // and prop batches until it is complete, then becomes visible atomically.
  const jobs=new Map(),built=new Map();
+ let bounds=[];
  const clock=()=>typeof performance==='undefined'?0:performance.now();
  function prepare(id,immediate=false){
   if(built.has(id))return;
@@ -9710,21 +9714,39 @@ const drawCity = (function () {
    if(step.done){built.set(id,step.value);jobs.delete(id);return}
   }while(immediate||clock()<until)
  }
- function stream(cam){
+ function stream(cam,reach){
   if(town!==world){
-   town=world;built.clear();jobs.clear();prepare(6,true)
+   town=world;built.clear();jobs.clear();
+   bounds=world.islands.map(()=>({minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity}));
+   for(const e of world.roads)if(!e.link){
+    const b=bounds[e.city];if(!b)continue;
+    b.minX=min(b.minX,e.minX);b.maxX=max(b.maxX,e.maxX);
+    b.minZ=min(b.minZ,e.minZ);b.maxZ=max(b.maxZ,e.maxZ)
+   }
+   prepare(6,true)
   }
   const e=cam.street,city=e?e.city:nearestCity(cam.x,cam.z);
+  const wanted=new Set([6]),next=[];
   if(e?.link){
    const start=world.nodes[e.a],end=world.nodes[e.b],forward=!(cam.dir&1);
    const src=forward?start:end,dst=forward?end:start;
-   if(!built.has(src.city))prepare(src.city,true);
-   // Far blocks are beyond both mirrors and the largest camera frustum.
-   if(built.size>2)for(const key of built.keys()){
-    if(key!==6&&key!==src.city&&key!==dst.city)built.delete(key)
-   }
-   prepare(dst.city,distance(cam,dst)<275)
-  }else prepare(city,true)
+   wanted.add(src.city);wanted.add(dst.city);
+   prepare(src.city,true);
+   if(distance(cam,dst)<275)prepare(dst.city,true);
+   else next.push({id:dst.city,d:distance(cam,dst)})
+  }else{wanted.add(city);prepare(city,true)}
+  // Adjacent cities are generated in short time slices instead of
+  // synchronously building the entire expanded world on a slider change.
+  for(let id=0;id<bounds.length;id++){
+   if(wanted.has(id))continue;
+   const b=bounds[id],d=Math.hypot(max(0,b.minX-cam.x,cam.x-b.maxX),max(0,b.minZ-cam.z,cam.z-b.maxZ));
+   if(d<=reach+80){wanted.add(id);next.push({id,d})}
+  }
+  for(const id of built.keys())if(!wanted.has(id))built.delete(id);
+  for(const id of jobs.keys())if(!wanted.has(id))jobs.delete(id);
+  next.sort((a,b)=>a.d-b.d);
+  const task=next.find(o=>!built.has(o.id));
+  if(task)prepare(task.id,false)
  }
  // Resolve a landmark's actual generated approach only after the user selects it.
  // A one-off scan never keeps a distant city's geometry in the renderer.
@@ -10746,15 +10768,19 @@ const drawCity = (function () {
  }
 
  return function drawCity(c,W,H,cam,t,actors){
-  if(!assets)assets=pixels16.makeAssets();stream(cam);
+  if(!assets)assets=pixels16.makeAssets();
   const {x:cx,z:cz,a,eye,f:F,low}=cam, sa=sin(a), ca=cos(a);
   const pitch=cam.grade||0;
   const horizon=cam.horizon+F*pitch,half=W*.5,slope=half/F;
   const datum=(cam.alt??world.ground(cx,cz))-pitch*(cam.subjectDepth||0);
   const eyeY=datum+eye;
-  const near=max(.3,F*eye/(H-cam.horizon)-.25),range=cam.panorama?(low?170:248):low?118:181;
-  // Conservative upper bound for visible() at r <= 64 m.
+  const scale=drawDistanceScale(cam.drawDistance),baseRange=cam.panorama?(low?170:248):low?118:181;
+  const near=max(.3,F*eye/(H-cam.horizon)-.25);
+  // Retain the hero's road/ground even in the lowest setting and high
+  // camera modes. Other model thresholds scale from their original value.
+  const range=max(baseRange*scale,(cam.subjectDepth||0)+8);
   const reach=Math.hypot(range+64,(range+64)*slope+64*(1+slope))+1;
+  stream(cam,reach);
   const level=()=>horizon;
   let deck=0;
   const bend=cam.bend||0;
@@ -11020,6 +11046,7 @@ const drawCity = (function () {
     const tm=cam.walk?.time??t,coast=bird===0||bird===1||bird===19;
     const count=bird===16||bird===20?1:coast?5:3;
     for(let j=0;j<count;j++){
+     if(42+j*12>104*scale)continue;
      const u=(tm*(bird===6?.114:.066)+j*.347-a*F/W+33)%1;
      const x=((u+1)%1*1.24-.12)*W,y=horizon-H*(.13+(j%3)*.052+.033*sin(tm*1.12+j));
      const tile=assets.fauna.fly[bird][floor(tm*(bird===6?11:coast?4:6)+j*2)%4];
@@ -11029,7 +11056,7 @@ const drawCity = (function () {
    }
 const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    const wx=half+Math.atan2(sin(angle),cos(angle))*F,r=F*min(.23,63/Math.hypot(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz));
-   if(r>F*.045&&wx>-r&&wx<W+r)billboard(assets.wheel,wx-r,horizon-r*2.22,r*2,r*2.235,0);
+   if(r>F*.045/scale&&wx>-r&&wx<W+r)billboard(assets.wheel,wx-r,horizon-r*2.22,r*2,r*2.235,0);
    rgb.fill(index===5&&e?.zone!==7?0xff76b0dd:0xffccb513,line*W);
    if(min(cx,cz,1080*SCALE-cx,1010*SCALE-cz)<range){
     for(let i=0;i<76;i++){
@@ -11062,11 +11089,11 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    kind=7;
    for(const tile of nearby)if(tile.verge){
     const d=tile.d*(cam.panorama?(low?1.4:1):low?2:1.32);
-    for(const mark of tile.verge)if(d<mark.far)plane(mark,shade(mark.color,tile.depth),mark.lift,true)
+    for(const mark of tile.verge)if(d<mark.far*scale||tile.depth<(cam.subjectDepth||0)+5&&mark.far>=100)plane(mark,shade(mark.color,tile.depth),mark.lift,true)
    }
    for(let phase=0;phase<3;phase++)for(const tile of nearby){
     const d=tile.d*(cam.panorama?(low?1.4:1):low?2:1.32);
-    for(const mark of tile.paint[phase])if(d<mark.far){
+    for(const mark of tile.paint[phase])if(d<mark.far*scale||phase===0&&tile.depth<(cam.subjectDepth||0)+8){
      const col=mark.color;
      kind=phase<2?phase+2:col==='#88a3bb'||col==='#7588a3'||col==='#8196ab'?5:4;
      plane(mark,shade(col,tile.depth),mark.lift,phase<2)
@@ -11074,7 +11101,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    }
    kind=4;
    for(const mark of cam.tracks||[]){
-    if(abs(cx-mark[0].x)+abs(cz-mark[0].z)<86)plane(mark,mark.under?'#1d222dd1':'#141c32a8',.026);
+    if(abs(cx-mark[0].x)+abs(cz-mark[0].z)<86*scale)plane(mark,mark.under?'#1d222dd1':'#141c32a8',.026);
    }
   }
   // A shop's local +Z points away from its street. All four walls and
@@ -11377,7 +11404,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     face(road?img:back?img.rear:img.flank,ps[j],ps[(j+1)%4],o.size,fog,j===2||j===3,j===0?gate:null)
    }
    if(!cut)rooftop(o,fog,dist);
-   if(o.shop&&o.d<(low?53:80)&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
+   if(o.shop&&o.d<(low?53:80)*scale&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
   }
   function visible(p,r){
    return p.d>-r&&p.d<range+r&&abs(p.x+shift(p.d)*p.d/F)<p.d*slope+r*(1+slope)
@@ -11398,14 +11425,14 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     if(wall&&!(o.shop&&o.shop===cam.lot?.path.plan.site)&&blocks(p,o.shop?6:Math.hypot(o.dx,o.dz),o.size-deck))continue;
     if(!wall){
      if(o.type==='beacon'&&cam.lot&&p.d<focus.d+1.5)continue;
-     if(p.d<.35||p.d>((o.type==='beacon'||o.type==='icon'&&o.size>10)?range:o.size>5?(low?78:133):67))continue;
+     if(p.d<.35||p.d>((o.type==='beacon'||o.type==='icon'&&o.size>10)?baseRange*scale:(o.size>5?(low?78:133):67)*scale))continue;
      let radius=o.size*(o.type==='local'||o.type==='plant'||o.type==='rock'||o.type==='icon'?.46:.19);
      if(o.type!=='gantry'&&(blocks(p,radius,o.size-deck)||p.d<radius*.78&&o.size-deck>eye*.7))continue;
      if(o.type==='gantry')radius=10;
      if(o.type==='beacon')radius=2.62;
      if(abs(p.x+shift(p.d)*p.d/F)>p.d*slope+radius)continue
     }
-    if(o.size<2&&p.d>(low?32:56))continue;
+    if(o.size<2&&p.d>(low?32:56)*scale)continue;
     o.d=p.d+(wall?2:0);
     o.sortDepth=o.d+(o.type==='plant'&&o.n===6?6:0);
     o.side=p.x+shift(p.d)*p.d/F;list.push(o);
@@ -11415,11 +11442,11 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   if(actors)for(let actor of actors){
    const p=view(actor.x,actor.z);
    if(actor.fixture&&blocks(p,actor.fixture,5.45))continue;
-   if(visible(p,8)&&p.d>.25)list.push({actor,y:actor.y,side:p.x+shift(p.d)*p.d/F,d:p.d})
+   if((actor.hero||visible(p,8))&&p.d>.25)list.push({actor,y:actor.y,side:p.x+shift(p.d)*p.d/F,d:p.d})
   }
   // Keep all walkers in range, including the two sides of the next road.
   // Reject whole sidewalk intervals before sampling an individual position.
-  const walkRange=cam.panorama?156:104;
+  const walkRange=(cam.panorama?156:104)*scale;
   if(cam.walk){
    const stamp=cam.walk,probe={};
    for(const part of built.values())for(const w of local(part.walks,cx,cz,walkRange+53)){
@@ -11436,7 +11463,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     if(p.d<.65||!visible(p,1.45))continue;
     const k=F/p.d,y=horizon+(eyeY-pt.y-.105)*k;
     if(y<0||y-2*k>H)continue;
-    const opacity=ease((walkRange-Math.sqrt(rr))/32);
+    const opacity=ease((walkRange-Math.sqrt(rr))/max(2,32*scale));
     if(opacity<.01)continue;
     w.d=p.d;w.y=pt.y+.105;w.sidePx=p.x+shift(p.d)*p.d/F;
     w.opacity=opacity;w.frame=w.style*4+probe.stride;
@@ -11465,7 +11492,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   }
   // Parcels are streamed and released with their street. Only the apron and
   // sidewalk are needed at a distance. Cut the grade before drawing objects.
-  for(const o of list)if(o.shop&&(o.d<(low?51:78)||cam.lot?.path.plan.site===o.shop)){
+  for(const o of list)if(o.shop&&(o.d<(low?51:78)*scale||cam.lot?.path.plan.site===o.shop)){
    const active=cam.lot?.path.plan.site===o.shop;
    const yard=o.yard||(o.yard=buildYard(o.shop));
    const near=active||o.d<(low?31:48);
@@ -11529,7 +11556,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   }
   for(const o of list)if(o.type==='wall'){
    deck=datum-o.y;
-   house(o,min(.87,max(0,(o.d-29)/(range-16))))
+   house(o,min(.87,max(0,(o.d-29*scale)/max(1,range-16*scale))))
   }
   function drawFlat(o,x,y,k){
    if(o.type==='fauna'){
@@ -11563,7 +11590,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    const img=o.type==='local'?assets.district[o.n]:o.type==='beacon'?assets.beacon(o.city,o.n,o.prSite):o.type==='pump'?assets.pump:o.type==='icon'?assets.icons[o.n]:o.type==='rock'?assets.bluffs[o.city][o.n-19]:o.type==='lamp'?(prNight()>.23?assets.lamp:assets.lampOff):o.type==='sign'?assets.signs[o.n]:assets.plants[o.n];
    const h=o.size*k*(o.type==='sign'||o.type==='beacon'?1.16:1),w=img.width/img.height*h;
    if(x<-w/2||x>W+w/2||y-h>=H||y< -1)return;
-   const fog=(o.type==='beacon'||o.type==='sign')?min(.55,max(0,(o.d-68)/(range-25))):min(.87,max(0,(o.d-29)/(range-16)));
+   const fog=(o.type==='beacon'||o.type==='sign')?min(.55,max(0,(o.d-68*scale)/max(1,range-25*scale))):min(.87,max(0,(o.d-29*scale)/max(1,range-16*scale)));
    billboard(img,x-w/2,y-h,w,h,k,fog)
   }
   for(const o of list){
@@ -11596,7 +11623,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    }
    for(const o of list)if(o.type==='lamp'){
     const k=F/o.d,x=half+o.side*k,y=horizon+(eyeY-o.y)*k;
-    if(o.d<2||o.d>94)continue;
+    if(o.d<2||o.d>94*scale)continue;
     glow(x,y-o.size*.83*k,1.78*k,1.78*k,k*1.04,148,0xff70d2ff);
     if(o.d<(low?34:46))glow(x,y,3.85*k,3.85*k*min(.67,eye/o.d),k*1.31,67,0xff65cafe)
    }
@@ -12015,7 +12042,7 @@ function titleDrive(p,step){
   }
  }
 }
-function splash(c,W,H,car,dt=0,low=false){
+function splash(c,W,H,car,dt=0,low=false,drawDistance=100){
  const portrait=W/H<=1.1,angle=2.49;
  if(!reel||reel.world!==world){
   const way=world.starts[0];
@@ -12046,7 +12073,7 @@ function splash(c,W,H,car,dt=0,low=false){
  const aim=-Math.atan((cx-W/2)*factor/f),radius=depth/Math.cos(aim);
  const cam={x:focus.x-radius*Math.sin(bearing),z:focus.z-radius*Math.cos(bearing),
   focus,alt:focus.y,subjectDepth:depth,a:bearing+aim,horizon:baseline*factor-eye*k,
-  eye,f,grade:-geo.pitch*.65,inside:geo.tunnel,elev:geo.elev,low};
+  eye,f,grade:-geo.pitch*.65,inside:geo.tunnel,elev:geo.elev,low,drawDistance};
  cam.dir=p.h;cam.street=direction(p).road;drawCity(bg.getContext('2d',{alpha:false}),w,h,cam,t,[]);
  c.imageSmoothingEnabled=false;c.drawImage(bg,0,0,W,H);
  c.save();
@@ -12477,14 +12504,14 @@ function scene(c,W,H,g,low){
 function driveFrame(c,W,H,g,low){
  c.imageSmoothingEnabled=false;
  const p=g.p,t=streetTime(g),{cam,look,portrait,high,side,b}=chaseCamera(W,H,g,low);
- const h=cam.horizon,actors=[];
+ const h=cam.horizon,actors=[],scale=drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
  function addCar(pos,o,tag,source){
   actor(pos,(cc,x,y,k,d,project)=>{
    if(d<2.5||(!cam.panorama&&k<1))return;
    const {angle,pitch}=carAspect(cam,pos);
    const fade=clamp((d-cam.subjectDepth+4)/4,.24,1)*
-    (cam.panorama?ease(((low?170:248)-d)/22):1);
+    (cam.panorama?ease(((low?170:248)*scale-d)/Math.max(2,22*scale)):1);
    if(fade<1)cc.globalAlpha=fade;
    const width=k*(2.22+(tallBody(o)?1.68:1.21)*Math.abs(Math.sin(angle)));
    const w=cam.panorama?Math.max(4,width*(cam.inside?1:1.15)):width;
@@ -12497,15 +12524,20 @@ function driveFrame(c,W,H,g,low){
  }
  if(g.prDisplay&&prMeetCars)prMeetCars(g,b,addCar);
  for(const m of g.traffic){
-  if(!trafficNear(m,b,cam.panorama?215:180))continue;
+  if(!trafficNear(m,b,trafficRange))continue;
   const pos=trafficPose(m);
-  if(cam.panorama?distance(pos,b)<215:Math.abs(pos.x-b.x)+Math.abs(pos.z-b.z)<180){
+  if(cam.panorama?distance(pos,b)<trafficRange:Math.abs(pos.x-b.x)+Math.abs(pos.z-b.z)<trafficRange){
    addCar(pos,PRmodel.traffic(m),'',m);
   }
  }
  {
- const site=p.lot?.path.plan.site||direction(p).road.site;
- if(site&&separation(site.center,b)<64){
+ const localSite=p.lot?.path.plan.site||direction(p).road.site;
+ // Parked display vehicles are model content as well. Discover nearby
+ // lots independently of the player's current street, without entering
+ // or modifying any of them.
+ const visibleSites=world.sites.filter(site=>(p.lot?.path.plan.site===site||
+  (site.type===2||site.type===3||site.type===5||site===localSite)&&separation(site.center,b)<64*scale));
+ for(const site of visibleSites){
   if(site.type===3){
    const c=site.city,k=site.type,q=layouts[c][k];
    const fromLane=(u,v,tag,body,paint,angle=0)=>{
@@ -12525,13 +12557,14 @@ function driveFrame(c,W,H,g,low){
    pt.a=site.center.a;
    addCar(pt,{body:'pickup',paint:'#63ade1',stripe:0},'')
   }
-  if(site.type===4&&site.city===4&&p.lot){
+  if(site.type===4&&site.city===4&&p.lot?.path.plan.site===site){
    const q=p.lot.path.plan,pt=lotPoint(site,5.52,q.bay);
    pt.a=site.center.a+site.side*Math.PI*.5;
    addCar(pt,{body:'kei',paint:'#f5d42f',stripe:2},'APK')
   }
   if(site.type===2||site.type===3){
-   const q=p.lot?.path.plan||accessPlan(g,site);
+   const q=p.lot?.path.plan.site===site?p.lot.path.plan:
+    site===localSite?accessPlan(g,site):accessPlan({p:{h:site.h,left:siteLeft(site,site.h),lane:0},car:g.car},site);
    const parked=(x,car,label='')=>{
     const pt=lotPoint(site,x,q.bay);pt.a=site.center.a-site.side*Math.PI*.5;
     if(!label&&site.type===2&&site.city===0)pt.a+=Math.PI;
@@ -12556,7 +12589,7 @@ function driveFrame(c,W,H,g,low){
  }
  if(!prPhoto){
  for(const m of g.coins){
-  if(m.t||Math.abs(m.x-b.x)+Math.abs(m.z-b.z)>120)continue;
+  if(m.t||Math.abs(m.x-b.x)+Math.abs(m.z-b.z)>120*scale)continue;
   actor(m,(cc,x,y,k,d)=>{
    if(d<3)return;
    const r=k*.46;cc.save();cc.translate(x,y-k*(.93+.12*Math.sin(t*5+m.x)));
@@ -12597,7 +12630,7 @@ function driveFrame(c,W,H,g,low){
  }
  for(const h of world.lights){
   const w=world.ways[h],v=world.nodes[w.to];
-  if(Math.cos(w.end-cam.a)<.38||Math.abs(b.x-v.x)+Math.abs(b.z-v.z)>(cam.panorama?225:165))continue;
+  if(Math.cos(w.end-cam.a)<.38||Math.abs(b.x-v.x)+Math.abs(b.z-v.z)>(cam.panorama?225:165)*scale)continue;
   const pt=offset(v,w.end,-w.road.width-1,-v.r-2.5);
   actor(pt,(cc,x,y,k,d)=>{
    if(d<1)return;
@@ -12678,7 +12711,7 @@ function driveFrame(c,W,H,g,low){
    c.restore()
   }else paintPlayer();prLights(c,x,y,w,yaw,pitch,show);
  });
- cam.dir=p.h;cam.street=direction(p).road;cam.lot=p.lot;cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;if(prPhoto)return;
+ cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.lot=p.lot;cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;if(prPhoto)return;
  if(p.v>126||p.boost){
   c.save();c.globalAlpha=p.boost?.58:.24;
   for(let i=0;i<(low?9:23);i++){
@@ -12924,9 +12957,9 @@ function preferences(){
  const tab=(id,title,on)=>btn(id,title,on?'sel':'');
  const readout=k=>k==='orbit'?orbitDegrees(save.orbit)+'°  ('+Math.round(save.orbit)+'%)':save[k]+'%';
  const range=(id,title)=>{
-  const angle=id==='orbit',speed=id==='follow';
+  const angle=id==='orbit',speed=id==='follow',distance=id==='drawDistance';
   return '<label class="rangeLine" for="'+id+'Range">'+title+'<b id="'+id+'Value">'+readout(id)+'</b></label>'+
-   '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
+   '<input type="range" id="'+id+'Range" min="'+(speed||distance?10:0)+'" max="'+(distance?500:id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
   (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>左右ドラッグで操舵、下へ引くと連続的に減速、深い斜め下でブレーキングドリフト。水平に戻すか指を離すと制動を解除します。青色の領域では速度によりアンダーステアが発生します。ハンドブレーキは急停止専用で、ナビは経路表示のみです。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。グリップと制動を切り替えられます。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
@@ -12935,6 +12968,8 @@ function preferences(){
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
   (save.sim||save.drag?
    '<h3>操舵の感度</h3><div class="tabs">'+tab('response.soft','弱め',save.response==='soft')+tab('response.normal','標準',save.response==='normal')+tab('response.fast','強め',save.response==='fast')+'</div>':'')+
+  '<h3>描画設定</h3>'+range('drawDistance','モデル読み込み距離')+
+  '<p class="small">10〜500%。100%が標準です。道路、建物、車両、人、動植物などの表示距離を調整します。高いほど処理負荷が増えます。</p>'+
   '<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
   '<div class="rangeLine">進行方向の先読み<button id="aheadSwitch" class="pill" data-act="ahead" role="switch" aria-label="進行方向の先読み" aria-checked="'+save.ahead+'">'+(save.ahead?'オン':'オフ')+'</button></div>'+
   (save.sim||save.drag?'<p class="small">追従時の視界を調整します。操舵方向への回り込みは先読みのオン・オフに関係なく有効です。</p>':'<p class="small">最大96m先を見渡し、右左折の予約中は選んだ道路の先を映します。</p>')+
@@ -12943,7 +12978,7 @@ function preferences(){
   range('orbit',save.sim||save.drag?'旋回方向への回り込み角度':'予約中の回り込み角度')+range('tilt','カーブ中の傾き')+
   (save.sim||save.drag?'<p class="small">操舵方向に回り込み、操舵量に応じて設定角度まで向きます。ハンドルを戻すと自然に後方へ戻ります。0°で回り込みを停止します。</p>':'<p class="small">0°で回り込みを停止。先読みオンでは設定角度から交差点に近づくにつれて出口へ向きます。オフでは設定角度で固定します。</p>')+
   btn('close',g?'運転に戻る':'決定','action gold wide'),'slim tuning');
- for(const k of ['follow','orbit','tilt','encounter']){
+ for(const k of ['follow','orbit','tilt','encounter','drawDistance']){
   const slider=el(k+'Range');
   slider.oninput=()=>{
    save[k]=k==='orbit'?clamp(+slider.value,0,90)*400/90:clamp(Math.round(+slider.value),+slider.min,+slider.max);
@@ -13788,10 +13823,11 @@ function prExhibition(c,epoch){
 }
 function prMeetCarsLocal(g,b,addCar){
  const q=g.prDisplay;
- if(!q||Math.abs(b.x-q.x)+Math.abs(b.z-q.z)>220)return;
+ const scale=drawDistanceScale(g.drawDistance);
+ if(!q||Math.abs(b.x-q.x)+Math.abs(b.z-q.z)>220*scale)return;
  if(prClock()>q.until&&g.prTask?.meet!==true){g.prDisplay=null;return}
  for(const a of q.vehicles){
-  if(Math.abs(a.pos.x-b.x)+Math.abs(a.pos.z-b.z)<130)addCar(a.pos,a.car,'')
+  if(Math.abs(a.pos.x-b.x)+Math.abs(a.pos.z-b.z)<130*scale)addCar(a.pos,a.car,'')
  }
 }
 prMeetCars=prMeetCarsLocal;
@@ -14406,11 +14442,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.0';
+  document.title='ポケットラリー WORLD 2.10.1';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.0',button=el('worldUpdate');
+   const here='2.10.1',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14563,7 +14599,7 @@ function frame(now){
   const t=performance.now();drawAt=now;dirty=false;
   if(g){scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
-   splash(ctx,W,H,save.cars[save.n],titleAt?Math.min(.12,(now-titleAt)/1000):0,low);
+   splash(ctx,W,H,save.cars[save.n],titleAt?Math.min(.12,(now-titleAt)/1000):0,low,save.drawDistance);
    titleAt=now
   }
   if(running&&!low){

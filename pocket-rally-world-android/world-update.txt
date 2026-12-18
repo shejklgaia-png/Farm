@@ -1,5 +1,5 @@
-mvtOmuJgxbSNgG5aLRgz/aqRhifz15a/1GmE7lKdFE9ZzoycD4Rv87Tjj43K9rQTMXsgng+g+Tuz5//ThETPpKHvDDwlYk6RuA6JlJkBm6apckaHNHrVL9skS2wiT6CpBQ9k0ZuygyAc5t5aaJXTFnspWAdKBwPSoja83IT/+q20BX7Bp+il0hVIYs9jwQzWakaSxsBfAughQrdoMfDYKcUu1hKR4pgdLyXYsIiiucRDX355n837vDzzhikSLQwpisR7NZlTO+2vC6s2HC1BUuXVdAlTiu8sOlQd3s9zGGqPh2VYZr+mS76vI9sW06LanA35WjJEIIkSoZymA7RIwBKckmPLl4wjBh8OgSilLMpmUZtStH0b4W5GPQzGFYDh27xeXjY1DFP5PLCIfGaQIXgJcy6YO1VCkB/EFzWGP/+71+Dy7uCAOiffLPQkHytrESSh7UmYSWFT72zL1QWqqRDWHCm8nP1co/9ym21sPbZ8XyhRUQ+GwDBPcRSWH4Oi
-WORLD1 2.10.1
+e6aAsJnvp/kVLZV/3U9UYNLlZmp0tZOCv42szBKuKWXa2sSOuUu+GtpfO+EBSOJw6Ox2RKhRLgGx0ZtE2hJn2lLxfUa9ajOs+aD4o+5D2S60Wqp4DhWoC4am6vJxq9ZqYHy7P0ILzy2FCH5sbSiOWzIxQxg/t7lEnFabrsZDt0l/b7RPhjzSPLSOc7ofziGkH/99cpInDrs5c0zW4njaEFvRIkEUP2H3TQfyEBaYwgqN3d1srMUZ53mlVrhv6/N0cPqrgVmSzbhMtvmqZiJGkQSpHgZtFIi1RjvuJnqPfI0/KxLZm2MS0Ob2piku3DIyIbGtE5sEB3LD2hfl8+M5a+mrMRRPsNJhFewVHAAYUQjae27XbMgrapEh9nDefX2V9UoS0OqmXPO1iEXvIpNzGFapNWA4p7uqJ3p+kDYf4ms8Z4Q605DsCU771j1iTyGP5rqor1MPRDcCwkYiatdbNChGLZiChgtEdGk0Q0yi9mRstFZ2ptj6YdpdpLBtsXPn
+WORLD1 2.10.2
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -717,6 +717,27 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #drive:has(#buttons.dragMode) #enterSite{bottom:36px}
 #drive:has(#buttons:not(.dragMode)) #enterSite{bottom:36%}
 @media(orientation:portrait){#enterSite{left:5%;transform:none;width:38vw}#drive:has(.leftHand) #enterSite{left:auto;right:5%}#drive:has(#buttons:not(.dragMode)) #enterSite{bottom:29%}}
+
+/* Keep the low corners for the map and thumb controls, not the race view. */
+#drive{--mapSize:clamp(92px,25vh,186px)}
+#drive #gps,#drive.manualHUD #gps{position:absolute;left:0;right:auto;top:auto;bottom:5px;width:var(--mapSize);height:var(--mapSize);border-radius:19%;z-index:2}
+#drive #hudRight,#drive.manualHUD #hudRight{display:flex;grid-template-columns:none;right:0;align-items:flex-end;top:calc(var(--unit) + 10px)}
+#drive:has(.dragMode) #gps{bottom:36px}
+#buttons:not(.dragMode):not(.oneHand){inset-inline:calc(var(--mapSize) + 8px) 0}
+#buttons.oneHand,#buttons.oneHand.leftHand{inset-inline:auto 0;width:min(39vw,330px,calc(100% - var(--mapSize) - 8px))}
+#buttons.dragMode.leftHand{inset-inline:calc(var(--mapSize) + 8px) auto;width:max-content}
+#drive:has(.dragMode) #enterSite{left:calc(var(--mapSize) + 8px);right:auto;transform:none;width:min(27vw,184px)}
+#launchCar{position:absolute;left:50%;bottom:calc(var(--mapSize) + 45px);transform:translateX(-50%);z-index:4;min-width:110px;min-height:42px}
+#launchCar[hidden]{display:none}
+#safe.launchTransition #drive button,#safe.launchTransition #topDrive button{pointer-events:none!important}
+#safe.launchReady #topDrive button:not([data-act="pause"]){pointer-events:none}
+#safe.launchReady #drive #gps{pointer-events:none}
+@media(max-aspect-ratio:11/10){
+ #drive{--mapSize:clamp(108px,31vw,205px)}
+ #buttons:not(.dragMode):not(.oneHand){--key:clamp(42px,16vw,95px)}
+ #buttons.oneHand,#buttons.oneHand.leftHand{width:min(332px,calc(100% - var(--mapSize) - 8px))}
+ #drive:has(.dragMode.leftHand) #enterSite{left:auto;right:0}
+}
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -751,10 +772,11 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
    <div id="score"></div><div id="grade"></div>
   </div>
   <div id="hudRight">
-   <button id="gps" data-act="map" aria-label="全体地図とカーナビ"><canvas id="mini" width="264" height="264"></canvas></button>
    <button class="tool" id="region" data-act="map.zone"></button>
    <button id="serviceHud" data-act="map"></button>
   </div>
+  <button id="gps" data-act="map" aria-label="全体地図とカーナビ"><canvas id="mini" width="320" height="320"></canvas></button>
+  <button id="launchCar" class="action gold" hidden>発車</button>
   <button id="enterSite" hidden><strong>入店</strong><span></span></button>
   <div id="dragMeter" hidden><i></i></div>
   <div id="buttons">
@@ -4519,8 +4541,8 @@ const LOT_APPROACH=15;
 function visitPath(plan,out){
  const {k,city,near,gate,lane,bay,through,reverse,entryX,entryY,exitY}=plan;
  const legs=[],turn=Math.PI/2,slot=out&&plan.delivery?-4.35:plan.berth;
- let x=out?(plan.ramp?5.2:slot):entryX,y=out?bay:entryY;
- let angle=out?(through||plan.ramp?turn:reverse?Math.PI:0):turn,time=0;
+ let x=out?(plan.apronStart?0:plan.ramp?5.2:slot):entryX,y=out?(plan.apronStart?lane:bay):entryY;
+ let angle=out?(plan.apronStart||through||plan.ramp?turn:reverse?Math.PI:0):turn,time=0;
  function hold(dt,action,pass=''){
   legs.push({start:time,dt,x,y,angle,action,pass});time+=dt
  }
@@ -4585,13 +4607,14 @@ function visitPath(plan,out){
   }
   hold(.68,goal)
  }else{
-  if(plan.delivery)hold(.9,k===2?'納車区画で乗り換え':['搬出ゲートで引取','引渡区画 B2','落札車を受領','引取許可を確認','中央ホールで引渡し','野外ヤードで引渡し'][city]);
-  if(plan.ramp){
+  if(plan.apronStart)hold(.30,'発車');
+  if(plan.delivery&&!plan.apronStart)hold(.9,k===2?'納車区画で乗り換え':['搬出ゲートで引取','引渡区画 B2','落札車を受領','引取許可を確認','中央ホールで引渡し','野外ヤードで引渡し'][city]);
+  if(plan.ramp&&!plan.apronStart){
    to(-2.65,bay,turn,'区画から後退',true,4.2);
    hold(.3,'前進の準備');
    to(0,bay-2.65,Math.PI,'地上出口へ',false,4.2)
   }
-  if(!through){
+  if(!through&&!plan.apronStart){
    if(reverse||plan.ramp){
     to(slot,lane+swing,Math.PI,plan.ramp?'スロープを上る':'前進で出庫');
     to(slot+swing,lane,turn,'前進で出庫')
@@ -4770,6 +4793,21 @@ function exitDriveway(g){
  if(!g.parked)return;
  startLot(g,siteById(g.parked),true)
 }
+function garageOpening(save){
+ const site=world.sites.find(s=>s.city===0&&s.type===0)||world.sites.find(s=>s.type===0);
+ if(!site)return newGame('free',save);
+ // Exit on the near side, avoiding a cross-traffic U-turn.
+ const h=site.side===drivingSide(site.city)?site.h:site.h^1;
+ const origin=driver(h,siteLeft(site,h)-LOT_APPROACH,roadSide(h,siteLeft(site,h))*2);
+ const g=newGame('free',save,site.zone,origin),p=g.p;
+ const plan={...accessPlan(g,site),apronStart:true,delivery:false};
+ const path=visitPath(plan,true),sample=visitSample(path,0),at=lotVehicle(path,sample);
+ p.lot={path,sample,t:0,at,origin:null,first:at,action:'発車待ち',door:0,stopped:true,grade:0};
+ p.left=siteLeft(site,h)-LOT_APPROACH-sample.x;p.lane=p.aim=plan.side*(plan.width+sample.y);
+ p.v=0;g.go=false;g.gas=g.brake=0;g.view=0;g.fx.course=at.a;
+ g.launch={phase:'title',t:0,gas:0,duration:1.8};
+ return g
+}
 function tickLot(g,dt){
  const p=g.p,l=p.lot,path=l.path,q=path.plan,s=q.site;
  // A pedestrian approaching an occupied crossing waits at its edge,
@@ -4816,7 +4854,11 @@ function tickLot(g,dt){
  // At t=end the trajectory is tangent to the road and p.left already
  // matches it. Relinquish the parcel pose without advancing the vehicle.
  p.aim=p.lane=q.outLane;p.lot=null;g.arrivalCar=null;g.passedShop=q.id;
- g.cool=Math.max(g.cool,.65);g.override=false
+ g.cool=Math.max(g.cool,.65);g.override=false;
+ if(g.launch?.phase==='merge'){
+  g.gas=g.launch.gas;g.go=g.gas>0;g.brake=0;g.launch=null;
+  g.fx.course=pose(p).a;g.fx.pedalZoom=0
+ }
 }
 
 function generate(seed){
@@ -6046,7 +6088,7 @@ function aiStep(g,dt){
 }
 // Transient effects live in the simulation, so a second render never moves
 // the camera or duplicates the same rear-tyre contacts.
-function feel(){return {storeView:0,lead:0,manualLead:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,scrape:0,wallSide:0,trail:0,slip:0,last:null,tracks:[]}}
+function feel(){return {storeView:0,lead:0,manualLead:0,pedalZoom:0,lean:0,course:null,entryLead:0,aimOffset:0,entryOffset:0,dive:0,diveSpeed:0,zoom:0,hit:0,scrape:0,wallSide:0,trail:0,slip:0,last:null,tracks:[]}}
 // Sample the same road on both sides of the car, without reading a
 // junction exit that the player hasn't chosen. Work only in simulation
 // time, so a second draw, rear view or a low frame rate cannot add lag.
@@ -6159,6 +6201,7 @@ function dynamics(g,dt,before,heading){
  f.diveSpeed+=((target-f.dive)*rate*rate-1.52*rate*f.diveSpeed)*dt;
  f.dive+=f.diveSpeed*dt;
  mix('zoom',p.boost>0?-.079:acc<-6?.046:0,8);
+ mix('pedalZoom',g.gas===2&&g.brake===0&&!g.dragBrake?1:0,4.5);
  f.hit=Math.max(0,f.hit-dt*4.3);
  f.trail=Math.max(0,f.trail-dt*2.3);
  const slide=(p.free?.tech||arc&&arc.slide)&&p.v>8;
@@ -11515,6 +11558,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      plane([pt(-2.2,.84),pt(2.2,.84),pt(2.2,1.04),pt(-2.2,1.04)],'#ed4a26')
     }
    }
+   if(cam.opening)continue;
    kind=4;
    for(let i=0;i<9;i++){
     const at=l.t+.36+i*.32;
@@ -12284,8 +12328,8 @@ function roadTrace(path,site){
  return points
 }
 function drawMap(c,g,large=false){
- const vp=large&&g.mapView,z=vp?vp.zoom:1;
- const W=c.canvas.width,car=pose(g.p),s=W*z/(large?MAP_SIZE:396*CITY_STRETCH),marker=s*CITY_STRETCH*Math.min(2.65,z)/z;
+ const vp=large&&g.mapView,z=large?(vp?vp.zoom:1):.88+.50*(g.fx.pedalZoom||0);
+ const W=c.canvas.width,car=pose(g.p),s=W*z/(large?MAP_SIZE:396*CITY_STRETCH),marker=s*CITY_STRETCH*(large?Math.min(2.65,z):1)/z;
  const u=large?MAP_X+(vp?vp.u-.5:0)*MAP_SIZE:car.x,v=large?MAP_Z+(vp ? .5-vp.v : 0)*MAP_SIZE:car.z;
  const X=p=>W*.5+(p.x-u)*s,Y=p=>W*.5+(v-p.z)*s;
  const map=world.map||(world.map=chart());
@@ -12416,7 +12460,7 @@ function chaseCamera(W,H,g,low){
  // ramp for the elevated view, including the short tunnels in town.
  const ramp=panorama?Math.min(51,e.mouth):25;
  const shelter=e.tunnel&&!p.arc&&!p.cross?ease((Math.min(at-e.lo-e.mouth,e.lo+e.exit-at)+ramp)/(ramp-4)):0;
- const h=H*(panorama?.01+shelter*.305:high?.135+shelter*.18:side?.29:portrait?.39:.344);
+ const h=H*(panorama?.01+shelter*.305:high?.095+shelter*.18:side?.235:portrait?.275:.265);
  const direct=g.sim||g.easyDrag;
  const stopView=!direct&&g.ahead&&g.orbit&&!rear&&!side&&!high&&!p.queued?g.fx.storeView||0:0;
  const focusShop=Math.abs(stopView);
@@ -12424,13 +12468,14 @@ function chaseCamera(W,H,g,low){
  const zoom=(1+g.fx.zoom)*(1-focusShop*(portrait?.26:.09)),orbit=rear||!g.orbit?0:
   direct?manualOrbit:g.fx.lead*orbitDegrees(g.orbit)*DEG+(g.ahead?g.fx.aimOffset:0)+stopView*Math.min(orbitDegrees(g.orbit),portrait?22:13)*DEG;
  const longCar=prLongBody(g.car);
- const base=H*(panorama?(portrait?.65:.78):high?(portrait?.627:.704):portrait?(longCar?.593:.702):longCar?.635:.744);
- let f=clamp(W*.66,H*(portrait&&!high&&!rear&&!side?.56:.68),H*1.32)*(1-.056*p.v/190)*zoom*(panorama?1:high?.78:side?.92:1);
+ const base=H*(panorama?(portrait?.58:.71):high?(portrait?.575:.64):portrait?(longCar?.49:.587):longCar?.57:.665);
+ const pedalZoom=g.launch||p.lot?0:g.fx.pedalZoom||0;
+ let f=clamp(W*.66,H*(portrait&&!high&&!rear&&!side?.56:.68),H*1.32)*(1-.056*p.v/190)*zoom*(1+.11*pedalZoom)*(panorama?1:high?.78:side?.92:1);
  const inYard=p.lot?ease((p.lot.sample.y+1.6)/6):0;
  const lift=panorama?32:high?13.4:side?5.15:portrait?4.42+focusShop*3.38:3.77+focusShop*.76;
  const indoor=p.lot?.path.plan.box&&!high?ease((p.lot.sample.y-p.lot.path.plan.lane+.85)/5):0;
  const groundEye=panorama?lift*Math.pow(3.74/lift,shelter):lift+(high?0:inYard*(portrait?.65:1.45))+(3.74-lift)*shelter+(g.ahead&&!high&&!rear?1.12*(1-shelter):0);
- const eye=groundEye+(3.26-groundEye)*indoor;
+ const eye=(groundEye+(3.26-groundEye)*indoor)*(1-.07*pedalZoom);
  const offset=side?Math.min(.39,W*.36/f)*(1-indoor):0;
  // Swing the eye around the car at fixed radius. The viewing ray turns
  // by the same angle, so the car stays anchored without screen panning.
@@ -12468,6 +12513,17 @@ function chaseCamera(W,H,g,low){
   a,horizon:h,eye,f,low,skew:geo.skew,bend:geo.bend*W*(rear?-1:1),
   grade:geo.pitch*Math.cos(bearing-b.a)*(panorama?.25+.48*shelter:.73),alt:geo.alt,inside:geo.tunnel,
   tracks:g.fx.tracks,elev:geo.elev};
+ if(g.launch&&(g.launch.phase==='title'||g.launch.phase==='turn'&&g.launch.t<g.launch.duration)){
+  const t=g.launch.phase==='title'?0:ease(g.launch.t/g.launch.duration);
+  const sign=p.lot.path.plan.side,heading=bearing+sign*2.38*(1-t);
+  const lens=f*(1.04-.04*t),eyeStart=2.05+(longCar?.65:0),height=eyeStart+(eye-eyeStart)*t;
+  const horizon=H*.345+(h-H*.345)*t;
+  const titleBase=H*(portrait?.585:.69),baseline=titleBase+(base-titleBase)*t;
+  const frontDepth=Math.max(longCar?7.4:3.8,lens*height/(baseline-horizon));
+  const arm=frontDepth+(depth-frontDepth)*t;
+  Object.assign(cam,{a:heading+aim*t,x:b.x-arm*(Math.sin(heading)-geo.skew*Math.cos(heading)),z:b.z-arm*Math.cos(heading),
+   f:lens,eye:height,horizon,subjectDepth:arm,grade:0,bend:0,panorama:false,lofty:false,tint:0});
+ }
  if(prPhoto){
   const q=prPhoto,az=streetBearing(b.a,geo.skew)+q.yaw*Math.PI/180;
   const lens=Math.min(W*.8,H*1.13),ratio=Math.min(W*.16,H*.128)*q.zoom;
@@ -12713,7 +12769,7 @@ function driveFrame(c,W,H,g,low){
    c.restore()
   }else paintPlayer();prLights(c,x,y,w,yaw,pitch,show);
  });
- cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.lot=p.lot;cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;if(prPhoto)return;
+ cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.opening=g.launch&&g.launch.phase!=='merge';cam.lot=p.lot;cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;if(prPhoto)return;
  if(p.v>126||p.boost){
   c.save();c.globalAlpha=p.boost?.58:.24;
   for(let i=0;i<(low?9:23);i++){
@@ -12785,13 +12841,13 @@ let toastTimer,hold=null,nextSave=0;
 const cameraNames=['追走','斜め後方','俯瞰','広域俯瞰'];
 let cameraView=0,cameraHold=null;
 function cycleCamera(){
- if(!g||panel)return;
+ if(!g||panel||g.launch)return;
  g.view=cameraView=(cameraView+1)%cameraNames.length;
  toast(cameraNames[g.view]+' カメラ',720);
  dirty=true;
 }
 function rearView(on){
- if(!g||on&&panel)return;
+ if(!g||on&&(panel||g.launch))return;
  g.rear=on;el('camera').classList.toggle('back',on);dirty=true;
 }
 function stopCamera(){
@@ -12852,13 +12908,39 @@ function close(){
  if(g?.parked)exitDriveway(g);
  clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';roomCache=null;prev=0;dirty=true;
 }
-let stoppedAt=null,previousWorld=world;
-function start(mode){
+let stoppedAt=null,previousWorld=world,openingPreview=null;
+function getOpening(){
+ const car=save.cars[save.n];
+ if(!openingPreview||openingPreview.world!==world||openingPreview.game.car!==car){
+  openingPreview={world,game:garageOpening(save)}
+ }
+ const q=openingPreview.game;
+ q.drawDistance=save.drawDistance;q.orbit=save.orbit;q.tilt=save.tilt;q.follow=save.follow;q.ahead=save.ahead;
+ q.easyDrag=save.drag;q.sim=save.sim||save.drag;
+ return q
+}
+function launchUI(){
+ const l=g?.launch,turn=l?.phase==='turn',ready=l?.phase==='ready';
+ el('safe').classList.toggle('launchTransition',!!turn);
+ el('safe').classList.toggle('launchReady',!!ready);
+ const opacity=turn?ease(l.t/l.duration):1;
+ el('drive').style.opacity=el('topDrive').style.opacity=String(opacity);
+ visible('launchCar',!!ready);
+ if(ready)el('launchCar').textContent='発車';
+}
+function departGarage(){
+ if(!g||panel||g.launch?.phase!=='ready')return;
+ clearInput();g.launch.phase='merge';g.p.lot.stopped=false;g.go=true;
+ launchUI();hud(true);radio.enable();radio.play('start');dirty=true
+}
+el('launchCar').onclick=departGarage;
+function start(mode,opening=false){
  saveNow();close();visible('toast',false);
  if(previousWorld!==world){stoppedAt=null;previousWorld=world}
  else if(g)stoppedAt=g.p;
  const resumeTrip=mode==='free'&&previousWorld===world&&g?.rolling&&g.duel?.trip;
- g=mode?newGame(mode,save,stoppedAt?district(stoppedAt):0,stoppedAt):null;
+ g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,stoppedAt?district(stoppedAt):0,stoppedAt)):null;
+ if(opening&&g?.launch){g.s=tune(g.car);g.launch.phase='turn';g.launch.t=0;openingPreview=null;cameraView=0}
  if(g&&resumeTrip){
   Object.assign(g,resumeTrip);
   if(g.navGas&&(g.via||g.goal))startGuidance(g)
@@ -12866,8 +12948,8 @@ function start(mode){
  mileage=0;mapAt=0;
  el('farm').hidden=!!g;
  visible('drive',!!g);visible('topDrive',!!g);visible('topHome',!g);visible('startMenu',!g);
- if(g){g.view=cameraView;g.road=district(g.p);hud(true);radio.play('start')}
- resize();
+ if(g){g.view=cameraView;g.road=district(g.p);hud(true);if(!g.launch)radio.play('start')}
+ launchUI();resize();
 }
 
 // Exposed in the controls closure for races arranged through the phone.
@@ -13087,6 +13169,7 @@ function photoMode(){
 function pause(){
  saveNow();
  if(g.p.lot&&!g.parked){
+  if(g.launch){sheet('pause','一時停止',btn('close','運転に戻る','action gold wide')+btn('home','タイトルへ','action wide')+audioButtons(),'slim');return}
   sheet('pause','一時停止','<h3>'+g.p.lot.path.plan.label+'</h3>'+btn('close','運転に戻る','action gold wide')+audioButtons(),'slim');return
  }
  sheet('pause','一時停止','<h3>'+g.title+'　'+areaName(g.p)+'</h3><p>走行距離 '+Math.floor(g.p.dist)+' m　獲得 '+g.earned+' C</p>'+
@@ -13987,7 +14070,7 @@ overlay.addEventListener('click',e=>{
 function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
  
  const [a,b]=k.split('.');
- if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close'].includes(a)){toast('構内を走行中です');return}
+ if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
   case 'desk':{
@@ -13999,7 +14082,7 @@ function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='ph
    break
   }
   case 'phone':if(!g)start('free');prPhone('home');break;
-  case 'free':start('free');break;
+  case 'free':start('free',!g);break;
   case 'close':if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
@@ -14299,7 +14382,7 @@ el('enterSite').addEventListener('pointerdown',e=>{
 });
 el('enterSite').onclick=e=>{if(!e.detail)enterNearby()};
 function hud(force){
- showEntry();updateDragMeter();
+ launchUI();showEntry();updateDragMeter();
  const lot=g.p.lot;
  el('drive').classList.toggle('inLot',!!lot);
  if(lot){
@@ -14313,8 +14396,9 @@ function hud(force){
   set('serviceHud','燃料 '+Math.ceil(g.car.fuel)+'%　耐久 '+Math.round(g.car.hp)+'%');
   set('region',areaName(g.p)+' ›');
   visible('notice',false);
-  el('brake').classList.toggle('down',lot.stopped);
-  for(const b of pedals.gas)b.classList.remove('on');
+  el('brake').classList.toggle('down',lot.stopped&&!g.launch||g.launch?.phase==='merge'&&lot.stopped);
+  for(let i=0;i<pedals.gas.length;i++)pedals.gas[i].classList.toggle('on',(g.launch?.gas||0)>i);
+  if(g.launch)el('gas').setAttribute('aria-label','発車後のアクセル '+['停止','巡航','全開'][g.launch.gas]);
   lastPedal.gas=lastPedal.brake=-1;
   if(force||stamp-mapAt>95){drawMap(el('mini').getContext('2d'),g);mapAt=stamp}
   return
@@ -14415,6 +14499,17 @@ function hud(force){
 }
 function trigger(key,source){
  if(!g||panel||g.done)return;
+ if(g.launch){
+  if(g.launch.phase==='turn'||g.launch.phase==='title')return;
+  if(key==='gas'){
+   g.launch.gas=Math.min(2,g.launch.gas+1);
+   if(g.launch.phase==='merge')g.p.lot.stopped=false
+  }else if(key==='brake'||key==='hand'){
+   g.launch.gas=key==='hand'?0:Math.max(0,g.launch.gas-1);
+   if(g.launch.phase==='merge')command(g,key)
+  }else return;
+  radio.enable();radio.play('select');dirty=true;hud(true);return
+ }
  if(g.p.lot&&!['gas','brake','hand'].includes(key))return;
  if(g.racing&&/^(grip|drift|lane)/.test(key)){
   if(raceHold)el(raceHold.key).classList.remove('held');
@@ -14444,11 +14539,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.1';
+  document.title='ポケットラリー WORLD 2.10.2';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.1',button=el('worldUpdate');
+   const here='2.10.2',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14540,6 +14635,7 @@ window.addEventListener('keydown',e=>{
  if(k==='Escape'){if(panel==='catalog'){if(el('phCar'))phBack();else openService();return}if(panel==='phone'&&el('phCar')){phBack();return}if(panel==='phone'&&ph.app!=='home'){prPhone();return}if(panel)runAction('close');else if(g)runAction('pause');return}
  if(panel)return;
  if(!g&&k==='Enter'){e.preventDefault();runAction('free');return}
+ if(g?.launch?.phase==='ready'&&k==='Enter'){e.preventDefault();departGarage();return}
  if(!g)return;
  if(g.duel?.phase==='offer'&&(k==='KeyY'||k==='KeyN')){
   e.preventDefault();replyDuel(k==='KeyY');return
@@ -14558,7 +14654,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{if(e.code==='KeyV')rearView(false);if(e.code===steerKey)clearThumb();release(e.code)});
 function resize(){
  if(g)reel=null;
- const size=(g?rasterSize:titleSize)(innerWidth,innerHeight,window.devicePixelRatio||1,low);
+ const size=rasterSize(innerWidth,innerHeight,window.devicePixelRatio||1,low);
  W=canvas.width=size.w;H=canvas.height=size.h;
  ctx.imageSmoothingEnabled=false;
  if(overlay.classList.contains('inStore'))displayCar();
@@ -14571,6 +14667,11 @@ function frame(now){
  if(nextSave&&now>nextSave)saveNow();
  if(steerKey&&steerKey.startsWith('Arrow')&&Math.abs(g.steer)<96){
   steerWheel(g,clamp(g.steer+steerDirection[steerKey]*dt*175,-96,96));dirty=true
+ }
+ if(g?.launch?.phase==='turn'&&!panel&&!document.hidden){
+  const l=g.launch;l.t=Math.min(l.duration,l.t+dt);
+  if(l.t>=l.duration)l.phase='ready';
+  launchUI();dirty=true
  }
  const running=g&&!panel&&(g.go||g.count);
  if(running){
@@ -14601,7 +14702,13 @@ function frame(now){
   const t=performance.now();drawAt=now;dirty=false;
   if(g){scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
-   splash(ctx,W,H,save.cars[save.n],titleAt?Math.min(.12,(now-titleAt)/1000):0,low,save.drawDistance);
+   const preview=getOpening();
+   if(preview.launch){
+    preview.walkIdle=(preview.walkIdle||0)+(titleAt?Math.min(.12,(now-titleAt)/1000):0);
+    scene(ctx,W,H,preview,low);
+    const portrait=W/H<=1.1,size=portrait?Math.min(W*.82,H*.42):Math.min(W*.356,H*.68);
+    logo(ctx,portrait?W*.5:W*.227,portrait?H*.18:H*.24,size)
+   }else splash(ctx,W,H,save.cars[save.n],0,low,save.drawDistance);
    titleAt=now
   }
   if(running&&!low){

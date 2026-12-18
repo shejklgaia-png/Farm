@@ -785,8 +785,8 @@ function prLights(c,x,y,w,angle,pitch,o){
  for(let i of isBike(o)?[0]:[-1,1]){
   const bulb=pos?.pair?.[i>0?1:0];
   if(!bulb&&(pitch>.54||Math.abs(ca)<.91))continue;
-  const u=bulb?x+bulb[0]*pos.w:x+(i*.312*ca-(front?-1:1)*s*.77)*m;
-  const v=bulb?y+1-bulb[1]*pos.h:y-m*((tallBody(o)?.25:.24)+(.12+i*.27*s)*Math.sin(pitch));
+  const u=bulb?(pos.x??x)+bulb[0]*pos.w:x+(i*.312*ca-(front?-1:1)*s*.77)*m;
+  const v=bulb?(pos.y??(y+1))-bulb[1]*pos.h:y-m*((tallBody(o)?.25:.24)+(.12+i*.27*s)*Math.sin(pitch));
   const halo=c.createRadialGradient(u,v,0,u,v,radius);
   halo.addColorStop(0,'rgba('+hue+',1)');halo.addColorStop(.27,'rgba('+hue+',.62)');halo.addColorStop(1,'rgba('+hue+',0)');
   c.fillStyle=halo;c.fillRect(u-radius,v-radius,2*radius,2*radius)
@@ -1503,12 +1503,16 @@ function build(id,lod=1,bend=0,o,x,phase){
 }
 // Nearest surface wins. Output is a tightly fitted RGBA sprite, not a WebGL scene.
 const carWidths=[1.44,1.82,1.86,2.04,2.5,2.5,1.8];
-function bake(mesh,angle,pitch,size){
+function bake(mesh,angle,pitch,size,live){
  let a=cos(angle),b=sin(angle),u=sin(pitch),v=cos(pitch),k=size/carWidths[mesh.id],src=mesh.data;
- let lo=1e6,hi=-lo,l=lo,r=hi;let q=new Float32Array(src.length);
+ let lo=1e6,hi=-lo,l=lo,r=hi;let q=live?(mesh.screen??=new Float32Array(src.length)):new Float32Array(src.length);
  for(let i=0;i<src.length;i+=10)for(let j=i;j<i+9;j+=3){
  let x=src[j],y=src[j+1],z=src[j+2],f=z*a-x*b,X=(x*a+z*b)*k,Y=-(y*v+f*u)*k;
- q[j]=X;q[j+1]=Y;q[j+2]=y*u-f*v;lo=min(lo,Y);hi=max(hi,Y);l=min(l,X);r=max(r,X)}
+ if(live){
+  const P=live.point(x,y,z);X=P.x;Y=P.y;q[j+2]=1/P.d
+ }else q[j+2]=y*u-f*v;
+ q[j]=X;q[j+1]=Y;lo=min(lo,Y);hi=max(hi,Y);l=min(l,X);r=max(r,X)}
+ if(live){l=max(0,l);lo=max(0,lo);r=min(live.W,r);hi=min(live.H,hi);if(r<=l||hi<=lo)return null}
  l=floor(l)-1;lo=floor(lo)-1;let w=ceil(r)-l+1,h=ceil(hi)-lo+1;
  let im=new ImageData(w,h),pixels=new Uint32Array(im.data.buffer),depth=new Float32Array(w*h).fill(-100);
  for(let j=0;j<src.length;j+=10){
@@ -1520,14 +1524,16 @@ function bake(mesh,angle,pitch,size){
  if(ya>yb){tmp=ya;ya=yb;yb=tmp;tmp=xa;xa=xb;xb=tmp}
  if(yb>yc){tmp=yb;yb=yc;yc=tmp;tmp=xb;xb=xc;xc=tmp}
  if(ya>yb){tmp=ya;ya=yb;yb=tmp;tmp=xa;xa=xb;xb=tmp}
- let ac=(xc-xa)/(yc-ya),ab=(xb-xa)/(yb-ya||1),bc=(xc-xb)/(yc-yb||1),dd=da*dz+db*ez;
+ y0=max(0,y0);y1=min(h-1,y1);let ac=(xc-xa)/(yc-ya),ab=(xb-xa)/(yb-ya||1),bc=(xc-xb)/(yc-yb||1),dd=da*dz+db*ez;
  for(let Y=y0;Y<=y1;Y++){
  let p=xa+ac*(Y-ya),t=Y<yb?xa+ab*(Y-ya):xc+bc*(Y-yc);
  let X=ceil(min(p,t)-1e-5),end=floor(max(p,t)+1e-5);
- let d=z+(X-x)*dd+(Y-y)*(dx*ez-ex*dz)/D,idx=Y*w+X;
+ X=max(0,X);end=min(w-1,end);let d=z+(X-x)*dd+(Y-y)*(dx*ez-ex*dz)/D,idx=Y*w+X;
  for(;X<=end;X++,d+=dd,idx++)if(d>=depth[idx]-.00001){depth[idx]=d;pixels[idx]=col}
  }}
- let canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.getContext('2d').putImageData(im,0,0);
+ let canvas=live?(roadCanvas??=document.createElement('canvas')):document.createElement('canvas');
+ if(!live||canvas.width<w||canvas.height<h){canvas.width=live?max(canvas.width,w):w;canvas.height=live?max(canvas.height,h):h}
+ canvas.getContext('2d').putImageData(im,0,0);
  return {canvas,w,h,l,lo,prBulbs:typeof prBakeLights==='function'?prBakeLights(src,q,l,lo,w,h,a):null,bytes:w*h*4}
 }
 
@@ -1538,11 +1544,12 @@ function traffic(m){
  if(m.id%17>=12)return {body:fleet[m.id%17+3][0],paint:m.paint,stripe:2};
  const x=mob[(m.id*137+(m.prRoad||0)*53+61)%mob.length];return {prid:x.id,body:fleet[PRbody[x.shape]??0][0],paint:m.paint,stripe:2}
 }
-function pic(o,a,p,size,q){
+let roadCanvas;
+function pic(o,a,p,size,q,live){
  let x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
  let phase=(o.roof===4&&Math.floor((o.t||0)*4)%2)||0;
  let mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,q,!!o.brake].join(),key=[mk,size,a,p].join();
- let im=images.get(key);
+ let im=!live&&images.get(key);
  if(im)images.delete(key);else{
   let mesh=meshes.get(mk);
   if(mesh)meshes.delete(mk);else{
@@ -1550,7 +1557,22 @@ function pic(o,a,p,size,q){
    mesh=build(id,q,0,o,x,phase);
    if(meshes.size>=38)meshes.delete(meshes.keys().next().value)
   }
-  meshes.set(mk,mesh);im=bake(mesh,a,p,size);
+  meshes.set(mk,mesh);
+  if(live){
+   if(!mesh.bounds){
+    let width=0,length=0;
+    for(let i=0;i<mesh.data.length;i+=10)for(let j=i;j<i+9;j+=3){
+     if(mesh.data[j+1]<.08)width=max(width,abs(mesh.data[j]));
+     length=max(length,abs(mesh.data[j+2]))
+    }
+    mesh.bounds={width,length}
+   }
+   const target=x.cat===8||x.cat===9?1.48:x.cat===38?1.36:[18,19,20,21,34,35,36].includes(x.cat)?2.45:x.cat===10?1.68:0;
+   live.sx=target&&mesh.bounds.width>.3?target/(2*mesh.bounds.width):1;
+   live.shadow(mesh.bounds.width||.85,mesh.bounds.length);
+   return bake(mesh,a,p,size,live)
+  }
+  im=bake(mesh,a,p,size);
   while(images.size&&(bytes+im.bytes>4194304||images.size>=170)){let k=images.keys().next().value;bytes-=images.get(k).bytes;images.delete(k)}
   bytes+=im.bytes
  }
@@ -1577,7 +1599,34 @@ function draw(c,x,y,w,a,o,hero){
  c.drawImage(im.canvas,round(x-dw*.5),round(y-dh+1),dw,dh)
  if(im.prBulbs&&typeof prSetBulbs==='function')prSetBulbs(im.prBulbs,dw,dh);
 }
-return {preview,draw,traffic}
+function road(c,pos,o,a,p,k,project,grade,slip,hero){
+ const theta=pos.a+slip,C=cos(theta),S=sin(theta),cs=cos(slip),sn=sin(slip);
+ const h=pos.y||0,O=project(pos.x,pos.z,h),R=project(pos.x+C,pos.z-S,h-grade*sn),F=project(pos.x+S,pos.z+C,h+grade*cs);
+ if(!O||!R||!F)return;
+ const dx=R.d-O.d,dz=F.d-O.d,rx=(R.x-O.x)*R.d,ry=(R.y-O.y)*R.d,fx=(F.x-O.x)*F.d,fy=(F.y-O.y)*F.d,lens=k*O.d;
+ const P={x:0,y:0,d:0};
+ const live={W:c.canvas.width,H:c.canvas.height,sx:1,
+  point(x,y,z){
+   x*=live.sx;
+   P.d=max(.35,O.d+dx*x+dz*z);
+   P.x=O.x+(rx*x+fx*z)/P.d;
+   P.y=O.y+(ry*x+fy*z-lens*y)/P.d;
+   return P
+  },
+  shadow(w,l){
+   c.fillStyle='#0a11265e';c.beginPath();
+   for(let i=0;i<8;i++){
+    const P=live.point(w*[-.72,.72,1,1,.72,-.72,-1,-1][i],0,l*[-.92,-.92,-.68,.68,.92,.92,.68,-.68][i]);
+    if(i)c.lineTo(P.x,P.y);else c.moveTo(P.x,P.y)
+   }
+   c.closePath();c.fill()
+  }};
+ const im=pic(o,a,p,64,hero||k>23?2:k>8?1:0,live);
+ if(!im)return;
+ c.drawImage(im.canvas,0,0,im.w,im.h,im.l,im.lo,im.w,im.h);
+ if(im.prBulbs)prBulbSize={pair:im.prBulbs,w:im.w,h:im.h,x:im.l+im.w/2,y:im.lo+im.h}
+}
+return {preview,draw,traffic,road}
 })();
 function prPreview(...args){PRmodel.preview(...args)}
 
@@ -10090,7 +10139,8 @@ function chaseCamera(W,H,g,low){
  const focusShop=Math.abs(stopView);
  const zoom=(1+g.fx.zoom)*(1-focusShop*(portrait?.26:.09)),orbit=rear||!g.orbit?0:
   g.fx.lead*orbitDegrees(g.orbit)*DEG+(g.ahead?g.fx.aimOffset:0)+stopView*Math.min(orbitDegrees(g.orbit),portrait?22:13)*DEG;
- const base=H*(panorama?(portrait?.65:.78):high?(portrait?.627:.704):portrait?.702:.847);
+ const longCar=[18,19,20,21,34,35,36].includes(PRcars[g.car.prid]?.cat)||g.car.body==='bus';
+ const base=H*(panorama?(portrait?.65:.78):high?(portrait?.627:.704):portrait?(longCar?.593:.702):longCar?.635:.744);
  let f=clamp(W*.66,H*(portrait&&!high&&!rear&&!side?.56:.68),H*1.32)*(1-.056*p.v/190)*zoom*(panorama?1:high?.78:side?.92:1);
  const inYard=p.lot?ease((p.lot.sample.y+1.6)/6):0;
  const lift=panorama?32:high?13.4:side?5.15:portrait?4.42+focusShop*3.38:3.77+focusShop*.76;
@@ -10168,8 +10218,8 @@ function driveFrame(c,W,H,g,low){
  const p=g.p,t=streetTime(g),{cam,look,portrait,high,side,b}=chaseCamera(W,H,g,low);
  const h=cam.horizon,actors=[];
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
- function addCar(pos,o,tag){
-  actor(pos,(cc,x,y,k,d)=>{
+ function addCar(pos,o,tag,source){
+  actor(pos,(cc,x,y,k,d,project)=>{
    if(d<2.5||(!cam.panorama&&k<1))return;
    const {angle,pitch}=carAspect(cam,pos);
    const fade=clamp((d-cam.subjectDepth+4)/4,.24,1)*
@@ -10177,7 +10227,9 @@ function driveFrame(c,W,H,g,low){
    if(fade<1)cc.globalAlpha=fade;
    const width=k*(2.22+(tallBody(o)?1.68:1.21)*Math.abs(Math.sin(angle)));
    const w=cam.panorama?Math.max(4,width*(cam.inside?1:1.15)):width;
-   sprite(cc,x,y,w,angle,{...o,pitch,t},false);prLights(cc,x,y,w,angle,pitch,o);
+   if(isBike(o))sprite(cc,x,y,w,angle,{...o,pitch,t},false);
+   else PRmodel.road(cc,pos,{...o,t},angle,pitch,k,project,source?geometry(source,false).grade||0:0,0,false);
+   prLights(cc,x,y,w,angle,pitch,o);
    if(fade<1)cc.globalAlpha=1;
    if(!prPhoto&&tag&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
   });
@@ -10187,7 +10239,7 @@ function driveFrame(c,W,H,g,low){
   if(!trafficNear(m,b,cam.panorama?215:180))continue;
   const pos=trafficPose(m);
   if(cam.panorama?distance(pos,b)<215:Math.abs(pos.x-b.x)+Math.abs(pos.z-b.z)<180){
-   addCar(pos,PRmodel.traffic(m),'');
+   addCar(pos,PRmodel.traffic(m),'',m);
   }
  }
  {
@@ -10294,7 +10346,7 @@ function driveFrame(c,W,H,g,low){
   },1.68,3,6)
  }
  const hit=g.fx.hit>.05;
- actor(b,(c,px,py)=>{
+ actor(b,(c,px,py,ppm,depth,project)=>{
   const slide=p.free?.tech||p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
   const yaw=angle+(p.free?.slip??(bodySlip(p.arc)+(p.arc?0:p.yaw)));
   const x=px,y=py+Math.sin(t*21)*H*.0016*(p.v/120);
@@ -10342,13 +10394,14 @@ function driveFrame(c,W,H,g,low){
   const show={...g.car,lean:isBike(g.car)?Math.round(clamp((p.free?.rate||p.arc?.delta||0)*.17,-.32,.32)*18)/18:0,brake:!!g.brake||g.sidePulse>0,boost:!g.rear&&!!p.boost,t,pitch,suspension:Math.round(clamp(fx.dive,-1,1)*7)*.012};
   if(g.mode==='chase'||g.mode==='rescue'||g.mode==='fire')show.roof=4;
   if(g.mode==='taxi')show.roof=3;
+  const paintPlayer=()=>isBike(show)?sprite(c,x,y,w,yaw,show,true):PRmodel.road(c,b,show,yaw,pitch,ppm,project,geometry(p,false).grade||0,yaw-angle,true);
   if(fx.scrape>.01&&p.v>2){
    const power=fx.scrape,side=fx.wallSide,cycle=t*75;
    const jolt=.6*Math.sin(cycle)+.4*Math.sin(cycle*1.73);
    const rise=Math.abs(Math.sin(cycle*.51))*power;
    c.save();c.translate(x+w*power*.023*jolt,y-w*.018*rise);
    c.rotate((side*.034+jolt*.024)*power);c.translate(-x,-y);
-   sprite(c,x,y,w,yaw,show,true);
+   paintPlayer();
    c.restore();
    // Short, trailing sparks on the side touching the wall.
    const sx=x+side*w*.43*Math.cos(yaw),sy=y-w*(.1-side*Math.sin(yaw)*.15);
@@ -10362,7 +10415,7 @@ function driveFrame(c,W,H,g,low){
     c.lineTo(tx-dx*.24,ty-(dy+.28*w*u)*.24);c.stroke()
    }
    c.restore()
-  }else sprite(c,x,y,w,yaw,show,true);prLights(c,x,y,w,yaw,pitch,show);
+  }else paintPlayer();prLights(c,x,y,w,yaw,pitch,show);
  });
  cam.dir=p.h;cam.street=direction(p).road;cam.lot=p.lot;cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;if(prPhoto)return;
  if(p.v>126||p.boost){
@@ -11887,7 +11940,7 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.0';
+  document.title='ポケットラリー WORLD 2.0.1';
   update.addEventListener('click',()=>saveNow());
  }
  const cam=el('camera');

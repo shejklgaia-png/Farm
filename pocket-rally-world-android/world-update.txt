@@ -1,5 +1,5 @@
-J1MrzzvpxeCWIOxKCVphPvC1D9goav9LfCuuESzAnFBl2a1W+XJU/BolEAuqJldrXh5zx7qJU5b4YZDpbzy2t8ojALHPHUx02ZoGryCLjczT+HeFdQbl8gB64S9R2etTKRfxgkXE8FdeT6oU43SF1AXudpMROg6OVAh80STZ7Ym9Xm1P8GjpkcKeuwea65nbtpxiyjcXwumKIBOUjPgiBbyuUdcbiUiiiybJds0qXvhIDl/YO3CYndFqZ/gL1/1l34JXGVFHC6kpk5Ij4a8osTmVSJ7x/cZvd27vWwV2W8BZcEW5uWC7klxX2h1YYZn31Y2m2ySQ5BxgVighqu0LvF8HC3cpR5l+eSyWTN8q5raLY9UHhi5NizwQc+Z0VX+7p0mbepjXNGu2ShqaqGzlxBPLFz5hOTg1EiIFRQPhfGkeOrwmN96ujkoQGJLK3WzWRk8Tow/gAEv3PkDBdy+s6rCpdsaM/R/fbpE9vlGHo8LspGOo8bVXcAZHAkQfxKl2
-WORLD1 2.9.3
+hkVHKQDFQUmAWCO8RCCAs/z+ORVI5c7q7bUap+Un4YN5u0nxtI2Etwx5y+xPGYwxAP2aMkAgNC21ozQeO03nVgZde5PgWZnNPkeBcEgHaqAUaZTdsFcg/ZZt4UB6C5w5KBv4JDi/RTjg9QFSjkGeWkifZo4ckvDvOTljQNtMy6BF0ILPbxRubCPAZxNEWo55ql2T/xEyt8v+am9yf1+Fqhu0cYRyEcyueSRV26vz0/MWPN3Rqde/nwXTS9rYuAndzNBKoUyX53SkBXmyc4pU4h3FZ2hDXA0FjUteuB8IjTpb3fxovITZv0JaGFKI22YrYx/hgVSKEIhzpyHYr17mtoqBTNQGeAKgOOwIEXBdj1/WK/mekX1w2p8wbDQ9KmtYWKGaq+zATD/cXtytZLlm6obYazvkxMz9Frut2V+yeXxtAXfUi8lKM0Uw2BDzC6UtZNctNOGvyIfZBd26JjU7tZ1C6JTSImgMgJ3uDwsZ/JB2LgyLLwzo7Jim+RoDO27i
+WORLD1 2.9.4
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5596,6 +5596,18 @@ function junctionEdges(v){
  roadEdges.set(v,edges);
  return edges
 }
+// Drag steering uses speed-appropriate thresholds and separate pedal states.
+// Once sliding, use hysteresis to avoid flickering at the entry threshold.
+function dragTechnique(g){
+ const p=g.p,b=p.free;
+ const prev=b?.tech||0,raw=clamp((Math.abs(g.steer)-3)/93,0,1);
+ const tech=g.brake===2?3:g.brake===1?2:g.gas?1:0;
+ if(!tech)return 0;
+ const keep=prev===tech;
+ const minimum=clamp(g.s.lo*[0,.68,.43,.32][tech],[0,34,22,16][tech],[0,48,32,26][tech]);
+ const angle=[0,.74,.46,.36][tech];
+ return p.v>=minimum*(keep?.67:1)&&raw>=(keep?.25:angle)?tech:0
+}
 function freeSteering(g,dt,ds){
  const p=g.p;
  if(!p.free)p.free={...pose(p),slip:0,rate:0,tech:0};
@@ -5606,12 +5618,12 @@ function freeSteering(g,dt,ds){
  b.contact=Math.max(0,(b.contact||0)-dt);
  const against=b.contact>0&&raw*b.wall>0;
  const input=raw*(.62+.38*Math.abs(raw))*(against?.12:1);
- const drift=g.easyDrag?g.brake>0&&Math.abs(raw)>(b.tech?.32:g.brake===2?.4:.62):g.padTech!=null?g.padTech>0&&Math.abs(raw)>.04:g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
- const tech=drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?(g.padTech??(1+g.brake)):2:0;
+ const drift=g.padTech!=null?g.padTech>0&&Math.abs(raw)>.04:g.sim?Math.abs(raw)>.435:g.raceKey.startsWith('drift');
+ const tech=g.easyDrag?g.dragTech||0:drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?g.sim?(g.padTech??(1+g.brake)):2:0;
  if(tech>b.tech){
   if(!b.tech){g.drifts++;g.combo++;g.chain=7;harm(g,14)}
   event(g,'drift',driftNames[tech]+'  ×'+g.combo);
-  p.v*=[1,.98,.93,.87][tech]
+  p.v*=(g.easyDrag?[1,.985,.94,.84]:[1,.98,.93,.87])[tech]
  }
  if(!tech&&b.tech&&!b.contact&&b.driftTime>.42&&p.v>g.s.lo*.7&&g.gas&&!g.brake){
   p.boost=.83;event(g,'boost')
@@ -5624,7 +5636,8 @@ function freeSteering(g,dt,ds){
  const desired=input*Math.min(speed/radius,3.5);
  b.rate+=(desired-b.rate)*(1-Math.exp(-dt*(tech?13:19)*(g.prRest>0?1.2:1)));
  if(p.v<.15||(g.easyDrag&&raw===0))b.rate=0;
- b.slip+=((against?0:input)*[0,.36,.59,.82][tech]-b.slip)*(1-Math.exp(-dt*10));
+ const slip=against?0:g.easyDrag&&tech?Math.sign(input)*(.65+.35*Math.abs(input))*[0,.40,.65,.88][tech]:input*[0,.36,.59,.82][tech];
+ b.slip+=(slip-b.slip)*(1-Math.exp(-dt*10));
  const a=b.a+b.rate*dt*.5;
  b.a=wrap(b.a+b.rate*dt);
  return offset(b,a,0,ds)
@@ -5762,6 +5775,7 @@ function command(g,k){
  const p=g.p;
  if(k==='gas'||k==='brake'||k==='hand'){
   g.sidePulse=0;g.navGas=false;g.go=true;
+  if(g.easyDrag)g.dragWindow=k==='gas'?0:.32;
   if(k==='gas'){
    g.gas=Math.min(2,g.gas+1);g.brake=0
   }else{
@@ -6240,7 +6254,19 @@ function step(g,dt){
  // A reserved turn lets the driver pass the shop and re-route.
  const shop=roadside(g),autoStop=!p.arc&&!p.cross&&guidedStop(g);
  const entry=shop?siteLeft(shop,p.h):r,prevLeft=p.left,prevRoad=p.h;
- const dec=Math.max(s.brake*(g.brake===2?2.6:g.brake||autoStop?1.2:.42),
+ // Decide before deceleration so a brake tap plus steering cannot miss
+ // the entry threshold simply because the brake was applied this tick.
+ const drag=g.easyDrag?dragTechnique(g):0;
+ g.dragTech=drag;
+ if(g.easyDrag)g.dragWindow=Math.max(0,(g.dragWindow||0)-dt);
+ let pedalDec=s.brake*(g.brake===2?2.6:g.brake||autoStop?1.2:.42);
+ if(g.easyDrag){
+  if(drag===2||drag===3){
+   pedalDec=Math.min(pedalDec,drag===2?15:22);
+   vMax=Math.min(vMax,Math.max(0,p.v-1.0))
+  }else if(g.brake===2&&g.dragWindow>0)pedalDec=Math.min(pedalDec,52);
+ }
+ const dec=Math.max(pedalDec,
   permit<=p.v+7?Math.max(70,(p.v*p.v-400)/(7.2*Math.max(1,Math.abs(surface.tollS-roadAt(p))-5))):power<1?49:0);
  if(autoStop)vMax=Math.min(vMax,Math.sqrt(7.2*dec*Math.max(0,p.left-entry)));
  const old=p.v;
@@ -6252,7 +6278,7 @@ function step(g,dt){
  }
  p.v+=clamp(vMax-p.v,-dec*(dt-pulse),a*(dt-pulse));
  if(old>=70&&p.v<70&&g.brake===2)harm(g,9);
- if(g.brake===1&&g.gas&&p.v<=55)g.brake=0;
+ if(g.brake===1&&g.gas&&p.v<=55&&(!g.easyDrag||(!g.dragWindow&&drag!==2)))g.brake=0;
  let travel=(p.v+old)*dt/7.2;
  const ds=travel/geo.stretch,manual=manualDrive(g),inJunction=p.cross;
  if(manual){
@@ -12832,7 +12858,7 @@ function preferences(){
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>指を離すとその向きで直進します。ナビは経路表示のみです。速度が乗ったらハンドブレーキを押しながら大きく切ってドリフトできます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>指を離すとその向きで直進します。ナビは経路表示のみです。速度が乗ったらアクセル＋大きくドラッグでパワードリフト、ブレーキ＋ドラッグでブレーキングドリフト、ハンドブレーキ＋ドラッグで急角度のドリフトになります。各ペダルをタップしてすぐドラッグしても発生します。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p>'+
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
@@ -12861,7 +12887,7 @@ function help(){
  sheet('help','運転ガイド',
  '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
- '<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。</p>'+
+ '<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。大きくドラッグすると加速中はパワードリフト、ブレーキ中はブレーキングドリフト、ハンドブレーキ中は急角度のドリフトになります。指を離すと直進します。</p>'+
  '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、パワーで全開ドリフト、制動でブレーキングドリフト、サイドで最も急なハンドブレーキドリフト。サイドは押した瞬間だけ強く減速し、押し続けても制動は続きません。低速ではグリップのまま加減速します。</p>'+
@@ -14280,11 +14306,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.3';
+  document.title='ポケットラリー WORLD 2.9.4';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.3',button=el('worldUpdate');
+   const here='2.9.4',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

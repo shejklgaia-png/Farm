@@ -1,5 +1,5 @@
-dP2G2nveX48BFHRnjdiNtjjsPmd77K/9JbKFoib6HgFSJRYn9lc5vtu9fByRNSOE52VP4u+/StKep2/diQ5pFt7pSZOAffvJGrwGi6vE8NnP9FgSAKCgFZTSPCQZnycPDsv0jwpRSSrgukXofaT57Ss+iFWEDwT1qcIRVfc61nk4rGhMbjobqPZ1RQH17RkB7ZhJ1UzbPGeSWQqWRJgjO4ozYM+hHTu6SRJDMeM1dQkZReaQ4NqINPaLjHoXDlX+3HyWqNSwxfjmRDOzLq5UF5/iRJBNYvmuW9LBvOiaJTtvTz7ZZZclzXvEo3tn4KKxlyGDar+a/ygiot2KRSJsxfc5aOzltOQCeqxdhmsy/WRzsmenZgv39pBKNfaiR3IsgvSFXIz8zgmlJGwjbY2i2wz1KeH5piwx7j9OR6wOdZwXPpx/nPEbZAIFmwEt0G3ec7Gt0wd495uUvQZ8UGEWxrVnTH3R6DLV273tRLK1Yg7xj0JiKdpuAidguP85QGfL
-WORLD1 2.9.8
+FDimjv6T++jt9xSBJ1pZuQ/lLms+PH89ajsUQJMYCYrRhqFuhNDgJXoEjia3dqBm5kmAMkeZwprAnsXbeLUhHLjrGgu8Y4uP7AU225JiFaXn/rrxUceBjiMoQVGV3frC0QS4sSofaGpyMl8vGF9KZJE5LkHp4vMiCqyfxY64LVc1fGvBuivKp+JBE2aVXVYcksOrQq6lYgujbrbS8AuBulqLjMnoiSlFCt+aQ1/dCxXzOE2+JqQyb2plKOeNvKYvjeFgSWQyAW49sp6tDRP9qV3ejr5y2O9ABMsQJnGqBjZ4OyP2JimLZcL68y7bIZ7/gVFgKVFmZVx4XRLsnQYNpiNrGZ4556BLSmlByi0Xnbzy7791syJOg53BJyAS6jgGezFtSbGkPO+dvvEeB4Zx47iUWHRT1DoeWdNZQh5uMOoJ/vfqQxuU8LKfxkrMg4IELYikCA6+NRlxVY8Jjh7+uKu7RajHbi3WOFRYVTOu+Hs//TZ0v49mjJx72kwV4wQn
+WORLD1 2.9.9
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -3710,7 +3710,23 @@ function road(c,pos,o,a,p,k,project,grade,slip,hero){
  c.drawImage(im.canvas,0,0,im.w,im.h,im.l,im.lo,im.w,im.h);
  if(im.prBulbs)prBulbSize={pair:im.prBulbs,w:im.w,h:im.h,x:im.l+im.w/2,y:im.lo+im.h}
 }
-return {preview,draw,traffic,road}
+// Cache only the front contact patches, not another model. Reuse the
+// mesh already made for the live player/garage when available.
+const fronts=new Map();
+function frontContacts(o){
+ if(isBike(o))return [[0,.72,.27,.13]];
+ const x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
+ if(fronts.has(x.id))return fronts.get(x.id);
+ let mesh;
+ for(const [key,value] of meshes)if(key.startsWith(x.id+',')){mesh=value;break}
+ if(!mesh)mesh=build(masterId(x),0,0,o,x,0);
+ const z=mesh.contacts.reduce((v,point)=>max(v,point[1]),-Infinity);
+ const front=mesh.contacts.filter(point=>point[1]>=z-.04);
+ if(fronts.size>=48)fronts.delete(fronts.keys().next().value);
+ fronts.set(x.id,front);
+ return front
+}
+return {preview,draw,traffic,road,frontContacts}
 })();
 function prPreview(...args){PRmodel.preview(...args)}
 
@@ -6136,19 +6152,39 @@ function dynamics(g,dt,before,heading){
   arc&&!arc.slide&&p.v>40?clamp((Math.abs(arc.delta)/DEG-48)/65,0,1)*clamp(p.v/(arc.cap||95),0,1):0;
  mix('slip',slide?1:scrub<.14?0:.11+scrub*.39,slide||scrub?19:6);
  if(slide)f.trail=1;
- if(!slide&&scrub<.19){f.last=null;return}
+ // Understeer is front-axle sliding, not a rear-wheel drift. Keep a
+ // separate contact sequence so switching techniques never joins axles.
+ const under=!slide&&g.easyDrag&&p.v>8&&g.dragUnder>0;
+ const type=under?'under':slide?'drift':scrub>=.19?'scrub':null;
+ if(!type){f.last=null;return}
+ if(f.last&&f.last.type!==type)f.last=null;
  const b=pose(p);
  if(f.last&&distance(f.last,b)<.46)return;
  const a=b.a+(p.free?.slip??bodySlip(arc));
- const pair=[-1,1].map(sign=>{
+ let pair;
+ if(under){
+  const grade=geometry(p,false).grade||0,sa=Math.sin(b.a),ca=Math.cos(b.a);
+  pair=PRmodel.frontContacts(g.car).map(([x,z,r,width])=>{
+   const w=clamp(width*.43,.048,.24);
+   return [-w,w].map(edge=>{
+    const pt=offset(b,a,x+edge,z);
+    pt.y=(b.y||0)+grade*((pt.x-b.x)*sa+(pt.z-b.z)*ca);
+    return pt
+   })
+  })
+ }else pair=[-1,1].map(sign=>{
   const rear=offset(b,a,sign*.67,-.14);
   return [offset(rear,a,-.105),offset(rear,a,.105)]
  });
- if(f.last&&distance(f.last,b)<3.3){
-  for(let i=0;i<2;i++)f.tracks.push([f.last.pair[i][0],f.last.pair[i][1],pair[i][1],pair[i][0]]);
-  if(f.tracks.length>130)f.tracks.splice(0,2)
+ if(f.last&&f.last.pair.length===pair.length&&distance(f.last,b)<3.3){
+  for(let i=0;i<pair.length;i++){
+   const mark=[f.last.pair[i][0],f.last.pair[i][1],pair[i][1],pair[i][0]];
+   if(under)mark.under=true;
+   f.tracks.push(mark)
+  }
+  if(f.tracks.length>130)f.tracks.splice(0,f.tracks.length-130)
  }
- f.last={...b,pair}
+ f.last={...b,pair,type}
 }
 function advanceTraffic(g,dt,inLot){
  const p=g.p,s=g.s,car=pose(p),reserved=inLot?-1:turningNode(g),approach=p.arc?p.arc.prev:p.h;
@@ -11028,7 +11064,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    }
    kind=4;
    for(const mark of cam.tracks||[]){
-    if(abs(cx-mark[0].x)+abs(cz-mark[0].z)<86)plane(mark,'#141c32a8',.026);
+    if(abs(cx-mark[0].x)+abs(cz-mark[0].z)<86)plane(mark,mark.under?'#1d222dd1':'#141c32a8',.026);
    }
   }
   // A shop's local +Z points away from its street. All four walls and
@@ -14353,11 +14389,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.8';
+  document.title='ポケットラリー WORLD 2.9.9';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.8',button=el('worldUpdate');
+   const here='2.9.9',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

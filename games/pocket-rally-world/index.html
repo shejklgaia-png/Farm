@@ -3376,9 +3376,17 @@ if(N===357){
  const sports=group==='A'||group==='B'||racing||has('roadster','super','coupe');
  const length0=2*D,short=length0<3.1;
  const factor=heavy?(crawlers?.725:.54):kart?.564:van?.61:short?.776:trail?.595:mini?.661:.59;
- const sizeZ=length0*factor,goal=heavy?min(length0*.86,sizeZ*.74+1.18):kart?sizeZ:short?sizeZ:
+ const sizeZ=length0*factor,compact=heavy?min(length0*.86,sizeZ*.74+1.18):kart?sizeZ:short?sizeZ:
    sizeZ*.67+(mini?2.18:van?2.87:trail?2.74:sports?2.5:2.49)*.33;
- const zScale=goal/length0;
+ // Widen the longitudinal band around the cabin rather than stretching
+ // the bumpers and lamps. Wheels and all add-on parts use the same stations.
+ const zx=id===2?[.909,.957,1,1,.998,1.029,1.048][x.exige]:1,wx=id===2?[.952,.98,1,1.002,1.017,1.029,1.042][x.exige]:1;
+ const extra=heavy?(crawlers?.13:.17):kart?.185:van?.23:racing?.215:mini?.255:.265;
+ const goal=compact*(1+extra),zScale=compact/length0;
+ const bodyHalf=D*zx,roomHalf=bodyHalf*(heavy?.81:kart?.61:van?.74:mini?.64:.56);
+ const seat=clamp(Z*zx,roomHalf-bodyHalf,bodyHalf-roomHalf);
+ const bias=heavy?.38:kart?.46:.72,add=extra*compact*zx*.5;
+ const station=z=>z*zScale+add*((1-bias)*z/bodyHalf+bias*clamp((z-seat)/roomHalf,-1,1));
  const wide=heavy?.978:trail?1.01:mini?1.105:kart?1.025:1.055;
  const shoulder=heavy?1.39:max(.54,min(1.08,deck));
  const lower=heavy?1.045:van?1.16:trail?1.2:kart?1.36:sports?1.27:1.235;
@@ -3395,18 +3403,17 @@ if(N===357){
    const mid=max(0,1-abs(z)/D);
    t[j]=X*wide*(1+.083*cab*min(1,mid*2.6));
    t[j+1]=yToy(y);
-   t[j+2]=z*zScale+(z-Z)*(.146*zScale*cab*min(1,mid*2.6))
+   t[j+2]=station(z)+(z-Z*zx)*(.146*zScale*cab*min(1,mid*2.6))
   }
  }
- // Axle positions follow the body, with space reserved between tandem tyres.
- const zx=id===2?[.909,.957,1,1,.998,1.029,1.048][x.exige]:1,wx=id===2?[.952,.98,1,1.002,1.017,1.029,1.042][x.exige]:1;
+ // Maintain clearance even with tightly spaced tandem axles.
  axles.sort((a,b)=>a.z-b.z);
  for(let i=0;i<axles.length;i++){
   const e=axles[i],rear=e.z<0,mono=e.x<.15;
-  e.center=e.z*zx*zScale;
+  e.center=station(e.z*zx);
   const growth=heavy?1.17:trail?1.38:mini?1.55:kart?1.41:1.465;
   let r=e.r*growth*(rear?(heavy?1.035:kart?1.14:1.11):.98);
-  if(!heavy)r=min(r,goal*(rear?.245:.221));
+  if(!heavy)r=min(r,compact*(rear?.245:.221));
   e.radius=r;e.outer=e.x*wx*wide+(mono?.033:heavy?.039:kart?.07:rear?.105:.084);
   if(!heavy&&axles.length===2){
    const edge=goal*zx*.5;
@@ -3456,11 +3463,11 @@ if(N===357){
    let y0=min(t[1],t[4],t[7]),y1=max(t[1],t[4],t[7]);
    if(y1-y0<.085||y1<.8)continue;
    const side=max(t[0],t[3],t[6])-min(t[0],t[3],t[6])<.47;
-   const normal=side?(t[0]>0?1:-1):(t[2]>Z*zScale?1:-1);
+   const normal=side?(t[0]>0?1:-1):(t[2]>station(Z*zx)?1:-1);
    const face=[];
    for(let j=0;j<9;j+=3){
     const x=t[j],y=t[j+1],z=t[j+2];
-    const u=side?(z-Z*zScale)+.49*(y-yToy(Ht)) : normal*x+.53*(y-yToy(Ht));
+    const u=side?(z-station(Z*zx))+.49*(y-yToy(Ht)) : normal*x+.53*(y-yToy(Ht));
     face.push([x,y,z,u])
    }
    const at=side?-.38:-.576;
@@ -3847,7 +3854,8 @@ function readCollection(data){
 
 // World coordinates are metres. Bearings are clockwise from north.
 // Each road has two directed identifiers h and h^1 sharing one measured centreline.
-const TAU=Math.PI*2, DEG=Math.PI/180, SIZE=1080*Math.sqrt(10);
+const CITY_STRETCH=1.40;
+const TAU=Math.PI*2, DEG=Math.PI/180, SIZE=1080*Math.sqrt(10)*CITY_STRETCH;
 const zones=[
  ['青葉市街','街路樹と商店が続く、緩いカーブの大通り。','#008e9d'],
  ['ネオン繁華街','ネオン看板の間を短い曲がり角が連続。','#a847b5'],
@@ -3887,14 +3895,14 @@ function shapeRoad(e,A,B,rand){
  const curvy=rand()<[.55,.26,.16,.64,.78,.3,.38,.68,.12][zone];
  const wave=(rand()<.5?1:-1)*strength*(.05+.09*rand())*(curvy?.58:1);
  const skew=.3+rand()*.4;
- let k=1,points;
+ let k=zone===4?.69:zone===5?.66:.56,points;
  for(let attempt=0;attempt<=8;attempt++){
   if(attempt===8)k=0;
   const start=a+e.u*k,end=a+e.v*k;
   const x=offset(A,start,0,r),y=offset(B,end,0,-s);
   const m=offset(x,start,0,span*(.18+.24*skew));
   const n=offset(y,end,0,-span*(.42-.24*skew));
-  const count=Math.max(8,Math.ceil(span/3.5));
+  const count=Math.max(8,Math.ceil(span/4.25));
   points=[{x:A.x,z:A.z,a:start,s:0},{...x,s:r}];
   for(let j=1;j<count;j++){
    const t=j/count,b=1-t,dx=span*k*wave*(Math.sin(Math.PI*t)**2)*(curvy?Math.cos(Math.PI*t)*2:1);
@@ -3907,7 +3915,7 @@ function shapeRoad(e,A,B,rand){
    const q=points[j],p=points[j-1];
    q.s=p.s+distance(p,q);
    if(j>1&&j<points.length-2)q.a=bearing(p,points[j+1]);
-   if(Math.abs(wrap(q.a-p.a))>(q.s-p.s)/(zone===5?68:zone===8?50:zone===4?18:22))ok=false;
+   if(Math.abs(wrap(q.a-p.a))>(q.s-p.s)/(zone===5?118:zone===8?84:zone===4?32:48))ok=false;
   }
   if(ok)break;
   k*=.67;
@@ -3917,7 +3925,7 @@ function shapeRoad(e,A,B,rand){
 // The ring of coastal roads is laid out clockwise. A chain of switchbacks
 // replaces its north-west stretch. Interior lots grow from spaced random
 // points, with fewer, longer links near the port and more forks in town.
-const SCALE=Math.sqrt(10);
+const SCALE=Math.sqrt(10)*CITY_STRETCH;
 const cities=[
  ['日本','青葉','AOBA',545,1810,'#bc4250'],
  ['アメリカ','リバティ','LIBERTY',900,510,'#24629a'],
@@ -3925,7 +3933,7 @@ const cities=[
  ['フランス','ベルリーヴ','BELLE RIVE',2920,1810,'#436fc8'],
  ['オランダ','ハーヴェン','HAVEN',1730,2940,'#d66620'],
  ['アメリカ','ラスベガス','VEGAS',1730,1640,'#b62486']
-];
+].map(([name,town,code,x,z,color])=>[name,town,code,x*CITY_STRETCH,z*CITY_STRETCH,color]);
 // Each district owns its palette, road sign text and local street furniture.
 // Columns are Japanese placename, route sign, kerb, pavement, landmark, height.
 const wards=[
@@ -4241,13 +4249,16 @@ function createWorld(seed,city){
  const points=[west],visited=new Set([west.id]);
  for(const v of points)for(const id of v.touch)if(!visited.has(id)){visited.add(id);points.push(nodes[id])}
  const roads=raw.filter(e=>visited.has(e.a)&&nodes[e.a].touch.includes(e.b)),ways=[];
+ // The layout and district boundaries are authored in local coordinates.
+ // Stretch the street graph before measuring any length or fitting a parcel.
+ for(let i=1;i<nodes.length;i++){nodes[i].x*=CITY_STRETCH;nodes[i].z*=CITY_STRETCH}
  for(const v of points){
   const headings=v.touch.map(id=>bearing(v,nodes[id])).sort((p,q)=>p-q);
   const minGap=Math.min(...headings.map((a,i)=>(headings[(i+1)%headings.length]-a+TAU)%TAU));
   v.slack=clamp((minGap-53*DEG)*.42,0,.24);
   const base=[16,13.8,20,18,29,23,13,21,21][v.zone];
   v.r=Math.max(base+jitter(v.zone===4?4:2.4),10.2/Math.tan(minGap*.5-v.slack*.24));
-  v.r=Math.min(v.r,.412*Math.min(...v.touch.map(id=>distance(v,nodes[id]))));
+  v.r=Math.min(v.r*(v.touch.length===2?1.34:1.11),.412*Math.min(...v.touch.map(id=>distance(v,nodes[id]))));
   v.slack=Math.min(v.slack,Math.max(0,minGap*.5-Math.atan(9.65/v.r)));
   if(gates.includes(v)){v.slack=0;v.r=Math.max(21,v.r)}
   v.lights=v.touch.length>=3&&![4,5,7].includes(v.zone)&&rand()<(v.zone===1||v.zone===2?.79:.46);
@@ -4291,13 +4302,15 @@ function createWorld(seed,city){
   }
  }
  if(stars.length!==16)return null;
- return {seed,north:top.id,south:bottom.id,west:west.id,east:far.id,nodes,points,roads,ways,starts,stars,lights,area,coast:coast.map(v=>v.id),inside}
+ return {seed,north:top.id,south:bottom.id,west:west.id,east:far.id,nodes,points,roads,ways,starts,stars,lights,
+  area:(x,z)=>area(x/CITY_STRETCH,z/CITY_STRETCH),coast:coast.map(v=>v.id),
+  inside:(x,z)=>inside(x/CITY_STRETCH,z/CITY_STRETCH)}
 }
 function combine(seed,parts){
  const m={seed,nodes:[null],roads:[],points:[],ways:[],lights:[],stars:[],sites:[],starts:[],islands:[],links:[]};
  const {nodes,roads,points,ways,lights}=m,rand=randomStream(seed^91723);
  for(const [i,a] of parts.entries()){
-  const x=cities[i][3]-533,z=cities[i][4]-505,off=nodes.length-1,edge=ways.length;
+  const x=cities[i][3]-533*CITY_STRETCH,z=cities[i][4]-505*CITY_STRETCH,off=nodes.length-1,edge=ways.length;
   m.islands.push({x,z,coast:a.coast.map(id=>id+off),area:a.area,inside:a.inside,ground:a.ground,
     north:a.north+off,south:a.south+off,west:a.west+off,east:a.east+off});
   for(const n of a.nodes.slice(1)){
@@ -4336,7 +4349,7 @@ function combine(seed,parts){
   const a=az[gates[gi][0]],b=wrap(az[gates[gi][1]]+Math.PI);
   const p=offset(from,a,0,from.r),q=offset(to,b,0,-to.r);
   const dist=distance(p,q),len=dist*(.31+rand()*.11);
-  const r=offset(p,a,0,len),s=offset(q,b,0,-len),count=Math.ceil(dist/4);
+  const r=offset(p,a,0,len),s=offset(q,b,0,-len),count=Math.ceil(dist/4.8);
   const pts=e.points=[{x:from.x,z:from.z,a,s:0},{...p,s:from.r}];
   for(let l=1;l<count;l++){
    const t=l/count,u=1-t;
@@ -4833,6 +4846,7 @@ function landscape(m){
  const rand=randomStream(m.seed^0x15a39408);
  const phase=rand()*TAU,peak=59+rand()*14;
  function ground(x,z){
+  x/=CITY_STRETCH;z/=CITY_STRETCH;
   const a=(x-170)/179,b=(z-801)/210;
   const c=(x-210)/156,d=(z-414)/111;
   const ridge=peak*Math.exp(-a*a-b*b),hill=(13+5*Math.sin(phase))*Math.exp(-c*c-d*d);
@@ -9122,7 +9136,7 @@ function render(c,x,y,width,yaw,o){
   const stripe=[cream,black,paint,'#f9c83a'][o.stripe??2],rim=[chrome,'#f7bc34','#7288a8'][o.wheels||0];
   const grip=['#202533','#ed3742','#97522f'][o.steering||0],glass='#19304b';
   // Short fork and swingarm, full-size rolling radius and an oversized cuboid helmet.
-  const short=cruise?.78:city?.72:.735;
+  const short=cruise?.88:city?.81:.835;
   let helmet=false;
   const cube=(X,Y,Z,A,B,C,col)=>{
    const sx=helmet?1.34:1.12,sy=helmet?1.14:1;
@@ -9908,19 +9922,19 @@ const drawCity = (function () {
   }
   // Hills are a coarse triangular surface below the road cuttings.
 
-  const field=new Map();
+  const field=new Map(),step=34*CITY_STRETCH;
   function point(i,j){
    const key=i*128+j;
    if(!field.has(key)){
-    const x=i*34,z=j*34;
+    const x=i*step,z=j*step;
     field.set(key,{x,z,y:world.ground(x,z)-1.2})
    }
    return field.get(key)
   }
-  if(island)for(let i=floor(island.x/34);i<=floor(island.x/34)+31;i++)for(let j=floor(island.z/34);j<=floor(island.z/34)+29;j++){
+  if(island)for(let i=floor(island.x/step);i<=floor(island.x/step)+31;i++)for(let j=floor(island.z/step);j<=floor(island.z/step)+29;j++){
    if(++budget%80===0)yield;
-   const x=i*34+17,z=j*34+17;
-   if(!island.inside(x-island.x,z-island.z)&&!(x-island.x<340&&z-island.z>530&&z-island.z<945&&x-island.x>45))continue;
+   const x=(i+.5)*step,z=(j+.5)*step;
+   if(!island.inside(x-island.x,z-island.z)&&!(x-island.x<340*CITY_STRETCH&&z-island.z>530*CITY_STRETCH&&z-island.z<945*CITY_STRETCH&&x-island.x>45*CITY_STRETCH))continue;
    const a=point(i,j),b=point(i+1,j),d=point(i,j+1),f=point(i+1,j+1);
    const k=(a.y-b.y)*.08+(a.y-d.y)*.032;
    const colors=relief[id===5||island.area(x-island.x,z-island.z)===4?id:0];
@@ -9933,7 +9947,7 @@ const drawCity = (function () {
    if(++budget%2===0)yield;
    if(e.bridge)continue;
    for(const p of e.points){
-    const i=Math.round(p.x/34),j=Math.round(p.z/34);
+    const i=Math.round(p.x/step),j=Math.round(p.z/step);
     for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
      const q=field.get((i+dx)*128+j+dz);
      if(!q)continue;
@@ -10065,7 +10079,7 @@ const drawCity = (function () {
     }
    }
   }
-  const bounds=island?island.coast.map(i=>world.nodes[i]).filter(v=>v.zone!==4||v.x-island.x<130||v.z-island.z>906):[];
+  const bounds=island?island.coast.map(i=>world.nodes[i]).filter(v=>v.zone!==4||v.x-island.x<130*CITY_STRETCH||v.z-island.z>906*CITY_STRETCH):[];
   const land=bounds.map((p,i)=>{
    const a=bounds[(i+bounds.length-1)%bounds.length],b=bounds[(i+1)%bounds.length];
    return {...offset(p,bearing(a,b),-26),y:-1}
@@ -10854,8 +10868,8 @@ const drawCity = (function () {
      billboard(tile,x-w/2,y-w*.28,w,w*.56,0)
     }
    }
-const angle=Math.atan2(520-cx,2400-cz)-a;
-   const wx=half+Math.atan2(sin(angle),cos(angle))*F,r=F*min(.23,63/Math.hypot(520-cx,2400-cz));
+const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
+   const wx=half+Math.atan2(sin(angle),cos(angle))*F,r=F*min(.23,63/Math.hypot(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz));
    if(r>F*.045&&wx>-r&&wx<W+r)billboard(assets.wheel,wx-r,horizon-r*2.22,r*2,r*2.235,0);
    rgb.fill(index===5&&e?.zone!==7?0xff76b0dd:0xffccb513,line*W);
    if(min(cx,cz,1080*SCALE-cx,1010*SCALE-cz)<range){
@@ -10869,7 +10883,7 @@ const angle=Math.atan2(520-cx,2400-cz)-a;
    for(const part of built.values())for(const tile of local(part.hills,cx,cz,range+48)){
     const dx=tile.x-cx,dz=tile.z-cz;
     if(abs(dx)>range+48||abs(dz)>range+48)continue;
-    const p=view(tile.x,tile.z);if(!visible(p,28))continue;
+    const p=view(tile.x,tile.z);if(!visible(p,28*CITY_STRETCH))continue;
     tile.d=p.d;ground.push(tile)
    }
    ground.sort((a,b)=>b.d-a.d);
@@ -11908,7 +11922,7 @@ function mapNode(n){
 }
 function siteAt(u,v,zoom=1){
  const x=MAP_X+(u-.5)*MAP_SIZE,z=MAP_Z+(.5-v)*MAP_SIZE;
- let best=null,d=49*Math.min(zoom,2.65)/zoom;
+ let best=null,d=49*CITY_STRETCH*Math.min(zoom,2.65)/zoom;
  for(const site of world.sites){
   const r=Math.hypot(x-site.center.x,z-site.center.z);
   if(r<d){best=site;d=r}
@@ -11999,7 +12013,7 @@ function chart(){
  }
  c.save();c.beginPath();
  for(const island of world.islands){
-  const edge=island.coast.map(k=>world.nodes[k]).filter(p=>p.zone!==4||p.x-island.x<130||p.z-island.z>906);
+  const edge=island.coast.map(k=>world.nodes[k]).filter(p=>p.zone!==4||p.x-island.x<130*CITY_STRETCH||p.z-island.z>906*CITY_STRETCH);
   c.moveTo(X(edge[0]),Y(edge[0]));for(const p of edge)c.lineTo(X(p),Y(p));c.closePath()
  }
  c.lineWidth=26;c.strokeStyle='#77e7ea40';c.stroke();c.lineWidth=20;c.strokeStyle='#ebd392';c.stroke();
@@ -12081,7 +12095,7 @@ function roadTrace(path,site){
 }
 function drawMap(c,g,large=false){
  const vp=large&&g.mapView,z=vp?vp.zoom:1;
- const W=c.canvas.width,car=pose(g.p),s=W*z/(large?MAP_SIZE:396),marker=s*Math.min(2.65,z)/z;
+ const W=c.canvas.width,car=pose(g.p),s=W*z/(large?MAP_SIZE:396*CITY_STRETCH),marker=s*CITY_STRETCH*Math.min(2.65,z)/z;
  const u=large?MAP_X+(vp?vp.u-.5:0)*MAP_SIZE:car.x,v=large?MAP_Z+(vp ? .5-vp.v : 0)*MAP_SIZE:car.z;
  const X=p=>W*.5+(p.x-u)*s,Y=p=>W*.5+(v-p.z)*s;
  const map=world.map||(world.map=chart());
@@ -12122,7 +12136,7 @@ function drawMap(c,g,large=false){
   c.restore()
  }
  if(large)for(const [name,city,code,x,z] of cities){
-  const pt={x,z:z+320};type(c,name,X(pt),Y(pt),W*.031,white,ink)
+  const pt={x,z:z+320*CITY_STRETCH};type(c,name,X(pt),Y(pt),W*.031,white,ink)
  }
  const path=g.p.lot?[]:getPath(g);
  if(g.p.lot&&!large){
@@ -12242,7 +12256,7 @@ function chaseCamera(W,H,g,low){
   const end=ease((r.y-q.wall-.82)/4.32);
   f+=end*(Math.min(f,5.56*(base-h)/eye)-f)
  }
- const minRange=longCar?Math.min(16,Math.max(8.6,eye*1.78)):0;
+ const minRange=longCar?Math.min(17,Math.max(9.55,eye*1.92)):0;
  const depth=Math.max(minRange,f*eye/(base-h)),dist=depth/Math.cos(aim);
  if(indoor&&!rear){
   const q=p.lot.path.plan,origin=q.site.center.a+(p.h&1?Math.PI:0);
@@ -14094,11 +14108,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.2.0';
+  document.title='ポケットラリー WORLD 2.3.0';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.2.0',button=el('worldUpdate');
+   const here='2.3.0',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

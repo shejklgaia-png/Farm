@@ -753,11 +753,11 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 [data-event-search][hidden]{display:none!important}
 #raceHUD{position:absolute;inset:0;pointer-events:none;z-index:8;color:white;display:flex;align-items:center;justify-content:center;text-align:center}
 #raceHUD[hidden]{display:none}
-.raceIntro #buttons,.raceIntro #gps,.raceIntro #dragMeter,.raceIntro #topDrive,.raceIntro #enterSite{visibility:hidden}
+.raceIntro #drive,.raceIntro #topDrive{visibility:hidden}
 .raceTitle,.raceLights,.raceCountdown,.raceVs{position:absolute;top:12%;max-width:86%;padding:12px 18px;border-radius:10px;box-shadow:0 5px 20px #0007}
 .raceTitle,.raceLights{background:linear-gradient(110deg,#162b43f2,#273c52ed);border:2px solid #eff4eb;border-left:7px solid #e54852}
 .raceTitle b,.raceTitle small,.raceTitle span,.raceLights small,.raceLights b,.raceCountdown small,.raceCountdown span{display:block}
-.raceTitle b{font-size:clamp(28px,7vmin,56px);font-style:italic;color:#fff2cb}
+.raceTitle{top:3%}.raceTitle b{font-size:clamp(28px,7vmin,56px);font-style:italic;color:#fff2cb}
 .raceTitle small{font:900 12px monospace;letter-spacing:.12em}
 .raceLights{top:27%}.raceLights div{display:flex;gap:12px;margin:12px}.raceLights i{display:block;width:clamp(22px,7vmin,42px);aspect-ratio:1;border-radius:50%;background:#33444b;border:3px solid #909aa4}.raceLights i.lit{background:#ff4137;box-shadow:0 0 16px #ff3a36}
 .raceLights b,.raceCountdown b{font-size:clamp(48px,15vmin,95px)}
@@ -12780,7 +12780,7 @@ function driveFrame(c,W,H,g,low){
   actor(pos,(cc,x,y,k,d,project)=>{
    if(d<2.5||(!cam.panorama&&k<1))return;
    const {angle,pitch}=carAspect(cam,pos);
-   const fade=clamp((d-cam.subjectDepth+4)/4,.24,1)*
+   const fade=(g.meeting&&g.intro>0?1:clamp((d-cam.subjectDepth+4)/4,.24,1))*
     (cam.panorama?ease(((low?170:248)*scale-d)/Math.max(2,22*scale)):1);
    if(fade<1)cc.globalAlpha=fade;
    const width=k*(2.22+(tallBody(o)?1.68:1.21)*Math.abs(Math.sin(angle)));
@@ -14959,11 +14959,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.4';
+  document.title='ポケットラリー WORLD 2.10.5';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.4',button=el('worldUpdate');
+   const here='2.10.5',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

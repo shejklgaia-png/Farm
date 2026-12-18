@@ -1,5 +1,5 @@
-eyn5HMtGOFOBbQjoiuVqIHq+/kvTemWRjkDwel8whDgp8dDbrCsm6mK3Rq0DWtN7da3cca3Ih0wSSHK8S2/pF+ziitcjW8465W1ODxEdvWV19awcHJO3Sv8+q5xc53aiFHA1yUTShs9bQUwtqUDx1QwzROwUI+ELP3TMtuI7YG97oxq2UZG/+3N+lXKTWiJ8iZ0zXuqXmhZ57HhEo0th+tFch5g2w4bIyvSJ0j5PSzdizl6f5t235wTRDupy598D6S/JqTMpaZhA/+vVYZbeT8yYU3yRL3JLcZbrjCbXozOj2uhW2vcyUj+9LOkxaMWNwHcTmWbX1VvF4WKIq6CT8v8SSDC623AbIX9Se4HTqklBZQxOr8lv2LqC6iRfQFrKazB0E3eRN+MNq26fZbHw2cDo4X2XqMyaRBuqk6BupL3sXxLEMNgBh6lGMw450gmJxTzejLebotQonyXUT3MA91m/rj5utIDi73JmSOT8lcPqUty4KTf2KrcejwzDBOEy
-WORLD2 2.10.11
+o5jiehtCUzKqsCBv+4gsWzHNBq7p27eaxIDN9WJSnhJ5LQXubotCrX0axZSBwesPt2WcuyvU5x7ls7uJtzqNR5UVtvwHm5UHd/JMMsUGi9g9RDjJTj/1ESyaNYhcpZQls5cWID2KI/rywr2Qxp8hwwfttX4j0Hj9tpanMlhU/fcn+LiU9K5KfmsDzfCrWpcG6hMIOmlA6FrlnXs0nPyRuLbQk2AMsNc5854a8/1f0ei2s5A0ur+HYGQQu035AqyK2IIMKDAHKIk+Gl3bWcRX/dvgEN3gVHYL3Jot238bU1I516wnPasucysGjC0czgCyEgevDlHKKGzB17x1JkVp7Ooko3bYsKxQ00CVmOJXalvq2/+CQFKnx2qT3jyQbJtdbs1Q5yR1awOBGdsyX9IV0rtOyqBdIDsgG+Y35YpLw3V3I+XCa7Ei8T36kPkJ+ZPc0Wlqs6T+de0O0HQiDSuWmVkav3np3wZD5iLJnR/eJFCPWf4JSyqoukMw/0CrR1pC
+WORLD2 2.10.12
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -9904,6 +9904,12 @@ function streets(res){
     for(const x of [24,54])column(x,66,h,stone);
     for(const x of [28,52])bulb(x,82)
    }
+   function displaySpot(x,y){
+    const halo=night?'#77614e':'#86a3a9',mid=night?'#ba945d':'#b6caca';
+    for(let i=0;i<17;i++){const spread=Math.round(i*.72);t.b(x-4-spread,y+i,9+2*spread,1,i%4?halo:mid)}
+    t.b(x-16,y+17,33,2,mid).b(x-11,y+17,23,1,night?'#fed592':'#e9f3eb');
+    t.b(x-5,y-2,11,2,deep).b(x-3,y,7,1,night?'#ffedb7':'#fff8dc');
+   }
    function car(x,y,col,style){
     t.b(x-2,y+5,34,2,deep).b(x+1,y-2,27,8,col).b(x,y,30,4,col);
     for(const X of [x+4,x+21]){
@@ -9965,13 +9971,14 @@ function streets(res){
      if(front){
       t.b(m-9,44,18,28,steel).b(m-8,46,16,26,litUp).b(m,46,1,26,ivory);
       const utility=special&&v===0&&c!==2;
-      car(16,62,special?bright:'#ff5342',utility?1:0);
+      displaySpot(31,48);displaySpot(w-29,48);
+      car(16,62,special?lit(bright,.16):'#ff6b57',utility?1:0);
       if(utility&&c===5||utility&&c===0){
        t.b(15,54,3,10,deep).b(19,51,19,2,steel).b(20,50,3,2,light).b(34,50,3,2,light)
       }else if(utility&&(c===3||c===4)){
        t.b(16,51,17,11,bright).b(17,52,15,4,glass).b(23,52,1,4,deep).b(16,50,18,1,ivory)
       }else if(utility&&c===1)t.b(15,54,14,6,glass).b(15,59,14,1,deep);
-      car(w-44,61,special?sun:'#dae6ee',special?+utility:v%2);
+      car(w-44,61,special?lit(sun,.14):'#edf4f7',special?+utility:v%2);
       if(special&&c===2){t.b(w-46,54,8,2,deep).b(w-44,57,25,2,W);t.b(w-29,54,5,5,hue)}
       if(special&&c===4&&v===1)t.b(6,53,7,14,hue).b(7,54,5,6,light).print('E',54,deep,8);
       for(const x of [1,m-14,m+10,w-5])column(x,40,h,base)
@@ -14481,11 +14488,19 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      for(let j=0;j<4;j++){const k=(j+1)%4;poly(pixels16.sh(color,[.08,.20,.16,.27][j]),[p[j],p[k],top[k],top[j]])}
      poly(pixels16.lit(color,.17),top);
     };
-    cuboid(.86,2.04,.17,.52,col);
+    const spotTop=3.73,spotFloor=.061;
+    const night=prNight()>.36;
+    const pool=(radX,radZ,y,color)=>poly(color,Array.from({length:10},(_,i)=>a(radX*cos(i*TAU/10),y,radZ*sin(i*TAU/10))));
+    pool(1.18,2.48,spotFloor,night?'#c7a77d':'#c1d1cb');
+    pool(1.00,2.16,spotFloor+.007,night?'#ebca97':'#d9e4d7');
+    cuboid(.25,.22,spotTop,.125,'#727c82');
+    poly('#fff3c7',[a(-.20,spotTop-.013,-.18),a(.20,spotTop-.013,-.18),a(.20,spotTop-.013,.18),a(-.20,spotTop-.013,.18)]);
+    const brightBody=pixels16.lit(col,night?.38:.27);
+    cuboid(.86,2.04,.17,.52,brightBody);
     const roof=[a(-.62,1.12,-.50),a(.62,1.12,-.50),a(.62,1.12,.64),a(-.62,1.12,.64)];
     const windows=[a(-.75,.69,-1.10),a(.75,.69,-1.10),a(.75,.69,1.03),a(-.75,.69,1.03)];
     for(let j=0;j<4;j++){const k=(j+1)%4;poly(j%2?'#4c7792':'#6b9bac',[windows[j],windows[k],roof[k],roof[j]])}
-    poly(col,roof);
+    poly(pixels16.lit(brightBody,.13),roof);
     // Four depth-tested wheel faces, following the parked display car geometry.
     for(const w of [-1,1])for(const z of [-1.23,1.25]){
      const p=[];for(let j=0;j<6;j++){const u=j*TAU/6;p.push(a(w*.862,.29+sin(u)*.26,z+cos(u)*.26))}
@@ -15238,61 +15253,9 @@ function nearestJunction(u,v){
  }
  return best
 }
-// Pixel interior preview, viewed from behind the front seats.
+// Reuse the enclosed driver view for workshop and dealership interiors.
 function cabinView(c,W,H,o){
- const base=['#293751','#f3d9ac','#2b7c98','#a75837'][o.cabin];
- const rim=['#18223b','#f3444f','#b66b35'][o.steering];
- const fabric=['#526483','#cc344f','#cc7942','#e8ebec'][o.seat];
- const trim=['#9aa8c6','#ff8e70','#ffce88','#30344a'][o.seat];
- c.save();c.scale(W/168,H/96);
- const box=(x,y,w,h,C)=>{c.fillStyle=C;c.fillRect(x,y,w,h)};
- const poly=(v,C)=>shape(c,v,C);
- box(0,0,168,96,'#60d6fe');
- box(0,21,168,16,'#d5f6ef');
- for(let j=0;j<22;j++){
-  const x=j*8,h=6+((j*71)%17);
-  box(x,39-h,7,h,['#7ca6d3','#99c5ec','#63a0b6'][j%3]);
-  for(let y=41-h;y<37;y+=4)box(x+1,y,4,1,'#e9feff')
- }
- box(0,37,168,8,'#83c878');
- poly([70,36,96,36,129,47,42,47],'#657999');
- box(83,37,1,2,white);box(82,41,2,4,white);
- box(0,0,168,8,base);box(0,7,168,3,ink);
- for(const d of [0,1]){
-  c.save();if(d){c.translate(168,0);c.scale(-1,1)}
-  poly([0,2,27,2,10,42,0,48],ink);
-  poly([0,0,22,0,2,40,0,40],o.paint);
-  poly([28,9,39,9,15,37],'#ffffff62');
-  c.restore()
- }
- box(80,8,4,6,ink);box(69,12,29,8,ink);box(71,13,25,5,'#84d8ff');box(73,16,22,2,'#566789');
- box(0,43,168,53,ink);box(3,45,162,16,base);
- if(o.cabin===3)for(let i=0;i<5;i++)box(3,46+i*3,162,1,'#74352a');
- box(8,58,152,2,o.paint);box(15,51,17,5,ink);box(17,53,13,1,'#a8b1c5');
- poly([67,46,100,46,99,65,93,76,75,76,69,65],ink);
- box(71,49,25,13,'#7adbcc');poly([72,60,82,56,85,56,91,50,94,50,86,58,82,58,75,62],white);
- box(82,56,3,3,'#f1465c');
- for(const x of [75,84,93])circle(c,x,68,2.6,'#a2c5de',white,.9);
- for(const x of [115,129]){
-  circle(c,x,52,8,ink,'#adbdcd',1.5);circle(c,x,52,4,'#263e5a',aqua,1.2);
-  poly([x-1,53,x+1,53,x+3,47],'#ff5a65')
- }
- const spoke=o.steering===2?'#ffdc88':'#9baec5';
- poly([108,56,136,56,135,60,126,61,124,72,120,72,118,61,109,60],spoke);
- circle(c,122,58,15,null,rim,4);circle(c,122,58,5,ink,spoke,1.5);box(120,57,4,2,o.paint);
- if(o.steering===1)box(120,41,4,4,'#ffde3e');
- box(77,76,14,20,'#42536d');box(82,77,4,10,'#dfebfa');circle(c,84,77,4,ink,white,1);
- for(const x of [30,138]){
-  box(x-9,66,3,9,'#a5b3c6');box(x+7,66,3,9,'#a5b3c6');
-  poly([x-24,96,x-22,77,x-15,72,x+15,72,x+22,77,x+24,96],ink);
-  poly([x-21,96,x-19,78,x-13,74,x+13,74,x+19,78,x+21,96],fabric);
-  if(o.seat===3)for(let a=0;a<5;a++)for(let b=0;b<5;b++)if((a+b)%2===0)box(x-10+a*4,76+b*4,4,4,trim);
-  if(o.seat===1){box(x-17,80,7,4,ink);box(x+10,80,7,4,ink)}
-  else{box(x-15,80,2,16,trim);box(x+13,80,2,16,trim)}
-  box(x-14,54,28,16,ink);box(x-12,55,24,13,fabric);box(x-10,56,20,2,trim);
-  if(o.seat===1)box(x-6,61,12,3,white)
- }
- c.restore()
+ window.prDrawDriverInterior?.(c,W,H,o);
 }
 // Stable roadside art: bake once; animate position/size/rotation on GPU.
 const prIconGpu=new Map();
@@ -17888,7 +17851,7 @@ function prOpenCampCabin(){
  const car=g.car,bike=isBike(car);
  const quality=save.graphics==='ultra'&&prCanChooseUltra()?'ultra':'flat';
  const frame='<figure class="prCampScene"><canvas id="prCampScene" width="640" height="360" role="img" aria-label="'+(bike?'バイクのそばの休憩スペース':'愛車のカスタム内装')+'"></canvas><figcaption>'+phTxt(carName(car))+' <span>・ '+prTime(prClock())+'</span></figcaption></figure>';
- const summary=bike?'バイクのそばで休息します。':'今乗っている車の内装です。';
+ const summary=bike?'バイクのそばで休息します。':'運転席から見た内装です。';
  const hint=quality==='ultra'&&!bike?'　画面を横に動かすと見回せます。':'';
  const body=frame+'<p class="small">'+summary+hint+'</p><div class="prCampButtons">'+btn('camp.cancel','戻る','action')+
   btn('camp.confirm','4時間休む ・ 無料','action gold')+'</div>';
@@ -18697,11 +18660,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.11';
+  document.title='ポケットラリー WORLD 2.10.12';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.11',button=el('worldUpdate');
+   const here='2.10.12',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -18950,11 +18913,11 @@ function makeScene(car,hour){
  const [dark,trim,pipe,mat]=ui[cs].map(x=>rgb(x)),[seat,tape]=fabric[ss].map(x=>rgb(x));
  const paint=rgb(car.paint),black=rgb('#212c3c'),steel=rgb('#a0b4bb'),oak=cs===3?trim:rgb('#8c684d'),candle=rgb('#ffdc99');
  const temp=(hour+24)%24,night=clip((Math.abs(temp-12.5)-5.1)/5.2,0,1);
- const faces=[];
- const add=(points,c,emit=0)=>{
-  const n=unit(cross(minus(points[1],points[0]),minus(points[2],points[0]))),light=.78+.22*dot(n,[.31,.87,.38]);
+ const faces=[];let driver=null;
+ const add=(points,c,emit=0,interiorBlind=false)=>{
+  const n=unit(cross(minus(points[1],points[0]),minus(points[2],points[0]))),light=.80+.20*dot(n,[.31,.87,.38]);
   const shade=emit?mix(c,candle,.16*night):mix(mul(c,light),mul(mix(c,rgb('#9c8db7'),.17),light*.84),night*.55);
-  faces.push({points,color:shade,emit})
+  faces.push({points,color:shade,emit,interiorBlind})
  };
  function box(x,y,z,w,h,l,c,rx=0,rz=0){
   if(w<=0||h<=0||l<=0)return;
@@ -19005,6 +18968,7 @@ function makeScene(car,hour){
  }
  function dash(w,z,height,hand='R',sport=false,minSpec=false){
   const x=hand==='R'?w*.241:-w*.241,h=height;
+  driver=[x,h+.34,z+.74];
   sill(0,h,z,w*.92,.185,.42,trim);
   box(0,h+.10,z-.045,w*.91,.041,.482,black);
   box(0,h+.012,z+.223,w*.88,.022,.012,paint);
@@ -19054,6 +19018,21 @@ function makeScene(car,hour){
   box(0,.22,rr,w*.935,.414,.067,paint);
   box(0,.428,rr,w*.872,.027,.097,trim);
   box(0,.17,fr,w*.91,.319,.084,paint);
+  // Parked interior preview: covered/dimmed windows, never render the exterior.
+  const glassLow=rgb('#465568'),glassHigh=rgb('#637489');
+  const blind=(p,c)=>add(p,c,0,true);
+  const upper=open?roof*.99:roof*.96,near=fr+.14,far=rr-.12;
+  const lower=open?.44:roof*.42;
+  blind([[-x*.90,lower,near],[x*.90,lower,near],[x*.87,upper,near+.17],[-x*.87,upper,near+.17]],glassLow);
+  blind([[-x*.865,upper-.14,near+.15],[x*.865,upper-.14,near+.15],[x*.87,upper,near+.168],[-x*.87,upper,near+.168]],glassHigh);
+  if(!open){
+   for(const side of [-1,1]){
+    const X=side*(x-.018);
+    blind([[X,.29,near],[X,.29,far],[X,upper,far],[X,upper,near]],glassLow);
+   }
+   blind([[-x,.30,far],[x,.30,far],[x,upper,far],[-x,upper,far]],glassLow);
+   blind([[-x,upper,near],[x,upper,near],[x,upper,far],[-x,upper,far]],mul(mat,.73));
+  }
  }
  const f=a.family;
  let w=a.w?clip(a.w-.22,1.31,2.44):1.72,l=2.52,h=1.43;
@@ -19199,13 +19178,17 @@ function makeScene(car,hour){
   box(x*w*.370,.17,-l*.03,.105,.023,.242,pipe);
  }
  if(a.signature%3===0&&f!=='cockpit')box(-w*.407,.639,l*.34,.102,.084,.176,mix(tape,trim,.65));
- return {faces,a,focus,sleep,zoom,night};
+ if(driver){
+  driver[2]=(f==='sleeper'?-.43:f==='motorhome'?-l*.26:f==='bus'?-l*.286:a.single?-l*.082:-l*.100)+.06;
+ }
+ return {faces,a,focus,sleep,zoom,night,driver};
 }
 function camera(scene,w,h,yaw,pitch,back){
-const target=back?scene.sleep:scene.focus,d=scene.zoom*(back?.84:.99);
- const eye=[target[0]+sin(yaw)*cos(pitch)*d,target[1]+sin(pitch)*d,target[2]+cos(yaw)*cos(pitch)*d];
- const forward=unit(minus(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward),aspect=w/h;
- const fy=2.34,fx=fy/aspect,near=.08,far=60;
+ const target=back?scene.sleep:scene.focus,d=scene.zoom*(back?.84:.99);
+ const eye=scene.driver||[target[0]+sin(yaw)*cos(pitch)*d,target[1]+sin(pitch)*d,target[2]+cos(yaw)*cos(pitch)*d];
+ const forward=scene.driver?[sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)]:unit(minus(target,eye));
+ const right=unit(cross(forward,[0,1,0])),up=cross(right,forward),aspect=w/h;
+ const fy=scene.driver?1.10:2.34,fx=fy/aspect,near=.045,far=60;
  const mat=new Float32Array([
   right[0]*fx,up[0]*fy,forward[0]*(far+near)/(far-near),forward[0],
   right[1]*fx,up[1]*fy,forward[1]*(far+near)/(far-near),forward[1],
@@ -19214,12 +19197,13 @@ const target=back?scene.sleep:scene.focus,d=scene.zoom*(back?.84:.99);
  ]);
  const xy=p=>{
   const q=minus(p,eye),z=dot(forward,q);
-  return [w*.5*(1+fx*dot(right,q)/Math.max(.015,z)),h*.5*(1-fy*dot(up,q)/Math.max(.015,z)),z]
+  return [w*.5*(1+fx*dot(right,q)/Math.max(near,z)),h*.5*(1-fy*dot(up,q)/Math.max(near,z)),z]
  };
- return {mat,xy};
+ return {mat,xy,eye,depth:p=>dot(forward,minus(p,eye)),near};
 }
 function lighting(scene){
  const night=scene.night;
+ if(scene.driver)return [mix(rgb('#343a47'),rgb('#222632'),night),mix(rgb('#464c56'),rgb('#252d3b'),night)];
  return [mix(rgb('#48738a'),rgb('#18223e'),night),mix(rgb('#81a2a6'),rgb('#354058'),night)];
 }
 function flatImage(scene){
@@ -19229,10 +19213,17 @@ function flatImage(scene){
  if(!ctx)return cv;
  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,css(base[0]));g.addColorStop(1,css(base[1]));
  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- const view=camera(scene,w,h,scene.a.family==='sleeper'?1.06:.92,.62,false);
- const p=scene.faces.map(f=>{
-  const coords=f.points.map(view.xy);
-  return {coords,z:coords.reduce((t,v)=>t+v[2],0)/coords.length,color:f.color};
+ const view=camera(scene,w,h,scene.driver?0:.92,scene.driver?-.24:.62,false);
+ const p=scene.faces.flatMap(f=>{
+  const verts=[];
+  for(let j=0;j<f.points.length;j++){
+   const a=f.points[(j+f.points.length-1)%f.points.length], b=f.points[j],da=view.depth(a),db=view.depth(b);
+   if((da<view.near)!==(db<view.near))verts.push(mix(a,b,(view.near-da)/(db-da)));
+   if(db>=view.near)verts.push(b);
+  }
+  if(verts.length<3)return [];
+  const coords=verts.map(view.xy);
+  return [{coords,z:coords.reduce((t,v)=>t+v[2],0)/coords.length,color:f.color}];
  }).sort((a,b)=>b.z-a.z);
  // Slight overlap stops anti-alias hairline gaps in the panel-sized illustration.
  for(const f of p){
@@ -19275,6 +19266,12 @@ function ultraContext(canvas,scene){
   }};
  }catch(_){dispose();return null}
 }
+let lastDriverImage=null;
+window.prDrawDriverInterior=(ctx,w,h,car)=>{
+ const key=[car.prid,car.body,car.paint,car.seat,car.cabin,car.steering].join('/');
+ if(!lastDriverImage||lastDriverImage.key!==key)lastDriverImage={key,image:flatImage(makeScene(car,14))};
+ ctx.drawImage(lastDriverImage.image,0,0,w,h);
+};
 const mounted=new WeakMap();
 window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
  if(!canvas||canvas.tagName!=='CANVAS')return ()=>{};
@@ -19283,14 +19280,15 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
  let scene=null,image=null,display=canvas,fx=null,ctx=null,observer=null,started=false,closed=false;
  let yaw=.90,pitch=.62,back=false,drag=null,prevHidden=canvas.hidden,prevDisplay=canvas.style.display;
  const annotation=(node,mode)=>{
-  node.dataset.prCampCabinMode=mode;node.dataset.prCampCabinFamily=scene.a.family;node.dataset.prCampCabinFaces=String(scene.faces.length);
+  node.dataset.prCampCabinCamera=scene.driver?'driver':'bivouac';node.dataset.prCampCabinMode=mode;node.dataset.prCampCabinFamily=scene.a.family;node.dataset.prCampCabinFaces=String(scene.faces.length);
  };
- const clearAnnotation=node=>{for(const key of ['prCampCabinMode','prCampCabinFamily','prCampCabinFaces','prCampCabinVertices','prCampCabinFallback'])delete node.dataset[key];};
+ const clearAnnotation=node=>{for(const key of ['prCampCabinMode','prCampCabinFamily','prCampCabinFaces','prCampCabinVertices','prCampCabinFallback','prCampCabinCamera'])delete node.dataset[key];};
  function ensure(){
   if(started)return;started=true;scene=makeScene(car,h);
+  if(scene.driver){yaw=0;pitch=-.24;}
   if(quality==='ultra'&&canvas.parentElement){
    const gpu=canvas.cloneNode(false);gpu.removeAttribute('id');gpu.hidden=false;
-   gpu.tabIndex=0;gpu.setAttribute('aria-label','車内の3Dビュー。ドラッグで回転、タップで前席と休憩側を切り替え。');
+   gpu.tabIndex=0;gpu.setAttribute('aria-label',scene.driver?'運転席の3Dビュー。ドラッグで見回す。':'バイクの休憩スペース。ドラッグで回転。');
    gpu.style.touchAction='pan-y';gpu.style.cursor='grab';gpu.style.display=prevDisplay&&prevDisplay!=='none'?prevDisplay:'block';
    canvas.after(gpu);fx=ultraContext(gpu,scene);
    if(fx){
@@ -19340,19 +19338,21 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
   if(!drag||drag.id!==e.pointerId)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
   if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>5)drag.moved=true;
-  if(drag.moved){yaw-=dx*.009;pitch=clip(pitch+dy*.004,.22,1.12);render();}
+  if(drag.moved){yaw-=dx*.009;if(scene.driver){yaw=clip(yaw,-2.40,2.40);pitch=clip(pitch+dy*.005,-.53,.37)}else pitch=clip(pitch+dy*.004,.22,1.12);render();}
   drag.x=e.clientX;drag.y=e.clientY;
  }
  function end(e){
   if(!drag||drag.id!==e.pointerId)return;
-  if(!drag.moved){back=!back;yaw=back?1.12:.90;pitch=back?.72:.62;render();}
+  if(!drag.moved){if(scene.driver){yaw=0;pitch=-.24;}else{back=!back;yaw=back?1.12:.90;pitch=back?.72:.62;}render();}
   cancel(e)
  }
  function cancel(e){if(drag?.id===e.pointerId){drag=null;display.style.cursor='grab'}}
  function keys(e){
-  if(e.key==='ArrowLeft')yaw+=.20;else if(e.key==='ArrowRight')yaw-=.20;else if(e.key==='ArrowUp')pitch=clip(pitch+.1,.22,1.12);
-  else if(e.key==='ArrowDown')pitch=clip(pitch-.1,.22,1.12);else if(e.key==='Enter'||e.key===' '){back=!back;yaw=back?1.12:.90;}
-  else if(e.key==='Home'){yaw=.90;pitch=.62;back=false}else return;
+  const lo=scene.driver?-.53:.22,hi=scene.driver?.37:1.12;
+  if(e.key==='ArrowLeft')yaw+=.20;else if(e.key==='ArrowRight')yaw-=.20;else if(e.key==='ArrowUp')pitch=clip(pitch+.1,lo,hi);
+  else if(e.key==='ArrowDown')pitch=clip(pitch-.1,lo,hi);
+  else if(e.key==='Home'||e.key==='Enter'||e.key===' '){yaw=scene.driver?0:.9;pitch=scene.driver?-.24:.62;back=false}else return;
+  if(scene.driver)yaw=clip(yaw,-2.40,2.40);
   e.preventDefault();render()
  }
  function dispose(){

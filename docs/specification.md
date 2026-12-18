@@ -360,3 +360,11 @@
 - [任天堂のドリフトとミニターボの解説](https://www.nintendo.com/jp/ichikara/aabpa/index.html) を参考に、速度域に合わせた進入と出口の加速を設計。
 - [Red Blob Games のグラフ探索](https://www.redblobgames.com/pathfinding/a-star/introduction.html) と既存の自由運転を基に、距離と曲がりやすさを考慮して案内する。
 - [MDN の Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) と [Canvas の最適化](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas) を参考に、複数指操作の管理と描画キャッシュを設計。
+
+
+## ポケットラリー WORLD（v2.0.0）
+
+- ゲームひろばでは無印（v1.9.1）とWORLDを独立したカードで提供する。
+- `games/pocket-rally/index.html` と無印の保存・起動URLは維持する。WORLDは `games/pocket-rally-world/index.html` から起動し、保存キー `farm.pocket-rally.world.v1` を用いる。無印の保存データの移行・上書きは行わない。
+- 広場へ戻るリンクをタイトル・走行中・メニュー・カメラモードに配置。タイトルからスマホを開ける。
+- 外部通信・追加素材を必要としない単体HTML。対象Androidタブレットでの実機検証は未実施。

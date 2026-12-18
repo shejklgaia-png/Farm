@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{touch-action:manipulation}</style><script>(function(){function noZoom(e){if(e.cancelable)e.preventDefault();}document.addEventListener('gesturestart',noZoom,{passive:false});document.addEventListener('gesturechange',noZoom,{passive:false});document.addEventListener('touchmove',function(e){if(e.touches.length>1)noZoom(e);},{passive:false});document.addEventListener('wheel',function(e){if(e.ctrlKey)noZoom(e);},{passive:false});})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><style>html,body{touch-action:manipulation}.worldArt{position:relative;width:100%}.worldArt .art{width:100%}.worldLabel{position:absolute;right:8px;bottom:8px;background:#0d1f4d;color:white;border:2px solid #f9d65c;border-radius:8px;padding:4px 10px;font-size:21px;font-weight:900;font-style:italic;letter-spacing:1px}.sorting .worldArt{width:72px;flex:none}.sorting .worldLabel{font-size:9px;padding:1px 3px;right:2px;bottom:2px;border-width:1px}@media(max-width:420px){.sorting .worldArt{width:42px}}
+</style><script>(function(){function noZoom(e){if(e.cancelable)e.preventDefault();}document.addEventListener('gesturestart',noZoom,{passive:false});document.addEventListener('gesturechange',noZoom,{passive:false});document.addEventListener('touchmove',function(e){if(e.touches.length>1)noZoom(e);},{passive:false});document.addEventListener('wheel',function(e){if(e.ctrlKey)noZoom(e);},{passive:false});})();</script>
 <meta name="theme-color" content="#142b25">
 <title>Farm | ゲームひろば</title>
 <style>
@@ -208,7 +209,85 @@ footer{max-width:1120px;margin:26px auto 0;color:#465b50;font-size:14px;line-hei
  </g>
  <path fill="#fff" d="M65 66 68 75 77 78 68 80 65 90 63 80 54 78 63 75ZM200 21 202 28 209 30 202 32 200 38 198 32 192 30 198 28ZM257 127 307 113 276 125Z"/>
 </svg>
-<div class="copy"><p class="type">カーアドベンチャー</p><h2>ポケットラリー</h2><p class="desc">人通りの多い繁華街から静かな峠まで、車とバイクで5都市45地区を走ろう！</p><span class="play">あそぶ</span></div></a></div>
+<div class="copy"><p class="type">カーアドベンチャー</p><h2>ポケットラリー（無印）</h2><p class="desc">人通りの多い繁華街から静かな峠まで、車とバイクで5都市45地区を走ろう！</p><span class="play">あそぶ</span></div></a></div>
+<div class="slot"><a class="card" href="games/pocket-rally-world/index.html?v=200">
+<div class="worldArt"><svg class="art" style="filter:hue-rotate(160deg) saturate(.85) brightness(.73)" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+ <defs>
+  <linearGradient id="pr-sky" x2="0" y2="1"><stop stop-color="#18abff"/><stop offset="1" stop-color="#aefcff"/></linearGradient>
+  <linearGradient id="pr-road" x2=".1" y2="1"><stop stop-color="#879bc1"/><stop offset="1" stop-color="#334373"/></linearGradient>
+  <linearGradient id="pr-red" x2=".1" y2="1"><stop stop-color="#ff8064"/><stop offset=".45" stop-color="#ff4056"/><stop offset="1" stop-color="#c5053d"/></linearGradient>
+  <linearGradient id="pr-glass" x2=".2" y2="1"><stop stop-color="#273267"/><stop offset=".65" stop-color="#237bbb"/><stop offset="1" stop-color="#43d9ed"/></linearGradient>
+  <g id="pr-palm">
+   <path fill="#764264" d="M-2 0Q-9 29-7 64H-1Q-5 36 1 0"/>
+   <path fill="#007d76" d="M0 1Q-17-3-24 15L-14 9-13 5-12 8Q-7 5-2 4Q-14 13-9 23L-6 17-6 13-4 15 0 6Q10 10 12 19L14 13 12 10 15 11Q15 5 4 2Q18-1 25 7L23 2 20 0 22-1Q14-8 0 1"/>
+   <path fill="#35bf84" d="M1 0Q-10-14-27-6L-15-5-13-7-12-4-1 1Q-12-13-5-19L-4-12-1-13-3-10 1 0Q12-18 26-9L14-7 16-10 11-7 9-7 8-5Z"/>
+  </g>
+  <g id="pr-tower">
+   <path fill="#fff1d7" d="M0 0H28V60H0Z"/><path fill="#718cbf" d="M28 0 39 8V60H28Z"/>
+   <path stroke="#6ac4df" stroke-width="5" d="M1 6H25M1 16H25M1 26H25M1 36H25M1 46H25"/><path stroke="#fff1d7" stroke-width="2" d="M10 0V59M21 0V59"/>
+  </g>
+  <g id="pr-wheel">
+   <path fill="#1c2040" stroke="#141731" stroke-width="3" d="M-4-23C-29-24-29 23-7 23H3V-23Z"/>
+   <ellipse fill="#303756" stroke="#111728" stroke-width="2.8" rx="18" ry="23"/>
+   <ellipse fill="#a7aecb" rx="13" ry="17"/>
+   <ellipse fill="#252743" rx="10.5" ry="14"/>
+   <path fill="none" stroke="#fff5da" stroke-width="3.6" d="M0-15V0L-9 10M-11-5 0 0 9 10M0 0 11-5"/>
+   <circle fill="#ef4e46" r="4" stroke="#151630" stroke-width="1.7"/>
+   <path d="M-14 8Q-18-9-5-17" stroke="#fff" stroke-width="1.7" fill="none"/>
+  </g>
+  <g id="pr-lamp">
+   <circle r="12.5" fill="#171831"/><circle r="10" fill="#ffc251"/><circle cy="-1" r="8.6" fill="#fffad1"/><circle cx="-2" cy="-3" r="5" fill="#fff"/>
+   <path d="M-6 4Q1 11 7 0" fill="none" stroke="#fff" stroke-width="2"/>
+  </g>
+  <pattern id="pr-check" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#fff"/><path fill="#182446" d="M0 0H9V9H0ZM9 9H18V18H9Z"/></pattern>
+ </defs>
+ <path d="M0 0H320V112H0Z" fill="url(#pr-sky)"/>
+ <path fill="#fff" d="M0 38Q9 28 19 34C28 12 52 11 61 29Q72 27 76 38H105L58 44H0ZM170 28Q176 21 183 23Q191 4 214 16Q227 13 232 24Q256 26 273 27L218 30ZM273 48Q276 31 287 35Q302 13 320 30V48Z"/>
+ <path fill="#8db9e1" d="M0 78 20 65 37 74 64 53 100 74H215V56H222V47H241V57H249V48H264V69H320V97H0Z"/>
+ <path fill="#22c6d6" d="M0 78H218V113H0Z"/><path fill="#ebffff" d="M0 83H47L0 86ZM33 89H86L19 94ZM50 74 59 59V74ZM60 74V64L67 74Z"/>
+ <use href="#pr-tower" transform="translate(95 49) scale(.7)"/><use href="#pr-tower" transform="translate(253 32) scale(1.15)"/><use href="#pr-tower" transform="translate(297 16) scale(1.5)"/>
+ <path fill="#ff9f66" d="M248 79 320 59V89L248 95Z"/><path fill="#ffede3" d="M245 76 320 56V61L242 81ZM258 82 320 69V74L256 88Z"/>
+ <use href="#pr-palm" transform="translate(35 37) rotate(10) scale(1.11)"/><use href="#pr-palm" transform="translate(80 62) scale(.67)"/><use href="#pr-palm" transform="translate(283 46) rotate(-12) scale(.86)"/>
+ <path fill="#fff0d4" d="M0 106 320 78V180H0Z"/><path fill="#fb5063" d="M0 106 320 78V81L0 114Z"/><path fill="url(#pr-road)" d="M0 115 320 81V180H0Z"/>
+ <path fill="#d4f4fc" d="M0 133 122 117 0 140ZM39 180 320 123V130L112 180ZM212 177 320 146V150Z"/><path fill="#ffc552" d="M0 162 320 106V109L0 172Z"/>
+ <path fill="url(#pr-check)" transform="translate(227 14) rotate(-11) skewX(-19)" d="M0 0Q24-5 56 1T107-2V16Q79 24 56 19T0 18Z"/>
+ <path fill="#fff" d="M200 85 320 58V62ZM248 89 320 80V82ZM11 146 90 137-10 155ZM204 51 295 24 247 41Z"/>
+ <g transform="translate(160 90) scale(.84) translate(-156 -94) rotate(-6 160 94)" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#152049" d="M53 141Q148 112 279 115Q251 140 143 149Q36 152 53 141"/>
+  <path fill="#bcf1ff" d="M217 116Q224 103 245 103Q245 86 263 90Q268 66 294 78Q307 64 360 60V94Q320 116 217 116"/>
+  <path fill="#fff" d="M233 111Q241 99 253 101Q251 91 267 93Q272 74 297 82Q309 67 364 68L316 91 328 90 271 106 287 99Z"/>
+  <path fill="#fff6ac" d="M231 129 268 110 259 120 292 115 251 131 258 125Z"/>
+  <g stroke="#151a34" stroke-width="3.3">
+   <path fill="#191b32" d="M75 118H118V143H91Q76 143 75 118M211 72 225 47 235 45 224 77Z"/>
+   <path fill="#ff4056" d="M199 50 247 45 244 56 206 59Z"/>
+   <path fill="#181d39" d="M71 113 205 83 239 89V109L176 132 91 136Z"/>
+   <path fill="url(#pr-red)" d="M63 125Q53 96 76 86L98 73 119 48Q125 39 140 37Q166 34 187 37Q203 37 213 53L225 69Q250 73 247 102L243 108Q239 73 225 82Q214 89 211 114L189 123Q189 97 177 97Q155 93 152 133Q106 138 63 125Z"/>
+   <path fill="url(#pr-glass)" d="M103 74 124 49Q128 45 136 44Q157 42 179 44Q188 44 180 55L162 80Q142 72 103 74ZM174 79 190 51Q193 45 199 50Q209 58 213 72Z"/>
+   <path fill="#ff4056" d="M101 71Q88 58 86 70Q85 76 97 77Z"/>
+  </g>
+  <path fill="#b6faff" opacity=".54" d="M112 71 132 47 149 46 124 71ZM130 71 156 46H161L134 71ZM181 75 195 51 199 55 192 73Z"/>
+  <path fill="#fef4cf" d="M130 44 139 38 151 37 145 43ZM148 43 155 37 169 37 162 43Z"/>
+  <path fill="#941338" d="M202 63 207 57 222 71 202 74ZM185 85 224 77Q212 87 210 105L191 114Z"/>
+  <path fill="#ff5661" d="M162 86 217 79Q211 86 208 110L190 116Q188 98 176 95L162 95Z"/>
+  <path fill="#fff9df" d="M187 117 214 108 214 114 184 126Z"/>
+  <use href="#pr-wheel" transform="translate(229 106) scale(.82 .86)"/><use href="#pr-wheel" transform="translate(173 121) rotate(6)"/>
+  <ellipse fill="#fffce5" cx="196" cy="97" rx="12" ry="15" transform="rotate(7 196 97)"/>
+  <path stroke="#172344" stroke-width="3" fill="none" d="M191 93Q187 93 187 99Q187 104 190 104Q194 104 194 97Q195 92 191 93ZM198 92 204 91 198 102"/>
+  <path fill="#fff5db" d="M115 48 117 54 123 56 117 58 115 64 113 58 107 56 113 54ZM209 119 210 122 215 123 210 124 209 127 208 124 203 123 208 122Z"/>
+  <path fill="#ff4056" stroke="#151a34" stroke-width="2.7" d="M163 82Q163 72 174 71Q186 69 184 78Q183 84 163 82Z"/>
+  <path fill="#ff967a" d="M78 89 101 75Q141 72 162 81L181 86Q148 84 145 96Q115 89 78 89"/>
+  <path fill="#fff8db" d="M98 92 124 75H134L112 93 111 109 98 108ZM116 93 138 76 149 78 128 95 126 110 114 109Z"/>
+  <path fill="#1f263d" d="M101 89 110 83 136 85 132 91Z"/><path fill="#930f3a" d="M110 83 135 85 129 87 107 86Z"/>
+  <path fill="#910936" d="M60 114Q100 129 155 119L152 133Q109 139 63 125Z"/>
+  <use href="#pr-lamp" transform="translate(72 101) scale(.84 .9)"/><use href="#pr-lamp" transform="translate(140 107)"/>
+  <path fill="#ffb926" d="M65 115 75 117V120L65 118ZM134 122 146 121V124L134 125Z"/>
+  <path fill="#141935" d="M81 112Q104 117 126 115Q121 129 103 127Q87 126 81 112Z"/><path fill="#8193b6" d="M91 117 118 119 114 121 94 120Z"/>
+  <path fill="#293254" stroke="#161b33" stroke-width="3" d="M58 123Q92 136 153 128L152 135Q101 143 58 129Z"/>
+  <path stroke="#ffd8b0" stroke-width="2.8" fill="none" d="M80 87 98 78M132 39 159 38M148 93Q154 89 160 89M168 75 175 74M207 54 215 66"/>
+ </g>
+ <path fill="#fff" d="M65 66 68 75 77 78 68 80 65 90 63 80 54 78 63 75ZM200 21 202 28 209 30 202 32 200 38 198 32 192 30 198 28ZM257 127 307 113 276 125Z"/>
+</svg><span class="worldLabel">WORLD</span></div>
+<div class="copy"><p class="type">カーアドベンチャー・拡張版</p><h2>ポケットラリー WORLD</h2><p class="desc">世界の街をドライブ！ 多彩な車種、スマホ、昼夜、オフロード、ライバルバトル。</p><span class="play">あそぶ</span></div></a></div>
 </div>
 <footer>ゲームを やめるときは、ゲーム画面の外にある「← もどる」を おしてね。<br>Farm — ゲーム集</footer>
 </main>

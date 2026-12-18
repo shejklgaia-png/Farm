@@ -1,5 +1,5 @@
-QP9XgEU9AUtN/mAKwGK+D5WcgeH59sBSJPybIAq9Gh1Dl19BJwxE1Om/YvwsIFtYDg4cO1dXtGbklj7laXD7a60CzN/PLss+nqQh2PNzWIAGBy0oENMUr+Su7MCOmkwfsNyYyal5Ye9uoRgT7+OjTWqzBqKnfAojY+qvHgfYblIOAGtMT4P5mEr+kx0UckvYtiY5/x7CpyvSERUHhM6FJ2UcKX0Y2594EKYtTqXhXucnyhQAZeXBfuMsto//eeWJytk3eUkiLZLmPooIFABCRuAbV9PdbWzo+pTUu5EGciCq4tH3X3pUUBnUhcj0GEHq76TCv2wkWbFS2KrGB2UYROSv1gXb9TXwr7lKR4yGsxDf972UFjg9wgHv+LlkLsFlIEcJ2IKJW50OXi0in4oxXtnwjoENfyeAPahbgvzwQ4cP/O1yJYtT8MTCNw0orTA7piLxU3XJBpWGvypN3EgG0SnzixqEV6cnlGD34fAfKi4t8j1kD8I4NP6Ir0aa3+xy
-WORLD1 2.9.1
+bZk0+KSfXjTlLemb/6RdFERHgskzWMmtR4uecVbAf/QrTGtYIs9OOMkbYPU95keie8TS4Gwh96sm6Oh9E1CKEXep6f0uEOheVt1daN//YAUT7i9/3pTbNmgB5QGWGijSldJ6V5Cdgda2j5Lw9PJIXiWsxV4/vdgyZvdt//yDFKPPjWRJ0V7V7X5cEXecBdzwmxcEO2jkLKO+kp1uEBoNG8Zpp1mw6NXlBKxLYuAKLw6XUvaZs/tdTukq6XOa+B/tYuoc9X63cOlaX0Rr9x7YesKyp4ZjWPwW+DJ2a6gHOFYwYLK9nQj5/rWugGxdBhQl1wwp69treoRLQsR1/CCmMY9zHpRK77i/vvainqOCcoCh9F39VUr0iwR3FyKTupQq2iMErnulAEbD5AZlTNCa6+mtlkeAiPpxJA87dvNqO1W+W7XwWLT9mWqTL4nOqeqWl0QlI/5oeWfdzDzPIo6m45wA9DJZ1gxdgMTEVA19sPfPxjhkb15tecte14ZuN536
+WORLD1 2.9.2
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -10809,9 +10809,34 @@ const drawCity = (function () {
    if(clipped){c.save();c.clip('evenodd');return 1}
    return 0
   }
-  function billboard(tile,x,y,w,h,k,fog=0,opacity=1,flip=false){
+  // Only cut out visible pedestrian pixels. Scenery retains its own
+  // depth tolerance and the chase camera can still see through foliage.
+  const peopleInView=[];
+  function clipPeople(x,y,k,hero){
+   let saved=false;
+   for(const p of peopleInView){
+    if(p.k<=k||(!hero&&(p.right<x-6*k||p.left>x+6*k||p.base<y-7*k||p.top>y+4*k)))continue;
+    let started=false;
+    for(let v=p.top;v<p.base;v++){
+     let start=-1;
+     for(let u=p.left,i=v*W+u;u<=p.right;u++,i++){
+      if(u<p.right&&zBuffer[i]===p.k){if(start<0)start=u;continue}
+      if(start<0)continue;
+      if(!started){
+       if(!saved){c.save();saved=true}
+       c.beginPath();c.rect(0,0,W,H);started=true
+      }
+      c.rect(start,v,u-start,1);start=-1
+     }
+    }
+    if(started)c.clip('evenodd')
+   }
+   return saved
+  }
+  function billboard(tile,x,y,w,h,k,fog=0,opacity=1,flip=false,person=false){
    const x0=max(0,ceil(x-.5)),y0=max(0,ceil(y-.5)),x1=min(W,ceil(x+w-.5)),y1=min(H,ceil(y+h-.5));
    if(x0>=x1||y0>=y1)return;
+   if(person)peopleInView.push({left:x0,right:x1,top:y0,base:y1,k:Math.fround(k)});
    const tw=tile.width,th=tile.height,sx=tw/w,sy=th/h,src=tile.rgba,alpha=256-floor(fog*215);
    for(let v=y0;v<y1;v++){
     const row=min(th-1,floor((v+.5-y)*sy))*tw;
@@ -10822,7 +10847,7 @@ const drawCity = (function () {
      if(!pixel)continue;
      const ink=alpha===256?pixel:blend(rgb[i],pixel,alpha);
      rgb[i]=opacity===1?ink:blend(rgb[i],ink,floor(opacity*256));
-     if(opacity>.45)zBuffer[i]=k
+     if(person||opacity>.45)zBuffer[i]=k
     }
    }
   }
@@ -11463,7 +11488,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    const k=F/o.d;
    if(o.type==='walker'){
     const tile=assets.people[o.frame],h=k*1.83*o.scale,w=h*tile.width/tile.height;
-    billboard(tile,half+o.sidePx*k-w*.5,horizon+(eyeY-o.y)*k-h,w,h,k,0,o.opacity,o.flip);
+    billboard(tile,half+o.sidePx*k-w*.5,horizon+(eyeY-o.y)*k-h,w,h,k,0,o.opacity,o.flip,true);
     continue
    }
    drawFlat(o,half+o.side*k,horizon+(eye+datum-(o.y??0))*k,k)
@@ -11520,7 +11545,9 @@ c.putImageData(frame,0,0);
    const car=o.actor,r=car.radius||2.9,h=car.height||5;
    const test=car.hero?0:clipActor(x-r*k-1,x+r*k+1,y-h*k-1,y+k*.25,k);
    if(test<0)continue;
+   const masked=clipPeople(x,y,Math.fround(k),car.hero);
    car.draw(c,x,y,k,o.d,project);
+   if(masked)c.restore();
    if(test)c.restore()
   }
   if(cam.inside){c.fillStyle='rgba(12,23,69,.12)';c.fillRect(0,0,W,H)}
@@ -14259,11 +14286,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.1';
+  document.title='ポケットラリー WORLD 2.9.2';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.1',button=el('worldUpdate');
+   const here='2.9.2',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

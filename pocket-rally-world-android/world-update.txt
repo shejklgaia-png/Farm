@@ -1,5 +1,5 @@
-RPVcA26J0km+cEWedvqPhnSRv+/HCyCL0gLUGwy1kneeoVNSvuU1hWHUhzZirMgQrEPX7RK7JYDzSyTJgY2kWTSGcJW/TAlklmbROV81t/Aj3rJWGztj9SI2VUFr4lMX8XMuv/n8ai4Bvj2MAE4v3GPC4x9aUeQRPvuMVGTqiDS3Cxh2BkAHVPmazo+fjFYnu85e11Tzg4fUk770AyfB19mrjd1HXkVbDl8iA59io1ZgrcPXYJ1Ev2Ac6MOdnv6ZAQqXqtAApePYxVeMf8xtBYLckjX0j+PQZBc1Rc6O+RgXZNZkQiWKI4W4g/AvHWY8pQsP9lgMNwiXvt9yrh6rCeiY6FkzNLjipFrIQCVHXvslTQ2SfF18Ia2tL0ryh/2jxDLaBZF3JHAISSfx1s4yDMJZyNBLkfqIweZQdaVNUuOpwg0Jx6uyFmArJjJIksMWXXDYddUtEt3GKChDUVtCzyBjloE1vcUu8QKPFTPxVy3or2I9tRn8kjPLIZ8OY0oL
-WORLD1 2.7.0
+zYWQG3hiJWbPIAjlEMA+187MmcBFsTByVSmfGTqymChNgyKdvsgcOOrDdChioOxzU3Et5qoiRcPqMVXdgaRWuqMZX+OSlXV6OtOHvEUXvYqgmZ7JbhEuif/+bic3o14Sawgw/pXPbnxuTrIQt0xc814tixD+eFXI3TIl3BfcOeC4M0sfZOl3mO5M3Y3TTEBX70sFUwClRlOsQwk2cDe68Rry55gmunhdW8whcyvu/rMnXCUfWN7clXCt29s1dckbG4a4GdkQl3XhTAO7W911pXGFH997gmJ1fX+6nKIGgneuCO2lvIv6xOPosEQWJeIvrK3jm7+hixmOTaSg5Yh4qYHElxDVNnRHzxqtu++pkOmUUR8AzB6/xmQecxvdXsFdUSjVxJBH29Sr5nRxJQ/Dcb899jsm/OlRP9yQNeLg0m9PfocLLMIkizemryRxlemSx9mIH94LiNpP0kzx2Yd098wfmbkvc/1rVybt6b03PJOyUDPDzGif+IPbebvdGTns
+WORLD1 2.8.0
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -701,6 +701,8 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 .tuning .driveModes{grid-template-columns:1fr 1.2fr 1fr}
 #buttons.dragMode~#notice{pointer-events:none;bottom:auto;top:42%;max-width:52vw}
 
+/* Minimal driving HUD. Menus, world signage and map labels remain intact. */
+#drive #hudLeft,#drive #region,#drive #notice,#drive #driveRead{display:none!important}
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -12354,7 +12356,7 @@ function driveFrame(c,W,H,g,low){
    else PRmodel.road(cc,pos,{...o,t},angle,pitch,k,project,source?geometry(source,false).grade||0:0,0,false);
    prLights(cc,x,y,w,angle,pitch,o);
    if(fade<1)cc.globalAlpha=1;
-   if(!prPhoto&&tag&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
+   if(!prPhoto&&(tag==='RIVAL'||tag==='TARGET')&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
   });
  }
  if(g.prDisplay&&prMeetCars)prMeetCars(g,b,addCar);
@@ -12562,7 +12564,7 @@ function driveFrame(c,W,H,g,low){
    {body:'police',roof:4,paint:white,t},false);c.restore();
  }
  if(g.count>0)type(c,Math.ceil(g.count),W/2,H*.41,H*.17,lemon);
- if(g.wait)type(c,g.mode==='fire'?'放水中':'停車中',W/2,H*.43,Math.min(H*.055,W*.074),aqua);
+
 }
 </script>
 <script id="controls">
@@ -12635,6 +12637,7 @@ function saveNow(){
  money();nextSave=0;
 }
 function toast(msg,ms=1100){
+ if(g&&!panel){visible('toast',false);return}
  set('toast',msg);visible('toast',true);clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>visible('toast',false),ms);
 }
@@ -12675,7 +12678,7 @@ function sheet(key,name,html,cls=''){
 }
 function close(){
  if(g?.parked)exitDriveway(g);
- clearInput();panel='';overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';roomCache=null;prev=0;dirty=true;
+ clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';roomCache=null;prev=0;dirty=true;
 }
 let stoppedAt=null,previousWorld=world;
 function start(mode){
@@ -12720,9 +12723,9 @@ function syncDuel(){
  const offer=d.phase==='offer';
  visible('duelRequest',offer);visible('duelLaunch',!offer);
  if(offer){
-  set('duelHeader','路上バトル　'+Math.ceil(d.sec)+'秒');
+  set('duelHeader',Math.ceil(d.sec)+' s');
   set('duelName',d.label)
- }else set('duelLaunch','並走中　'+Math.ceil(d.sec)+'　│　4ゲート ・ '+metresLabel(d.length))
+ }else set('duelLaunch',Math.ceil(d.sec))
 }
 function handle(){
  for(const e of g.events){
@@ -12789,7 +12792,7 @@ function preferences(){
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.drag?'<p class="small">アクセル・ブレーキ・ハンドブレーキは押している間だけ効きます。アクセルは長押しで全開。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>上下の動きは無効です。速度が乗ったらハンドブレーキを押しながら大きく切ってドリフトできます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>上下の動きは無効です。速度が乗ったらハンドブレーキを押しながら大きく切ってドリフトできます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p>'+
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
@@ -12818,7 +12821,7 @@ function help(){
  sheet('help','運転ガイド',
  '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
- '<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは押している間だけ効きます。指を離すと惰性走行します。</p>'+
+ '<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。</p>'+
  '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、パワーで全開ドリフト、制動でブレーキングドリフト、サイドで最も急なハンドブレーキドリフト。サイドは押した瞬間だけ強く減速し、押し続けても制動は続きません。低速ではグリップのまま加減速します。</p>'+
@@ -13976,32 +13979,7 @@ function dragMove(e){
  meter.firstElementChild.style.left=(50+43*dx)+'%';
  dirty=true
 }
-function footKey(){
- let key='';
- for(const f of feet.values()){
-  if(f.key==='hand')return 'hand';
-  if(!key||f.key==='brake')key=f.key
- }
- return key
-}
-function pedalChange(prev){
- const key=footKey();
- if(key===prev||!g||panel||g.done||g.wait||g.parked||g.duel?.phase==='count')return;
- if(key){
-  command(g,key);
-  if(!g.p.lot){
-   g.gas=key==='gas'?1:0;g.brake=key==='hand'?2:key==='brake'?1:0;
-   g.throttleTime=0
-  }
- }else if(!g.p.lot){g.gas=g.brake=0;g.throttleTime=null}
- if(key!=='gas')g.throttleTime=null;
- handle();dirty=true;if(!panel)hud(true)
-}
-function clearFeet(){
- if(!feet.size)return;
- feet.clear();
- if(g){g.throttleTime=null;if(!g.p.lot&&!g.navGas)g.gas=g.brake=0}
-}
+function clearFeet(){feet.clear()}
 function bindDrag(){
  for(const area of [canvas,...el('pedals').querySelectorAll('button')]){
   area.addEventListener('pointerdown',e=>{
@@ -14014,15 +13992,13 @@ function bindDrag(){
    }
    radio.enable();area.setPointerCapture(e.pointerId);
    if(area!==canvas){
-    const prev=footKey();feet.set(finger.id,finger);pedalChange(prev)
+    feet.set(finger.id,finger);trigger(finger.key,finger.id)
    }
   });
   area.addEventListener('pointermove',dragMove);
   for(const k of ['pointerup','pointercancel','lostpointercapture'])area.addEventListener(k,e=>{
    if(stick?.id===e.pointerId)endDrag();
-   if(feet.has(e.pointerId)){
-    const prev=footKey();feet.delete(e.pointerId);pedalChange(prev)
-   }
+   feet.delete(e.pointerId)
   })
  }
 }
@@ -14063,10 +14039,6 @@ function bindThumb(){
  });
 }
 function driveTick(dt){
- if(g.throttleTime!=null&&g.easyDrag&&g.gas===1&&footKey()==='gas'){
-  g.throttleTime+=dt;
-  if(g.throttleTime>=.33){g.gas=2;g.throttleTime=null;dirty=true}
- }
  if(g.p.lot){advance(g,dt);return}
  if(!g.sim){advance(g,dt);return}
  if(thumb?.turning){thumb.age+=dt;if(!thumb.single)steerAt(thumb,thumb.x)}
@@ -14156,6 +14128,7 @@ function hud(force){
  if(g.sim&&!save.drag)showAngle();
  if(lastPedal.gas!==g.gas){
   lastPedal.gas=g.gas;
+  el('gas').setAttribute('aria-label','アクセル '+['停止','巡航','全開'][g.gas]);
   for(let i=0;i<2;i++)pedals.gas[i].classList.toggle('on',g.gas>i)
  }
  const pedalBrake=g.padTech>=2?0:g.brake;
@@ -14203,6 +14176,7 @@ function trigger(key,source){
  const b=el(key);b.classList.add('press');
  clearTimeout(b._tap);b._tap=setTimeout(()=>b.classList.remove('press'),130);
  if(key==='gas'||key==='brake'||key==='hand'){
+  if(g.easyDrag)return;
   if(hold)clearTimeout(hold.timer);
   hold=null;
   if(key==='gas'?g.gas===1:key==='brake'&&g.gas>0){
@@ -14222,11 +14196,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.7.0';
+  document.title='ポケットラリー WORLD 2.8.0';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.7.0',button=el('worldUpdate');
+   const here='2.8.0',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14294,7 +14268,7 @@ function setup(){
    e.preventDefault();b.setPointerCapture(e.pointerId);trigger(b.id,e.pointerId);
   });
   for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,e=>release(e.pointerId));
-  b.addEventListener('click',e=>{if(!save.drag&&((!e.detail&&!(e.pointerId>0))||!window.PointerEvent)){trigger(b.id,'tap');release('tap')}});
+  b.addEventListener('click',e=>{if((!e.detail&&!(e.pointerId>0))||!window.PointerEvent){trigger(b.id,'tap');release('tap')}});
  }
 }
 let swipe=null;

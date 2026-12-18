@@ -11,11 +11,11 @@ concurrency:
   group: pocket-rally-world-next-initial-release
   cancel-in-progress: false
 env:
-  PREVIOUS: 63a76476276aec8f98481ae05080a372133eb4ea
-  EXPECTED_INPUT: cf84a8e12c85c8bea7ca323a3425d6c48c307fdc59345656ed66bb35aaed6e4b
-  EXPECTED_HTML: 0373c685bbccea97ff4ef125683a81b2325d043c03b65370267dc2bec3531430
+  PREVIOUS: 38ac3d60a02b21f4f24afa261a2cbbeaf53474d6
+  EXPECTED_INPUT: def3a0e40e6a7d7a91b4c617b84e9756e3cc8ae195aa3809098437b1f6f3a506
+  EXPECTED_HTML: 5216427563b28e184e57c8651340d7144d369bda71574b0b93a7a9173aae1b68
   EXPECTED_CERT: f6f1c1342c5b281726064e276c2276625dd478eb787a25751ca8915e839a9b3f
-  OUTPUT_APK: Pocket-Rally-WORLD-Next-2.10.13.apk
+  OUTPUT_APK: Pocket-Rally-WORLD-Next-2.10.14.apk
 jobs:
   sign:
     if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha
@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           umask 077
           asset_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" |
-            jq -ers '[.[][] | select(.draft == true and .name == "Pocket Rally signing input 2.10.13 (private draft)") | .assets[] | select(.name == "Pocket-Rally-WORLD-Next-2.10.13-unsigned.apk" and .state == "uploaded") | .id] | if length == 1 then .[0] else error("Cannot identify one private APK") end')
+            jq -ers '[.[][] | select(.draft == true and .name == "Pocket Rally signing input 2.10.14 (private draft)") | .assets[] | select(.name == "Pocket-Rally-WORLD-Next-2.10.14-unsigned.apk" and .state == "uploaded") | .id] | if length == 1 then .[0] else error("Cannot identify one private APK") end')
           gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "$RUNNER_TEMP/input.apk"
           printf '%s\n' "$EXPECTED_INPUT  $RUNNER_TEMP/input.apk" | sha256sum -c -
       - name: Prepare validated Android signing tools
@@ -48,7 +48,7 @@ jobs:
           curl -fsSL https://dl.google.com/android/repository/build-tools_r35_linux.zip -o tools.zip
           printf '%s\n' '2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc  tools.zip' | sha1sum -c -
           unzip -q tools.zip
-          android-15/aapt2 dump badging "$RUNNER_TEMP/input.apk" | grep -F "name='jp.farm.pocketrally.world.next' versionCode='21013' versionName='2.10.13'"
+          android-15/aapt2 dump badging "$RUNNER_TEMP/input.apk" | grep -F "name='jp.farm.pocketrally.world.next' versionCode='21014' versionName='2.10.14'"
           android-15/zipalign -c 4 "$RUNNER_TEMP/input.apk"
           unzip -p "$RUNNER_TEMP/input.apk" assets/index.html | sha256sum | grep -F "$EXPECTED_HTML"
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -81,7 +81,7 @@ jobs:
           names={p for p in after.namelist() if not p.startswith('META-INF/')}
           assert names==set(before.namelist())
           audio={p for p in names if p.startswith('assets/rally-music/')}
-          assert audio=={f'assets/rally-music/{c}-{i:02d}.ogg' for c in ('race','battle') for i in range(1,11)}
+          assert audio=={f'assets/rally-music/{c}-{i:02d}.ogg' for c in ('race','battle') for i in range(1,11)} | {f'assets/rally-music/drive-{i:02d}.mp3' for i in range(1,7)} | {f'assets/rally-music/pursuit-{i:02d}.ogg' for i in range(1,7)}
           for n in names:
               assert hashlib.sha256(before.read(n)).digest()==hashlib.sha256(after.read(n)).digest()
               if n in audio: assert after.getinfo(n).compress_type==zipfile.ZIP_STORED
@@ -89,8 +89,8 @@ jobs:
           sha256sum "$apk"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pocket-rally-21013-signed-apk-only
-          path: ${{ runner.temp }}/signed/Pocket-Rally-WORLD-Next-2.10.13.apk
+          name: pocket-rally-21014-signed-apk-only
+          path: ${{ runner.temp }}/signed/Pocket-Rally-WORLD-Next-2.10.14.apk
           if-no-files-found: error
           retention-days: 14
   publish:
@@ -106,7 +106,7 @@ jobs:
           ref: pocket-rally-world-next
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: pocket-rally-21013-signed-apk-only
+          name: pocket-rally-21014-signed-apk-only
           path: ${{ runner.temp }}/verified
       - name: Publish only the signed APK, leave game data feed untouched
         shell: bash
@@ -118,5 +118,5 @@ jobs:
           install -m 644 "$RUNNER_TEMP/verified/$OUTPUT_APK" "$OUTPUT_APK"
           git add -- "$OUTPUT_APK"
           test "$(git diff --cached --name-only)" = "$OUTPUT_APK"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish signed Pocket Rally 2.10.13 soundtrack APK only [skip ci]'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish signed Pocket Rally 2.10.14 soundtrack APK only [skip ci]'
           git push origin HEAD:refs/heads/pocket-rally-world-next

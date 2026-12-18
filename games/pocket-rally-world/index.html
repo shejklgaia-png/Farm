@@ -736,7 +736,39 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  #buttons.oneHand,#buttons.oneHand.leftHand{width:min(332px,calc(100% - var(--mapSize) - 8px))}
  #drive:has(.dragMode.leftHand) #enterSite{left:auto;right:0}
 }
-</style></head>
+</style>
+<style id="worldRaceUI">
+.shopStaff{position:absolute;right:0;bottom:9%;width:32%;height:80%;pointer-events:none;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.shopStaff canvas{width:100%;height:calc(100% - 22px);object-fit:contain;image-rendering:pixelated}
+.shopStaff span{font-size:clamp(10px,1.8vmin,14px);color:#fff8e7;background:#172a40df;padding:3px 6px;border:1px solid #bdad85;border-radius:4px;white-space:nowrap}
+.venue .bay .model{left:6%;width:67%}.venue .bay.cockpit .model{left:6%;width:67%}
+.staffCatalog{position:relative;height:clamp(92px,17vh,150px);flex:none;overflow:hidden;border:1px solid #a0b6c8;border-radius:9px;background:#253b56}
+.staffCatalog .backdrop{position:absolute;width:100%;height:100%;image-rendering:pixelated;object-fit:cover}
+.staffCatalog .shopStaff{height:95%;width:26%;bottom:0}
+.raceEntries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.raceEntry{border:1px solid #9baaba;background:#e7edf3;border-radius:7px;padding:4px;display:flex;flex-direction:column;text-align:center;font-size:12px}
+.raceEntry canvas{width:100%;aspect-ratio:156/94;image-rendering:pixelated}
+.raceVenue{color:#253346}.raceVenue.street{color:#682b83}.raceVenue .phCard{width:100%;margin-bottom:8px}.raceIneligible{opacity:.52}
+.raceDirectory{width:100%;grid-column:1/-1}.raceRows{display:grid;gap:8px}.raceSearch{width:100%;margin:3px 0 10px;padding:9px;border:1px solid #a6b8cd;border-radius:8px}
+[data-event-search][hidden]{display:none!important}
+#raceHUD{position:absolute;inset:0;pointer-events:none;z-index:8;color:white;display:flex;align-items:center;justify-content:center;text-align:center}
+#raceHUD[hidden]{display:none}
+.raceIntro #buttons,.raceIntro #gps,.raceIntro #dragMeter,.raceIntro #topDrive,.raceIntro #enterSite{visibility:hidden}
+.raceTitle,.raceLights,.raceCountdown,.raceVs{position:absolute;top:12%;max-width:86%;padding:12px 18px;border-radius:10px;box-shadow:0 5px 20px #0007}
+.raceTitle,.raceLights{background:linear-gradient(110deg,#162b43f2,#273c52ed);border:2px solid #eff4eb;border-left:7px solid #e54852}
+.raceTitle b,.raceTitle small,.raceTitle span,.raceLights small,.raceLights b,.raceCountdown small,.raceCountdown span{display:block}
+.raceTitle b{font-size:clamp(28px,7vmin,56px);font-style:italic;color:#fff2cb}
+.raceTitle small{font:900 12px monospace;letter-spacing:.12em}
+.raceLights{top:27%}.raceLights div{display:flex;gap:12px;margin:12px}.raceLights i{display:block;width:clamp(22px,7vmin,42px);aspect-ratio:1;border-radius:50%;background:#33444b;border:3px solid #909aa4}.raceLights i.lit{background:#ff4137;box-shadow:0 0 16px #ff3a36}
+.raceLights b,.raceCountdown b{font-size:clamp(48px,15vmin,95px)}
+.raceCountdown{top:27%;background:#1c112cf2;border:2px solid #cf7ff8;transform:skew(-5deg);color:#f5dbff}
+.raceVs{top:9%;background:linear-gradient(120deg,#18162fe8,#512b62ee);border:2px solid #d69cf0;display:grid;grid-template-columns:1fr 1.3fr;align-items:center;gap:4px;width:82%;max-width:470px}
+.raceVs canvas{width:100%;max-height:min(200px,30vh);object-fit:contain;image-rendering:pixelated}.raceVs div{grid-column:1/-1}.raceVs strong,.raceVs small{display:block}.raceVs p{margin:5px 0;color:#f4d9ff}
+.raceStand{position:absolute;top:calc(env(safe-area-inset-top) + 66px);right:12px;padding:5px 10px;background:#152b42e8;border-left:4px solid #ed5562;border-radius:6px;display:flex;align-items:center;gap:8px}
+.street .raceStand{background:#29183fe8;border-color:#d28bf5}.raceStand b{font-size:25px;font-style:italic}.raceStand small,.raceStand span{font-size:11px}
+.prizeList{margin:12px 0;padding:10px;background:#f9e8ad;color:#583d16;border-radius:8px;font-weight:bold}
+</style>
+</head>
 <body>
 <canvas id="scene"></canvas>
 <div id="safe">
@@ -5370,13 +5402,13 @@ function closest(p,kind,index){
 }
 // Map pins and shop detours opt in to steering. Mission targets by
 // themselves remain manual. An explicit turn lasts for one junction.
-function mapTarget(g){return g.via||((g.mode==='free'||g.rolling)&&g.goal)}
+function mapTarget(g){return g.via||((g.mode==='free'||g.rolling||g.meeting)&&g.goal)}
 function selectedExit(g){
  const p=g.p;
  if(p.queued)return branch(p,p.queued);
  if(!mapTarget(g))return null;
  let path=getPath(g);
- if(g.rolling&&!g.via&&path.length===1&&g.goals[g.stage+1]){
+ if((g.rolling||g.meeting)&&!g.via&&path.length===1&&g.goals[g.stage+1]){
   if(g.gatePathKey!==g.key){
    g.gatePath=route(p,g.goals[g.stage+1]);g.gatePathKey=g.key
   }
@@ -5439,7 +5471,7 @@ const jobs={
  free:['フリードライブ','地図で目的地を選んで、街に散らばる16個のスターを集めよう。',0,'#22c897'],
  delivery:['スピード配達','集荷と配達の2か所で停車。接触やドリフトで荷物が傷みます。',350,'#ff9c37'],
  taxi:['街角タクシー','乗り場と目的地で停車。赤信号と急な操作を避けて、快適な送迎を。',380,'#ffcf35'],
- race:['ストリートレース','ライバルより先に全ゲートを順番に通過。コースは自由です。',520,'#f95462'],
+ race:['練習レース','ライバルより先に全ゲートを順番に通過。コースは自由です。',520,'#f95462'],
  chase:['パトロール','逃走車に接近して、確保ゲージを満タンにしよう。',460,'#4792fa'],
  escape:['逃走劇','パトカーを100m引き離すか、制限時間まで逃げ切ろう。',500,'#9870f5'],
  fire:['緊急消火','2か所の火災現場で停車して放水。消防車なら消火時間が半分に。',420,'#ff6d37'],
@@ -5836,7 +5868,7 @@ function prepareDrive(g,dt){
  }
 }
 function command(g,k){
- if(g.duel?.phase==='count')return;
+ if(g.duel?.phase==='count'||g.meeting&&(g.intro>0||g.count>0))return;
  if(g.done||g.wait>0||g.parked)return;
  if(g.p.lot){
   if(k==='gas'){g.p.lot.stopped=false;g.brake=0}
@@ -5892,6 +5924,7 @@ function finish(g,win,reason){
 function visit(g){
  g.stage++;
  if(g.stage===g.goals.length){
+  if(g.meeting){addRacePrize(g,1+g.racers.filter(a=>a.finished).length);return}
   finish(g,true,{delivery:'配達完了',taxi:'送迎完了',rescue:'搬送完了',fire:'鎮火しました',race:'トップでゴール'}[g.mode]);
  }else{
   g.goal=g.goals[g.stage];event(g,'pickup',g.mode==='race'?'GATE  '+g.stage+' / 4':names[g.mode][1]);
@@ -6045,7 +6078,120 @@ function duelStep(g,dt){
   g.quality=100;g.hurt=0;event(g,'start','GO !')
  }
 }
+// Fixed, discoverable WORLD race meetings. The same road is used by the
+// directory, map, venue trigger, scenery and grid; no separate scene load.
+const PRraceRanks=[
+ {rank:'D',name:'コンパクト杯',cats:[8,10,32],n:5,pay:650,part:['wheels',1]},
+ {rank:'C',name:'クラブスポーツ杯',cats:[1,2,7,31],n:7,pay:1100,part:['brake',1]},
+ {rank:'B',name:'GT・ツーリング杯',cats:[5,6,22,26,40],n:8,pay:1900,part:['gear',2]},
+ {rank:'A',name:'スーパーGT杯',cats:[3,24,25],n:10,pay:3200,part:['engine',1]},
+ {rank:'S',name:'ワールド・マスターズ',cats:[4,23,27,28],n:12,pay:5000,part:['brake',2]},
+ {rank:'1 VS 1',name:'ナイトラン集会',cats:[1,2,5,6,7,40],n:2,pay:850,part:['intake',1],street:true}
+];
+const PRdrivers=[
+ ['蓮','REN','勝負は最後のコーナーまで分からない。','#ea5943','#313349'],
+ ['ミア','MIA','いい走り、見せてね。','#f3be44','#553325'],
+ ['カイ','KAI','今日は本気でいくよ。','#2ca8bc','#232838'],
+ ['ルナ','LUNA','先にゴールで待ってる。','#ac70ea','#5a354a'],
+ ['レオ','LEO','直線だけじゃ勝てないぜ。','#6eac66','#a45c32'],
+ ['ナギ','NAGI','楽しもう。勝負は勝負だから。','#d9dfe8','#282e36']
+];
+const raceMeetCache=new WeakMap(),raceRoadCache=new WeakMap();
+function raceMeets(){
+ let a=raceMeetCache.get(world);if(a)return a;
+ a=[];const rand=randomStream(world.seed^0xa743f0);
+ for(let city=0;city<cities.length;city++){
+  const options=world.roads.filter(e=>e.city===city&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.site&&e.width>=7.5&&e.zone!==5&&e.run>=74).map(e=>{
+   const mid=e.lo+e.run*.54,b=sampleRoad(e,e.id,mid),q=sampleRoad(e,e.id,mid-20),z=sampleRoad(e,e.id,mid+20);
+   return {e,mid,score:Math.min(180,e.run)-Math.abs(wrap(q.a-z.a))*150-Math.abs(q.y-z.y)*12+rand()*18}
+  }).sort((a,b)=>b.score-a.score);
+  for(let k=0;k<PRraceRanks.length;k++){
+   const item=options[k];if(!item)continue;
+   const r=PRraceRanks[k],e=item.e,h=e.id,s=item.mid,center=roadPoint(h,s),left=world.ways[h].len-s;
+   const pool=PRcars.filter(x=>r.cats.includes(x.cat)),prize=pool[(world.seed+city*17+k*53)%pool.length];
+   const id=city*6+k,who=PRdrivers[(city+k)%PRdrivers.length];
+   a.push({...r,id,k,city,zone:e.zone,h,s,left,center,prize,who,level:12+city*7+k*3,title:cities[city][1]+' '+r.name});
+  }
+ }
+ raceMeetCache.set(world,a);raceRoadCache.set(world,new Map(a.map(r=>[r.h,r])));return a
+}
+function raceMeeting(id){return raceMeets().find(v=>v.id===id)}
+function raceCat(car){
+ if(car.prid!=null)return PRcars[car.prid].cat;
+ return ({kei:8,compact:10,coupe:1,sport:2,race:24,super:3,sedan:5,hatch:7})[car.body]||0
+}
+function raceEligible(r,o){return !!r&&r.cats.includes(raceCat(o))&&!isBike(o)}
+function nearbyRace(g){
+ if(!g||g.mode!=='free'||g.p.lot||g.p.arc||g.p.cross||g.launch||g.parked)return null;
+ const p=g.p;
+ return raceMeets().find(r=>(p.h&~1)===r.h&&Math.abs(roadAt(p)-r.s)<=48)||null
+}
+function raceRoster(r,car){
+ const rand=randomStream(world.seed^Math.imul(r.id+1,719)),pool=PRcars.filter(x=>r.cats.includes(x.cat)),used=new Set([car.prid]),out=[];
+ for(let i=0;i<r.n-1;i++){
+  let x=pool[Math.floor(rand()*pool.length)];
+  for(let j=0;j<pool.length&&used.has(x.id);j++)x=pool[(pool.indexOf(x)+1)%pool.length];
+  used.add(x.id);const o=prCar(x.id);o.paint=colors[Math.floor(rand()*colors.length)];o.stripe=i%4;
+  out.push({car:o,who:PRdrivers[(r.city+r.k+i)%6],skill:r.street?clamp(.78+r.level*.004,.84,.99):.86+rand()*.13});
+ }
+ return out
+}
+function raceGrid(r,index){
+ const e=world.ways[r.h].road,hand=roadSide(r.h,r.left),row=Math.floor(index/2);
+ return driver(r.h,r.left+row*7.6,r.street?(index%2?-hand:hand)*2:hand*(index%2?6:2))
+}
+function eventPrizeKey(r){return 'racewin:'+world.seed+':'+r.id}
+function addRacePrize(g,place){
+ const r=g.meeting;if(!r)return;
+ const win=place===1,rank=win?3:place<=3?2:1,reward=Math.round(r.pay*(win?1:place===2?.56:place===3?.32:.12));
+ const save=g.prWallet,items=[];
+ if(win&&!save.social[eventPrizeKey(r)]){
+  save.social[eventPrizeKey(r)]=1;
+  if(!r.street&&!prHas(save,r.prize.id)){save.cars.push(prCar(r.prize.id));items.push(r.prize.make+' '+r.prize.name)}
+  const key=r.part.join('-');if(!save.owned.includes(key)){save.owned.push(key);items.push(parts[r.part[0]][1][r.part[1]]+' 全車共通パーツ')}
+ }
+ g.done={win,reason:place+' 位 / '+r.n+' 台',reward,rank,place,items};g.earned+=reward;event(g,win?'finish':'fail',g.done.reason,reward)
+}
+function meetingAIStep(g,dt){
+ for(const ai of g.racers){
+  if(ai.finished)continue;
+  const p=ai.p,s=ai.stats,geo=geometry(p);
+  if(g.meeting.street&&g.time>1.5&&!p.arc){const target=roadSide(p.h,p.left)*6;p.lane+=clamp(target-p.lane,-dt*2.0,dt*2.0);p.aim=p.lane}
+  const cap=p.arc?.cap||Infinity;
+  p.v=clamp(Math.min(cap,s.top*ai.skill-geo.grade*36,p.v+dt*(s.accel*ai.skill-geo.grade*11)),0,s.top);
+  let ds=p.v*dt/3.6/geo.stretch;p.dist+=ds;
+  if(p.arc){p.arc.s+=ds;if(p.arc.s>=p.arc.len){p.left-=p.arc.s-p.arc.len;p.arc=null}}
+  else{
+   p.left-=ds;const r=tangent(p);
+   if(p.left<=r){
+    const extra=r-p.left;p.left=r;
+    if(p.i===g.goals[ai.stage]){
+     ai.stage++;
+     if(ai.stage===g.goals.length){ai.finished=true;ai.finish=g.time;continue}
+    }
+    const path=route(p,g.goals[ai.stage]),turn=firstTurn(path),q=branch(p,allowed(p,turn)?turn:defaultTurn(p));
+    enter(p,q.t);if(p.arc){p.arc.cap=q.angle>=14?bendLimit(s,q)*ai.skill:Infinity;p.v=Math.min(p.v,p.arc.cap);p.arc.s=extra}
+   }
+  }
+ }
+ // Contact with opponents uses actual world positions. No reset or spin.
+ if(g.cool<=0&&g.p.v>9){
+  const b=pose(g.p);
+  for(const ai of g.racers)if(!ai.finished&&trafficNear(ai.p,b,6)&&separation(b,pose(ai.p))<1.9){
+   g.hurt++;g.cool=1.2;g.p.v*=.80;g.car.hp=Math.max(0,g.car.hp-3);g.fx.hit=.6;event(g,'hit');break
+  }
+ }
+}
+function racePosition(g){
+ if(!g.meeting)return 1;
+ const left=(p,stage)=>{if(stage>=g.goals.length)return 0;const path=route(p,g.goals[stage]);return path.length?remaining(p,path):1e9};
+ if(g.posClock!=null&&g.time-g.posClock<.25&&g.posStage===g.stage)return g.posRank;
+ g.posClock=g.time;g.posStage=g.stage;const d=left(g.p,g.stage);
+ return g.posRank=1+g.racers.filter(a=>a.finished||a.stage>g.stage||a.stage===g.stage&&left(a.p,a.stage)<d).length
+}
+
 function aiStep(g,dt){
+ if(g.meeting){meetingAIStep(g,dt);return}
  const p=g.rival;
  if(!p)return;
  const race=g.mode==='race';
@@ -6261,7 +6407,8 @@ function advanceTraffic(g,dt,inLot){
   }
   if(a.row&&!a.arc){
    const edge=direction(a).road;
-   const target=(edge.prTaper&&prHalfWidth(edge,roadAt(a))<7.8?2:a.row)*roadSide(a.h,a.left);
+   const meetup=raceRoadCache.get(world)?.get(edge.id);
+   const target=(meetup&&Math.abs(roadAt(a)-meetup.s)<55&&!g.meeting?6:edge.prTaper&&prHalfWidth(edge,roadAt(a))<7.8?2:a.row)*roadSide(a.h,a.left);
    if(edge.tollS)metres=Math.min(metres,prPermit(a,edge)*dt/3.6);
    a.lane+=clamp(target-a.lane,-dt*4,dt*4)
   }
@@ -6306,7 +6453,7 @@ function advanceTraffic(g,dt,inLot){
  }
 }
 function step(g,dt){
- if(g.done||g.parked)return;
+ if(g.done||g.parked||g.meeting&&g.intro>0)return;
  if(g.p.lot){if(g.duel&&!g.rolling)g.duel=null;tickLot(g,dt);return}
  if(g.count>0){
   const old=Math.ceil(g.count);g.count=Math.max(0,g.count-dt);
@@ -11638,6 +11785,24 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    }
    const img=o.type==='local'?assets.district[o.n]:o.type==='beacon'?assets.beacon(o.city,o.n,o.prSite):o.type==='pump'?assets.pump:o.type==='icon'?assets.icons[o.n]:o.type==='rock'?assets.bluffs[o.city][o.n-19]:o.type==='lamp'?(prNight()>.23?assets.lamp:assets.lampOff):o.type==='sign'?assets.signs[o.n]:assets.plants[o.n];
    const h=o.size*k*(o.type==='sign'||o.type==='beacon'?1.16:1),w=img.width/img.height*h;
+   if(['beacon','pump','icon','sign','local','lamp','post'].includes(o.type)){
+    const bearing=o.prSite?.center.a??o.bearing??cam.street?.points?.[0]?.a??0;
+    const turn=sin(bearing-a),dep=(o.type==='beacon'?.54:o.type==='pump'?.40:o.type==='lamp'?.13:.23)*k;
+    const dx=turn*dep,dy=-dep*.20;
+    // Give thin fixtures a real side thickness and roof lip with depth-tested
+    // projected faces, preserving the front texture and existing lettering.
+    if(o.type==='beacon'||o.type==='sign'||o.type==='local'||o.type==='icon'){
+     const left=x-w*.43,right=x+w*.43,top=y-h*.94,bottom=y-h*.34,edge=dx>=0?right:left;
+     const pp=(u,v,up)=>{const q=offset(o,bearing,u,v);return {...q,y:o.y+up}};
+     const wide=w/k*.86,high=h/k,depth=dep/k;
+     kind=5;
+     plane([pp(-wide/2,0,high*.94),pp(wide/2,0,high*.94),pp(wide/2,depth,high*.94),pp(-wide/2,depth,high*.94)],'#637b8d');
+     plane([pp(wide/2,0,high*.34),pp(wide/2,depth,high*.34),pp(wide/2,depth,high*.94),pp(wide/2,0,high*.94)],'#34465a');
+     plane([pp(-wide/2,0,high*.34),pp(-wide/2,depth,high*.34),pp(-wide/2,depth,high*.94),pp(-wide/2,0,high*.94)],'#405366');
+    }else{
+     solid(x-w*.15+dx,y-h+dy,w*.30+Math.abs(dx),h, k*.997,0xff48505d)
+    }
+   }
    if(x<-w/2||x>W+w/2||y-h>=H||y< -1)return;
    const fog=(o.type==='beacon'||o.type==='sign')?min(.55,max(0,(o.d-68*scale)/max(1,range-25*scale))):min(.87,max(0,(o.d-29*scale)/max(1,range-16*scale)));
    billboard(img,x-w/2,y-h,w,h,k,fog)
@@ -12414,6 +12579,12 @@ function drawMap(c,g,large=false){
   const p=mapNode(world.nodes[g.goal]);circle(c,X(p),Y(p),marker*(large?38:17),'#ff3f57',white,marker*4);
   circle(c,X(p),Y(p),marker*5,white)
  }
+ for(const r of raceMeets()){
+  const x=X(r.center),y=Y(r.center);if(x<0||y<0||x>W||y>W)continue;
+  const k=marker*(large?22:14);circle(c,x,y,k,r.street?'#8e39c9':'#e74b3f',white,Math.max(1,k*.15));
+  type(c,r.street?'VS':r.rank,x,y,k*1.18,white,null)
+ }
+ if(g.meeting)for(const ai of g.racers){if(ai.finished)continue;const v=pose(ai.p);circle(c,X(v),Y(v),marker*10,'#ff6848',white,2)}
  const other=g.rival?pose(g.rival):g.mode==='escape'?pursuit(g):rollingPose(g);
  if(other)circle(c,X(other),Y(other),marker*15,g.mode==='escape'?'#1571fe':'#ed2f88',white,4);
  c.save();c.translate(X(car),Y(car));c.rotate(car.a);c.scale(marker*(large?5.4:2.07),marker*(large?5.4:2.07));
@@ -12527,6 +12698,14 @@ function chaseCamera(W,H,g,low){
   Object.assign(cam,{a:heading+aim*t,x:b.x-arm*(Math.sin(heading)-geo.skew*Math.cos(heading)),z:b.z-arm*Math.cos(heading),
    f:lens,eye:height,horizon,subjectDepth:arm,grade:0,bend:0,panorama:false,lofty:false,tint:0});
  }
+ if(g.meeting&&g.intro>0){
+  const r=g.meeting,u=1-g.intro/g.introLength,blend=ease((u-.70)/.30),grid=pose(g.p),far=pose(g.racers[g.racers.length-1].p);
+  const target=r.street?pose(g.racers[0].p):{x:far.x+(grid.x-far.x)*(.45+.42*ease(u/.70)),z:far.z+(grid.z-far.z)*(.45+.42*ease(u/.70)),y:grid.y};
+  const yaw=grid.a+(r.street?2.4:.29+.18*Math.sin(u*Math.PI))*(1-blend),lift=r.street?3.05:26,arm=r.street?7.5:46;
+  const tx=target.x+(grid.x-target.x)*blend,tz=target.z+(grid.z-target.z)*blend;
+  const d=arm+(depth-arm)*blend,l=lift+(eye-lift)*blend;
+  Object.assign(cam,{a:yaw,x:tx-d*Math.sin(yaw),z:tz-d*Math.cos(yaw),eye:l,horizon:H*(r.street?.22:.015)+(h-H*(r.street?.22:.015))*blend,f:f*(.95+.05*blend),subjectDepth:d,grade:0,bend:0,panorama:false,lofty:!r.street,tint:0});
+ }
  if(prPhoto){
   const q=prPhoto,az=streetBearing(b.a,geo.skew)+q.yaw*Math.PI/180;
   const lens=Math.min(W*.8,H*1.13),ratio=Math.min(W*.16,H*.128)*q.zoom;
@@ -12561,6 +12740,36 @@ function scene(c,W,H,g,low){
  c.save();c.imageSmoothingEnabled=false;
  c.translate(W*.5+Math.cos(g.time*89)*W*.009*shake,H*.5+Math.sin(g.time*111)*H*.012*shake);
  c.rotate(-roll);c.scale(scale,scale);c.drawImage(motionLayer,-W*.5,-H*.5);c.restore()
+}
+function raceSpectator(c,x,y,k,j,street,t,guard=false){
+ const color=guard?'#f3d94a':(street?['#373449','#8d528b','#c46d50','#46556c']:['#4ad0c3','#c55252','#4b79bd','#e7cdb0'])[(j+20)%4];
+ const z=Math.sin(t*4+j)*.12*k;
+ c.fillStyle='#313544';c.fillRect(x-.22*k,y-.71*k,.18*k,.71*k);c.fillRect(x+.04*k,y-.71*k,.18*k,.71*k);
+ c.fillStyle=color;c.fillRect(x-.30*k,y-1.44*k,.60*k,.82*k);c.fillRect(x-.42*k,y-1.38*k+z,.15*k,.63*k);c.fillRect(x+.27*k,y-1.38*k-z,.15*k,.63*k);
+ c.fillStyle='#e4b18c';c.fillRect(x-.20*k,y-1.78*k,.40*k,.39*k);c.fillStyle=guard?'#e6d347':'#3f3436';c.fillRect(x-.22*k,y-1.84*k,.44*k,.14*k);
+ if(guard){c.fillStyle='#eeeccf';c.fillRect(x-.28*k,y-1.05*k,.56*k,.12*k)}
+}
+function raceBarrier(c,p,k,project,street){
+ const pts=(side,fore,h)=>{const q=offset(p,p.a,side,fore);return project(q.x,q.z,p.y+h)};
+ function face(a,b,d,e,col){if([a,b,d,e].every(Boolean))shape(c,[a.x,a.y,b.x,b.y,d.x,d.y,e.x,e.y],col)}
+ const base=street?'#b97943':'#8a9dae';
+ for(const f of [-1.35,1.35])face(pts(-.21,f,0),pts(.21,f,0),pts(.21,f,1),pts(-.21,f,1),base);
+ face(pts(-.14,-1.4,.48),pts(-.14,1.4,.48),pts(-.14,1.4,.92),pts(-.14,-1.4,.92),street?'#e5b04b':'#d9e4ec');
+ face(pts(.14,-1.4,.48),pts(.14,1.4,.48),pts(.14,1.4,.92),pts(.14,-1.4,.92),base);
+ face(pts(-.14,-1.4,.92),pts(.14,-1.4,.92),pts(.14,1.4,.92),pts(-.14,1.4,.92),'#f2e7c9');
+}
+function raceGate(c,p,w,project,r){
+ const at=(side,fore,h)=>{const q=offset(p,p.a,side,fore);return project(q.x,q.z,p.y+h)};
+ function face(a,b,d,e,col){if([a,b,d,e].every(Boolean))shape(c,[a.x,a.y,b.x,b.y,d.x,d.y,e.x,e.y],col)}
+ const ed=w+.62;
+ for(const side of [-1,1]){
+  const x=side*ed;face(at(x-.25,0,0),at(x+.25,0,0),at(x+.25,0,5.6),at(x-.25,0,5.6),'#d43d4a');
+  face(at(x+.25,0,0),at(x+.25,.62,0),at(x+.25,.62,5.6),at(x+.25,0,5.6),'#873746');
+ }
+ face(at(-ed,0,4.8),at(ed,0,4.8),at(ed,0,6.15),at(-ed,0,6.15),'#192b42');
+ face(at(-ed,0,6.15),at(ed,0,6.15),at(ed,.62,6.15),at(-ed,.62,6.15),'#727f91');
+ for(let i=0;i<12;i++){const x=-ed+2*ed*i/12,X=x+2*ed/12;face(at(x,0,5.83),at(X,0,5.83),at(X,0,6.15),at(x,0,6.15),i%2?'#fff1d5':'#111c2b')}
+ const v=at(0,-.01,5.38);if(v&&v.k>1.1)type(c,'RANK '+r.rank+'  /  START',v.x,v.y,Math.max(5,v.k*.55),'#ffffff','#18283a')
 }
 function driveFrame(c,W,H,g,low){
  c.imageSmoothingEnabled=false;
@@ -12641,6 +12850,37 @@ function driveFrame(c,W,H,g,low){
  }
  }
 
+ // Event props remain off the live road except the street centerline cones.
+ for(const r of raceMeets()){
+  if(distance(r.center,b)>Math.min(220*scale,340))continue;
+  const e=world.ways[r.h].road,ed=e.width;
+  const pos=(u,v)=>roadPoint(r.h,r.s+u,v);
+  for(const side of [-1,1]){
+   for(let j=0;j<7;j++){
+    const pp=pos(-16+j*5,side*(ed+1.65+(j%2)*.85));
+    actor(pp,(cc,x,y,k)=>raceSpectator(cc,x,y,k,j+side*2,r.street,t),0,.65,2);
+   }
+   for(let j=0;j<5;j++){
+    const pp=pos(-15+j*6,side*(ed+.72));
+    actor(pp,(cc,x,y,k,d,project)=>raceBarrier(cc,pp,k,project,r.street),0,1.8,1.5);
+   }
+   const pp=pos(-3,side*(ed+1.25));
+   actor(pp,(cc,x,y,k)=>raceSpectator(cc,x,y,k,8,r.street,t,true),0,.7,2);
+   if(r.street&&!g.meeting){
+    const q=pos(-10,side*(ed+4.5));addCar(q,prCar(r.prize.id),'');
+   }
+  }
+  if(r.street){
+   for(let j=0;j<4;j++){const pp=pos(-7+j*4,0);
+    actor(pp,(cc,x,y,k)=>{shape(cc,[x-k*.27,y,x+k*.27,y,x+k*.12,y-k*.66,x-k*.12,y-k*.66],'#f78c32');cc.fillStyle='#f6f0d3';cc.fillRect(x-k*.15,y-k*.32,k*.3,k*.12)},0,.35,.7)
+   }
+  }else{
+   const pp=pos(5,0);actor(pp,(cc,x,y,k,d,project)=>raceGate(cc,pp,ed,project,r),0,ed+1.5,6.5)
+  }
+ }
+ if(g.meeting)for(let i=0;i<g.racers.length;i++){
+  const ai=g.racers[i];if(!ai.finished)addCar(pose(ai.p),ai.car,'',ai.p)
+ }
  const passing=rollingPose(g);
  if(passing)addCar(passing,g.duel.car,'RIVAL');
  if(g.rival)addCar(pose(g.rival),g.duel?.car||{body:'race',paint:'#a262ff',wing:1,stripe:1},g.mode==='race'?'RIVAL':'TARGET');
@@ -12793,7 +13033,7 @@ function driveFrame(c,W,H,g,low){
   sprite(c,px+Math.sin(t)*wide*.07,py+wide*.12,wide*clamp(9/Math.max(1,g.gap),.12,.54),Math.PI,
    {body:'police',roof:4,paint:white,t},false);c.restore();
  }
- if(g.count>0)type(c,Math.ceil(g.count),W/2,H*.41,H*.17,lemon);
+ if(g.count>0&&!g.meeting)type(c,Math.ceil(g.count),W/2,H*.41,H*.17,lemon);
 
 }
 </script>
@@ -12906,10 +13146,14 @@ function sheet(key,name,html,cls=''){
   '<a class="prFarmBack" href="../../index.html">広場へ</a>'+btn('close','×','close')+'</div><div class="inner">'+html+'</div></section>';
  overlay.querySelector('.prFarmBack').addEventListener('click',()=>saveNow());
  money();overlay.hidden=false;
+ if(key==='catalog'&&inShop()){
+  const head=document.createElement('div');head.className='staffCatalog';
+  head.append(shopBackdrop(inShop().type,inShop().city));overlay.querySelector('.inner').prepend(head);staffMount(head,venueRole(),true)
+ }
 }
 function close(){
  if(g?.parked)exitDriveway(g);
- clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';roomCache=null;prev=0;dirty=true;
+ clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';roomCache=null;staffState=null;staffNext=null;prev=0;dirty=true;
 }
 let stoppedAt=null,previousWorld=world,openingPreview=null;
 function getOpening(){
@@ -13001,15 +13245,15 @@ const starsText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const found=()=>save.stars.toString(2).replace(/0/g,'').length;
 function results(){
  const r=g.done,m=g.mode,sec=+(g.rolling?g.time-g.duel.start:g.time).toFixed(2);
- if(r.win&&!g.rolling){
+ if(r.win&&!g.rolling&&!g.meeting){
   save.medals[m]=Math.max(save.medals[m]||0,r.rank);
   save.records[m]=Math.min(save.records[m]||Infinity,sec);
  }
  saveNow();
- sheet('result',r.win?'ミッションクリア':'チャレンジ終了',
+ sheet('result',g.meeting?(r.win?'優勝':'レース結果'):r.win?'ミッションクリア':'チャレンジ終了',
   '<div style="text-align:center"><div class="huge">'+r.reason+'</div><h3 style="color:#e88109;letter-spacing:.2em;font-size:31px">'+starsText(r.rank)+'</h3>'+
-  '<h3>'+(g.rolling?'路上バトル':jobs[m][0])+'　'+sec+' 秒</h3><p>走行 '+Math.round(g.rolling?g.p.dist-g.duel.dist:g.p.dist)+' m　ドリフト '+g.drifts+' 回<br>接触 '+g.hurt+' 回　報酬 '+r.reward+' C<br>合計獲得　'+g.earned+' C</p></div>'+
-  btn('again','もう一度','action gold wide')+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
+  '<h3>'+(g.meeting?g.meeting.title:g.rolling?'路上バトル':jobs[m][0])+'　'+sec+' 秒</h3><p>走行 '+Math.round(g.rolling?g.p.dist-g.duel.dist:g.p.dist)+' m　ドリフト '+g.drifts+' 回<br>接触 '+g.hurt+' 回　報酬 '+r.reward+' C<br>合計獲得　'+g.earned+' C</p></div>'+
+  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+btn('again','もう一度','action gold wide')+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
 }
 function jobsPanel(){
  saveNow();
@@ -13306,13 +13550,109 @@ let tab='cars',choice=0,previewAngle=2.45,previewPitch=.28,preview;
 const previewBuffer=document.createElement('canvas');
 previewBuffer.width=200;previewBuffer.height=348;
 const previewCtx=previewBuffer.getContext('2d',{willReadFrequently:true});
+// 640x360 authored pixel-interiors. Extra geometry and fine material detail
+// are painted once per venue; animated staff are a separate tiny layer.
+const staffRoles=[
+ ['ガレージ管理人','修理記録を確認','#45677b','#80705c'],
+ ['カスタム工房の主','工具を点検','#304e70','#462d23'],
+ ['ディーラー担当','接客','#394e70','#362d31'],
+ ['オークション司会','出品確認','#672d52','#3a2924'],
+ ['整備士','工具を点検','#426b76','#4b3428'],
+ ['給油スタッフ','給油確認','#b73943','#543822'],
+ ['フロント係','受付','#5e426e','#5a3828']
+];
+function richRoom(type,city,role){
+ const canvas=document.createElement('canvas');canvas.className='backdrop';canvas.width=640;canvas.height=360;
+ const c=canvas.getContext('2d'),W=640,H=360;const theme=['#42647f','#354455','#286475','#754655','#53636b','#8c444b','#6d526f'][role];
+ const palette=['#e5d2b4','#c0d7e6','#cebb9a','#e7b9b1','#bacec7','#d6bbd7'],accent=palette[city];
+ const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x|0,y|0,w|0,h|0)};
+ const poly=(pts,col)=>shape(c,pts,col);
+ const line=(x,y,X,Y,col,n=1)=>{c.strokeStyle=col;c.lineWidth=n;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
+ // Deep ceiling coffers, wall pilasters and perspective marble/workshop floor.
+ box(0,0,W,H,'#172535');poly([0,0,W,0,548,66,92,66],'#223449');
+ box(92,65,456,179,theme);poly([0,0,92,65,92,244,0,360],'#33465a');poly([W,0,548,65,548,244,W,360],'#1f3148');
+ poly([0,360,92,244,548,244,W,360],role===1||role===4?'#526271':'#77818a');
+ for(let x=0;x<=640;x+=64)line(320+(x-320)*.33,244,x,360,'#3c4d62',2);
+ for(const y of [249,263,286,320,359])line(0,y,W,y,'#9aa8ab',1);
+ for(let i=0;i<4;i++){
+  const x=100+i*116;box(x,72,108,159,'#142638');box(x+3,74,102,151,theme);
+  box(x+5,77,98,3,accent);box(x+5,220,98,3,accent);
+  for(let y=90;y<220;y+=18)box(x+5,y,98,1,'#415368');
+ }
+ for(let i=0;i<5;i++){const x=50+i*126;poly([x,16,x+94,16,x+70,37,x+18,37],accent);poly([x+7,19,x+87,19,x+68,29,x+23,29],'#fff4cf')}
+ if([2,3,6].includes(role)){
+  // Tall glass, skyline, suspended lights and polished reception furniture.
+  for(let i=0;i<3;i++){
+   const x=126+i*133;box(x,85,117,113,'#17283e');box(x+4,89,109,105,'#8cc4d4');
+   for(let j=0;j<6;j++){const bx=x+7+j*17,by=127+(j*37+city*11)%38;box(bx,by,15,194-by,'#486e86');for(let y=by+5;y<190;y+=8)box(bx+3,y,8,3,'#b7d9df')}
+   box(x+56,90,4,104,'#324353');box(x+4,140,109,3,'#324353');
+  }
+  if(role===3){box(248,80,144,38,'#2c1c35');box(250,82,140,2,'#ffcd70');c.fillStyle='#ffe5ad';c.textAlign='center';c.font='bold 20px monospace';c.fillText('AUCTION',320,106);for(let i=0;i<5;i++){box(22+i*31,233,26,30,'#6a3141');box(24+i*31,234,22,4,'#c38266')}}
+ }else{
+  for(let x of [112,466]){box(x,103,68,92,'#202e3d');for(let y=110;y<192;y+=14){box(x+4,y,60,2,accent);for(let j=0;j<4;j++)box(x+6+j*14,y+4,9,8,['#708494','#aa5151','#c0a66c'][j%3])}}
+  box(210,79,220,116,'#1d3044');box(216,85,208,104,'#6c8498');for(let x=224;x<423;x+=26)line(x,86,x,188,'#24364d',2);for(let y=98;y<190;y+=22)line(217,y,424,y,'#304a5d',1);
+ }
+ // Lit side columns, reception desk, vehicle plinth and trim highlights.
+ for(const x of [7,567]){box(x,56,57,219,'#314257');box(x+5,60,8,208,accent);box(x+19,68,26,3,'#e9e8d2');box(x+19,76,26,2,'#657d8c')}
+ poly([92,287,392,287,455,328,36,328],'#b4bec4');poly([36,328,455,328,455,337,36,337],'#36475a');line(92,287,392,287,accent,3);
+ box(502,242,111,76,'#29384b');poly([488,242,603,242,625,258,486,258],accent);box(486,258,139,7,'#f2e1c3');box(494,268,122,2,'#657d91');box(502,308,111,6,'#192634');
+ c.textAlign='left';c.font='bold 15px monospace';c.fillStyle='#f1e5ce';c.fillText(role===6?'RECEPTION':shopTitles[type]||'GARAGE',105,59);
+ return canvas
+}
+function staffArt(c,W,H,role,person,elapsed,action){
+ c.clearRect(0,0,W,H);c.save();c.scale(W/160,H/180);
+ const roleData=staffRoles[role]||staffRoles[2],coat=person?.[3]||roleData[2],hair=person?.[4]||roleData[3],skin=['#e6b289','#c99a71','#f0c8a3'][role%3];
+ const x=80,seat=role===0,base=seat?147:170,bob=Math.sin(elapsed*2.4)*.7;
+ const dur=action==='gavel'?1.05:action==='greet'?1.35:.85,u=clamp(elapsed/dur,0,1),pulse=Math.sin(Math.PI*u);
+ const bow=action==='greet'?pulse*(role===2||role===6?24:12):0;
+ const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ const p=(a,col)=>shape(c,a,col);
+ const arm=(a,b,col,w=10)=>{c.lineWidth=w;c.strokeStyle=col;c.lineCap='square';c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()};
+ if(seat){box(46,91,67,67,'#3b2f35');box(49,95,61,49,'#89624a');box(50,145,6,24,'#292831');box(103,145,6,24,'#292831')}
+ box(53,base-4,24,7,'#252a36');box(84,base-4,24,7,'#252a36');
+ arm([69,111],[64,base-8],'#293745',13);arm([92,111],[96,base-8],'#293745',13);
+ c.save();c.translate(x,99);c.rotate((bow/180)*Math.PI);c.translate(-x,-99);
+ const head=35+bob+(seat?6:0);p([56,70,103,70,109,116,52,116],coat);box(70,73,20,31,'#f2e3c5');p([79,77,85,77,87,101,81,106,76,101],'#a24342');
+ box(74,head+30,13,13,skin);box(59,head,43,36,'#3c302d');box(62,head+4,37,32,skin);box(58,head+12,5,13,skin);box(100,head+12,5,13,skin);
+ p([57,head+2,66,head-6,94,head-6,105,head+3,101,head+16,94,head+7,73,head+10,62,head+18],hair);
+ box(68,head+17,6,3,'#242631');box(88,head+17,6,3,'#242631');box(78,head+28,9,2,'#9a5e51');
+ if(role===4||role===5){box(55,head-7,50,9,coat);box(64,head-14,32,10,coat);box(82,head-6,25,3,'#d5dcdb')}
+ const lift=action==='gavel'?Math.sin(Math.PI*Math.min(1,u*1.8))*36:action==='work'?pulse*25:0;
+ const l=[55,79],rr=[105,79],lh=[seat?72:66,seat?100:109],rh=[role===3?114:95,role===3?91-lift:107-lift];
+ if(action==='greet'){rh[0]=91;rh[1]=102;lh[0]=74;lh[1]=103}
+ arm(l,lh,coat,13);arm(rr,rh,coat,13);box(lh[0]-5,lh[1]-4,10,9,skin);box(rh[0]-5,rh[1]-4,10,9,skin);
+ if(seat){p([48,92,80,98,110,91,108,118,81,124,49,116],'#e9dfc9');for(let i=0;i<4;i++){box(53,99+i*4,23,1,'#7c7e83');box(83,99+i*4,21,1,'#7c7e83')}}
+ if(role===3){arm(rh,[rh[0]+9,rh[1]-21],'#75442c',4);box(rh[0]+1,rh[1]-27,20,9,'#a97443');box(rh[0]+1,rh[1]-27,20,2,'#e8b77d')}
+ if(role===1||role===4){arm(rh,[rh[0]+6,rh[1]-15],'#a3b3b9',4);box(rh[0]+2,rh[1]-19,9,4,'#d5e1e4')}
+ if(role===2||role===6||role===5){p([53,98,72,95,82,112,63,115],'#f1e7d1');box(60,100,11,2,'#8598a7')}
+ c.restore();c.restore()
+}
+
+let staffState=null,staffNext=null;
+function venueRole(){const s=inShop();return s&&s.type===2&&['hotel','motel'].includes(prStore(s)?.kind)?6:s?.type??0}
+function staffMount(host,role,compact=false){
+ const now=performance.now(),prev=staffState,action=staffNext||(prev?.role===role&&now-prev.start<1200?prev.action:'greet');
+ staffNext=null;
+ const node=document.createElement('div');node.className='shopStaff'+(compact?' compactStaff':'');
+ node.innerHTML='<canvas width="160" height="180"></canvas><span>'+staffRoles[role][0]+'</span>';
+ host.append(node);staffState={node,canvas:node.firstElementChild,role,action,start:now,last:0};
+ staffFrame(now,true)
+}
+function staffFrame(now,force=false){
+ const q=staffState;if(!q||!q.node.isConnected){staffState=null;return}
+ const t=(now-q.start)/1000,d=q.action==='greet'?1.35:q.action==='gavel'?1.05:.85;
+ if(t>d&&q.action!=='idle'){q.action='idle';q.start=now}
+ if(!force&&now-q.last<(q.action==='idle'?140:48))return;
+ q.last=now;staffArt(q.canvas.getContext('2d'),160,180,q.role,null,(now-q.start)/1000,q.action)
+}
+function staffAction(action){
+ staffNext=action;
+ if(staffState){staffState.action=action;staffState.start=performance.now();staffFrame(staffState.start,true)}
+}
 function shopBackdrop(type,city){
- if(roomCache&&roomCache.type===type&&roomCache.city===city)return roomCache.canvas;
- const art=pixels16.shopRoom(type,city),canvas=document.createElement('canvas');
- canvas.className='backdrop';canvas.width=art.width;canvas.height=art.height;
- const ctx=canvas.getContext('2d'),frame=ctx.createImageData(art.width,art.height);
- new Uint32Array(frame.data.buffer).set(art.rgba);ctx.putImageData(frame,0,0);
- roomCache={type,city,canvas};return canvas
+ if(roomCache&&roomCache.type===type&&roomCache.city===city&&roomCache.role===venueRole())return roomCache.canvas;
+ const role=venueRole(),canvas=richRoom(type,city,role);
+ roomCache={type,city,canvas,role};return canvas
 }
 const credit=n=>n.toLocaleString('ja-JP')+' C';
 const shopTitles=['GARAGE','CUSTOM','MOTORS','AUCTION','REPAIR','FUEL'];
@@ -13355,7 +13695,7 @@ function shopPanel(key,o,content,foot,options={}){
   camp.onclick=()=>phSleep(0);shell.querySelector('.bar .wallet').before(camp)
  }
  shell.style.setProperty('--shop',shopTints[k]);
- shell.querySelector('.bay').prepend(shopBackdrop(k,city));
+ shell.querySelector('.bay').prepend(shopBackdrop(k,city));staffMount(shell.querySelector('.bay'),venueRole());
  const exit=shell.querySelector('.close');exit.setAttribute('aria-label','店を出る');exit.innerHTML='×';
  const table=shell.querySelector('.model');
  let begin=null;
@@ -13772,6 +14112,7 @@ function phResults(){
    }
   }
  }else if(app==='nav'){
+  for(const r of raceMeets())if(near(r))put(r.title+' '+r.rank+' '+wards[r.city*9+r.zone][0]+(r.street?' 走り屋 集会':' レース 大会'),()=>raceCard(r));
   for(const [i,[c,kind,name]] of phSights.entries()){
    if(city===-1||city===c)put(name+cities[c][1]+(kind==='church'?'教会 大聖堂':'先進 曲線 曲面建築'),()=>phCard(name,cities[c][1],phBtn('sight.'+i,'ナビ登録','phGo'),'建築スポット'))
   }
@@ -13872,6 +14213,7 @@ function phPurchase(){
   }
  }
  if(prBuy(save,o,price)){
+  if(inShop()?.type===3)staffAction('gavel');else if(inShop())staffAction('greet');
   useCar();phDetail(src,id,(src==='gift'?'受け取り完了':src==='auction'||src==='cheap'?'落札完了':'購入完了')+'　'+carName(o)+' に乗り換えました。')
  }else phNotice('残高と所有車を確認してください。')
 }
@@ -13962,6 +14304,66 @@ function phTask(t){
  }
  g.prTask=t;navReady(t.name)
 }
+function raceRewardText(r){
+ const item=parts[r.part[0]][1][r.part[1]],car=r.street?'': ' ／ '+r.prize.make+' '+r.prize.name;
+ return '1位 '+credit(r.pay)+'（2位56%、3位32%、完走12%）<br>初優勝：'+phTxt(item)+' 全車共通'+phTxt(car)+'（所有済み賞品は重複なし）'
+}
+function raceCard(r,venue=false){
+ const eligible=raceEligible(r,g.car),claimed=save.social[eventPrizeKey(r)];
+ const loc=cities[r.city][1]+' ・ '+wards[r.city*9+r.zone][0],cats=r.cats.map(i=>PRcats[i]).join(' ／ ');
+ return phCard(phTxt(r.title),loc+'　'+(r.street?'対戦相手 Lv.'+r.level+' '+r.who[0]:r.n+'台・'+r.rank+'クラス')+'<br>参加車種：'+cats+'<br>'+raceRewardText(r)+(claimed?'<br>初優勝賞 済':''),
+  venue?btn('raceEnter.'+r.id,eligible?'出走する':'参加資格なし', 'phBtn '+(eligible?'phGold':'raceIneligible')):phBtn('raceNav.'+r.id,'会場へナビ','phGo')+phBtn('raceInfo.'+r.id,'イベント詳細'),
+  r.street?'走り屋／開催決定':'公式 RANK '+r.rank+'／開催決定')
+}
+function raceDirectory(street){
+ const list=raceMeets().filter(r=>!!r.street===street);
+ return '<div class="raceDirectory"><input class="raceSearch" type="search" placeholder="開催場所・ランク・車種を検索" aria-label="開催場所・ランク・車種を検索"><div class="raceRows">'+list.sort((a,b)=>(a.city===ph.city?-1:0)-(b.city===ph.city?-1:0)||a.city-b.city||a.k-b.k).map(r=>'<div data-event-search="'+phTxt(phKey(r.title+' '+r.rank+' '+wards[r.city*9+r.zone][0]+' '+r.cats.map(i=>PRcats[i]).join(' ')))+'">'+raceCard(r)+'</div>').join('')+'</div></div>'
+}
+function raceVenue(r){
+ if(!r)return;const near=nearbyRace(g)===r;
+ const roster=raceRoster(r,g.car),cards=roster.map((a,i)=>'<div class="raceEntry"><canvas data-racecar="'+i+'" width="156" height="94"></canvas><span>'+phTxt(carName(a.car))+'</span></div>').join('');
+ const content='<div class="raceVenue '+(r.street?'street':'official')+'">'+raceCard(r,near).replace('data-ph="raceNav.','data-act="raceNavigate.').replace(/<button[^>]*data-ph="raceInfo\.[^"]+"[^>]*>.*?<\/button>/,'')+(!near?'<p>出走受付はスタート地点付近で行えます。</p>':'')+
+ '<h3>出走予定車</h3><div class="raceEntries">'+cards+'</div>'+btn('close','閉じる','pay')+'</div>';
+ sheet('raceVenue',r.street?'走り屋・集合場所':'公式イベント受付',content,'raceSheet');
+ overlay.querySelectorAll('[data-racecar]').forEach(c=>prPreview(c,roster[+c.dataset.racecar].car,2.4));
+ const enter=overlay.querySelector('.raceIneligible');if(enter)enter.disabled=true;
+}
+function navigateRace(r){
+ if(!r||!g||g.mode!=='free'||g.p.lot||g.parked||g.launch){return phNotice('フリードライブで道路に出てからナビ登録できます。')}
+ if(setDestination(g,world.ways[r.h].to,r.h,r.title)){g.raceNav=r.id;navReady(r.title)}
+}
+function launchRace(r,retry=false){
+ if(!r||!raceEligible(r,g.car)||!retry&&nearbyRace(g)!==r)return;
+ const old=g;saveNow();close();clearInput();
+ const origin=raceGrid(r,0);
+ g=newGame('free',save,r.city,origin);
+ g.mode='race';g.title=r.title;g.meeting=r;g.goals=[];g.stage=0;g.clock=0;g.count=0;g.goal=null;
+ const sampler=missionSampler(g);
+ sampler.target(210,390);sampler.target(240,410);sampler.target(280,490);sampler.target(190,380);
+ g.goal=g.goals[0];g.racers=raceRoster(r,g.car).map((a,i)=>({...a,p:raceGrid(r,i+1),stats:tune(a.car),stage:0,finished:false}));
+ g.traffic=g.traffic.filter(a=>direction(a).road!==direction(g.p).road);
+ g.coins=[];g.go=false;g.gas=2;g.brake=0;g.introLength=r.street?6.5:5.8;g.intro=g.introLength;g.view=0;g.encounter=0;
+ g.prRest=old.prRest;g.fx=feel();g.fx.course=pose(g.p).a;mileage=0;mapAt=0;cameraView=0;
+ clearInput();launchUI();hud(true);dirty=true;radio.play('start')
+}
+const raceHUD=document.createElement('div');raceHUD.id='raceHUD';raceHUD.hidden=true;el('safe').append(raceHUD);
+let raceHudKey='';
+function raceOverlay(){
+ const r=g?.meeting;
+ if(!r||panel||g.done){raceHUD.hidden=true;raceHudKey='';el('safe').classList.remove('raceIntro');return}
+ raceHUD.hidden=false;raceHUD.className=r.street?'street':'official';
+ const intro=g.intro>0,count=g.count>0,phase=intro?'intro':count?'count':'live';
+ el('safe').classList.toggle('raceIntro',intro);
+ let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1):'');
+ if(key===raceHudKey)return;raceHudKey=key;
+ if(intro){
+  raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>「'+r.who[2]+'」</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
+  if(r.street){staffArt(el('rivalFace').getContext('2d'),160,180,2,r.who,0,'idle');prPreview(el('rivalRide'),g.racers[0].car,2.45)}
+ }else if(count){
+  const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
+ }else raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>';
+}
+
 function phFeed(){
  ph.posts=[];const sns=ph.app==='sns',tasks=ph.app==='tasks',jobsPage=ph.app==='jobs',t=ph.tab;
  let top=sns?phTabs(['新着','カスタム','車の取引','個人イベント','困り事','走り屋']):'',rows='',end='';
@@ -13974,7 +14376,8 @@ function phFeed(){
   if(tasks)top+=phCard('運転記録',Object.keys(save.social).filter(k=>k.startsWith('help')).length+'件の依頼を達成 ・ 観光スター '+found()+' / '+world.stars.length+' ・ 走行 '+((save.km||0)/1000).toFixed(1)+' km',btn('jobs','ミッション一覧','phBtn'))
  }
  if(jobsPage||ph.app==='events'){
-  for(const k of jobsPage?['delivery','taxi','rescue','fire','chase']:['race']){
+  if(!jobsPage)rows+=raceDirectory(false);
+  for(const k of jobsPage?['delivery','taxi','rescue','fire','chase']:[]){
    const j=jobs[k];rows+=phCard(k==='race'?'市公認ストリート杯':j[0],j[1],btn('job.'+k,'詳細 ・ 基本 '+credit(j[2]),'phBtn phGo'),save.medals[k]?starsText(save.medals[k]):'募集中')
   }
   if(!jobsPage){
@@ -14000,15 +14403,17 @@ function phFeed(){
    rows+=phCard(cities[c][1]+' オーナーズミート',v.name+'　出展12台',phBtn('meetcity.'+c,'展示を見る')+phBtn('meetgo.'+c,'集合場所へ','phGo'),'個人主催')
   }
   if(!t||t===5){
-   const x=choose(tuned);
-   rows+=phCard('今から一戦どうですか？',x.make+' '+phTxt(x.name)+' が並走します。了承後に3秒カウントします。',phBtn('duel.'+x.id,'合流する','phGold')+btn('job.escape','逃走劇','phBtn'),'非合法レース募集')
+   rows+=raceDirectory(true)
   }
  }
  if(tasks||sns&&(!t||t===4))for(let i=0;i<3;i++){
   const v=phTaskData(i);
   rows+=phCard(v.name+' ・ '+v.place,v.body,save.social[v.key]?phPill('解決済み'):active?.key===v.key?phBtn('resume','ナビ再開'):phBtn('task.'+i,'依頼を受ける　＋'+v.pay+' C','phGo'),'困り事 ・ '+['@Ren','@Leo','@Luna'][i])
  }
- phShell(top+'<div class="phDeck">'+rows+'</div>'+end);phPaint()
+ phShell(top+'<div class="phDeck">'+rows+'</div>'+end);phPaint();
+ const search=overlay.querySelector('.raceSearch');
+ if(search)search.oninput=()=>{const q=phKey(search.value);for(const row of overlay.querySelectorAll('[data-event-search]'))row.hidden=!row.dataset.eventSearch.includes(q)}
+
 }
 function phBack(){
  if(['sns','tasks','events','jobs'].includes(ph.app))phFeed();
@@ -14016,10 +14421,16 @@ function phBack(){
  if(ph.scroll)phQ('.inner').scrollTop=ph.scroll
 }
 overlay.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled||!staffState||b.classList.contains('close')||b.dataset.act==='close')return;
+ const role=staffState.role;staffAction(role===3?'work':role===0?'work':role===1||role===4?'work':'greet')
+},true);
+overlay.addEventListener('click',e=>{
  const b=e.target.closest('[data-ph]');if(!b||b.disabled||!['phone','catalog'].includes(panel))return;
  const [k,a,z]=b.dataset.ph.split('.'),n=+a;
  e.stopPropagation();radio.enable();radio.play('select');
  switch(k){
+  case 'raceNav':navigateRace(raceMeeting(n));break;
+  case 'raceInfo':raceVenue(raceMeeting(n));break;
   case 'desk':openService();break;
   case 'home':prPhone();break;
   case 'app':
@@ -14076,6 +14487,9 @@ function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='ph
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
+  case 'raceNavigate':navigateRace(raceMeeting(+b));break;
+  case 'raceEnter':launchRace(raceMeeting(+b));break;
+  case 'raceOpen':raceVenue(raceMeeting(+b));break;
   case 'desk':{
    const site=inShop();if(!site)return;
    if(b==='legacy')dealer(1);
@@ -14118,6 +14532,7 @@ function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='ph
   case 'go':start(pending);break;
   case 'continue':start('free');break;
   case 'again':
+   if(g.meeting){launchRace(g.meeting,true);break}
    if(g.rolling){const id=g.duel.car.prid;start('free');inviteRival(id)}
    else start(g.mode);
    break;
@@ -14170,7 +14585,7 @@ function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='ph
   case 'bid':{
    if(panel!=='auction')break;
    const result=bid(save,+b);if(!result)break;
-   if(result.won)purchaseResult(true,result.price);
+   if(result.won){staffAction('gavel');purchaseResult(true,result.price)}
    else{saveNow();radio.play('tick');auction(result.leader+' が再入札！')}
    break
   }
@@ -14368,13 +14783,15 @@ function driveTick(dt){
 const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL','driftR'];
 let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
 function showEntry(){
- const btn=el('enterSite'),s=entrySite(g);
- btn.hidden=!s;
+ const btn=el('enterSite'),meet=nearbyRace(g),s=entrySite(g);
+ if(meet){btn._site=null;btn.hidden=false;btn._meet=meet;btn.firstElementChild.textContent='受付';btn.lastElementChild.textContent=meet.title;return}
+ btn._meet=null;btn.hidden=!s;
  if(!s||btn._site===s)return;
  btn._site=s;btn.lastElementChild.textContent=prService(s)[0];
  btn.firstElementChild.textContent=s.type===5?'給油':s.type===0?'入庫':'入店'
 }
 function enterNearby(){
+ const meet=nearbyRace(g);if(!panel&&meet&&el('enterSite')._meet===meet){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput();raceVenue(meet);return}
  const s=entrySite(g);
  if(panel||!s||el('enterSite')._site!==s)return;
  clearInput();radio.enable();startLot(g,s);dirty=true;hud(true)
@@ -14542,11 +14959,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.3';
+  document.title='ポケットラリー WORLD 2.10.4';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.3',button=el('worldUpdate');
+   const here='2.10.4',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14665,7 +15082,7 @@ function resize(){
 }
 let titleAt=0;
 function frame(now){
- stamp=now;
+ stamp=now;staffFrame(now);
  const dt=Math.min(.12,Math.max(0,(now-(prev||now))*.001));prev=now;
  if(nextSave&&now>nextSave)saveNow();
  if(steerKey&&steerKey.startsWith('Arrow')&&Math.abs(g.steer)<96){
@@ -14676,7 +15093,12 @@ function frame(now){
   if(l.t>=l.duration)l.phase='ready';
   launchUI();dirty=true
  }
- const running=g&&!panel&&(g.go||g.count);
+ if(g?.meeting&&g.intro>0&&!panel&&!document.hidden){
+  g.intro=Math.max(0,g.intro-dt);dirty=true;
+  if(!g.intro){g.count=3;g.go=true;g.gas=2;g.brake=0;event(g,'tick')}
+ }
+ raceOverlay();
+ const running=g&&!panel&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
  if(running){
   const lot=g.p.lot;driveTick(dt);
   if(!lot&&g.p.lot)clearInput();

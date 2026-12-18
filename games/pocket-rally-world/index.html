@@ -654,7 +654,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 .prMob .phBrief{font-size:13px;line-height:1.6;color:#51677a;background:#fff;border-radius:9px;padding:9px 10px}
 @media(max-width:390px){.venue .bar .lotNap{font-size:11px;padding:4px 6px}.venue .bar .wallet{font-size:12px}}
 @media(max-height:470px) and (min-width:591px){.prMob .phDetail canvas{max-height:calc(100vh - 138px);object-fit:contain}.prMob .phDetail .phLine{margin:6px auto}.prMob .phDetail .phRow{margin-top:4px}.prMob .phDetail .phRow button{min-height:36px}.phDetail .phCard{padding:8px}.phDetail .phCard b{font-size:17px}}
-#startMenu .prTitlePhone{grid-column:span 2}
+#startMenu .prTitlePhone{grid-column:span 1}
 .prFarmBack{border:1px solid #b2dbef;border-radius:18px;background:#223b60;color:white;padding:5px 9px;white-space:nowrap;font-size:clamp(11px,1.7vmin,15px);min-height:34px;flex-shrink:0}
 @media(max-width:390px){.bar .prFarmBack{font-size:10px;padding:3px 5px;min-height:30px}.bar{gap:4px}#farm{font-size:11px;padding:0 4px}#prCamera .prStrip{gap:4px;flex-wrap:wrap}}
 </style></head>
@@ -683,6 +683,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
   <button class="action" data-act="jobs" data-icon="flag">ミッション</button>
   <button class="action" data-act="garage" data-icon="garage">ガレージ</button>
   <button class="action prTitlePhone" data-act="phone" data-icon="phone">スマホ</button>
+  <button class="action" id="worldUpdate">更新</button>
  </nav>
  <div id="drive" hidden>
   <div id="hudLeft">
@@ -11940,7 +11941,31 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.0.1';
+  document.title='ポケットラリー WORLD 2.0.2';
+  el('worldUpdate').onclick=async()=>{
+   if(g||panel)return;
+   saveNow();
+   const here='2.0.2',button=el('worldUpdate');
+   if(location.hostname==='appassets.androidplatform.net'){
+    sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
+   }
+   if(!/^https?:$/.test(location.protocol)||standalone){
+    sheet('update','WORLD '+here,'<p>この版は単体ファイルです。ブラウザで最新版を開けます。保存データは別になります。</p><a class="action gold wide" href="https://shejklgaia-png.github.io/Farm/games/pocket-rally-world/index.html">最新版を開く</a>','slim');return
+   }
+   button.disabled=true;button.textContent='確認中';
+   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+   try{
+    const url=new URL('index.html',location.href);url.searchParams.set('check',Date.now());
+    const response=await fetch(url,{cache:'no-store',signal:ctrl.signal});
+    if(!response.ok)throw Error();
+    const version=(await response.text()).match(/document\.title='ポケットラリー WORLD (\d+\.\d+\.\d+)'/)?.[1];
+    if(!version)throw Error();
+    if(g||panel)return;
+    const newer=version.localeCompare(here,'en',{numeric:true})>0;
+    sheet('update','WORLD '+here,newer?'<p>新しい版 '+version+' が利用できます。</p><a class="action gold wide" href="'+url.href+'">更新して再起動</a>':'<p>新しい更新はありません。</p>'+btn('close','閉じる','action wide'),'slim')
+   }catch(e){if(!g&&!panel)toast('更新を確認できません。通信を確認してください。',3500)}
+   finally{clearTimeout(timer);button.disabled=false;button.textContent='更新'}
+  };
   update.addEventListener('click',()=>saveNow());
  }
  const cam=el('camera');

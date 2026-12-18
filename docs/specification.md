@@ -362,7 +362,7 @@
 - [MDN の Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) と [Canvas の最適化](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas) を参考に、複数指操作の管理と描画キャッシュを設計。
 
 
-## ポケットラリー WORLD（v2.0.1）
+## ポケットラリー WORLD（v2.0.2）
 
 - ゲームひろばでは無印（v1.9.1）とWORLDを独立したカードで提供する。
 - `games/pocket-rally/index.html` と無印の保存・起動URLは維持する。WORLDは `games/pocket-rally-world/index.html` から起動し、保存キー `farm.pocket-rally.world.v1` を用いる。無印の保存データの移行・上書きは行わない。
@@ -370,3 +370,5 @@
 - 外部通信・追加素材を必要としない単体HTML。対象Androidタブレットでの実機検証は未実施。
 
 - v2.0.1 では四輪車の走行表示にガレージと共通の車体形状を使用。路面の勾配・カメラ距離から各頂点と影を毎フレーム投影し、車線間隔4mを基準に車幅を調整。二輪車は従来描画。実機での負荷と外観は未検証。
+
+- WORLD 2.0.2 タイトルの更新ボタンでWeb版の新着確認。Farm APKでは広場に戻り管理者メニューから更新。単体ファイルはWeb版への案内のみ。

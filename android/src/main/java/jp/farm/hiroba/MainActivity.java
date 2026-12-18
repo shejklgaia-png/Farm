@@ -89,6 +89,10 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 if(admin != null){admin.setVisibility(View.VISIBLE);admin.setText(isHome(url)?(available!=null?"管理・更新あり":"管理"):"ひろば");}
+                if((HOME+"#world-update").equals(url)){
+                    view.evaluateJavascript("history.replaceState(null,'',location.pathname)",null);
+                    view.post(() -> { if(usable()&&isHome(web.getUrl()))openAdmin(); });
+                }
                 if(isHome(url)&&!checkedAtStartup){checkedAtStartup=true;checkUpdates(false);}
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {

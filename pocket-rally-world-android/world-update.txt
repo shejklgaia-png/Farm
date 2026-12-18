@@ -1,5 +1,5 @@
-bZk0+KSfXjTlLemb/6RdFERHgskzWMmtR4uecVbAf/QrTGtYIs9OOMkbYPU95keie8TS4Gwh96sm6Oh9E1CKEXep6f0uEOheVt1daN//YAUT7i9/3pTbNmgB5QGWGijSldJ6V5Cdgda2j5Lw9PJIXiWsxV4/vdgyZvdt//yDFKPPjWRJ0V7V7X5cEXecBdzwmxcEO2jkLKO+kp1uEBoNG8Zpp1mw6NXlBKxLYuAKLw6XUvaZs/tdTukq6XOa+B/tYuoc9X63cOlaX0Rr9x7YesKyp4ZjWPwW+DJ2a6gHOFYwYLK9nQj5/rWugGxdBhQl1wwp69treoRLQsR1/CCmMY9zHpRK77i/vvainqOCcoCh9F39VUr0iwR3FyKTupQq2iMErnulAEbD5AZlTNCa6+mtlkeAiPpxJA87dvNqO1W+W7XwWLT9mWqTL4nOqeqWl0QlI/5oeWfdzDzPIo6m45wA9DJZ1gxdgMTEVA19sPfPxjhkb15tecte14ZuN536
-WORLD1 2.9.2
+J1MrzzvpxeCWIOxKCVphPvC1D9goav9LfCuuESzAnFBl2a1W+XJU/BolEAuqJldrXh5zx7qJU5b4YZDpbzy2t8ojALHPHUx02ZoGryCLjczT+HeFdQbl8gB64S9R2etTKRfxgkXE8FdeT6oU43SF1AXudpMROg6OVAh80STZ7Ym9Xm1P8GjpkcKeuwea65nbtpxiyjcXwumKIBOUjPgiBbyuUdcbiUiiiybJds0qXvhIDl/YO3CYndFqZ/gL1/1l34JXGVFHC6kpk5Ij4a8osTmVSJ7x/cZvd27vWwV2W8BZcEW5uWC7klxX2h1YYZn31Y2m2ySQ5BxgVighqu0LvF8HC3cpR5l+eSyWTN8q5raLY9UHhi5NizwQc+Z0VX+7p0mbepjXNGu2ShqaqGzlxBPLFz5hOTg1EiIFRQPhfGkeOrwmN96ujkoQGJLK3WzWRk8Tow/gAEv3PkDBdy+s6rCpdsaM/R/fbpE9vlGHo8LspGOo8bVXcAZHAkQfxKl2
+WORLD1 2.9.3
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5320,6 +5320,7 @@ function selectedExit(g){
  return path.length>1?choices(p).find(q=>q.h===path[1]):null
 }
 function startGuidance(g){
+ if(g.easyDrag)return;
  // Only a new map selection can supply throttle from rest.
  if(g.mode==='free'&&!g.gas&&!g.p.v&&!g.parked){
   g.navGas=true;g.brake=0;g.gas=1;g.go=true
@@ -5497,6 +5498,7 @@ function racingZone(p){
  return !!p.cross||(!p.arc&&world.nodes[p.i].arms.length>=3&&p.left-tangent(p)<=15)
 }
 function manualDrive(g){
+ if(g.easyDrag)return true;
  if(g.p.cross)return true;
  if(g.p.arc||mapTarget(g)&&!g.override)return false;
  return g.sim||g.racing&&racingZone(g.p)
@@ -5557,6 +5559,11 @@ function steerWheel(g,degrees){
 }
 function laneCentre(x){return clamp(Math.round((x+6)/4)*4-6,-6,6)}
 function switchControls(g,sim,racing=false){
+ if(g.easyDrag){
+  g.navGas=false;g.assistSteer=null;g.steer=g.override=0;
+  g.p.queued=0;g.p.slide=false;
+  g.fx.lead=g.fx.aimOffset=g.fx.storeView=0
+ }
  if(g.sim===sim&&g.racing===racing)return;
  g.sim=sim;g.racing=racing;g.steer=g.override=0;g.raceKey='';
  const p=g.p;
@@ -5614,22 +5621,9 @@ function freeSteering(g,dt,ds){
  // Curvature decreases with speed. Braking brings the tail around.
  const radius=(5.8+.00142*p.v*p.v)*(82/g.s.grip)/(.54+.46*(g.prGrip??1))*[1,.86,.65,.48][tech];
  const speed=ds/Math.max(dt,.00001);
- let desired=input*Math.min(speed/radius,3.5);
- // Follow the road tangent near neutral. Never pick a branch or a lane.
- if(g.easyDrag&&!p.cross&&!tech&&g.assistSteer==null&&Math.abs(raw)<.67&&speed>.1){
-  const w=direction(p),s=w.len-p.left;
-  if(!w.road.prOpen){
-   const ahead=Math.min(9,Math.max(0,p.left-tangent(p)),speed*.26+2);
-   const a=roadAngle(w,p.h,s),err=wrap(a-b.a);
-   if(Math.abs(err)<1.13){
-    const curve=ahead>.1?wrap(roadAngle(w,p.h,s+ahead)-a)/ahead:0;
-    const help=clamp(curve*speed+err*5.2,-1.65,1.65);
-    desired+=help*(1-Math.abs(raw)/.67)*Math.min(1,speed/4)
-   }
-  }
- }
+ const desired=input*Math.min(speed/radius,3.5);
  b.rate+=(desired-b.rate)*(1-Math.exp(-dt*(tech?13:19)*(g.prRest>0?1.2:1)));
- if(p.v<.15)b.rate=0;
+ if(p.v<.15||(g.easyDrag&&raw===0))b.rate=0;
  b.slip+=((against?0:input)*[0,.36,.59,.82][tech]-b.slip)*(1-Math.exp(-dt*10));
  const a=b.a+b.rate*dt*.5;
  b.a=wrap(b.a+b.rate*dt);
@@ -5737,14 +5731,14 @@ function prepareDrive(g,dt){
  if(g.racing&&steer&&p.queued&&racingZone(p)){
   p.queued=0;p.slide=false
  }
- if(steer&&p.arc&&(g.sim||world.nodes[p.arc.node].arms.length>=3)){
+ if((g.easyDrag||steer)&&p.arc&&(g.sim||world.nodes[p.arc.node].arms.length>=3)){
   const c=p.arc;
   p.free={...pose(p),slip:bodySlip(c),rate:0,tech:0};
   p.h=c.prev;p.i=c.node;p.left=tangent(p);p.arc=null;p.cross=true;
   p.slide=false;p.queued=0
  }
  g.assistSteer=null;
- if(p.cross&&(!(g.sim||g.racing)||mapTarget(g)&&!g.override)){
+ if(!g.easyDrag&&p.cross&&(!(g.sim||g.racing)||mapTarget(g)&&!g.override)){
   // On a mode switch in the middle of the junction, steer to a valid
   // exit before handing back to automatic lane keeping.
   const q=selectedExit(g)||branch(p,defaultTurn(p)),w=world.ways[q.h];
@@ -6037,7 +6031,7 @@ function followCourse(g,dt,heading){
  if((!g.ahead&&g.follow===200)||f.course===null){f.course=heading;return}
  const smooth=(200-g.follow)/100;
  let target=heading;
- if(!p.free&&!p.arc&&p.v>1&&smooth>0){
+ if(!g.easyDrag&&!p.free&&!p.arc&&p.v>1&&smooth>0){
   const w=direction(p),s=w.len-p.left,span=p.v/3.6*.57*Math.min(smooth,1);
   const past=roadAngle(w,p.h,Math.max(0,s-span));
   const ahead=roadAngle(w,p.h,Math.min(w.len,s+span));
@@ -6046,7 +6040,7 @@ function followCourse(g,dt,heading){
  }
  // Blend two road tangents with the chord to the distant target.
  // Blend in near road ends to avoid jumps when the next road changes.
- if(g.ahead&&p.v>1&&!p.arc&&!p.cross){
+ if(!g.easyDrag&&g.ahead&&p.v>1&&!p.arc&&!p.cross){
   const w=direction(p),s=w.len-p.left;
   const reach=Math.min(sightDistance(p),p.left);
   const edge=s-world.nodes[w.from].r;
@@ -6068,7 +6062,7 @@ function followCourse(g,dt,heading){
 }
 function dynamics(g,dt,before,heading){
  followCourse(g,dt,heading);
- const p=g.p,f=g.fx,arc=p.arc,turn=arc||p.cross?null:selectedExit(g);
+ const p=g.p,f=g.fx,arc=p.arc,turn=g.easyDrag||arc||p.cross?null:selectedExit(g);
  const fade=(n,s)=>1-Math.exp(-n*s);
  const mix=(k,x,n)=>f[k]+=(x-f[k])*fade(n,dt);
  const u=arc?clamp(arc.s/arc.len,0,1):0;
@@ -6085,7 +6079,7 @@ function dynamics(g,dt,before,heading){
  mix('lead',preview,orbitRate);
  // A selected stop enters the frame gently. Do not sway the camera
  // past every shop or override a queued turn or hand steering.
- const shop=g.via&&!p.queued&&!g.override&&!p.cross&&g.ahead&&g.orbit?roadside(g):null;
+ const shop=!g.easyDrag&&g.via&&!p.queued&&!g.override&&!p.cross&&g.ahead&&g.orbit?roadside(g):null;
  const toBay=shop?p.left-siteLeft(shop,p.h)+(arc?arc.len-arc.s:0):Infinity;
  const lookAtShop=shop?shop.side*(p.h&1?-1:1)*ease((57-toBay)/42):0;
  mix('storeView',lookAtShop,4*(.65+.0035*g.follow));
@@ -12838,7 +12832,7 @@ function preferences(){
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>上下の動きは無効です。速度が乗ったらハンドブレーキを押しながら大きく切ってドリフトできます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>指を離すとその向きで直進します。ナビは経路表示のみです。速度が乗ったらハンドブレーキを押しながら大きく切ってドリフトできます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p>'+
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
@@ -12873,7 +12867,7 @@ function help(){
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、パワーで全開ドリフト、制動でブレーキングドリフト、サイドで最も急なハンドブレーキドリフト。サイドは押した瞬間だけ強く減速し、押し続けても制動は続きません。低速ではグリップのまま加減速します。</p>'+
  '<p>離すと走行中は元のアクセル段に戻ります。停車は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
  '<h3>街から街へ</h3><p>地図の「地区」で街を切り替え、行き先を選びます。青葉からは南へ走るとアメリカ、北へ走るとオランダ。5つの街を結ぶ郊外道路は一周できます。どの街も左側通行です。</p>'+
- '<h3>ナビの自動走行</h3><p>地図で行き先を選ぶと、無操作でもグリップで案内どおりに曲がります。自由走行で停車中ならアクセル1段で発進し、目的地で停まります。ペダルを操作すると速度は手動に戻り、右左折の案内は続きます。ミッション本来のルートは手動です。</p>'+
+ '<h3>ナビの自動走行（ドラッグ操舵を除く）</h3><p>地図で行き先を選ぶと、無操作でもグリップで案内どおりに曲がります。自由走行で停車中ならアクセル1段で発進し、目的地で停まります。ペダルを操作すると速度は手動に戻り、右左折の案内は続きます。ミッション本来のルートは手動です。</p>'+
  '<h3>オートマでの曲がり方</h3><p>左右の予約は次の交差点だけナビより優先します。同じボタンでもう一度押すと取消。道を外れても新しい経路で案内を続けます。薄いボタンは進めない方向です。行き先も予約もなければ道なりに進みます。</p>'+
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
  '<h3>沿道の施設</h3><p>地図の施設マークを選ぶと、入口で自動停車します。施設の手前から通過直後まで表示される入店ボタンを押してください。通過後は自動で後退します。構内は自動で走行します。ブレーキで待機、アクセルで再開できます。退店後はアクセルで再出発します。</p>'+
@@ -12992,7 +12986,7 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city){
  '<button data-act="region.'+i+'" aria-pressed="'+(i===region)+'" style="--color:'+tint+'">'+(i===1||i===5?town:name)+'</button>').join('')+'</div>':'')+
  '<div id="destinations" class="'+kind+'">'+list+'</div>'+
  '<p class="legend">'+(kind==='site'?'沿道の看板が目印。地図の店舗マークでも指定でき、自動走行時は入口で停車します。入店ボタンで敷地に入ります。退店後は元の案内に戻ります。':kind==='drive'?'選んだ地形を通るコースを案内します。':'街と地区を選ぶと、郊外の幹線道路を通って案内します。')+
- (free?' 地図タップでも指定できます。停車中は自動発進、手動の右左折を優先します。':' 給油・修理の寄り道中は自動で右左折します。')+'</p>'+
+ (g?.easyDrag?' ドラッグ操舵では経路表示のみです。':free?' 地図タップでも指定できます。停車中は自動発進、手動の右左折を優先します。':' 給油・修理の寄り道中は自動で右左折します。')+'</p>'+
  btn('close','運転に戻る','action gold wide')+
  (free?'<div class="sub">'+btn('shuffle','別の街を生成','pill')+'　新しい街の出発点に戻ります</div>':'')+'</div></div>','mapSheet');
  const map=el('big'),ctx=map.getContext('2d');
@@ -13066,7 +13060,7 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city){
  });
 }
 function navReady(label){
- close();hud(true);toast(label+' ・ '+(g.navGas?'自動走行':'自動で右左折'))
+ close();hud(true);toast(label+' ・ '+(g.easyDrag?'経路表示':g.navGas?'自動走行':'自動で右左折'))
 }
 const inShop=()=>g&&g.parked?siteById(g.parked):null;
 const inCabin=()=>!isBike(preview)&&['seat','steering','cabin'].includes(tab);
@@ -14206,7 +14200,7 @@ function hud(force){
  if(g.clock)info+='　残り '+Math.ceil(g.clock)+' 秒';
  if(queued)info+=(g.racing?'\n予告　':'\n予約　')+queued;
  else if(p.aim*roadSide(p.h,p.left)<0)info+='\n対向車線';
- else if(mapTarget(g))info+=g.navGas?'\nナビ　自動走行':'\nナビ　自動右左折';
+ else if(mapTarget(g))info+=g.easyDrag?'\nナビ　経路表示':g.navGas?'\nナビ　自動走行':'\nナビ　自動右左折';
  set('score',info);
  set('speed',Math.round(p.v));
  const geo=geometry(p,false),slope=Math.round(geo.grade*100);
@@ -14286,11 +14280,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.2';
+  document.title='ポケットラリー WORLD 2.9.3';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.2',button=el('worldUpdate');
+   const here='2.9.3',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

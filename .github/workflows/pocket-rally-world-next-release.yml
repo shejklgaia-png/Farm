@@ -1,0 +1,102 @@
+name: Pocket Rally WORLD Next release
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact reviewed signer branch commit SHA
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: pocket-rally-world-next-initial-release
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/pocket-rally-world-next-signer' && github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pocket-rally-world-next-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare verified Android SDK and game
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rally-sdk/platforms" "$RUNNER_TEMP/rally-sdk/build-tools"
+          cd "$RUNNER_TEMP/rally-sdk"
+          curl --fail --silent --show-error --location https://dl.google.com/android/repository/build-tools_r35_linux.zip -o tools.zip
+          curl --fail --silent --show-error --location https://dl.google.com/android/repository/platform-35_r02.zip -o sdk.zip
+          printf '%s\n' '2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc  tools.zip' '0bb560a90a7a2cbd0dd8348224d518b638fe7949  sdk.zip' | sha1sum -c -
+          unzip -q sdk.zip -d platforms
+          unzip -q tools.zip -d build-tools
+          mv build-tools/android-15 build-tools/35.0.0
+          python3 -m venv "$RUNNER_TEMP/rally-venv"
+          "$RUNNER_TEMP/rally-venv/bin/pip" --disable-pip-version-check install 'cryptography==44.0.3'
+          cd "$GITHUB_WORKSPACE/rally-world-next"
+          base64 -d game.html.gz.b64 | gzip -d > index.html
+          printf '%s\n' '4c880188d15f481c1710bd814f73780a964dd47c6fc5c19582e900125da0112b  index.html' | sha256sum -c -
+      - name: Build and verify signed outputs
+        env:
+          RALLY_KEY_JSON: ${{ secrets.PR_WORLD_NEXT_PKCS8 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          source "$RUNNER_TEMP/rally-venv/bin/activate"
+          export ANDROID_HOME="$RUNNER_TEMP/rally-sdk"
+          cd "$GITHUB_WORKSPACE/rally-world-next"
+          w=$(mktemp -d "$RUNNER_TEMP/rally-key.XXXXXXXX")
+          trap 'rm -rf -- "$w"' EXIT
+          python3 keys-from-secret.py "$w/keys" > "$w/fingerprints"
+          unset RALLY_KEY_JSON
+          out="$GITHUB_WORKSPACE/rally-release-out"
+          mkdir "$out"
+          sed "s/WORLD 2\.10\.10'/WORLD 2.10.11'/; s/const here='2\.10\.10'/const here='2.10.11'/" index.html > "$w/newer.html"
+          python3 sign-next.py 2.10.11 "$w/newer.html" "$w/keys/data.p12" "$w/keys/data.pass" "$out/world-update.txt" > "$out/world-next-public.txt"
+          bash make-apk.sh "$out/world-next-public.txt" "$w/keys/apk.p12" "$w/keys/apk.pass" index.html "$out/Pocket-Rally-WORLD-Next.apk" > "$w/apk.log"
+          grep -F "name='jp.farm.pocketrally.world.next' versionCode='21010' versionName='2.10.10'" "$w/apk.log"
+          expected=$(awk '$1=="apk" {print $3}' "$w/fingerprints")
+          grep -F "certificate SHA-256 digest: $expected" "$w/apk.log"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 "$out/Pocket-Rally-WORLD-Next.apk"
+          python3 release-verify.py "$out"
+          install -m 644 README-release.md "$out/release-notes.md"
+          cd "$out"
+          sha256sum Pocket-Rally-WORLD-Next.apk world-update.txt world-next-public.txt release-notes.md > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pocket-rally-world-next-21010-21011-signed
+          path: rally-release-out/
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: sign
+    if: github.ref == 'refs/heads/pocket-rally-world-next-signer' && github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: pocket-rally-world-next
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pocket-rally-world-next-21010-21011-signed
+          path: ${{ runner.temp }}/verified-rally-release
+      - name: Publish only to the new edition branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = pocket-rally-world-next
+          test ! -e world-update.txt && test ! -e Pocket-Rally-WORLD-Next.apk
+          src="$RUNNER_TEMP/verified-rally-release"
+          files=(Pocket-Rally-WORLD-Next.apk world-update.txt world-next-public.txt release-notes.md SHA256SUMS)
+          (cd "$src" && sha256sum --check SHA256SUMS)
+          for item in "${files[@]}"; do install -m 644 "$src/$item" "$item"; done
+          git add -- "${files[@]}"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Publish Pocket Rally WORLD Next 2.10.10 APK and signed 2.10.11 data [skip ci]'
+          git push origin HEAD:refs/heads/pocket-rally-world-next

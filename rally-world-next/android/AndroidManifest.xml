@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="jp.farm.pocketrally.world.next" android:versionCode="21010" android:versionName="2.10.10">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
+    <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
+        android:label="ポケットラリー WORLD＋ 新版" android:icon="@drawable/racer"
+        android:allowBackup="false" android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="false" android:enableOnBackInvokedCallback="false">
+        <activity android:name="jp.farm.pocketrally.world.MainActivity" android:exported="true"
+            android:screenOrientation="fullUser"
+            android:configChanges="keyboardHidden|orientation|screenLayout|smallestScreenSize|screenSize|uiMode|density"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,5 +1,5 @@
-y8pwPZzRT7HUZbo2w1XeVxHYhqy3HmtlxxnTkSuR5gA0EcAiyf6lkHmqqFpKLY5OHs7X5tVFXXN/tIgD6FwQlm5ip/BdQ3b7f2jmIiMOvgxUr6fbC2IQ5D6pRUxm4mYU12YVqAixhl/2aEwQaGEkJWg/nvt1ydky3LZfmNUPS/JgNsmBbs7K9sjIoASDBayc3Yd+9qktUnfHaGZ3rfCiJ74DV4zYoLOFTSwfoMS/ZwYH2K0CK0On3p1o9Q5hrC9TtZH8O9skZ5+ofHh3H4to6CuAqAkJLt83KWbVYQYRFwt9H7rdZeFcLNZszcjrqZfYxZTrO5RcoFHDP9jFCDS1U/bCuVzpqL9BnJ6JnEvgnMdtYGjx8pWS5Ey0qGlJZuT2+BZC5ZZhl064TAHMwIYR7jom9iF4ASN39sz1datKkcbv3FS6WWFmcI0fuXQ1Azkby+gr0q2tu3Ws+uiQKglhaCWveYQRMn2s3/zzHzcZJiUESE26IWBz+c9iYLwtHtFD
-WORLD1 2.3.0
+ieSqxZgdfEC1wtTkaO9z2VAlngWaNXajEUpKiOLEe5dyIGJ0DBt11jy/8XmNVHU8bf4ruFni5pUM7w0YZYaMGvqcSl5r8xXNqXiOeRrq0Ybu4odfzeBosZ0X13kkTXRzETRSgWMkBRGsp5ZkoMvaWu47xF9AIw10YFgTLx4c1eVAQaE4EKIHoIWMeDDdDnVgAbGtlfrC7Zof5ZcZKdZlWfDxSQPOA3mgkhgU3LB8GrJGbqtqrrrq/HLN9qpZmHcweYAcNfINyH4vazZZKD+jEypzhthSgYghvmeF5D8eSsX1LhY/F5TV+eSdjHVeFt0eO5Hm5DhgVYoJe7oge9S8bzMa6oF/E+RHulppsOXXxjaq+Gh1lkHBKJHC4m9Q/FcfjxEHO7r77vbTx36oJ0UZUN8B2+7ASv8XHxLcSF6W2moZNLKdtkSib7QJwBWoJO1UILlTVp2D+HJOnTELr+Z9SynfnA8TBG2GGvAc21hOqJyXSFsAzS0RQLQVyjocD547
+WORLD1 2.4.0
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -688,6 +688,24 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #prAtlas .atStage:has(.atCar+.atCar) .atCar div{font-size:clamp(13px,2vmin,21px);padding-top:6px}
 @media (max-aspect-ratio:1/1){#prAtlas .atBody{grid-template-columns:100%;grid-template-rows:51% minmax(0,1fr)}#prAtlas .atTop b{font-size:1.24em}#prAtlas .atRight{gap:5px}#prAtlas .atResults button{min-height:52px}#prAtlas .atTop button{padding:5px 7px}#prAtlas .atStage.multi .atCar div{font-size:13px}#prAtlas .atStage.multi small{font-size:10px}}
 @media (max-height:450px){#prAtlas{padding:5px 8px;gap:5px}#prAtlas :is(button,input,select){min-height:30px;padding:4px 6px}#prAtlas .atLeft,#prAtlas .atRight{gap:4px}#prAtlas .atStage.multi small{display:inline;margin-right:7px;font-size:10px}#prAtlas .atStage.multi .atCar div{font-size:12px}}
+#stickPad,#buttons.dragMode>:not(#stickPad){display:none!important}
+#buttons.dragMode{width:min(36vw,294px);inset-inline:auto 0;bottom:5px}
+#buttons.dragMode.leftHand{inset-inline:0 auto}
+#buttons.dragMode #stickPad{display:block!important;width:100%;pointer-events:auto;touch-action:none;user-select:none;text-align:center;font:bold 13px sans-serif;color:white;overflow:hidden;border-radius:20px;border:2px solid #d4edff;background:#0c2145e8}
+#stickText{display:block;background:#214d86;line-height:29px;color:#fff}
+#stickZone{display:flex;position:relative;flex-direction:column;justify-content:space-between;height:clamp(95px,19vh,130px);padding:7px 0;font-size:12px}
+#stickZone>div{display:grid;grid-template-columns:repeat(7,1fr);line-height:28px;background:#ffffff1e}
+#stickZone em{font-style:normal;font-size:clamp(9px,1.8vw,12px)}
+#stickZone em:first-child,#stickZone em:last-child{color:#ffdf80}
+@media(orientation:portrait){#stickZone em{font-size:12px}}
+@media(orientation:portrait) and (max-height:700px){#stickZone{height:clamp(80px,14vh,100px);padding:3px 0}#stickText{line-height:23px}}
+#stickZone span:first-child{color:#7bfad7}#stickZone span:nth-child(3){color:#ffbdab}
+#stickDot{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px;border:2px solid #fff8;border-radius:50%;background:#ffffff18}
+#stickPad.active #stickDot{background:#ffce4866;border-color:#ffde60}
+#stickPad.active #stickText{background:#12665b}
+.tuning .driveModes{grid-template-columns:1fr 1.2fr 1fr}
+#buttons.dragMode~#notice{pointer-events:none;bottom:auto;top:42%;max-width:52vw}
+@media(orientation:portrait){#buttons.dragMode{width:min(100%,330px)}}
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -727,6 +745,9 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
    <button id="serviceHud" data-act="map"></button>
   </div>
   <div id="buttons">
+   <div id="stickPad"><b id="stickText">指１本でドラッグ</b>
+    <div id="stickZone"><span>↑ 巡航 ・ 全開</span><div><em>ドリ</em><em>左折</em><em>車線</em><em></em><em>車線</em><em>右折</em><em>ドリ</em></div><span>↓ 減速 ・ 急停止</span><i id="stickDot"></i></div>
+   </div>
    <div id="steer"></div>
    <div id="thumb">
     <button id="thumbL" aria-label="左に曲がる"><svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 18L22 2V11H44V25H22V34Z" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg><i></i></button>
@@ -3726,7 +3747,7 @@ function profile(data={}){
   medals:data.medals||{},records:data.records||{},stars:valid(data.stars,0),km:valid(data.km,0),
   oneHand:data.oneHand===true||data.sim===true,sim:data.oneHand===true||data.sim===true,
   pressTime:data.pressTime===true,response:['soft','fast'].includes(data.response)?data.response:'normal',
-  racing:false,hand:data.hand==='left'?'left':'right',
+  drag:data.drag===true&&!data.sim&&!data.oneHand,racing:false,hand:data.hand==='left'?'left':'right',
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
   ahead:data.ahead!==false,follow:Number.isFinite(data.follow)?clamp(Math.round(data.follow),10,200):FOLLOW_DEFAULT,
   encounter:Number.isFinite(data.encounter)?clamp(Math.round(data.encounter),0,100):20,
@@ -12627,6 +12648,7 @@ document.addEventListener('click',e=>{
  }
 },true);
 function clearInput(){
+ if(stick){interruptedPointer=stick.id;endDrag()}
  if(thumb)interruptedPointer=thumb.id;
  if(g)g.sidePulse=0;
  stopCamera();clearThumb();if(raceHold)release(raceHold.source);if(g)g.raceKey='';
@@ -12741,6 +12763,7 @@ function brief(m){
   '<div class="grid2" style="margin-top:15px">'+btn('jobs','一覧へ')+btn('go','スタート '+ico('go'),'action gold')+'</div>','slim');
 }
 function applyLayout(){
+ el('buttons').classList.toggle('dragMode',save.drag);
  el('buttons').classList.toggle('simulator',save.sim);
  el('buttons').classList.toggle('oneHand',save.oneHand);
  el('buttons').classList.toggle('leftHand',(!save.sim||save.oneHand)&&save.hand==='left');
@@ -12756,8 +12779,8 @@ function preferences(){
   return '<label class="rangeLine" for="'+id+'Range">'+title+'<b id="'+id+'Value">'+readout(id)+'</b></label>'+
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
- sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+ sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','１本ドラッグ',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
+  (save.drag?'<p class="small">道路かパッドに触れて、上へ巡航・さらに上で全開。下へ減速・さらに下で急停止。指を離すと惰性走行します。<br>左右は短く車線変更、中くらいで右左折予約、大きくドリフト予約。少し止めるか横だけ元に戻すと確定します。同じ予約を繰り返すと取消。上下と左右は同時に操作できます。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。サイドは最初の一瞬だけ強く減速。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p>'+
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
@@ -13776,7 +13799,7 @@ function runAction(k){if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='ph
   case 'method':case 'response':case 'controls':case 'handed':case 'resetCamera':{
    const scroll=a==='controls'?0:overlay.querySelector('.inner').scrollTop;
    if(a==='controls'){
-    save.oneHand=save.sim=b==='manual';save.racing=false;if(g)switchControls(g,save.sim,save.racing)
+    save.drag=b==='drag';save.oneHand=save.sim=b==='manual';save.racing=false;if(g)switchControls(g,save.sim,save.racing)
    }else if(a==='handed')save.hand=b;
    else if(a==='method')save.pressTime=b==='time';
    else if(a==='response')save.response=b;
@@ -13919,6 +13942,70 @@ function movePad(t,x,y){
  t.row=row;
  turnPad(g,t,padAngle((t.x-t.cx)/t.half,save.response),padTech[row]);
 }
+// Drag from any point on the road or the guide. One excursion = one steering action.
+let stick=null;
+function dragRead(){
+ const t=stick,level=t?.level||0,key=t?.key||'';
+ const label=key?(key.endsWith('L')?'左':'右')+(key.startsWith('lane')?'車線':key.startsWith('drift')?'ドリフト':'折'):'';
+ set('stickText',t?['急停止','減速','惰性','巡航','全開'][level+2]+(label?'　'+label+(t.lock?'':' …'):''):'指１本でドラッグ');
+ const dot=el('stickDot');dot.style.left=(50+(t?.dx||0)*41)+'%';dot.style.top=(50+(t?.dy||0)*33)+'%';
+ el('stickPad').classList.toggle('active',!!t)
+}
+function commitDrag(t){
+ clearTimeout(t.timer);
+ if(t!==stick||!t.key||t.lock||!g||panel||g.done||g.wait||g.parked||g.p.lot||g.duel?.phase==='count')return;
+ t.lock=true;command(g,t.key);handle();dirty=true;dragRead()
+}
+function endDrag(commit=false){
+ const t=stick;if(!t)return;
+ if(commit)commitDrag(t);
+ clearTimeout(t.timer);stick=null;
+ if(g&&t.motor&&!g.navGas&&!g.p.lot&&!g.done&&g.duel?.phase!=='count'){g.gas=g.brake=0;dirty=true}
+ dragRead()
+}
+function dragMove(e){
+ const t=stick;if(!t||e.pointerId!==t.id||!g||panel)return;
+ const dx=e.clientX-t.x,dy=t.y-e.clientY,x=Math.abs(dx),y=Math.abs(dy);
+ t.dx=clamp(dx/(4*t.unit),-1,1);t.dy=-clamp(dy/(2.5*t.unit),-1,1);
+ const prior=t.level*Math.sign(dy),level=Math.sign(dy)*(y>=t.unit*(prior===2?1.68:2.02)?2:y>=t.unit*(prior>0?.38:.65)?1:0);
+ if(level!==t.level&&!g.done&&!g.wait&&!g.parked&&g.duel?.phase!=='count'){
+  t.level=level;
+  if(level){
+   command(g,level>0?'gas':level===-2?'hand':'brake');
+   t.motor=true;
+  }
+  if(!g.p.lot&&t.motor){g.gas=Math.max(0,level);g.brake=Math.max(0,-level)}
+  handle();dirty=true
+ }
+ if(stick!==t)return;
+ if(x<t.unit*.55||(t.key&&t.sign*dx<0)){
+  commitDrag(t);t.key='';t.lock=false
+ }
+ if(!t.lock&&x>=t.unit*.93&&!g.p.lot){
+  const tier=x>=t.unit*3.75?3:x>=t.unit*2.25?2:1;
+  if(!t.key||tier>t.tier){
+   t.tier=tier;t.sign=Math.sign(dx);
+   t.key=['','lane','grip','drift'][tier]+(dx<0?'L':'R');
+   clearTimeout(t.timer);t.timer=setTimeout(()=>commitDrag(t),190)
+  }
+ }
+ dragRead()
+}
+function bindDrag(){
+ for(const area of [canvas,el('stickPad')]){
+  area.addEventListener('pointerdown',e=>{
+   if(!save.drag||!g||panel||g.done||e.button!==0||g.wait||g.parked)return;
+   e.preventDefault();if(stick)return;
+   radio.enable();area.setPointerCapture(e.pointerId);
+   stick={id:e.pointerId,x:e.clientX,y:e.clientY,unit:clamp(Math.min(innerWidth,innerHeight)*.055,17,25),level:0};
+   dragRead()
+  });
+  area.addEventListener('pointermove',dragMove);
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])area.addEventListener(k,e=>{
+   if(stick?.id===e.pointerId)endDrag(k==='pointerup')
+  })
+ }
+}
 function bindThumb(){
  const pad=el('buttons');
  pad.addEventListener('pointerdown',e=>{
@@ -13975,7 +14062,7 @@ function hud(force){
   const q=lot.path.plan,arrival=!lot.path.out;
   set('goal',(arrival?'入庫　':'出庫　')+prService(q.site)[0]);
   set('next',lot.action);set('bend',q.label);
-  set('score',lot.stopped?'アクセルで再開':'構内自動走行');
+  set('score',lot.stopped?(save.drag?'上にドラッグで再開':'アクセルで再開'):'構内自動走行');
   const a=el('arrow'),code=lot.stopped?'stop':lot.sample.back?'down':'up';
   if(a.dataset.code!==code){a.dataset.code=code;a.innerHTML=code==='down'?'R':ico(code)}
   set('speed',Math.round(g.p.v));set('grade',(q.ramp&&lot.sample.y>q.wall?'B1　':'')+Math.round(lot.at.y)+' m');
@@ -14075,6 +14162,7 @@ function hud(force){
  else if(freeTurn&&manualDrive(g))note='自由操舵 ・ 左右を押して旋回';
  else if(p.slide)note='ドリフト '+g.s.lo+'～'+g.s.hi+' km/h';
  else if(p.boost>0)note='TURBO !';
+ if(save.drag&&(!g.go||note==='アクセルで発進'))note='上にドラッグで発進';
  visible('notice',!!note);if(note){set('notice',note);el('notice').classList.toggle('longStart',!g.go&&prLongBody(g.car))}
  if(force||stamp-mapAt>95){
   drawMap(el('mini').getContext('2d'),g);mapAt=stamp;
@@ -14110,11 +14198,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.3.0';
+  document.title='ポケットラリー WORLD 2.4.0';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.3.0',button=el('worldUpdate');
+   const here='2.4.0',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -14174,7 +14262,7 @@ function setup(){
   el('techPad').append(b);padRows.push(b)
  }
  pedals.gas=el('gas').querySelectorAll('b');
- bindThumb();applyLayout();
+ bindThumb();bindDrag();applyLayout();
  for(const b of document.querySelectorAll('#steer button,#pedals button')){
   b.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;
@@ -14186,7 +14274,7 @@ function setup(){
 }
 let swipe=null;
 canvas.addEventListener('pointerdown',e=>{
- if(g&&!g.sim&&!panel){canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId}}
+ if(g&&!g.sim&&!save.drag&&!panel){canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId}}
 });
 canvas.addEventListener('pointerup',e=>{
  if(!swipe||swipe.id!==e.pointerId)return;

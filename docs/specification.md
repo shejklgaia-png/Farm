@@ -362,7 +362,7 @@
 - [MDN の Pointer events](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events) と [Canvas の最適化](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas) を参考に、複数指操作の管理と描画キャッシュを設計。
 
 
-## ポケットラリー WORLD（v2.0.4）
+## ポケットラリー WORLD（v2.1.0）
 
 - ゲームひろばでは無印（v1.9.1）とWORLDを独立したカードで提供する。
 - `games/pocket-rally/index.html` と無印の保存・起動URLは維持する。WORLDは `games/pocket-rally-world/index.html` から起動し、保存キー `farm.pocket-rally.world.v1` を用いる。無印の保存データの移行・上書きは行わない。
@@ -374,3 +374,8 @@
 - WORLD 2.0.2 タイトルの更新ボタンでWeb版の新着確認。Farm APKでは広場に戻り管理者メニューから更新。単体ファイルはWeb版への案内のみ。
 
 - WORLD 2.0.4 外壁・屋内・案内板の描画を縦横2倍に変更。走行解像度の長辺目標は通常640、負荷上昇時432。車体形状と無印版は維持。
+
+- WORLD 2.1.0 では既存の車両番号、セーブ、価格、走行性能を維持し、全2,025件を500種類の基本車体と派生仕様に割り当てた。自車、通行車、ガレージ、店頭、オークションで同じ形状定義を使う。走行時は車種ごとの車幅を使い、大型車のカメラ距離と発進案内の位置を調整した。二輪車は別の従来描画を使う。
+- 「ガレージ → 全車図鑑」で未所有車を含めて検索できる。基本車体500種類に絞り込むと各系統の代表車を表示する。2台の同色比較、ドラッグ回転、6方向の固定視点に対応。図鑑では所持車や所持金は変化しない。
+- [車両対応表](world-500.csv) と [実車資料・反映箇所・検査方法](world-500.md) を参照。形状と車両番号の検査は `node tests/world-500.js` で実行できる。Android実機での検証は未実施。
+- 単体版 WORLD＋ の更新ファイルは `pocket-rally-world-android/world-update.txt`。WORLD＋の保存は専用オリジン内の従来のキーを維持する。

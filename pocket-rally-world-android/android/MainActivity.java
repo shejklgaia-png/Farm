@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
         private boolean checking;
     private static final String KEY="MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAzthvx0PJ7zknu4Gwevq1hyx5UXntpJQJ1qYI8qVQ0AQ5RDsXlth5ITzMB6C9Ah21zWFWavF+bTViKJMFwvrsXOd5Ru3/Zuq7GnClTOeEO8QqzRqIAsWGPx1XKPw4b4YS4ClWf2h7+SxoUnk2aq/R+slGYAg6WKInYAUBWbP3QV1PmDBDshkB9qjDd5t6f8P+plIl0aFqM1SnAFsdHakslaBKQSi3q7Nv3dFUjt6zkP6ptk2j7FrDXuelopthxCJKMRq3+MKr+sP9DbhTk78EVr7oskh/a5krW7FQu032JHOz1aE8jPKQNu/WAPz2W81Q0Zi/IsPcE7cK5CvF7fk8CTzkGwxSYVMveuv1RqirvaJUmKSALiY8FYOTJy5seUyFeR3nRT7+zOTTwj3YnGqOzhn/iGD1F4rpAgVLZY6NqOAko4nAES6xsV9aPSytFYAgguYWWQexm0DEL6dH9NMS0bZ5mk4cqXGKeV12uD5sUlM1MBD/V6sW8vTjD44Nu/BJAgMBAAE=";
     private static final String URL="https://raw.githubusercontent.com/shejklgaia-png/Farm/main/pocket-rally-world-android/world-update.txt";
-    private int version=20003;
+    private int version=20100;
     private static byte[] readLimited(InputStream in) throws IOException{
         try(InputStream s=in;ByteArrayOutputStream b=new ByteArrayOutputStream()){
             byte[] buf=new byte[16384];int n;

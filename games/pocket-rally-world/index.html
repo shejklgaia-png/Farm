@@ -5626,6 +5626,32 @@ class Tile{
  print(s,y,c,x=null){if(x==null)x=(this.w-s.length*4+1)>>1;for(let v of s){let f=bits[v]||0;for(let n=0;n<15;n++)if(f>>(14-n)&1)this.p(x+n%3,y+Math.floor(n/3),c);x+=4}return this}
  image(){return {width:this.w,height:this.h,rgba:this.a}}
 }
+// Logical units stay compatible with existing stamps. Rasterize strokes at 2x.
+let signSurface;
+class CityTile extends Tile{
+ constructor(w,h=w,color=0){super(w,h,color);this.hd=new Tile(w*2,h*2,color)}
+ b(x,y,w,h,c){super.b(x,y,w,h,c);this.hd.b(Math.round(x*2),Math.round(y*2),Math.round(w*2),Math.round(h*2),c);return this}
+ p(x,y,c){return this.b(x,y,1,1,c)}
+ l(x,y,X,Y,c){const dx=+(Math.abs(X-x)<Math.abs(Y-y));this.hd.l(x*2,y*2,X*2,Y*2,c).l(x*2+dx,y*2+1-dx,X*2+dx,Y*2+1-dx,c);return this}
+ stamp(t,x,y,flip=false){if(t.hd){this.hd.stamp(t.hd,2*x,2*y,flip);return this}return super.stamp(t,x,y,flip)}
+ label(s,x,y,w,h,c){
+  if(!s||w<=0)return this;
+  const a=signSurface??=document.createElement('canvas');
+  a.width=Math.ceil(w*2);a.height=Math.ceil(h*2);
+  const g=a.getContext('2d',{willReadFrequently:true});
+  g.font='900 '+Math.round(h*2.32)+'px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#fff';g.fillText(s,a.width/2,a.height*.53,a.width);
+  const data=g.getImageData(0,0,a.width,a.height).data;
+  const col=toInt(c),dark=((col&255)+2*(col>>8&255)+(col>>16&255))>500;
+  for(let pass=0;pass<2;pass++)for(let j=0;j<a.height;j++)for(let i=0;i<a.width;i++){
+   if(data[(j*a.width+i)*4+3]<88)continue;
+   let u=Math.round(2*x)+i,v=Math.round(2*y)+j;
+   if(!pass)this.hd.b(u-1,v-1,3,3,dark?I:W);else this.hd.p(u,v,col)
+  }return this
+ }
+ print(s,y,c,x=null){const w=Math.min(this.w-2,s.length*4);return this.label(s,x??(this.w-w)/2,y,w,5,c)}
+ image(){return this.hd.image()}
+}
 const bits={};
 for(const [ch,val] of Object.entries({A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'31152',K:'55655',L:'44447',M:'57755',N:'57775',O:'25552',P:'65644',Q:'25573',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55575',X:'55255',Y:'55222',Z:'71247','7':'71122','0':'75557','1':'26227','2':'71247','3':'71317', '+':'02720','!':'22202'}))bits[ch]=parseInt(val,8);
 // Base, lighter and darker pigment clusters. The layout tiles seamlessly.
@@ -5672,7 +5698,7 @@ function walls(n,face=0){
  if(n===19||n===20)return cliff(n);
  const tint=hues[n],tower=n>=8&&n<=11,neon=n===17||n===18,old=n===15||n===16,shop=n>=23;
  const height=[32,32,40,32,40,40,32,32,64,80,96,64,32,32,40,32,32,56,56,32,32,32,32,24,24,24,24,24,24][n],h=height;
- const t=new Tile(32,h),bold=sh(tint,.48),paper=neon?'#241e52':old?'#ffe3b8':tower?'#a3d6ed':['#ffe3bb','#fff0c7','#fff2d1','#ffdee0','#c6eafa','#cdf6ef','#ffdec8','#ffe6a5'][n%8];
+ const t=new CityTile(32,h),bold=sh(tint,.48),paper=neon?'#241e52':old?'#ffe3b8':tower?'#a3d6ed':['#ffe3bb','#fff0c7','#fff2d1','#ffdee0','#c6eafa','#cdf6ef','#ffdec8','#ffe6a5'][n%8];
  const tile=neon?brick('#382b66','#201a4a'):old?brick('#bb7752','#714548'):n===2||n===6||n===12?brick('#d77752','#ffc184'):stone(paper);
  const trim=neon?'#8deefe':'#fff6d8',dark=neon?'#201947':'#293f66';
  t.rep(tile);
@@ -5778,7 +5804,7 @@ function plant(n){
  return t
 }
 function sign(n){
- const t=new Tile(10,32),c=['#e93458','#1698cf','#e95926','#714eca'][n];
+ const t=new CityTile(10,32),c=['#e93458','#1698cf','#e95926','#714eca'][n];
  t.b(4,0,2,32,I).b(0,0,10,21,W).b(1,1,8,19,c);
  for(let i=0;i<3;i++)t.print(['BUS','SEA','ICE','CAR'][n][i],2+i*6,W);return t
 }
@@ -5946,7 +5972,7 @@ function wheel(){
 // common sign in every country so a traveller can recognise them at speed.
 // Small transparent silhouettes, read once from each district's palette.
 function landmarks(){
- const a=new Tile(38,32),b=new Tile(28,46),c=new Tile(18,44),d=new Tile(48,76),e=new Tile(56,56);
+ const a=new CityTile(38,32),b=new CityTile(28,46),c=new CityTile(18,44),d=new CityTile(48,76),e=new CityTile(56,56);
  const red='#e63623',cream='#ffda99',iron='#263951',slate='#52607c';
  // Vermilion shrine gate and suspended plaque
  for(const x of [6,28])a.b(x,6,4,26,'#972733').b(x,6,3,22,red).b(x,6,1,22,'#ff7944').b(x-1,28,6,4,iron);
@@ -5983,14 +6009,14 @@ function landmarks(){
   }
  }
  e.b(26,20,5,5,iron).b(27,21,3,3,'#fbce45');
- const tower=new Tile(22,84);
+ const tower=new CityTile(22,84);
  for(let j=0;j<20;j++){const w=Math.floor(j/2);tower.b(11-w,j+2,1+2*w,1,'#386063')}
  tower.b(10,0,2,13,'#e3a732').b(2,22,18,62,'#b17a4a').b(3,22,12,62,'#edbd6d');
  for(let x=4;x<=18;x+=3)tower.b(x,44,1,40,'#7c5540');
  for(const y of [22,40,53,67,79])tower.b(1,y,20,2,iron).b(1,y,20,1,'#ffe792');
  for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++)if(x*x+y*y<=64)tower.p(11+x,32+y,x*x+y*y<45?W:iron);
  tower.l(11,32,11,27,I).l(11,32,15,34,I);
- const vegas=new Tile(68,80);
+ const vegas=new CityTile(68,80);
  for(let y=0;y<60;y++){
   const r=4+Math.floor(y*y/450);
   vegas.b(34-r,20+y,r*2,1,iron).b(34-r,20+y,r,1,'#705ca0').p(34-r,20+y,'#ff62a1')
@@ -6011,7 +6037,7 @@ function landmarks(){
 function districtProps(res){
  const red='#ec3b39',blue='#2062b7',aqua='#5ed5ed',sand='#ffb143',pine='#176342',leaf='#74b43d',sun='#ffe158',wood='#914638';
  function sprite(row){
-  const [,c,d,label,hue,,kind]=row,t=new Tile(24,32);
+  const [,c,d,label,hue,,kind]=row,t=new CityTile(24,32);
   const stem=(x=11,y=2)=>t.b(x,y,2,32-y,I);
   const lamp=(x,y)=>t.b(x-3,y,7,8,I).b(x-2,y+1,5,5,'#ffb72b').b(x-1,y+1,3,4,W).b(x-1,y-2,3,2,I);
   const flowers=(y,col)=>{
@@ -6021,7 +6047,7 @@ function districtProps(res){
   const post=(text,base,light=W)=>{
    stem(11,10);t.b(0,4,24,12,I).b(1,5,22,10,light).b(2,6,20,8,base).print(text,7,light)
   };
-  const tile=(w,h)=>new Tile(w,h);
+  const tile=(w,h)=>new CityTile(w,h);
   if(c===5){
    switch(d){
     case 0:
@@ -6181,7 +6207,7 @@ function districtProps(res){
   for(let j=0;j<rgba.length;j++)if(rgba[j])rgba[j]=mix(rgba[j],['','#d96228','#8b6293','#78a04b','#f1c577','#e06333'][i],.55);
   return {...item,rgba}
  }));
- res.overpass=cities.map((_,c)=>new Tile(48,16,W).b(1,1,46,14,['#147c52','#166748','#164993','#1266a6','#1f4f99','#176978'][c]).print(wards[c*9+5][3],2,W).b(22,9,3,5,W).l(19,12,23,8,W).l(27,12,23,8,W).image());
+ res.overpass=cities.map((_,c)=>new CityTile(48,16,W).b(1,1,46,14,['#147c52','#166748','#164993','#1266a6','#1f4f99','#176978'][c]).print(wards[c*9+5][3],2,W).b(22,9,3,5,W).l(19,12,23,8,W).l(27,12,23,8,W).image());
 }
 
 function storefronts(res){
@@ -6221,7 +6247,7 @@ function storefronts(res){
   const mark=site&&typeof prService==='function'?prService(site):null;
   const key=(c*6+k)+'/'+(mark?.[2]||'');
   if(signs.has(key))return signs.get(key);
-  const t=new Tile(24,51),h=services[k][3];
+  const t=new CityTile(24,51),h=services[k][3];
   t.b(9,19,6,32,I).b(10,20,3,31,trim[c]).b(7,48,10,3,I);
   badge(t,c,k,7);
   if(k===2&&mark&&mark[2]!=='D'){
@@ -6260,7 +6286,7 @@ function storefronts(res){
   const hue=services[k][3],neon=lit(hue,.58),lo=sh(hue,.54),pale=paper[c];
   const wall=['#e9c88c','#b85945','#93432e','#f4d79d','#8b3833','#a46470'][c],a=trim[c];
   function panel(side){
-   const w=side===1?40:64,t=new Tile(w,40,wall),mid=w/2;
+   const w=side===1?40:64,t=new CityTile(w,40,wall),mid=w/2;
    for(let y=1;y<39;y+=2)for(let x=(y%4)*2;x<w;x+=9)t.b(x,y,6,1,sh(wall,.12));
    // Country-specific rooflines and upper windows.
    if(!c){
@@ -6482,6 +6508,7 @@ function streets(res){
  ][i].split('').map(n=>parseInt(n,32)));
  function lettering(t,s,y,h,fg){
   s=String(s).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(t.label)return t.label(s,6,y,t.w-12,h,fg);
   const w=t.w-8,unit=Math.min(w/(6*s.length-1),h/7),start=Math.round((t.w-unit*(6*s.length-1))/2);
   if(unit<1){t.print(s.slice(0,(w/4)|0),y+((h-5)>>1),fg);return}
   for(let i=0;i<s.length;i++){
@@ -6511,13 +6538,14 @@ function streets(res){
    const front=!side,bill=store?.sign||banner[k],caption=v%2?name:alt;
    const w=shop?(front?128:80):church?80:side?56:z===8?96:72;
    const h=shop?72:church?104:tall?144:z===8?48:z===4||z===3?54:80;
-   const t=new Tile(w,h,wall),m=w/2;
+   const t=new CityTile(w,h,wall),m=w/2;
    function band(y,H,col){t.b(0,y,w,H,col)}
    function bulb(x,y,col=light){if(night)t.b(x-1,y-1,3,3,sh(col,.38));t.p(x,y,col)}
    function pane(x,y,W,H,open,rail=false){
     const pane=open&&night?litUp:glass,glint=open||!night?rim:'#747aaa';
     t.b(x-1,y-1,W+2,H+3,sh(wall,.35)).b(x,y,W,H,deep).b(x+1,y+1,W-2,H-2,pane);
     t.b(x+1,y+1,W-2,2,glint).l(x+1,y+H-3,x+W-3,y+2,glint);
+    if(W>=5&&H>=5)t.hd.b(2*x+2,2*y+2,W*2-4,1,ivory).b(2*x+2,2*y+3,1,H*2-5,rim).b(2*x,2*(y+H)+2,2*W,1,deep);
     if(W>8)t.b(x+(W>>1),y,1,H,c===4?ivory:deep);
     if(c===2||c===4||c===0&&z===6)t.b(x,y+(H>>1),W,1,c===0?wood:ivory);
     t.b(x-1,y+H,W+2,1,ivory);
@@ -6844,7 +6872,7 @@ function streets(res){
     if(night){
      for(let x=0;x<w;x++)for(let y=41;y<h;y++){
       const id=x+y*w,p=t.a[id];
-      if(p===toInt('#22668c')||p===toInt('#64bdd5')||p===toInt('#c6ffff'))t.a[id]=toInt(litUp)
+      if(p===toInt('#22668c')||p===toInt('#64bdd5')||p===toInt('#c6ffff'))t.p(x,y,litUp)
      }
     }
     if(front){
@@ -6911,15 +6939,15 @@ function sidewalkArt(){
 }
 function makeAssets(){
 
- const res={walls:[],plants:[],skies:cities.map((_,i)=>sky(i).image()),wheel:wheel().image(),lamp:lamp().image(),signs:[0,1,2,3].map(i=>sign(i).image()),exit:new Tile(40,16,W).b(1,1,38,14,'#12775a').print('BAY',2,W,17).print('ROUTE',9,W,14).b(6,4,2,9,W).l(3,6,6,3,W).l(7,3,10,6,W).image()};
+ const res={walls:[],plants:[],skies:cities.map((_,i)=>sky(i).image()),wheel:wheel().image(),lamp:lamp().image(),signs:[0,1,2,3].map(i=>sign(i).image()),exit:new CityTile(40,16,W).b(1,1,38,14,'#12775a').print('BAY',2,W,17).print('ROUTE',9,W,14).b(6,4,2,9,W).l(3,6,6,3,W).l(7,3,10,6,W).image()};
  for(let n=0;n<=28;n++){
   let a=walls(n).image();a.flank=walls(n,1).image();a.rear=walls(n,2).image();res.walls.push(a)
  }
  for(let i=0;i<11;i++)res.plants.push((i<=5?plant(i):extra(i)).image());
  res.people=sidewalkArt();res.fauna=prWildlife();res.lampOff=lamp().b(2,3,6,5,'#80aec5').b(3,4,4,3,'#c3ebfb').image();
  streets(res);districtProps(res);
- res.prEtc=new Tile(56,13,'#251450').b(1,1,54,11,'#9f70ea').b(2,2,52,9,'#693ab0').print('ETC',4,W,8).b(24,3,1,7,W).print('20 KM',4,'#ffe757',29).image();
- res.gates=cities.map(v=>new Tile(56,16,W).b(1,1,54,14,'#057356').print(v[2],3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W).image());
+ res.prEtc=new CityTile(56,13,'#251450').b(1,1,54,11,'#9f70ea').b(2,2,52,9,'#693ab0').print('ETC',4,W,8).b(24,3,1,7,W).print('20 KM',4,'#ffe757',29).image();
+ res.gates=cities.map(v=>new CityTile(56,16,W).b(1,1,54,14,'#057356').print(v[2],3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W).image());
  return res
 }
 const black='#0e132a',steel='#627494',blue='#223d6f',ice='#96f5fd',cream='#fff7d0',smoke='#282944';
@@ -7173,17 +7201,11 @@ function render(c,x,y,width,yaw,o){
 // changing a part or dragging the model never regenerates its surroundings.
 function shopRoom(k,city){
  const rand=randomStream(1297+k*73+city*131),r=n=>Math.floor(rand()*n);
- const t=new Tile(320,180,I),b=(x,y,w,h,c)=>t.b(Math.round(x),Math.round(y),Math.round(w),Math.round(h),c);
+ const t=new CityTile(320,180,I),b=(x,y,w,h,c)=>t.b(Math.round(x),Math.round(y),Math.round(w),Math.round(h),c);
  const line=(x,y,u,v,c,w=1)=>{for(let i=0;i<w;i++)t.l(x+i,y,u+i,v,c)};
  const dark='#101936',steel='#273855',milk='#fff9e6',lamp='#ffe98b',sun='#ffb62c',red='#ea423a';
  const accent=['#27cbff','#fb59c9','#22e2dc','#ffbc3a','#fe772c','#ff4138'][k];
- function label(x,y,s,n,fg){
-  for(const v of s){
-   const code=bits[v]||0;
-   for(let i=0;i<15;i++)if(code>>(14-i)&1)b(x+i%3*n,y+Math.floor(i/3)*n,n,n,fg);
-   x+=4*n
-  }
- }
+ function label(x,y,s,n,fg){t.label(s,x,y,s.length*4*n,5*n,fg)}
  function oval(x,y,rx,ry,c){
   for(let h=-ry;h<=ry;h++){
    const u=Math.round(rx*Math.sqrt(1-h*h/(ry*ry)));
@@ -7195,7 +7217,7 @@ function shopRoom(k,city){
   for(let y=top;y<bottom;y++){
    const f=(y-top)/(bottom-top),a=Math.round(cx+f*(x-cx)),w=Math.round(3+dx*f);
    for(let i=Math.max(0,a-w);i<=Math.min(319,a+w);i++){
-    const p=i+y*320;t.a[p]=mix(t.a[p],hue,opacity*(1-f*.65))
+    const p=i+y*320;t.p(i,y,mix(t.a[p],hue,opacity*(1-f*.65)))
    }
   }
  }
@@ -7309,9 +7331,9 @@ function shopRoom(k,city){
   line(x+7,103,167+145*d,180,lit(base,.5),1)
  }
  if(k===2||k===5||k===0||k===4){
-  const pavement=t.a.slice(102*320);
+  const pavement=t.a.slice(102*320),hdRoad=t.hd.a.slice(204*640);
   skyline(k===5);
-  t.a.set(pavement,102*320)
+  t.a.set(pavement,102*320);t.hd.a.set(hdRoad,204*640)
  }
  if(k===0||k===4){
   const paint=k?'#e9672e':'#257cca',panel=k?'#81645b':'#455877';
@@ -9311,9 +9333,9 @@ const angle=Math.atan2(520-cx,2400-cz)-a;
     solid(x-.18*k,y-1.15*k,.36*k,.69*k,k,0xff48c4ff);return
    }
    const img=o.type==='local'?assets.district[o.n]:o.type==='beacon'?assets.beacon(o.city,o.n,o.prSite):o.type==='pump'?assets.pump:o.type==='icon'?assets.icons[o.n]:o.type==='rock'?assets.bluffs[o.city][o.n-19]:o.type==='lamp'?(prNight()>.23?assets.lamp:assets.lampOff):o.type==='sign'?assets.signs[o.n]:assets.plants[o.n];
-   const h=o.size*k,w=img.width/img.height*h;
+   const h=o.size*k*(o.type==='sign'||o.type==='beacon'?1.16:1),w=img.width/img.height*h;
    if(x<-w/2||x>W+w/2||y-h>=H||y< -1)return;
-   const fog=o.type==='beacon'?min(.78,max(0,(o.d-60)/(range-25))):min(.87,max(0,(o.d-29)/(range-16)));
+   const fog=(o.type==='beacon'||o.type==='sign')?min(.55,max(0,(o.d-68)/(range-25))):min(.87,max(0,(o.d-29)/(range-16)));
    billboard(img,x-w/2,y-h,w,h,k,fog)
   }
   for(const o of list){
@@ -9622,8 +9644,8 @@ const tallBody=o=>!isBike(o)&&!['race','spyder','police','taxi','pickup','kei','
 // of screen pixels per texel. The browser draws the instruments separately.
 function rasterSize(w,h,dpr,low=false){
  const edge=Math.max(w,h),px=edge*dpr;
- const budget=low?320:432,scale=Math.max(1,Math.round(px/budget));
- const long=Math.min(px,clamp(Math.round(px/scale),budget-48,budget+48));
+ const budget=low?432:640,scale=Math.max(1,Math.round(px/budget));
+ const long=Math.min(px,clamp(Math.round(px/scale),budget-24,budget+24));
  return {w:Math.max(1,Math.round(long*w/edge)),h:Math.max(1,Math.round(long*h/edge))}
 }
 function vehicle(c,x,y,w,a,o){
@@ -10480,7 +10502,7 @@ const set=(id,s)=>{const e=el(id);if(e.textContent!==String(s))e.textContent=s};
 const visible=(id,on)=>{if(el(id).hidden===!!on)el(id).hidden=!on};
 const btn=(k,name,cls='action')=>'<button class="'+cls+'" data-act="'+k+'">'+name+'</button>';
 const coin='<i class="coin">C</i>';
-const storage='farm.pocket-rally.world.v1';
+const storage=location.hostname==='pocket-rally.invalid'?'farm.pocket-rally.v1':'farm.pocket-rally.world.v1';
 const standalone=typeof location!=='undefined'&&(location.hostname==='pocket-rally.invalid'||document.baseURI==='https://pocket-rally.invalid/');
 let save=profile(),persistent=true;
 try{save=profile(JSON.parse(localStorage.getItem(storage)||'{}'))}catch(e){persistent=false}
@@ -11941,11 +11963,12 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.0.2';
+  document.title='ポケットラリー WORLD 2.0.4';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.0.2',button=el('worldUpdate');
+   const here='2.0.4',button=el('worldUpdate');
+   if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
    }
@@ -11966,6 +11989,11 @@ function setup(){
    }catch(e){if(!g&&!panel)toast('更新を確認できません。通信を確認してください。',3500)}
    finally{clearTimeout(timer);button.disabled=false;button.textContent='更新'}
   };
+  if(standalone){
+   update.removeAttribute('href');update.textContent='WORLD';update.style.pointerEvents='none';
+   document.querySelectorAll('.prFarmBack').forEach(a=>a.hidden=true);
+   const style=document.createElement('style');style.textContent='.prFarmBack{display:none!important}';document.head.append(style)
+  }
   update.addEventListener('click',()=>saveNow());
  }
  const cam=el('camera');

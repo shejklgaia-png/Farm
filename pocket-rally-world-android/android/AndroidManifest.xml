@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="jp.farm.pocketrally.world.live" android:versionCode="20400" android:versionName="2.4.0">
+    package="jp.farm.pocketrally.world.live" android:versionCode="20500" android:versionName="2.5.0">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
     <application android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"

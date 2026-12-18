@@ -1,5 +1,5 @@
-zYWQG3hiJWbPIAjlEMA+187MmcBFsTByVSmfGTqymChNgyKdvsgcOOrDdChioOxzU3Et5qoiRcPqMVXdgaRWuqMZX+OSlXV6OtOHvEUXvYqgmZ7JbhEuif/+bic3o14Sawgw/pXPbnxuTrIQt0xc814tixD+eFXI3TIl3BfcOeC4M0sfZOl3mO5M3Y3TTEBX70sFUwClRlOsQwk2cDe68Rry55gmunhdW8whcyvu/rMnXCUfWN7clXCt29s1dckbG4a4GdkQl3XhTAO7W911pXGFH997gmJ1fX+6nKIGgneuCO2lvIv6xOPosEQWJeIvrK3jm7+hixmOTaSg5Yh4qYHElxDVNnRHzxqtu++pkOmUUR8AzB6/xmQecxvdXsFdUSjVxJBH29Sr5nRxJQ/Dcb899jsm/OlRP9yQNeLg0m9PfocLLMIkizemryRxlemSx9mIH94LiNpP0kzx2Yd098wfmbkvc/1rVybt6b03PJOyUDPDzGif+IPbebvdGTns
-WORLD1 2.8.0
+oSk2YP/V9Du2UiqXZBE69tTTmni6SeDpoiFiVjFajivyIjD6InpndrdDvn6IXqKGvhLypx0B0gcwttzzf9kXc/dppi6eYVkkw3ECsC7vPvtz+aOOZPBjD5OpJJoWwNekifbzo7QkIbcX40kMR+X0deAu+O1ao3PSJctHEY8rNFNpdmQESDG8O74d5J4CbzuzFDRTQOAsj+OwrZkHn+9FBdHzAXI5Fkj31sqwauOpIbXeEGa0LF5W111IXFL9H0FYuIVjPo9BF8NnEFnl81qlsYQ3EHcTPrZtcwf+ou7CSbMx7HXgOOoY/I32cLvs26s+1Ino7OPC4Xu2FBGUrD6StbIOg49nTt/T+qCmtOe/Hmu8PeO3AaL77ag1lZXFVPhohgGmdawoZfBRr7AA83N96pHFjZi2LLQ1GXEtnOTJjCd4XJ9GiOTGRW5x1EJLZ8OnPmneAOCAvM6ETAsGDb3to3GX1jJFpXbrkrQQziAWGettYWd2XAaZPEKNv9iJ9SZN
+WORLD1 2.9.0
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -703,6 +703,14 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 
 /* Minimal driving HUD. Menus, world signage and map labels remain intact. */
 #drive #hudLeft,#drive #region,#drive #notice,#drive #driveRead{display:none!important}
+#enterSite{position:absolute;z-index:3;bottom:5%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:17px;background:#ffdb54;color:#162645;border:2px solid white;box-shadow:0 3px #172746aa;min-height:54px;width:min(28vw,184px);touch-action:none;padding:6px 7px}
+#enterSite[hidden]{display:none}
+#enterSite strong{font-size:clamp(15px,3vmin,23px)}
+#enterSite span{font-size:clamp(10px,2vmin,14px);width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#enterSite:active{background:#fff4b9}
+#enterSite:not([hidden])~#dragMeter{bottom:1.5%}
+#drive:has(#buttons:not(.dragMode)) #enterSite{bottom:36%}
+@media(orientation:portrait){#enterSite{left:5%;transform:none;width:38vw}#drive:has(.leftHand) #enterSite{left:auto;right:5%}#drive:has(#buttons:not(.dragMode)) #enterSite{bottom:29%}}
 </style></head>
 <body>
 <canvas id="scene"></canvas>
@@ -741,6 +749,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
    <button class="tool" id="region" data-act="map.zone"></button>
    <button id="serviceHud" data-act="map"></button>
   </div>
+  <button id="enterSite" hidden><strong>入店</strong><span></span></button>
   <div id="dragMeter" hidden><i></i></div>
   <div id="buttons">
    <div id="steer"></div>
@@ -4506,6 +4515,15 @@ function visitPath(plan,out){
  const swing=through?0:Math.min(2.95,bay-lane,gate-radius-0.1-Math.abs(plan.berth));
  const end=plan.outGate;
  if(!out){
+  // Stay on the road centreline offset until the normal approach point.
+  // Negative local x is upstream for both travel directions.
+  if(x> -LOT_APPROACH+.05){
+   hold(.24,'後退準備');
+   to(-LOT_APPROACH,entryY,turn,'入口まで後退',true,5.8);
+   hold(.22,'前進準備')
+  }else if(x< -LOT_APPROACH-.05){
+   to(-LOT_APPROACH,entryY,turn,'入口へ',false,Math.min(20,8+(-x-LOT_APPROACH)*.24))
+  }
   if(!near)hold(.24,'対向車線を確認','traffic');
   to(-gate-4.55,entryY,turn,'入口へ',false,6.5);
   const across=entryY< -4.65;
@@ -5334,6 +5352,16 @@ function navigate(g,kind,index){
  }
  return q
 }
+// Signed road distance from the actual driveway, not the navigation stop.
+function entrySite(g){
+ if(!g||g.done||g.parked||g.wait||g.count||g.rolling||g.duel?.phase==='count')return null;
+ const p=g.p;
+ if(p.lot||p.cross||p.arc)return null;
+ const site=direction(p).road.site;
+ if(!site||g.passedShop===site.id||g.mode!=='free'&&g.via!==site.id)return null;
+ const d=p.left-siteLeft(site,p.h)+LOT_APPROACH-layouts[site.city][site.type].gate;
+ return d<=68&&d>=-24?site:null
+}
 function roadside(g){
  if(g.p.lot)return null;
  const p=g.p,site=direction(p).road.site;
@@ -5798,7 +5826,7 @@ function collectStar(g){
 }
 function atGoal(g){return g.goal===g.p.i&&(g.finishRoad==null||g.p.h===g.finishRoad)}
 function guidedStop(g){
- return !!g.gas&&!g.p.queued&&(g.via?!!roadside(g):g.navGas&&atGoal(g))
+ return !!g.gas&&!g.p.queued&&(g.via?g.navGas&&!!roadside(g):g.navGas&&atGoal(g))
 }
 function arrive(g){
  if(g.prTask&&g.goal===g.prTask.id&&atGoal(g)){
@@ -6272,20 +6300,11 @@ function step(g,dt){
    p.left-=ds
   }
   const atShop=shop&&prevRoad===p.h&&!p.cross;
-  const pullIn=atShop&&!p.queued&&(g.via?(autoStop||g.brake===1&&g.padTech!==2):
-   g.padTech!==2&&g.brake===1&&!g.gas&&(!g.easyDrag||p.v<12&&Math.abs(g.steer)<25));
-  if(pullIn&&p.left<=entry+17){
-   // A short braking window outside the driveway. Leave through the
-   // same approach with the previous mission destination intact.
-   const stop=Math.min(entry,prevLeft);
-   if(p.left<stop){
-    p.left=stop;
-    if(p.free){const q=roadPoint(p.h,direction(p).len-stop,p.lane);Object.assign(p.free,{x:q.x,y:q.y,z:q.z})}
-   }
-   p.v=Math.min(p.v,Math.max(0,(p.left-stop)*5));
-   if(p.v<2&&(!autoStop||p.left-stop<=.4)){
-    startLot(g,shop);return
-   }
+  if(atShop&&g.via&&autoStop&&p.left<=entry+.4){
+   // Map guidance stops at the approach. Entry always requires the button.
+   p.left=entry;p.v=0;p.boost=0;g.gas=g.brake=0;g.navGas=false;g.go=false;
+   if(p.free){const q=roadPoint(p.h,direction(p).len-entry,p.lane);Object.assign(p.free,{x:q.x,y:q.y,z:q.z})}
+   return
   }else if(atShop&&g.via&&prevLeft>=entry&&p.left<entry){
    event(g,'tap','施設を通過 ・ 再案内中');g.key=''
   }
@@ -12825,12 +12844,12 @@ function help(){
  '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、パワーで全開ドリフト、制動でブレーキングドリフト、サイドで最も急なハンドブレーキドリフト。サイドは押した瞬間だけ強く減速し、押し続けても制動は続きません。低速ではグリップのまま加減速します。</p>'+
- '<p>離すと走行中は元のアクセル段に戻ります。停車や入店は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
+ '<p>離すと走行中は元のアクセル段に戻ります。停車は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
  '<h3>街から街へ</h3><p>地図の「地区」で街を切り替え、行き先を選びます。青葉からは南へ走るとアメリカ、北へ走るとオランダ。5つの街を結ぶ郊外道路は一周できます。どの街も左側通行です。</p>'+
  '<h3>ナビの自動走行</h3><p>地図で行き先を選ぶと、無操作でもグリップで案内どおりに曲がります。自由走行で停車中ならアクセル1段で発進し、目的地で停まります。ペダルを操作すると速度は手動に戻り、右左折の案内は続きます。ミッション本来のルートは手動です。</p>'+
  '<h3>オートマでの曲がり方</h3><p>左右の予約は次の交差点だけナビより優先します。同じボタンでもう一度押すと取消。道を外れても新しい経路で案内を続けます。薄いボタンは進めない方向です。行き先も予約もなければ道なりに進みます。</p>'+
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
- '<h3>沿道の施設</h3><p>地図の施設マークを選ぶと、入口で自動停車します。案内なしで寄るときは、看板の手前で通常ブレーキを押してください。構内は自動で走行します。ブレーキで待機、アクセルで再開できます。退店後はアクセルで再出発します。</p>'+
+ '<h3>沿道の施設</h3><p>地図の施設マークを選ぶと、入口で自動停車します。施設の手前から通過直後まで表示される入店ボタンを押してください。通過後は自動で後退します。構内は自動で走行します。ブレーキで待機、アクセルで再開できます。退店後はアクセルで再出発します。</p>'+
  '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。日本とロンドンは左側通行、アメリカ・フランス・オランダは右側通行です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。地図の店舗マークで個別の店も選べます。指定した店の入口で自動停車します。案内なしのときは道路脇の大看板を目印に、「ブレーキで入店」が出たら通常ブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>街を選ぶ</h3><p>起動ごとに新しい街ができます。自由走行中に右上の地図を開き、目的地をタップするとナビを設定できます。「別の街を生成」で道路と建物の配置が変わります。気に入った街は番号を控えておくと、地図の下の「街番号」から呼び出せます。</p>'+
  '<p>荷物と乗客は接触やドリフトでダメージを受けます。送迎と搬送は赤信号も減点。接触なし、評価90以上で最高ランクです。</p>'+
  '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰・広域俯瞰の順に切り替わります。広域俯瞰では高い位置から遠くの車や交差点を見渡せます。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、予約中の回り込み角度、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
@@ -12945,7 +12964,7 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city){
  (kind==='zone'?'<div class="regions">'+cities.map(([name,town,code,x,z,tint],i)=>
  '<button data-act="region.'+i+'" aria-pressed="'+(i===region)+'" style="--color:'+tint+'">'+(i===1||i===5?town:name)+'</button>').join('')+'</div>':'')+
  '<div id="destinations" class="'+kind+'">'+list+'</div>'+
- '<p class="legend">'+(kind==='site'?'沿道の看板が目印。地図の店舗マークでも指定でき、入口で自動停車します。退店後は元の案内に戻ります。':kind==='drive'?'選んだ地形を通るコースを案内します。':'街と地区を選ぶと、郊外の幹線道路を通って案内します。')+
+ '<p class="legend">'+(kind==='site'?'沿道の看板が目印。地図の店舗マークでも指定でき、自動走行時は入口で停車します。入店ボタンで敷地に入ります。退店後は元の案内に戻ります。':kind==='drive'?'選んだ地形を通るコースを案内します。':'街と地区を選ぶと、郊外の幹線道路を通って案内します。')+
  (free?' 地図タップでも指定できます。停車中は自動発進、手動の右左折を優先します。':' 給油・修理の寄り道中は自動で右左折します。')+'</p>'+
  btn('close','運転に戻る','action gold wide')+
  (free?'<div class="sub">'+btn('shuffle','別の街を生成','pill')+'　新しい街の出発点に戻ります</div>':'')+'</div></div>','mapSheet');
@@ -14051,7 +14070,25 @@ function driveTick(dt){
 }
 const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL','driftR'];
 let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
+function showEntry(){
+ const btn=el('enterSite'),s=entrySite(g);
+ btn.hidden=!s;
+ if(!s||btn._site===s)return;
+ btn._site=s;btn.lastElementChild.textContent=prService(s)[0];
+ btn.firstElementChild.textContent=s.type===5?'給油':s.type===0?'入庫':'入店'
+}
+function enterNearby(){
+ const s=entrySite(g);
+ if(panel||!s||el('enterSite')._site!==s)return;
+ clearInput();radio.enable();startLot(g,s);dirty=true;hud(true)
+}
+el('enterSite').addEventListener('pointerdown',e=>{
+ if(e.button!==0)return;
+ e.preventDefault();e.stopPropagation();enterNearby()
+});
+el('enterSite').onclick=e=>{if(!e.detail)enterNearby()};
 function hud(force){
+ showEntry();
  const lot=g.p.lot;
  el('drive').classList.toggle('inLot',!!lot);
  if(lot){
@@ -14152,7 +14189,7 @@ function hud(force){
  if(!g.go)note=g.mode==='free'?(save.oneHand?'アクセルで発進 ・ 上下で技を変更':g.sim?(save.pressTime?'アクセルで発進 ・ 長押しで深く旋回':'アクセルで発進 ・ 矢印の外側ほど急旋回'):'アクセルで発進 ・ 長押しで全開'):'アクセルでスタート';
  else if(autoStop&&arrival<70)note='まもなく自動停車';
  else if(g.wait<=0&&!g.gas&&p.v<1)note='アクセルで発進';
- else if(!g.via&&bayDistance<70&&!g.wait)note=inBay?(save.drag?'減速してブレーキで入店':'ブレーキで入店'):'まもなく '+prService(site)[0];
+ else if(!g.via&&bayDistance<70&&!g.wait)note='';
  else if(stop&&arrival<70&&!g.wait)note=inBay?'ブレーキで停車！':'まもなく停車';
  else if(g.padTech>0&&!p.free?.tech&&p.v<g.s.lo)note='グリップ ・ '+g.s.lo+' km/h から';
  else if(p.free?.tech)note=driftNames[p.free.tech];
@@ -14196,11 +14233,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.8.0';
+  document.title='ポケットラリー WORLD 2.9.0';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.8.0',button=el('worldUpdate');
+   const here='2.9.0',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

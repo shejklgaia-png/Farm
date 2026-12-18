@@ -692,10 +692,14 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #buttons.dragMode #pedals #hand{font-size:clamp(11px,1.82vmin,15px)}
 #buttons.dragMode #hand svg{display:none}
 #buttons.dragMode #gas:active{background:#057888}
-#dragMeter{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);height:9px;width:min(29vw,190px);border-radius:9px;background:#10274ad9;border:1px solid white;pointer-events:none}
-#dragMeter:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid white}
-#dragMeter i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:15px;height:15px;background:#ffd654;border:2px solid #18274b;border-radius:100%}
-@media(orientation:portrait){#buttons.dragMode #pedals button{height:clamp(43px,7.5vh,70px)}#dragMeter{bottom:4%;width:22vw}}
+/* Full-width steering scale, separated vertically from the pedals. */
+#buttons.dragMode{bottom:36px}
+#dragMeter{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);height:13px;width:min(94%,620px);border-radius:9px;background:#10274ae8;border:1.5px solid white;pointer-events:none;box-shadow:0 2px 4px #07102699;z-index:2}
+#dragMeter.powerReady{background:linear-gradient(to right,#e13d4e 0 var(--gateLeft),#10274ae8 var(--gateLeft) var(--gateRight),#e13d4e var(--gateRight) 100%)}
+#dragMeter:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid white}
+#dragMeter i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:#ffd654;border:2px solid #18274b;border-radius:100%;box-shadow:0 0 0 1px #fff;z-index:1}
+#dragMeter.powerActive i{background:#ff5865}
+@media(orientation:portrait){#buttons.dragMode #pedals button{height:clamp(43px,7.5vh,70px)}}
 .tuning .driveModes{grid-template-columns:1fr 1.2fr 1fr}
 #buttons.dragMode~#notice{pointer-events:none;bottom:auto;top:42%;max-width:52vw}
 
@@ -706,7 +710,7 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #enterSite strong{font-size:clamp(15px,3vmin,23px)}
 #enterSite span{font-size:clamp(10px,2vmin,14px);width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #enterSite:active{background:#fff4b9}
-#enterSite:not([hidden])~#dragMeter{bottom:1.5%}
+#drive:has(#buttons.dragMode) #enterSite{bottom:36px}
 #drive:has(#buttons:not(.dragMode)) #enterSite{bottom:36%}
 @media(orientation:portrait){#enterSite{left:5%;transform:none;width:38vw}#drive:has(.leftHand) #enterSite{left:auto;right:5%}#drive:has(#buttons:not(.dragMode)) #enterSite{bottom:29%}}
 </style></head>
@@ -5591,6 +5595,13 @@ function junctionEdges(v){
 }
 // Drag steering uses speed-appropriate thresholds and separate pedal states.
 // Once sliding, use hysteresis to avoid flickering at the entry threshold.
+// Same threshold is used for physics and the red ranges on the gauge.
+function dragPowerMinimum(g){return clamp(g.s.lo*.68,34,48)}
+function dragPowerGate(g){
+ const v=g.p.v,min=dragPowerMinimum(g);
+ if(!g.gas||g.brake||g.dragBrake||v<min)return null;
+ return .94-.25*clamp((v-min)/22,0,1)-.16*clamp((v-min-22)/95,0,1)
+}
 function dragTechnique(g){
  const p=g.p,b=p.free;
  const prev=b?.tech||0,raw=clamp((Math.abs(g.steer)-3)/93,0,1);
@@ -5598,7 +5609,8 @@ function dragTechnique(g){
  if(!tech)return 0;
  const keep=prev===tech;
  const minimum=clamp(g.s.lo*[0,.68,.36][tech],[0,34,18][tech],[0,48,26][tech])*(tech===2?.75+.25*(g.prGrip??1):1);
- const angle=[0,.74,.16][tech];
+ const angle=tech===1?dragPowerGate(g):.12;
+ if(!keep&&angle===null)return 0;
  return p.v>=minimum*(keep?.67:1)&&raw>=(keep?(tech===2?.08:.25):angle)?tech:0
 }
 function freeSteering(g,dt,ds){
@@ -12853,7 +12865,7 @@ function preferences(){
    '<input type="range" id="'+id+'Range" min="'+(speed?10:0)+'" max="'+(id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  sheet('prefs','オプション','<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>指を離してタップしなければ0.28秒後に直進します。ナビは経路表示のみです。加速しながら大きくドラッグするとパワードリフト。ドラッグした指を離して0.28秒以内に走行画面をタップすると、操舵角を保ったままブレーキングドリフト。タップ後もドラッグで調整できます。ハンドブレーキは急停止専用です。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。グリップ・パワー・制動を切り替えられます。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+  (save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>指を離してタップしなければ0.28秒後に直進します。ナビは経路表示のみです。加速中に操作バーの赤い範囲までドラッグするとパワードリフト。発動位置は速度に応じて変わります。ドラッグした指を離して0.28秒以内に走行画面をタップすると、操舵角を保ったままブレーキングドリフト。タップ後もドラッグで調整できます。ハンドブレーキは急停止専用です。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。グリップ・パワー・制動を切り替えられます。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p>'+
   '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
@@ -14049,23 +14061,44 @@ const feet=new Map();
 // One-finger drag -> lift -> quick tap. Retain the steering only during
 // the tap window, and resume it from the next touch without a jump.
 const DRAG_TAP_MS=280,DRIFT_CONTINUE_MS=520;
-function dragReach(){return clamp(Math.min(innerWidth,innerHeight)*.18,56,85)}
+function dragReach(){return clamp(Math.min(innerWidth*.34,innerHeight*.48),92,220)}
+function dragExponent(){return save.response==='soft'?1.9:save.response==='fast'?1.12:1.50}
 function dragOffset(angle){
- const reach=dragReach(),exp=save.response==='soft'?1.8:save.response==='fast'?1.06:1.42;
+ const reach=dragReach(),exp=dragExponent();
  const f=clamp((Math.abs(angle)-3)/93,0,1);
  return f?Math.sign(angle)*(6+(reach-6)*Math.pow(f,1/exp)):0
+}
+function updateDragMeter(){
+ const meter=el('dragMeter'),show=!!(g?.easyDrag&&!g.p.lot&&!g.parked&&!g.done);
+ meter.hidden=!show;
+ if(!show)return;
+ const fraction=clamp(dragOffset(g.steer)/dragReach(),-1,1);
+ const gate=dragPowerGate(g),active=g.p.free?.tech===1;
+ const marker=(50+46*fraction).toFixed(2)+'%';
+ if(meter._marker!==marker){meter._marker=marker;meter.firstElementChild.style.left=marker}
+ meter.classList.toggle('powerReady',gate!=null);
+ meter.classList.toggle('powerActive',active);
+ if(gate!=null){
+  const offset=46*dragOffset(3+93*gate)/dragReach();
+  const edge=(50-offset).toFixed(2)+'%';
+  if(meter._edge!==edge){
+   meter._edge=edge;
+   meter.style.setProperty('--gateLeft',edge);
+   meter.style.setProperty('--gateRight',(50+offset).toFixed(2)+'%');
+  }
+ }
 }
 function resetDrag(){
  stick=null;dragHold=null;
  if(g){g.dragBrake=false;g.dragTech=0;steerWheel(g,0);dirty=true}
- el('dragMeter').hidden=true
+ updateDragMeter()
 }
 function expireDragHold(now=performance.now()){
  if(dragHold&&(dragHold.game!==g||panel||g.done||g.parked||g.p.lot||now>=dragHold.until))resetDrag()
 }
 function endDrag(allowTap=false){
  const last=stick;stick=null;
- if(allowTap&&last&&g?.easyDrag&&!panel&&!g.done&&!g.p.lot&&!g.parked&&g.p.v>=12&&g.brake!==2&&Math.abs(g.steer)>18){
+ if(allowTap&&last&&g?.easyDrag&&!panel&&!g.done&&!g.p.lot&&!g.parked&&g.p.v>=12&&g.brake!==2&&Math.abs(g.steer)>=14.2){
   if(last.tap&&!last.moved&&g.dragBrake){
    dragHold={game:g,drift:true,until:performance.now()+DRIFT_CONTINUE_MS};return
   }
@@ -14084,11 +14117,10 @@ function dragMove(e){
  const x=e.clientX-stick.x;
  const reach=dragReach();
  const f=clamp((Math.abs(x)-6)/(reach-6),0,1);
- const dx=Math.sign(x)*Math.pow(f,save.response==='soft'?1.8:save.response==='fast'?1.06:1.42);
+ const dx=Math.sign(x)*Math.pow(f,dragExponent());
  steerWheel(g,dx?Math.sign(dx)*3+93*dx:0);
  if(Math.abs(g.steer)<10)g.dragBrake=false;
- const meter=el('dragMeter');meter.hidden=false;
- meter.firstElementChild.style.left=(50+43*dx)+'%';
+ updateDragMeter();
  dirty=true
 }
 function clearFeet(){feet.clear()}
@@ -14190,7 +14222,7 @@ el('enterSite').addEventListener('pointerdown',e=>{
 });
 el('enterSite').onclick=e=>{if(!e.detail)enterNearby()};
 function hud(force){
- showEntry();
+ showEntry();updateDragMeter();
  const lot=g.p.lot;
  el('drive').classList.toggle('inLot',!!lot);
  if(lot){
@@ -14335,11 +14367,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.9.5';
+  document.title='ポケットラリー WORLD 2.9.6';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.9.5',button=el('worldUpdate');
+   const here='2.9.6',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

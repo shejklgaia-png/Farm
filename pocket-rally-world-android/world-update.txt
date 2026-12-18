@@ -1,5 +1,5 @@
-B3MAnAXTsYb72/GaqRoQJtYYCrjyAtiF72F6/MvRiQ1p3zSn3JZDBEV0Nwt7D8TzkRc3xpfYjchYldnK+uSIe7h41KzR/Atpk4jf9yvW9GuajMjUWG0s2ihUvaB0WE+jY/mXx+7NAdfIEEnySA3oUiKl3Edg3L72FmmJVhwxY0isOt4LQjJxYEZVPx8H4xLw4fQ3f1IaFkd4vK/y5CgCL7k/YSn++XNBOOxOW5oOoFNb02ZL4+vz72rOmicMP73Ns8w5txGyPDlP3a7ff4XD3/8jkzcaWF+fLu2DLmV00VQvO9/FDhuYHZIF0kXSy7wAiACOnCqLD6oJ4EMLzA5EvSTpAU4SJ9wZ3MxkiNx46Bt7Avg2xCu7MGASwgV/QrrpwtU0/T+CnJCdkd7Geu+97k8wcgHVqiFLNPOvjpG7XsV5r3qbZpPN1Vf3YXSz7QhN2zNpfiNulBZ6EXm4Q1ZiVgpgMVwdOIIzCfdgAI1PCp3aSea0uLHVTNi5Qr7ocRbn
-WORLD1 2.10.6
+kvAa77CHyUWWGZB/qxwl3IY9lP5dfMNYoa3rfRj5Dr9RBsMbWdbl2TS5nBBKPMsBQB/i/Y+7XPb90+quxV0XAwOur4HuakOH7Q24ssd05+XAjSKBRi2m/u13RnEv8f3hVQgb18T6r1t+P3fEoNzwJTNnRMIVEYFVIR6VVu450nV9Z97JcOPdGzsxFAv+T5lwwwX5VlySIbGAMJ8wDiT/qTSqmI4jk0mguj1s9YYsBDR5MQwHioUF8gIfCOYHnRiVKaPHoWM7HuBp4bAjbNMEyYw6mtEifvP/Sowp+J+toQPdHh5fUMWhybiCJvwVfd0FHWFnitdVTs4FFQrE2/FbvX5k1dlRaKfhq4LO6r6DPZw279VSjeuhbMHM5KMVFxncvDbDghF8rmGYRuhS0tuZaUvIQhKtelbdj+xnMlfISncL3lkje+ysGjduSfDlKjcIqjUEktxmymMG8Y28S1WTaDkFzST8QweDajrNrRaMKD+8GxXVq8s/iuPPfttAiZ/g
+WORLD1 2.10.7
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -10252,7 +10252,7 @@ const drawCity = (function () {
       const bank=line.map(p=>{
        const q=at(p,(w+side+11)*k);q.y=Math.min(p.y+3,world.ground(q.x,q.z)-1.2);return q
       });
-      paint(0,line.map(p=>at(p,k*(w+side-.15))).concat(bank.reverse()),e.city===5?'#d29869':k<0?'#81b86c':'#71a465')
+      paint(3,line.map(p=>at(p,k*(w+side-.15))).concat(bank.reverse()),e.city===5?'#d29869':k<0?'#81b86c':'#71a465')
      }
     }
     // Keep paving outside the asphalt. On a slope, a single wide strip
@@ -10352,6 +10352,32 @@ const drawCity = (function () {
      q.y=Math.min(q.y,p.y-1.3+Math.max(0,d-(e.prOpen?prHalfWidth(e,p.s)+12:22))*.41)
     }
    }
+  }
+  // Cut the *whole triangle footprint*, not merely vertices close to the
+  // centreline. Roads may lie inside a large triangle without touching any
+  // vertex, and corner heights that pass the old radial test may still
+  // interpolate above the asphalt. Apply this once per streamed sector.
+  const cutFloor=(x0,z0,x1,z1,y,pad=0)=>{
+   if(!island||!Number.isFinite(y))return;
+   const l=floor((x0-pad)/step),r=floor((x1+pad)/step);
+   const a=floor((z0-pad)/step),b=floor((z1+pad)/step);
+   for(let i=l;i<=r+1;i++)for(let j=a;j<=b+1;j++){
+    const q=field.get(i*128+j);if(q)q.y=min(q.y,y-.72)
+   }
+  };
+  // Packed paint polygons contain the geometry actually rasterised, not a
+  // centreline approximation. Their minimum height is a safe bound.
+  function cutPaint(mark,pad=0){
+   let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity,y=Infinity;
+   for(let i=mark.start;i<mark.end;i+=3){
+    const x=mark.xyz[i],z=mark.xyz[i+1];
+    x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z);y=min(y,mark.xyz[i+2]+mark.lift)
+   }
+   cutFloor(x0,z0,x1,z1,y,pad)
+  }
+  function cutPoints(points,pad=0){
+   const xs=points.map(p=>p.x),zs=points.map(p=>p.z),ys=points.map(p=>p.y);
+   cutFloor(min(...xs),min(...zs),max(...xs),max(...zs),min(...ys),pad)
   }
   function raised(p,u,h){const q=at(p,u);q.y+=h;return q}
   for(const e of roads){
@@ -10636,6 +10662,37 @@ const drawCity = (function () {
      }
      if(shore&&d!==7)put(at(p,side*(ed+4.6)),'post',1.16,0);
     }
+   }
+  }
+  if(island){
+   // Main carriageways, the exact junction outlines, expanded beaches and
+   // offroad fields (including their actual variable widths); pad reaches
+   // the pavements so the kerb cannot be buried by a neighbouring triangle.
+   for(const tile of tiles){
+    if(++budget%24===0)yield;
+    for(const mark of tile.paint[1])cutPaint(mark,6.5)
+   }
+   // The six inter-city links are owned by sector 6, but their approaches
+   // also overlap island terrain. Cut those sections in the island mesh.
+   for(const e of world.links){
+    if(!e.link.includes(id))continue;
+    for(let s=e.lo;s<e.hi;s+=12){
+     const a=roadPoint(e.id,s),b=roadPoint(e.id,min(s+12,e.hi));
+     cutPoints([at(a,-e.width),at(a,e.width),at(b,-e.width),at(b,e.width)],1.8)
+    }
+   }
+   // The ground below buildings is not allowed to enter the ground floor.
+   // Use the lot's actual local frame, including the sloping garage ramp.
+   for(const site of world.sites)if(site.city===id){
+    const q=layouts[id][site.type],end=q.wall+11;
+    for(let v=0;v<end;v+=5){
+     const w=min(end,v+5);
+     cutPoints([lotPoint(site,-14,v),lotPoint(site,14,v),lotPoint(site,-14,w),lotPoint(site,14,w)],.6)
+    }
+   }
+   for(const cell of cells)for(const o of cell.stuff)if(o.type==='wall'){
+    const x=abs(o.u)*o.dx+abs(o.w)*o.dz,z=abs(o.w)*o.dx+abs(o.u)*o.dz;
+    cutFloor(o.x-x,o.z-z,o.x+x,o.z+z,o.y,.35)
    }
   }
   const batches={land,walks:bucket(walks),tiles:bucket(tiles),hills:bucket(hills),cells:bucket(cells),tubes};
@@ -11305,6 +11362,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      if(y>=0&&y<H)rgb.fill(0xffedeb98,y*W+x,y*W+min(W,x+3+floor(i*.22)))
     }
    }
+   kind=7;
    for(const part of built.values())if(part.land.length)plane(part.land,'#94cb78');
    ground.length=0;
    for(const part of built.values())for(const tile of local(part.hills,cx,cz,range+48)){
@@ -15065,11 +15123,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.6';
+  document.title='ポケットラリー WORLD 2.10.7';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.6',button=el('worldUpdate');
+   const here='2.10.7',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

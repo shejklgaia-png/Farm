@@ -6270,7 +6270,9 @@ function prFreightReceipt(j){return j?.v===3?'prFreightIntlPaid':j?.v===2?'prFre
 function prFreightLimit(g,road){
  if(!prFreightContract(g))return 55;
  const roadLimit=road.kind==='express'||road.zone===5?55:[1,2,6,7].includes(road.zone)?45:50;
- const q=prWeatherEvent,cap=q?.world===world&&q.city===road.city&&prWeatherLevel(prHours)>.05?
+ // The two halves of a connecting road belong to different climates.
+ const city=prWeatherCity(road,road.link&&g.p?roadAt(g.p):undefined);
+ const q=prWeatherEvent,cap=q?.world===world&&q.city===city&&prWeatherLevel(prHours)>.05?
  ({rain:46,thunder:39,snow:36,blizzard:29,sand:32,fog:35}[q.kind]??55):55;
  return Math.min(roadLimit,cap)
 }
@@ -22086,11 +22088,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.42';
+  document.title='ポケットラリー WORLD 2.10.43';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.42',button=el('worldUpdate');
+   const here='2.10.43',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

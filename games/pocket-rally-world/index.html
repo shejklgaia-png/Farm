@@ -8404,8 +8404,13 @@ function meetingAIStep(g,dt){
   const p=ai.p,s=ai.stats,geo=geometry(p),beforeJump=prJumpBefore(p,g);
   if(g.meeting.street&&g.time>1.5&&!p.arc){const target=roadSide(p.h,p.left)*PR_LANE_OUT;p.lane+=clamp(target-p.lane,-dt*2.0,dt*2.0);p.aim=p.lane}
   const cap=p.arc?.cap||Infinity;
-  const e=direction(p).road,power=e.prCountry&&!p.arc?prGrip(e,ai.car):1;
-  p.v=clamp(Math.min(cap,s.top*ai.skill*power-geo.grade*36,p.v+dt*(s.accel*ai.skill*power-geo.grade*11)),0,s.top);
+  const e=direction(p).road,stageSurface=g.meeting.course&&!e.prCountry&&!p.arc&&!!e.prOpen&&e.prOpen!=='tarmac';
+  const power=(e.prCountry&&!p.arc||stageSurface)?prGrip(e,ai.car):1;
+  // The same domestic dirt that limits the player limits this rival. Crossing
+  // onto loose ground must shed overspeed over time, not erase it in a frame.
+  let target=s.top*ai.skill*power-geo.grade*36;
+  if(stageSurface&&power<1)target=Math.max(target,p.v-49*dt);
+  p.v=clamp(Math.min(cap,target,p.v+dt*(s.accel*ai.skill*power-geo.grade*11)),0,s.top);
   let ds=p.v*dt/3.6/geo.stretch;p.dist+=ds;
   if(p.arc){p.arc.s+=ds;if(p.arc.s>=p.arc.len){p.left-=p.arc.s-p.arc.len;p.arc=null}}
   else{
@@ -22646,11 +22651,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.57';
+  document.title='ポケットラリー WORLD 2.10.58';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.57',button=el('worldUpdate');
+   const here='2.10.58',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

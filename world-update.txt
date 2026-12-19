@@ -1,5 +1,5 @@
-hgHOc8IJqQSf8vSANwUbCNUJnBUcmF931DTJSBzRfFcYvZTX828R4VMc5imBsRsUBvovQfJ/+wZDqt9eNbjsOd97cL1yLXvl79MFfTqGSo+pbm0MtBQQOqXh5cEQWnhiRmuC6d8YFzvsKayQQk/o2olt8fYV+KEbnzVt7bs6srRJX4YZR8nUb7lx/U6LaGzYlKXfjKQLP+40ldKUS3eWgSWDJ1mh57s+kQxmSmgC9K/thF2O/cL4kFkOM634XPRLmagb2+f74TL59SNhPsy01emLwye0Oz7YPHCiNrZGc5Eobog5jed+Bg6bPp7m1lO/laru6mZkhz7PuKk4o1zL9hpN5FgW1sTfQi3QmPSOykUF6CsnwM9IoLRFE337zxbVULVN+Zq4ipbNUCdNyNMt0gwF47xWvvOzFh7lcuiI/DT0vUTb8sTfSmLv+FY2ObMGpNyrXWAyrEX1NhJMssQimg+bvUKHUb2SATEWJzA/s4WI/NUSgChowiCKX1OIu/tS
-WORLD2 2.10.18
+ifMAeTWTDk9jgYLVuQ4/3NAZaP5ZVROlC0AP9K1cBNpJ3opglC/30k57UK9+cDbziCSIlkFQqZAUhGssGzc1Q+Myjg530dnnZXSC5lr4i4/tI4XX/KlaqD8/xl7yJo6fpN0B5mPmpSbDpvaes8DaHp3wfOFnygI4aoJDqmq7IYhlp+i7PBD14Gy1O152gkCLaTHt8aeQkKKu4jEGYUGtvypmU+UY03TLUsR54p08zsnlDXMHxz8yDHY6WBAi3pz1yEYz4GAPHXiQeB1LkaC1Ntjs1R1ntBt8/vy6cyHcyWh01yurPzFJTO3a27rbFNXeGJiqhw/scAiLR02FvHkVsFegsDAzhKdFPNPMLyw9309JY5jUoJtdIMUn3mSs7f6bcfe39AlU2WEZnFDl6q1N+v7uv+hwUFo44TBHI21XAE554NuNHcBCzQC17R9HRCYO6hfcTq5C7KGsxPCJIt0k6RNdg6oi1BdAr6r/yyFc5SsFMHLmwN1swYaatm1UhcFe
+WORLD2 2.10.19
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1311,11 +1311,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 
 /* Shape uses the viewport height as a cap, never landscape/tablet modal proportions. */
 #overlay .prHeldPhone{
- --pr-screen-w:min(82vw,354px,calc((100dvh - 16px)*71/165));
+ --pr-screen-w:min(82vw,354px,calc((100dvh - 16px)*71/209));
  width:var(--pr-screen-w);height:calc(var(--pr-screen-w)*165/71);max-height:none;min-width:0;box-sizing:border-box;
  color:#172636;background:#14212b;border:4px solid #141e27;
  border-radius:clamp(15px,4vmin,26px);
- outline:1px solid #8996a0;overflow:visible;position:relative;
+ outline:1px solid #8996a0;overflow:visible;position:relative;top:clamp(-19px,-2.35dvh,-7px);
  box-shadow:0 15px 48px #040b14ba,inset 0 0 0 1px #667580;
 }
 .prHeldPhone .prEarpiece,.prHeldPhone .prPhoneChin{flex:none;display:grid;place-items:center;min-height:11px;pointer-events:none}
@@ -16816,6 +16816,27 @@ function chaseCamera(W,H,g,low){
   Object.assign(cam,{a:az,x:b.x-arm*(Math.sin(aimAngle)-geo.skew*Math.cos(aimAngle)),z:b.z-arm*Math.cos(aimAngle),
    f:lens,subjectDepth:boom,eye:q.eye,horizon:H*(.67+q.dy)-ratio*q.eye,
    grade:0,bend:0,panorama:false,lofty:q.eye>5,tint:0});
+  if(e.tunnel&&cam.inside&&q.eye>5){
+   // Keep the photograph camera from occupying the opaque roof skin.
+   // This only changes the small gap between the inner ceiling and
+   // a safe exterior view, never the normal driving camera.
+   const start=e.lo+e.mouth,end=e.lo+e.exit,count=Math.ceil((end-start)/6),ds=(end-start)/count;
+   const jAt=Math.floor((at-start)/ds),span=Math.ceil((arm+14)/ds);
+   let nearest=Infinity,surface=null;
+   for(let j=Math.max(0,jAt-span);j<Math.min(count,jAt+span+1);j++){
+    const u=roadPoint(e.id,start+j*ds),v=roadPoint(e.id,start+(j+1)*ds),x=v.x-u.x,z=v.z-u.z,l=x*x+z*z;
+    if(!l)continue;
+    const t=((cam.x-u.x)*x+(cam.z-u.z)*z)/l;
+    if(t<0||t>1)continue;
+    const d=Math.hypot(cam.x-u.x-t*x,cam.z-u.z-t*z);
+    if(d<e.width+1.78&&d<nearest){nearest=d;surface=u.y+t*(v.y-u.y)+e.roof}
+   }
+   const y=cam.alt+cam.eye;
+   if(surface!==null&&y>=surface+.035&&y<surface+1.64){
+    cam.eye=surface+1.64-cam.alt;
+    cam.horizon=H*(.67+q.dy)-ratio*cam.eye;
+   }
+  }
   return {cam,look:0,portrait,high:false,side:false,b}
  }
  return {cam,look,portrait,high,side,b};
@@ -19626,23 +19647,42 @@ function phPrice(x,type){
 }
 function phTitle(){return (ph.from?'在庫':'')||prApps[ph.app]?.[0]||'スマホ'}
 function prPhoneGrip(side){
- // Handset and posed hand share one uniform millimetre scale. Clip at the viewport, not the graphic.
- const mirror=side==='right'?' transform="translate(71 0) scale(-1 1)"':'';
- const palm=`<g data-geometry="palm" fill="#b88264" stroke="#58392e" stroke-width=".72" stroke-linejoin="round">
-<path d="M-49 198L-42 169C-39 151-31 129-21 118C-16 112-11 106-6 98C0 91 11 87 23 90L45 102C51 106 49 117 44 125C48 128 49 135 45 142C45 148 41 153 34 155C33 161 28 166 19 168L9 169C2 175-1 183-3 192L-7 210Z"/>
-<path fill="#d39b79" stroke="none" d="M-40 176C-35 157-27 135-17 123C-11 117-8 111-4 110L19 117C17 137 9 155-4 169C-11 176-13 186-15 192L-40 188Z"/>
-<path fill="#a26c53" d="M-4 160C3 158 7 158 14 158L24 158C29 158 31 161 30 164C28 167 24 168 19 168L3 170" stroke-linecap="round"/>
-<path fill="#2d404d" stroke="#182632" d="M-44 174C-32 185-20 192-6 189L-14 223L-61 212Z"/>
-<path fill="none" stroke="#607785" d="M-46 178C-30 189-21 195-7 193"/>
-</g>`;
- const thumb=`<g data-geometry="thumb" transform="translate(-10 0)">
-<path fill="#ba8364" stroke="#5b3a2c" stroke-width=".75" d="M-30 150C-24 140-18 130-12 122C-8 116-2 110 3 106C6 103 10 102 12 105C15 109 12 112 9 115L2 123C-2 129-4 136-10 143C-14 150-21 156-27 157"/>
-<path fill="#dea583" d="M-22 142C-17 133-12 125-7 120C-1 113 5 107 9 106C11 106 12 109 9 112C5 116 1 119-3 124C-7 130-11 141-18 146Z"/>
-<path fill="#e7b49a" d="M5 106C8 104 11 104 12 106C12 108 10 110 8 110L5.5 110C4 109.5 4 108 5 106Z"/>
-<path fill="none" stroke="#98684f" stroke-width=".65" stroke-linecap="round" d="M-3 117L0 119M-18 135C-15 135-13 136-12 137"/>
-</g>`;
- const mask='<defs><mask id="prGripOcclusion" maskUnits="userSpaceOnUse" x="-100" y="-20" width="271" height="260"><path fill="white" d="M-100-20H171V240H-100Z"/><rect x="0" y="0" width="71" height="165" rx="4.8" fill="black"/></mask></defs>';
- return '<svg class="prPhoneGrip '+side+'" aria-hidden="true" focusable="false" viewBox="0 0 71 165" xmlns="http://www.w3.org/2000/svg">'+mask+'<g data-pose="true"'+mirror+'><g mask="url(#prGripOcclusion)">'+palm+'</g>'+thumb+'</g></svg>';
+ // Independent right-hand construction in the same 71 × 165 coordinate space as the handset.
+ const mirror=side==='left'?' transform="translate(71 0) scale(-1 1)"':'';
+ return `<svg class="prPhoneGrip ${side}" aria-hidden="true" focusable="false" viewBox="0 0 71 165" xmlns="http://www.w3.org/2000/svg"><g data-pose="true"${mirror}><defs>
+ <linearGradient id="prGripSkin" x1="0" y1=".55" x2="1" y2=".45" gradientUnits="objectBoundingBox">
+  <stop stop-color="#a76e52"/><stop offset=".48" stop-color="#c8906e"/><stop offset=".81" stop-color="#e1ad8a"/><stop offset="1" stop-color="#d69c79"/>
+ </linearGradient>
+ <linearGradient id="prGripFold" x1="0" y1=".8" x2=".8" y2="0" gradientUnits="objectBoundingBox">
+  <stop stop-color="#ad7657"/><stop offset="1" stop-color="#e2ad8a"/>
+ </linearGradient>
+ <mask id="prGripDeviceCut" maskUnits="userSpaceOnUse" x="-30" y="-2" width="165" height="260">
+  <path fill="white" d="M-30-2H135V258H-30Z"/><rect width="71" height="165" rx="4.7" fill="black"/>
+ </mask>
+</defs>
+<g mask="url(#prGripDeviceCut)" fill="url(#prGripSkin)" stroke="#694637" stroke-width=".65" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-7 137C-3 141 1 146 8 148C22 152 46 144 61 130C68 120 70.4 113 70.65 103C70.68 94 70.92 86 70.9 80C69.6 75 69.3 70 69.8 64C70 60 71 55 73 54C76 52 79 55 80 59C82 66 83 70 88 76C91 80 94 87 94 94C94 103 98 110 100 119C102 127 99 139 98 149C96 169 96 179 100 190C106 207 117 230 125 252L65 252C63 239 59 221 55 211C52 202 44 195 34 188C22 180 12 169 3 156C-1 149-5 144-7 137Z"/>
+ <path fill="url(#prGripFold)" stroke="none" d="M6 157C18 159 27 170 45 173C58 175 72 165 77 154C82 143 78 136 83 123C91 129 94 143 92 155C91 170 88 182 80 190C73 196 62 195 51 199C48 194 41 190 34 185C23 178 12 168 6 157Z"/>
+ <path fill="#845744" stroke="none" opacity=".45" d="M70.65 79C72.2 86 73.4 96 72.3 107C71.6 119 72.1 132 71 143L68.7 139L69.1 86Z"/>
+ <path fill="#b77c5c" stroke="none" d="M47 198C58 199 66 196 72 193C77 190 86 187 96 184L100 192C91 193 83 199 74 206C65 214 61 216 58 221L55 211C53 206 50 202 47 198Z"/>
+ <path fill="none" stroke="#8d5d46" stroke-width=".85" opacity=".8" d="M28 173C32 175 40 184 43 191M50 193C62 190 71 183 81 178M54 201C59 202 64 198 69 196"/>
+ <path fill="none" stroke="#edbc9b" stroke-width="1" opacity=".7" d="M90 174C88 181 84 185 79 188M76 214C78 218 81 225 83 231"/>
+ <g data-geometry="wrapped-fingers" fill="url(#prGripFold)">
+  <path data-digit="index" d="M8 50C3 47-2 46-6 47C-11 47-14 51-13.7 55C-13.4 59-10 64-6.5 67C-3 70 2 72 7 72Z"/>
+  <path data-digit="middle" d="M8 74C3 72-3 73-6.8 76C-11 79-12 84-10.8 88C-9 92-6 95-2 96C1 97 6 98 8 97Z"/>
+  <path data-digit="ring" d="M7 100C2 97-4 95-9 97C-15 99-18 105-15.5 110C-13 115-7 120-1 121C3 122 8 118 10 114Z"/>
+  <path data-digit="pinky" d="M8 124C3 121-2 119.5-7 121C-13 122.5-19 127-18.8 132C-18.6 137-15 141-10 144C-4 148 1 152 7 154L11 142Z"/>
+  <path stroke="none" fill="#efb693" opacity=".6" d="M-11 57C-13 54-10 50-7 50C-4 49-2 50-1 52C0 56-2 62-5 63C-7 62-9 60-11 57ZM-9 84C-8 80-5 77-2 77C1 78 1 82-.1 85C-1 89-2 92-4 92C-7 90-9 87-9 84Z"/>
+  <path fill="#dfab92" stroke="#ae765b" stroke-width=".54" d="M-9 104C-6 102-3 103-2 106C-1.5 108-2.5 112-4 114C-7 113.5-10 111-10.5 109C-11 107-10.2 105-9 104ZM-12.5 129C-10.5 126-7 126.4-5 128C-3 129.5-3 133-4.8 135.5C-7 137-9 136-11 134.6C-13 133-13.4 131-12.5 129Z"/>
+  <path fill="none" stroke="#efbda1" stroke-width=".72" opacity=".8" d="M-9.2 107C-7.4 105.7-5.2 106-4.1 107.4M-11.3 131C-10 129.1-7.8 129.2-6.6 130.1"/>
+  <path fill="none" stroke="#9b684e" stroke-width=".55" opacity=".8" d="M-10 59C-8 63-5 67-2 69M-10 88C-8 92-5 94-2 95M-14 111C-12 115-8 117-5 118M-16 136C-13 140-9 143-6 144"/>
+ </g>
+</g>
+<g data-geometry="thumb" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M74 55C76 54 77 57 78 61C79 65 77 69 75 70C72 70 71 67 71 64C71 60 72 56 74 55Z" fill="#e9b79b" stroke="#bb825f" stroke-width=".52"/>
+ <path d="M76 79C79 81 82 80 85 79M80 86C83 87 86 86 89 84M82 117C86 114 90 115 94 116" fill="none" stroke="#9a684f" stroke-width=".7" opacity=".77"/>
+ <path d="M88 88C90 96 88 102 92 111" fill="none" stroke="#efba98" stroke-width="1.1" opacity=".8"/>
+</g></g></svg>`;
 }
 function phShell(html,heading,back='home'){
  if(ph.local&&inShop()){
@@ -20889,11 +20929,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.18';
+  document.title='ポケットラリー WORLD 2.10.19';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.18',button=el('worldUpdate');
+   const here='2.10.19',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

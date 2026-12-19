@@ -1,5 +1,5 @@
-P5Lp3ToydDlaiHbOg08NsuabM1yrdl8gm4KIUCb2ub/9dHl6cMn07rEzVbpu6kexx/UkRodnwvlX7UDISsdXv/sM/XiMxcOdwkgqqqrWkOl5wvy8aiDfokEFsbQMjZeVI3+3k7ekaOG2tG9hqmZHC01XnNvH5WFbviRBu4+BDWOi6h5fitNy4GbLd4Wxg7DM8N5dq829V0v47JtAB7F+8HiHEGgzM3+6/F0A5nE1R4eY77VArFAglmPOwNx/v17P/VZIj1GCCvrGl0Gls2/q7EEfyMKyzrXori6iVuyIN31kOvC/jRTUI/7A5ZVujhgtvENAlELG9/0RB9Xwzbn+ii9dI8Zo9LPTKlUMc8nfKoO9rfJ6RTcm8EUsFSKxT8c1MIpgT3UKU7WMkB1WztblieSQh0PMWBw+I08F1e4p1orcF+t09ZlhHt58f0hbHp/13mhshPjabOimC07a+mhu3yY7kENXDGMUcdkdmY6uk3tBw4kngEJx+AuPDvvEdwjb
-WORLD2 2.10.61
+UaIp1cSow4gUDejGTxAQRfHG0QT9JXNZEDAtLnrbTWPdaOuGh5AA+8DaDtzyDvM/fD/LxjxqnU/Ymx74XgSrG0ZCI1k76F9gGZ7YtmhsF1anK/X/tLhxkf/2tYH8srEUoHRBgCGI4JMJyepZPvoeBIrNyt1JAt/hcL8ufvc+VdPrjFEFngG7BGAYFoeS3E+50j5/D2STif/BlBxXjst0aOr775ymiTwjJD+MIVXwj7eoZq8CVaxINyMIrdxJ3FpP1EyS53XXa6uSEHaRT6Kt5cySiUCMEhItFU1Jrg0d0Ld5kY2agizE5i+oUlab47URMWNDVkP8+VjEhcx6ySRA6ZUaKlQRFu0z763TEgg2/KCeFpRxGodNUdTyK8y1iSI5Y9enUtHgOlCly9047A7moqpiHVZsxBRoYnMiCusRNd43847tufWRP3XYnZ6GE7VcF4fpOvakZTarEcXGveUGn/BbRixnsge0xbbPJBeFDvr3o/bca+9Vv6pDPE1Uabvo
+WORLD2 2.10.62
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -727,6 +727,10 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 #dragMeter.underReady{background:linear-gradient(to right,#428cce 0 var(--underL),#10274ae8 var(--underL) var(--underR),#428cce var(--underR) 100%)}
 #dragMeter.dragBraking{background:linear-gradient(to right,#d08036 0 var(--brakeFill),#10274ae8 var(--brakeFill) 100%)}
 #dragMeter.brakeSlide{background:#cf782f}
+.prCornerGuide{background:#f4f7f9;border:1px solid #bbc9d4;border-radius:6px;padding:9px;color:#263748;margin:10px 0}
+.prCornerGuide h3{margin:0 0 6px!important}.prCornerCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:6px}
+.prCornerCard{display:flex;align-items:center;gap:6px;background:white;padding:5px;border-inline-start:3px solid var(--ink);color:var(--ink);min-width:0}
+.prCornerCard svg{display:block;flex:0 0 48px;width:48px;height:48px}.prCornerCard strong,.prCornerCard span{display:block}.prCornerCard strong{font-size:13px}.prCornerCard span,.prCornerGuide p{font-size:12px;line-height:1.5;color:#314658}.prCornerGuide p{margin:7px 0 0}
 #dragMeter.brakeSlide i{background:#ffebc1}
 #dragMeter:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid white}
 #dragMeter i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:#ffd654;border:2px solid #18274b;border-radius:100%;box-shadow:0 0 0 1px #fff;z-index:1}
@@ -4743,7 +4747,7 @@ function tune(o){
  const grip=(o.prWinterDampers?6:0)+f[6]+[0,12,-8][o.wheels]+[0,8,-6][o.wing];
  const lo=64+[0,7,-12][o.wheels], hi=146+[0,-13,17][o.wheels]+[0,6,-3][o.wing];
  return {top:top+(o.series===1?16:o.series===2?5:0),accel:accel+(o.series===1?3:o.series===2?5:0),
-  brake,grip:grip+(o.series===2?9:0),lo,hi,shield:f[7],body:o.body};
+  brake,grip:grip+(o.series===2?9:0),lo,hi,shield:f[7],body:o.body,fuelUse:prFuelUse(o),tankL:prVehicleService(o)[0]};
 }
 const sessionLotSeed=Date.now()>>>0;
 // Keep the original 0..400 save scale. The UI and camera use half-degrees.
@@ -4807,13 +4811,41 @@ const services=[
 const scenicNames=['丘陵道路','激坂','高架道路','地下トンネル'];
 const carId=o=>fleet.findIndex(f=>f[0]===o.body);
 const carName=o=>PRcars[o.prid]?PRcars[o.prid].make+" "+PRcars[o.prid].name:fleet[carId(o)][1]+(['',' RS',' RX'][o.series||0]);
+// Gameplay balance, not manufacturer specifications. Stored fuel and condition
+// remain normalized percentages (including old garages, auctions and freight).
+// Tuple: full tank in litres / service-life points. The common fuel abstraction
+// is explicitly labelled L-equivalent for the electrified catalogue.
+const prServiceFleet=[[58,95],[32,98],[150,170],[200,195],[78,132],[50,98],[220,180],[65,125],[78,160],[77,136],[62,121],[85,154],[94,140],[240,215],[200,190],[17,83],[11,101],[21,97],[7,76],[15,87]];
+const prServiceCat=[null,[62,104],[48,94],[78,91],[90,92],[77,110],[71,113],[46,100],[32,98],[38,119],[41,101],[50,112],[62,122],[67,130],[73,148],[82,162],[90,157],[78,145],[185,174],[220,188],[310,197],[275,193],[66,149],[95,128],[82,112],[92,117],[59,115],[78,85],[64,106],[57,120],[85,127],[48,96],[43,99],[64,127],[195,187],[230,208],[240,204],[99,142],[23,86],[113,174],[67,110]];
+const prServiceShape={ambulance:[78,132],taxi:[62,121],police:[65,125],buggy:[42,130],roadster:[47,94],artic:[310,197],double:[285,196],tractor:[125,205],tanker:[285,210],trailer:[360,210],monster:[110,185]};
+function prVehicleService(o){
+ const m=PRcars[o.prid];if(!m)return prServiceFleet[carId(o)]||prServiceCat[11];
+ if(m.id===1013)return [75,153]; // leased medium-duty Elf; full-size freight is not its class
+ if(m.cat===8||m.cat===9)return prServiceCat[m.cat]; // micro flatbeds and vans, not heavy trucks
+ if(m.exige>=0)return m.exige<2?[43,94]:[48,96];
+ return prServiceShape[m.shape]||prServiceCat[m.cat]||prServiceCat[11]
+}
+// Litres consumed on the same route relative to a 50 L / 1.00x sedan.
+const prUseFleet=[1.2,.70,2.15,2.85,1.4,1,2.85,1.18,1.35,1.38,1.03,1.45,1.6,3.05,2.8,.47,.33,.48,.22,.39];
+const prUseCat=[0,1.16,1.05,1.48,1.75,1.3,1.4,.91,.70,.78,.85,1,1.06,1.14,1.24,1.38,1.47,1.35,2.45,2.85,3.1,3,1.31,1.6,1.62,1.68,1.22,1.55,1.43,.9,1.36,.97,.84,1.19,2.82,3.04,3.1,1.58,.55,1.85,1.33];
+const prUseShape={ambulance:1.4,taxi:1.03,police:1.18,buggy:1.09,roadster:1,artic:3.45,double:3.15,tractor:2.16,tanker:3.24,trailer:3.55,monster:2.23};
+function prFuelUse(o){
+ const m=PRcars[o.prid];if(!m)return prUseFleet[carId(o)]||1;
+ if(m.id===1013)return 1.56;
+ if(m.cat===8||m.cat===9)return prUseCat[m.cat];
+ if(m.exige>=0)return m.exige<2?1.07:1.18;
+ return prUseShape[m.shape]||prUseCat[m.cat]||1
+}
+const prServiceUnit=o=>PRcars[o.prid]?.cat===29?'L相当':'L';
+const prTankLabel=o=>(prVehicleService(o)[0]*o.fuel/100).toFixed(1)+' / '+prVehicleService(o)[0]+' '+prServiceUnit(o);
+function prVehicleImpact(o,points){o.hp=Math.max(0,o.hp-points*100/prVehicleService(o)[1])}
 function serviceCost(o,key,amount){
  const n=Math.min(100-Math.min(100,o[key]),amount);
- return Math.ceil(n*(key==='fuel'?1:1.6))
+ const [litres,strength]=prVehicleService(o);return Math.ceil(n*(key==='fuel'?litres*2:strength*1.6)/100)
 }
-function serviceCar(save,key,amount){
+function serviceCar(save,key,amount,o=save.cars[save.n]){
  if(!['fuel','hp'].includes(key)||![25,100].includes(amount))return false;
- const o=save.cars[save.n],cost=serviceCost(o,key,amount);
+ const cost=serviceCost(o,key,amount);
  if(cost<1||save.cash<cost)return false;
  o[key]=Math.min(100,o[key]+amount);save.cash-=cost;return true
 }
@@ -7435,24 +7467,25 @@ function junctionEdges(v){
 // Speed-dependent grip demand, with no road-direction correction.
 function dragRaw(g){return clamp((Math.abs(g.steer)-3)/93,0,1)}
 function dragUnderGate(g){
- if(g.brake===2)return 1;
+ // Front push belongs to deep lateral input, never to a deliberate pull-back.
+ if(g.brake===2||(g.dragBrake||0)>=.32)return 1;
  const relief=1+.32*clamp((g.dragBrake||0)/.55,0,1);
- const limit=(72+clamp((g.s.grip-82)*.48,-18,20))*Math.sqrt(g.prGrip??1)*relief;
- return clamp(Math.pow(limit/Math.max(1,g.p.v),1.5),.20,1)
+ const limit=(86+clamp((g.s.grip-82)*.48,-18,20))*Math.sqrt(g.prGrip??1)*relief;
+ return clamp(Math.pow(limit/Math.max(1,g.p.v),1.5),.60,1)
 }
 function dragUnderAmount(g){
- return clamp((dragRaw(g)/dragUnderGate(g)-1)/.72,0,1)*(1-clamp((g.dragBrake||0)/.66,0,1))
+ return clamp((dragRaw(g)/dragUnderGate(g)-1)/.72,0,1)*(1-clamp((g.dragBrake||0)/.32,0,1))
 }
 function dragOverAmount(g){
  const brake=g.dragBrake||0,raw=dragRaw(g);
- if(g.brake===2||brake<=.12||g.p.v<18)return 0;
- return clamp((brake-.12)/.5,0,1)*clamp((raw-.12)/.55,0,1)*clamp((g.p.v-18)/22,0,1)
+ if(g.brake===2||brake<=.32||g.p.v<24)return 0;
+ return clamp((brake-.32)/.5,0,1)*clamp((raw-.32)/.55,0,1)*clamp((g.p.v-24)/22,0,1)
 }
 function dragTechnique(g){
  if(g.brake===2)return 0;
  const p=g.p,keep=p.free?.tech===2,brake=g.dragBrake||0;
- const minimum=clamp(g.s.lo*.36,18,26)*(.75+.25*(g.prGrip??1));
- return brake>=(keep?.50:.66)&&p.v>=minimum*(keep?.67:1)&&dragRaw(g)>=(keep?.10:.18)?2:0
+ const minimum=clamp(g.s.lo*.50,28,38)*(.75+.25*(g.prGrip??1));
+ return brake>=(keep?.62:.78)&&p.v>=minimum*(keep?.75:1)&&dragRaw(g)>=(keep?.42:.60)?2:0
 }
 function freeSteering(g,dt,ds){
  const p=g.p;
@@ -7464,7 +7497,9 @@ function freeSteering(g,dt,ds){
  b.contact=Math.max(0,(b.contact||0)-dt);
  const against=b.contact>0&&raw*b.wall>0;
  const input=raw*(.62+.38*Math.abs(raw))*(against?.12:1);
- const drift=g.padTech!=null?g.padTech===2&&Math.abs(raw)>.04:g.sim?g.brake===1&&Math.abs(raw)>.435:g.raceKey.startsWith('drift');
+ // Never interpret an assisted navigation turn as the driver's drift request.
+ const handLock=Math.abs(raw)>=(b.tech?.44:.62);
+ const drift=g.assistSteer==null&&(g.padTech!=null?g.padTech===2&&handLock:g.sim?g.brake===1&&handLock:g.raceKey.startsWith('drift'));
  const tech=g.brake===2?0:g.easyDrag?g.dragTech===2?2:0:drift&&p.v>=(b.tech?g.s.lo*.68:g.s.lo)?2:0;
  if(tech>b.tech){
   if(!b.tech){g.drifts++;g.combo++;g.chain=7;harm(g,14)}
@@ -8454,7 +8489,7 @@ function meetingAIStep(g,dt){
  if(g.cool<=0&&g.p.v>9){
   const b=pose(g.p);
   for(const ai of g.racers)if(!ai.finished&&trafficNear(ai.p,b,6)&&separation(b,pose(ai.p))<1.9){
-   g.hurt++;g.cool=1.2;g.p.v*=.80;g.car.hp=Math.max(0,g.car.hp-3);g.fx.hit=.6;event(g,'hit');break
+   g.hurt++;g.cool=1.2;g.p.v*=.80;prVehicleImpact(g.car,2.5);g.fx.hit=.6;event(g,'hit');break
   }
  }
 }
@@ -8739,7 +8774,7 @@ function advanceTraffic(g,dt,inLot){
    a.clearing=false
   }
   if(g.cool<=0&&p.v>9&&gap<2.18){
-   g.hurt++;g.car.hp=Math.max(0,g.car.hp-(s.body==='dump'?4:9));harm(g,Math.min(26,9+Math.round(p.v*.086)));p.v*=s.body==='dump'?.79:.44;p.boost=0;
+   g.hurt++;prVehicleImpact(g.car,7);harm(g,Math.min(26,9+Math.round(p.v*.086)));p.v*=s.body==='dump'?.79:.44;p.boost=0;
    if(p.arc)p.arc.fast=false;
    g.fx.hit=1;g.cool=1.6;g.combo=0;event(g,'hit','接触！');
   }
@@ -8869,7 +8904,9 @@ function step(g,dt){
  g.car.odo+=travel;
  const burn=travel*(1+(p.v/210)**2*.42+Math.max(0,geo.grade)*1.35+(p.boost?1:0))/140;
  const fuel=g.car.fuel;
- g.car.fuel=Math.max(0,fuel-burn);
+ // Old distance formula expressed in % of the reference 50 L tank.
+ const litresUsed=burn*(50/100)*.25*s.fuelUse;
+ g.car.fuel=Math.max(0,fuel-litresUsed*100/s.tankL);
  if(fuel>15&&g.car.fuel<=15)event(g,'tap','燃料残り15% ・ 地図から給油所へ');
  if(fuel>0&&!g.car.fuel)event(g,'tap','予備燃料 ・ 32 km/h 制限');
  if(p.arc){
@@ -19922,6 +19959,14 @@ function prShowOption(group){
  for(const b of pref.querySelectorAll('[data-pr-opt]'))b.setAttribute('aria-pressed',String(b.dataset.prOpt===group));
  for(const block of pref.querySelectorAll('[data-pr-panel]'))block.hidden=block.dataset.prPanel!==group;
 }
+// Diagrams show paths from above; dashed line = intended line, wheel marks = axle losing grip.
+function prCornerGuide(){
+ const f=(color,title,path,car,skid,detail)=>'<div class="prCornerCard" style="--ink:'+color+'"><svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M7 42 Q7 12 42 8" stroke="#748497" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/><path d="'+path+'" stroke="currentColor" stroke-width="2.5" fill="none"/><g transform="'+car+'"><rect x="-4.5" y="-7" width="9" height="14" rx="2" fill="currentColor"/><path d="M-3 -3h6" stroke="white" stroke-width="2"/><path d="'+skid+'" fill="none" stroke="currentColor" stroke-width="1.5"/></g></svg><div><strong>'+title+'</strong><span>'+detail+'</span></div></div>';
+ const cards=f('#12638b','アンダーステア','M7 42 Q7 15 19 4','translate(14 15) rotate(22)','M-6 -7v7 M6 -7v7','前輪が逃げ、狙ったラインより外へ膨らむ。')+
+ f('#a64b19','制動ドリフト','M7 42 Q6 19 35 11','translate(24 15) rotate(80)','M-5 6q-1 7 -4 11 M5 6q-1 9 -5 13','後輪が外へ流れ、車体がコーナーの内側を向く。');
+ const how=save.drag?'横に大きく切る → 高速で青い領域に入ると前輪が滑ります。斜め下へ深く引く → 強い操舵と強い制動がそろうとドリフト。':save.sim?'グリップ段では深く切ってもドリフトしません。速度を乗せ、制動しながら操舵を約6割以上にすると後輪が流れます。':save.buttonDrive?'左右ボタンは車線変更専用です。押す強さや連打でドリフトにはなりません。':'通常の右左折予約はグリップ。ドリフトは専用ボタンで予約し、適正速度で交差点に入ります。';
+ return '<div class="prCornerGuide"><h3>コーナーでの挙動</h3><div class="prCornerCards">'+cards+'</div><p>'+how+'</p></div>'
+}
 function preferences(){
  const tab=(id,title,on)=>btn(id,title,on?'sel':'');
  const readout=k=>k==='orbit'?orbitDegrees(save.orbit)+'°  ('+Math.round(save.orbit)+'%)':save[k]+'%';
@@ -19933,7 +19978,7 @@ function preferences(){
  const section=(id,label)=>'<section class="prOptionBlock" data-pr-panel="'+id+'" aria-label="'+label+'">';
  sheet('prefs','<span class="prOptionTitle">オプション</span>'+(prOptionFromPhone?btn('phone','‹ スマホ','prOptPhone'):''),section('controls','運転')+'<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag&&!save.buttonDrive)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.button','ボタン',save.buttonDrive)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
   (save.buttonDrive?'<p class="small">走行画面をタップして発進・停止。速度は巡航と全開の中間の1段階です。左右下の大きいボタンで1車線ずつ移動します。ナビを設定すると交差点は案内どおりに曲がりますが、発進はタップが必要です。</p>':save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>左右ドラッグで操舵、下へ引くと連続的に減速、深い斜め下でブレーキングドリフト。水平に戻すか指を離すと制動を解除します。青色の領域では速度によりアンダーステアが発生します。ハンドブレーキは急停止専用で、ナビは経路表示のみです。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。グリップと制動を切り替えられます。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
-  '<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
+  ''+prCornerGuide()+'<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
   (save.sim||save.drag?
    '<h3>操舵の感度</h3><div class="tabs">'+tab('response.soft','弱め',save.response==='soft')+tab('response.normal','標準',save.response==='normal')+tab('response.fast','強め',save.response==='fast')+'</div>':'')+
   (world.country?'<h3>タイヤ（停車中に変更）</h3><div class="tabs">'+prTires.map(([k,n])=>
@@ -19984,7 +20029,7 @@ function help(){
  sheet('help','運転ガイド',
  '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
- '<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。横ドラッグで旋回、下へ引くほど減速します。深い斜め下でブレーキングドリフト。水平へ戻すと再加速、指を離すと直進します。高速で深く切るとアンダーステアになります。</p>'+
+ prCornerGuide()+'<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。横ドラッグで旋回、下へ引くほど減速します。深い斜め下でブレーキングドリフト。水平へ戻すと再加速、指を離すと直進します。高速で深く切るとアンダーステアになります。</p>'+
  '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、制動でブレーキングドリフト。ハンドブレーキは急停止専用です。低速ではグリップのまま加減速します。</p>'+
@@ -20210,7 +20255,7 @@ function navReady(label){
 }
 const inShop=()=>g&&g.parked?siteById(g.parked):null;
 const inCabin=()=>!isBike(preview)&&['seat','steering','cabin','kits'].includes(tab);
-const badgeInfo=o=>'走行 '+(o.odo/1000).toFixed(1)+' km　燃料 '+Math.ceil(o.fuel)+'%　耐久 '+Math.round(o.hp)+'%';
+const badgeInfo=o=>'走行 '+(o.odo/1000).toFixed(1)+' km　燃料 '+prTankLabel(o)+'　耐久 '+Math.round(o.hp)+'%';
 function useCar(){
  g.car=save.cars[save.n];g.s=tune(g.car);
  sprites.clear();saveNow();hud(true);dirty=true;radio.play('buy')
@@ -20935,7 +20980,7 @@ function maintenance(message=''){
  const site=inShop(),fuel=site.type===5,key=fuel?'fuel':'hp',o=g.car;
  const what=fuel?'燃料':'耐久',verb=fuel?'給油':'修理';
  const n=Math.floor(o[key]),need=100-o[key],cost=v=>serviceCost(o,key,v);
- const charge=fuel?'1% ごとに 1 C':'1% ごとに 1.6 C';
+ const charge=fuel?prTankLabel(o)+'　・　2 C / '+prServiceUnit(o):'車体耐久 '+prVehicleService(o)[1]+' pt　・　1.6 C / pt';
  const hint=fuel?'燃料切れになると、予備燃料での最高速は32 km/hです。':'耐久が55%を下回ると、加速と最高速が落ちます。';
  const items=[...(need>25?[25]:[]),100].map(v=>{
   const full=v===100,after=full?100:n+25;
@@ -22297,8 +22342,9 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'service':{
    if(panel!=='service'||!inShop())break;
    const fuel=inShop().type===5;
-   if(serviceCar(save,fuel?'fuel':'hp',+b)){
-    useCar();maintenance(fuel?'給油しました。':'修理しました。')
+   if(serviceCar(save,fuel?'fuel':'hp',+b,g.car)){
+    if(g.car===save.cars[save.n])useCar();else{saveNow();hud(true);dirty=true;radio.play('buy')}
+    maintenance(fuel?'給油しました。':'修理しました。')
    }
    break;
   }
@@ -22719,11 +22765,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.61';
+  document.title='ポケットラリー WORLD 2.10.62';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.61',button=el('worldUpdate');
+   const here='2.10.62',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

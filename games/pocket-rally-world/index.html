@@ -21772,11 +21772,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.34';
+  document.title='ポケットラリー WORLD 2.10.35';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.34',button=el('worldUpdate');
+   const here='2.10.35',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22028,13 +22028,14 @@ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const ui=[['#2c374a','#293751','#9aa8c6','#adb8be'],['#c6ae8e','#f3d9ac','#805c46','#e6d7c0'],['#285870','#2b7c98','#9ee6e1','#aebac1'],['#7a4a34','#a75837','#f5be70','#b79570']];
 const fabric=[['#526483','#9aa8c6'],['#cc344f','#ff8e70'],['#cc7942','#ffce88'],['#e8ebec','#30344a']];
 const rim=['#18223b','#f3444f','#b66b35'];
-function identify(car){
+function identify(car,camping=false){
  const row=typeof PRcars!=='undefined'&&car.prid!=null?PRcars[car.prid]:null;
  const f=typeof bodyFamilies!=='undefined'&&row?bodyFamilies[row.family]:null;
  const shape=String(row?.shape||car.body||''),label=String(f?.[2]||''),name=String(row?.name||''),p=f?.[4];
  let family='daily';
  if(/^moto|motorcycle|scooter/.test(shape)||/^moto/.test(car.body||''))family='camp-bike';
- else if(/^camper$/.test(shape)||/車中泊|キャンパー|モーターホーム|ポップアップルーフ|バンクベッド|オーバーランド架装/.test(label+' '+name))family='motorhome';
+ // The stock fleet's van is named キャンピングカー; catalog vans have their own shape.
+ else if((camping&&!row&&car.body==='van')||/^camper$/.test(shape)||/車中泊|キャンパー|モーターホーム|ポップアップルーフ|バンクベッド|オーバーランド架装/.test(label+' '+name))family='motorhome';
  else if(/^(bus|coach|artic|double)$/.test(shape))family='bus';
  else if(/^(truck|trailer|flatbed|tanker|crane|dump|loader|tractor|excavator|trash|plow)$/.test(shape))family='sleeper';
  else if(/^(fire|ambulance|food|police|taxi)$/.test(shape))family='service';
@@ -22050,8 +22051,8 @@ function identify(car){
   long:/loft|tall|bunk|coach|expedition|hab/.test(pkg)||/寝台|スリーパー|ハイルーフ/.test(label),
   half:/double|artic/.test(shape), pop:/pop/.test(pkg)}
 }
-function makeScene(car,hour){
- const a=identify(car),cs=safe(car.cabin,4),ss=safe(car.seat,4),ws=safe(car.steering,3);
+function makeScene(car,hour,camping=false){
+ const a=identify(car,camping),cs=safe(car.cabin,4),ss=safe(car.seat,4),ws=safe(car.steering,3);
  const [dark,trim,pipe,mat]=ui[cs].map(x=>rgb(x)),[seat,tape]=fabric[ss].map(x=>rgb(x));
  const paint=rgb(car.paint),black=rgb('#212c3c'),steel=rgb('#a0b4bb'),oak=cs===3?trim:rgb('#8c684d'),candle=rgb('#ffdc99');
  const temp=(hour+24)%24,night=clip((Math.abs(temp-12.5)-5.1)/5.2,0,1);
@@ -22430,7 +22431,7 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
  };
  const clearAnnotation=node=>{for(const key of ['prCampCabinMode','prCampCabinFamily','prCampCabinFaces','prCampCabinVertices','prCampCabinFallback','prCampCabinCamera'])delete node.dataset[key];};
  function ensure(){
-  if(started)return;started=true;scene=makeScene(car,h);
+  if(started)return;started=true;scene=makeScene(car,h,true);
   if(scene.driver){yaw=0;pitch=scene.homePitch;}
   if(quality==='ultra'&&canvas.parentElement){
    const gpu=canvas.cloneNode(false);gpu.removeAttribute('id');gpu.hidden=false;

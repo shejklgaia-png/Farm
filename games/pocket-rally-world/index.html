@@ -6105,6 +6105,34 @@ function prLegacyOwnedMap(raw,id){
  }
  return homes.get(primary)??[...homes.values()].find(prSeedValid)??null
 }
+function prFreightContract(g){return g?.prFreight?.v===2}
+function prFreightLimit(g,road){
+ if(!prFreightContract(g))return 55;
+ const roadLimit=road.kind==='express'||road.zone===5?55:[1,2,6,7].includes(road.zone)?45:50;
+ const q=prWeatherEvent,cap=q?.world===world&&q.city===road.city&&prWeatherLevel(prHours)>.05?
+ ({rain:46,thunder:39,snow:36,blizzard:29,sand:32,fog:35}[q.kind]??55):55;
+ return Math.min(roadLimit,cap)
+}
+function prFreightSerial(s){return Number.isSafeInteger(s?.prFreightThroughSerial)&&s.prFreightThroughSerial>=0?s.prFreightThroughSerial:0}
+function prFreightPaid(s,j){return j?.v===2?!!s?.prFreightThroughPaid:!!s?.prFreightFirstPaid}
+function prFreightPending(s){return !!s?.prFreightActive&&!prFreightPaid(s,s.prFreightActive)}
+function prFreightAobaRoad(e){return !!e&&e.city===0&&!e.link&&!e.prOpen&&e.prRoadSurface!=='gravel'}
+function prFreightRecord(s,j){
+ return (j?.v===1||j?.v===2&&s?.prFreightFirstPaid&&Number.isSafeInteger(j.serial)&&j.serial>0&&j.serial===prFreightSerial(s)&&
+  typeof j.unloaded==='boolean'&&Number.isFinite(j.rest)&&j.rest>=0&&j.rest<=10&&(!j.unloaded?j.rest===0:true)&&(j.stage!==2||j.unloaded&&j.rest===10))&&
+  prSeedValid(j.seed)&&[0,1,2].includes(j.stage)&&Array.isArray(j.stops)&&j.stops.length===2;
+}
+function prFreightCoordinates(map,j){
+ const p=j.pos;
+ if(!Number.isInteger(p?.h)||!map.ways[p.h]||!Number.isFinite(p.left)||!Number.isFinite(p.lane)||
+  !j.stops.every(t=>Number.isInteger(t?.h)&&Number.isInteger(t.id)&&map.ways[t.h]?.to===t.id))return false;
+ if(j.v===2){
+  const [a,b]=j.stops.map(t=>map.ways[t.h].road);
+  if(!prFreightAobaRoad(map.ways[p.h].road)||![a,b].every(prFreightAobaRoad)||a.ward!==8||b.ward!==3||
+   a.zone===5||b.zone===5||a.tunnel||b.tunnel)return false;
+ }
+ return true
+}
 function prInitialBaseWorld(){
  if(prUrlSeed!==null)return generate(prUrlSeed);
  const raw=prMapJSON(prMainStorage),id=prSaveGarage(raw);
@@ -6116,9 +6144,9 @@ function prInitialBaseWorld(){
   // Check the saved navigation IDs against the candidate graph instead of
   // guessing a main-map seed from a region seed or a numeric road/lot ID.
   const job=raw.social?.prFreightActive;
-  if(!raw.social?.prFreightFirstPaid&&job?.v===1&&prSeedValid(job.seed)&&[0,1,2].includes(job.stage)&&Array.isArray(job.stops)&&job.stops.length===2){
-   const city=generate(job.seed),p=job.pos;
-   if(city.seed===job.seed&&Number.isInteger(p?.h)&&city.ways[p.h]&&Number.isFinite(p.left)&&Number.isFinite(p.lane)&&job.stops.every(t=>Number.isInteger(t?.h)&&Number.isInteger(t.id)&&city.ways[t.h]?.to===t.id))return city
+  if(prFreightPending(raw.social)&&prFreightRecord(raw.social,job)){
+   const city=generate(job.seed);
+   if(city.seed===job.seed&&prFreightCoordinates(city,job))return city
   }
  }
  return generate(freshSeed())
@@ -6391,7 +6419,7 @@ function prApproach(g,e){
  const ahead=(e.tollS-s)*(h&1?-1:1);
  if(!g.prToll&&ahead<=0&&ahead>=-5){
   g.prToll=true;
-  const charge=Math.min(10,Math.max(0,g.prWallet?.cash||0));
+  const charge=prFreightContract(g)?0:Math.min(10,Math.max(0,g.prWallet?.cash||0));
   event(g,'tap','ETC通過'+(charge?' −'+charge+' C':' ・ 免除')+(g.gas?'　再加速':''),-charge)
  }
  return prPermit(p,e)
@@ -6605,7 +6633,7 @@ function route(p,target,end=null,shortest=false){
  if(!target)return [];
  let pair=searches.get(world);
  if(!pair){pair=[];searches.set(world,pair)}
- const model=+shortest+(p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)?2:0);
+ const model=+shortest+(p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)?2:0)+(p.prDistrictService?4:0);
  let tree=pair[model];
  if(!tree||tree.start!==p.h){
   const cost=[],prev=[],open=[p.h],first=[],done=[];cost[p.h]=0;
@@ -6618,7 +6646,7 @@ function route(p,target,end=null,shortest=false){
   done[h]=true;
   if(first[w.to]===undefined)first[w.to]=h;
   for(const q of w.choices){
-   if(prCivicBlocked(p,q.h))continue;
+   if(prCivicBlocked(p,q.h)||p.prDistrictService&&!prFreightAobaRoad(world.ways[q.h].road))continue;
    const next=world.ways[q.h];
    const score=cost[h]+q.length+next.road.length3-2*world.nodes[w.to].r+(shortest?0:q.angle*.14);
    if(cost[q.h]!==undefined&&cost[q.h]<=score)continue;
@@ -6664,7 +6692,7 @@ function getPath(g){
  const passed=site&&direction(p).road.site===site&&(p.cross||p.left<siteLeft(site,p.h)-.05);
  const key=p.h+':'+g.goal+':'+g.finishRoad+':'+g.via+':'+!!passed;
  if(g.key!==key){
-  g.path=site?(siteRoute(p,site)?.path||[]):route(p,g.goal,g.finishRoad,g.mode==='free');
+  g.path=site?(siteRoute(p,site)?.path||[]):route(p,g.goal,g.finishRoad,g.mode==='free'||prFreightContract(g));
   g.key=key
  }
  return g.path
@@ -8238,7 +8266,7 @@ function step(g,dt){
  // and a stop-line before the junction when the oncoming signal is red.
  const freightRed=g.prFreight&&!p.arc&&!p.cross&&!atGoal(g)&&signal(p.h,streetTime(g))<0;
  const freightMargin=freightRed?Math.max(0,p.left-r-2.2):Infinity;
- if(g.prFreight){p.boost=0;vMax=Math.min(55,vMax)}
+ if(g.prFreight){p.boost=0;vMax=Math.min(prFreightLimit(g,surface),vMax)}
  const railMargin=Math.min(prRailMargin(g,p),freightMargin);
  if(surface.prCountry?.snow&&["packed","ice","deepSnow"].includes(surface.prOpen||surface.prRoadSurface))pedalDec*=.32+.68*power;
  const dec=Math.max(pedalDec,railMargin<46?80:0,
@@ -18009,13 +18037,30 @@ function civicBoot(raw){
  civicBaseCash=save.cash;
  save.prCivic=civicStatus(civicRecord,save.social)
 }
-function civicStateAtDisk(){
+function prFreightSerialMerge(raw,local,merged,transaction){
+ const n=prFreightSerial(raw),q=prFreightSerial(local),a=raw?.prFreightActive,b=local?.prFreightActive;
+ // Receipts cannot regress when another tab still has the previous job.
+ if(raw?.prFreightFirstPaid)merged.prFreightFirstPaid=1;
+ if(raw?.prFreightThroughPaid)merged.prFreightThroughPaid=1;
+ if(!n&&!q)return;
+ merged.prFreightThroughSerial=Math.max(n,q);
+ if(transaction==='claim'||transaction==='close')return;
+ if(merged.prFreightThroughPaid){if(merged.prFreightActive?.v===2)merged.prFreightActive=null;return}
+ // Ordinary autosaves cannot undo a cancellation or steal a new signed dispatch.
+ if(n>q||a?.v===2&&(b?.v!==2||a.serial!==b.serial||a.stage>b.stage||
+   a.stage===b.stage&&(+!!a.unloaded>+!!b.unloaded||a.rest>b.rest||a.elapsed>b.elapsed))){
+  merged.prFreightActive=a||null;return
+ }
+ if(n===q&&b?.v===2&&a?.v!==2)merged.prFreightActive=null;
+}
+function civicStateAtDisk(freightTransaction){
  const live=civicJSON(storage),slot=civicSlot(live);
  if((civicBound||slot!==null)&&slot!==save.lotSeed)return null;
  const raw=live||save,record=civicRead(save.lotSeed)||civicRecord;
  const baseCash=Number.isSafeInteger(raw.cash)?raw.cash:civicBaseCash;
  const localDelta=save.cash-civicBaseCash;
  const mergedSocial={...raw.social,...save.social};
+ prFreightSerialMerge(raw.social,save.social,mergedSocial,freightTransaction);
  // Never treat an in-memory receipt as proof that a stale disk wallet was debited.
  for(const t of record.entries)if(['home','passport'].includes(t.kind)){
   const k=civicMarker(t);delete mergedSocial[k];
@@ -18138,11 +18183,11 @@ function civicAt(site){
 // Owned homes use the world's sleep clock; no new save slot, teleport, or income.
 let civicRestVisit=null;
 function prFreightBlocksRest(){
- if(g?.prFreight||save.social.prFreightActive&&!save.social.prFreightFirstPaid)return true;
+ if(g?.prFreight||prFreightPending(save.social))return true;
  // A second tab may still show the street or a sleep confirmation when another
  // tab has already signed a local freight contract. Only the same garage counts.
  const live=civicJSON(storage);
- return civicSlot(live)===save.lotSeed&&!!live?.social?.prFreightActive&&!live.social.prFreightFirstPaid
+ return civicSlot(live)===save.lotSeed&&prFreightPending(live?.social)
 }
 function civicRestIdle(){
  return !prFreightBlocksRest()&&!!g&&g.mode==='free'&&g.p.v<=.2&&!g.prTask&&!g.meeting&&!g.duel&&!g.rolling&&!g.done&&!g.launch
@@ -18426,7 +18471,7 @@ function money(){
  document.querySelectorAll('.money').forEach(b=>{b.textContent=save.cash.toLocaleString('ja-JP')});
 }
 function saveNow(){
- if(g?.prFreight&&save.social.prFreightActive===g.prFreight&&!save.social.prFreightFirstPaid){
+ if(g?.prFreight&&save.social.prFreightActive===g.prFreight&&prFreightPending(save.social)){
   const j=g.prFreight,p=g.p;
   // Only serialize a straight, walkable checkpoint. Arcs resume at their entrance.
   if(!p.arc&&!p.cross)j.pos={h:p.h,left:p.left,lane:p.lane};
@@ -18476,6 +18521,7 @@ function clearInput(){
  document.querySelectorAll('.press').forEach(b=>b.classList.remove('press'));
 }
 function sheet(key,name,html,cls=''){
+ if(panel==='freightBreak'&&key!=='freightBreak')prFreightBreakRun=null;
  if(panel==='civicRest'&&key!=='civicRest')civicRestVisit=null;
  prMailStopSpot();
  if(key!=='catalog'&&!cls.startsWith('venue'))prDisposeShopRoom();
@@ -18493,6 +18539,7 @@ function sheet(key,name,html,cls=''){
  }
 }
 function close(){
+ if(panel==='freightBreak')prFreightBreakRun=null;
  civicRestVisit=null;prMailStopSpot();
  if(panel==='camp')prDisposeCampCabin();
  if(g?.parked)exitDriveway(g);
@@ -18525,7 +18572,7 @@ function departGarage(){
 }
 el('launchCar').onclick=departGarage;
 function start(mode,opening=false){
- if(!prFreightChanging&&(g?.prFreight||save.social.prFreightActive&&!save.social.prFreightFirstPaid)){
+ if(!prFreightChanging&&(g?.prFreight||prFreightPending(save.social))){
   if(!g?.prFreight)prFreightResume();
   if(g?.prFreight){prFreightBrief();return}
  }
@@ -18589,7 +18636,7 @@ function syncDuel(){
  }else set('duelLaunch',Math.ceil(d.sec))
 }
 function handle(){
- if(g.prFreight&&g.time-(g.prFreight.savedAt??0)>=8&&!g.p.arc&&!g.p.cross){g.prFreight.savedAt=g.time;saveNow()}
+ if(g.prFreight&&(g.prFreight.v===2&&g.prFreightDock!==g.prFreight.docked||g.time-(g.prFreight.savedAt??0)>=8)&&!g.p.arc&&!g.p.cross){g.prFreight.savedAt=g.time;saveNow()}
  for(const e of g.events){
   radio.play(e.kind);
   if(e.msg)toast(e.msg+(e.kind==='coin'?'  +'+e.value+' C':''),e.kind==='hit'?1200:920);
@@ -18625,18 +18672,128 @@ function results(){
 function jobsPanel(){
  saveNow();
  const freight=btn('freight.info','<span class="badge" style="--c:#226e80">'+ico('delivery')+'</span><span>最後の部品<small>青葉の地区内正規便 ・ '+(save.social.prFreightFirstPaid?'完了済み':'貸与軽バン')+'</small></span>','');
+ const through=btn('freight.through','<span class="badge" style="--c:#565b8c">'+ico('delivery')+'</span><span>'+prFreightThrough+'<small>地区間正規便 ・ '+(save.social.prFreightThroughPaid?'精算済み':save.social.prFreightFirstPaid?'貸与箱車':'初便精算で解放')+'</small></span>','');
  const entries=Object.keys(jobs).map(m=>{
   const j=jobs[m],medal=clamp(parseInt(save.medals[m],10)||0,0,3);
   const extra=m==='free'?'観光スター '+found()+' / 16':medal?starsText(medal)+'　最速 '+Number(save.records[m])+'秒':'基本報酬 '+j[2]+' C';
   return btn('job.'+m,'<span class="badge" style="--c:'+j[3]+'">'+ico(m)+'</span><span>'+j[0]+'<small>'+extra+'</small></span>','');
  }).join('');
- sheet('jobs','ミッション','<div class="modes">'+freight+entries+'</div><div class="sub">愛車　'+carName(save.cars[save.n])+'　／　総走行 '+(save.km/1000).toFixed(1)+' km</div>');
+ sheet('jobs','ミッション','<div class="modes">'+freight+through+entries+'</div><div class="sub">愛車　'+carName(save.cars[save.n])+'　／　総走行 '+(save.km/1000).toFixed(1)+' km</div>');
 }
 // Beginner local story. Loaner is an ephemeral object, never inserted in save.cars.
 const prFreightPlaces=['部品窓口・集荷','青葉工機・検品口','部品窓口・返庫'];
 const prFreightActs=['貸与車に乗り、箱を積む','伝票と箱を渡す','車を返して精算'];
 const prFreightPay=4200;
 let prFreightChanging=false;
+// Secondary contract: a real same-country loop from the port depot to a farm workshop.
+// All coordinates and navigation are derived from this save's street graph.
+const prFreightThrough='明日の試運転',prFreightThroughPay=12500,prFreightBreakSecs=10;
+const prFreightThroughPlaces=['みなと工業区・共同配送所','こむぎ市・整備組合の荷受け口','みなと工業区・共同配送所'];
+const prFreightThroughActs=['箱車に乗り、治具を積む','納品・休憩・復荷を積む','箱車を返して精算'];
+const prFreightThroughNotes=['配車主任・真壁が、埃をかぶった治具の木箱をひとつずつ見直しています。まずは愛車で共同配送所へ。','こむぎ市の整備組合で、両手じゃ持てない治具をリフトで降ろします。引き渡したら指定休憩、帰りは空ラックを積みます。','空ラックを港へ。車両と運行票を返すまでは、この便の精算は済みません。'];
+function prFreightLabel(j){return j.v===2?prFreightThrough:'最後の部品'}
+function prFreightThroughEligible(){
+ return !world.country&&(!g||g.mode==='free'&&!g.launch&&!g.p.lot&&!g.p.arc&&!g.p.cross&&g.p.v<=.2&&!g.prTask&&!g.prPropertyGoal&&!g.duel&&!g.parked&&!g.rolling&&!g.meeting&&!g.done&&world.ways[g.p.h]?.road.city===0&&!world.ways[g.p.h].road.link)
+}
+function prFreightThroughRoutes(p){
+ const bank=world.ways.filter(w=>prFreightAobaRoad(w.road)&&!w.road.tunnel&&w.road.kind!=='express'&&w.road.zone!==5&&w.to>0);
+ const depots=bank.filter(w=>w.road.ward===8),farms=bank.filter(w=>w.road.ward===3),directed=w=>({h:w.road.id+(w.to===w.road.b?0:1),id:w.to});
+ const at=t=>({h:t.h,left:world.nodes[t.id].r,prDistrictService:true});
+ const here={...p,prDistrictService:true};
+ const distance=(origin,t)=>remaining(origin,route(origin,t.id,t.h,true));
+ const candidates=depots.map(directed).map(t=>({t,journey:distance(here,t)}))
+  .filter(v=>Number.isFinite(v.journey)&&v.journey>=20).sort((a,b)=>a.journey-b.journey).slice(0,4);
+ let best=null;
+ for(const {t:depot,journey} of candidates){
+  for(const farm of farms.map(directed)){
+   if(farm.id===depot.id)continue;
+   const outbound=distance(at(depot),farm),inbound=distance(at(farm),depot);
+   if(!Number.isFinite(outbound+inbound)||outbound<1500||inbound<1500)continue;
+   const total=outbound+inbound,score=Math.abs(total-8100)+journey*.82+Math.abs(outbound-inbound)*.25;
+   if(!best||score<best.score)best={stops:[depot,farm],metres:Math.round(journey+total),score};
+  }
+ }
+ return best
+}
+let prFreightQuote=null,prFreightThroughBusy=false,prFreightBreakRun=null;
+function prFreightThroughBrief(message=''){
+ const profile=save.social,done=!!profile.prFreightThroughPaid,unlock=!!profile.prFreightFirstPaid;
+ const home=g?.prFreight;if(home){prFreightBrief();return}
+ const ok=prFreightThroughEligible(), quote=unlock&&!done&&ok?prFreightThroughRoutes(g?.p||driver(world.starts[0],world.ways[world.starts[0]].len*.65)):null;
+ prFreightQuote=quote;
+ const plan=quote?'<p>運行経路：みなと工業区 → こむぎ市 → みなと工業区<br>地図上の目安 '+(quote.metres/1000).toFixed(1)+' km（現在地から）。信号と荷役込みで約 '+Math.ceil(quote.metres/900)+'～'+(Math.ceil(quote.metres/670)+1)+'分。</p>':'';
+ sheet('freightThrough','国内正規便：'+prFreightThrough,(message?'<p role="alert">'+phTxt(message)+'</p>':'')+
+  '<p>みなと共同配送所・配車主任 真壁 誠</p><h3>「明朝に試運転。治具が着かなきゃ、始動すらできない」</h3>'+
+  '<p>青葉工機がまとめた穴あけ治具を、こむぎ市の整備組合へ。貸与箱車のエルフで納品し、指定の休憩を取ってから空の輸送ラックを積み、港へ返します。</p>'+plan+
+  '<p>国内・地区間便。巡航55 km/h以下（市街・悪天候は制限低下）、赤信号で自動停止。指定休憩10秒。今回は宿泊を伴わない区間担当です。貸与無料、貸与車の標準燃料・通行料は会社負担。返庫後の手取り <b>12,500 C</b>（一回限定）。パスポート不要。</p>'+
+  (done?'<p>精算済み。治具は翌朝の試運転に間に合いました。</p>':!unlock?'<p>先に地区内便「最後の部品」の精算を済ませてください。</p>':profile.prFreightActive?'<p>先に進行中の運行票を完了または取りやめてください。</p>':!ok?'<p>青葉の道路へ戻り、他の依頼を終えて停車すると受付できます。</p>':!quote?'<p>この地点から往復できる経路が見つかりません。青葉市街の別の道路から開き直してください。</p>':btn('freight.takeThrough','契約して共同配送所へ','action gold wide'))+
+  btn('close','閉じる','action wide'),'slim')
+}
+async function prFreightThroughTake(){
+ if(panel!=='freightThrough'||prFreightThroughBusy||!save.social.prFreightFirstPaid||save.social.prFreightThroughPaid||save.social.prFreightActive||!prFreightQuote||!prFreightThroughEligible())return;
+ if(!navigator.locks?.request){prFreightThroughBrief('安全な保存が使えません。アプリを開き直してください。');return}
+ if(!g)start('free');
+ if(!g||!prFreightThroughEligible())return;
+ const quote=prFreightThroughRoutes(g.p),jobGame=g;
+ if(!quote){prFreightThroughBrief('道路上に戻ってから契約してください。');return}
+ prFreightThroughBusy=true;
+ try{
+  await navigator.locks.request(civicKey(save.lotSeed),()=>{
+   const raw=civicJSON(storage),s=raw?.social;
+   if(g!==jobGame||!prFreightThroughEligible())return;
+   if(civicSlot(raw)!==save.lotSeed||!s?.prFreightFirstPaid||s.prFreightThroughPaid||s.prFreightActive){
+    if(civicSlot(raw)===save.lotSeed){const record=civicRead(save.lotSeed)||civicRecord;civicAdopt(civicSettle(raw,record),record)}
+    prFreightThroughBrief('別画面のセーブが先に更新されました。運行状況を確認してください。');return
+   }
+   const prev=save.social,serial=prFreightSerial(s)+1;
+   const j={v:2,serial,seed:world.seed,stage:0,stops:quote.stops,pos:prFreightRestPos(g.p),docked:false,elapsed:0,
+    unloaded:false,rest:0,origin:{goal:g.goal,via:g.via,finishRoad:g.finishRoad,destinationName:g.destinationName,prPropertyGoal:null}};
+   save.social={...prev,prFreightThroughSerial:serial,prFreightActive:j};
+   try{prFreightWrite('claim')}catch(_){save.social=prev;prFreightThroughBrief('契約を保存できませんでした。空き容量を確認して再試行できます。');return}
+   prFreightResume()
+  })
+ }finally{prFreightThroughBusy=false}
+}
+function prFreightRestSheet(){
+ const j=g?.prFreight;if(j?.v!==2||j.stage!==1||!g.prFreightDock||!atGoal(g))return;
+ if(!j.unloaded){j.unloaded=true;j.rest=0;saveNow()}
+ const remaining=Math.max(0,Math.ceil(prFreightBreakSecs-j.rest)),running=prFreightBreakRun===j&&remaining>0;
+ sheet('freightBreak','荷卸し・指定休憩',
+  '<p>整備組合・飯島 茉白「リフト、もう一段下げて。うん、そこなら治具が噛まない」</p><p>治具の検品は完了。空ラックの照合中に指定の短休憩を取ります。ここでだけ再開でき、休憩の残りはセーブされます。</p>'+
+  '<h3 id="freightRestLeft">'+(remaining?'短休憩　残り '+remaining+'秒':'短休憩　完了')+'</h3>'+
+  '<div id="freightRestActions">'+(remaining?running?btn('close','休憩を中断して車へ','action wide'):
+   btn('freight.breakStart',j.rest>0?'指定休憩を再開（残り '+remaining+'秒）':'指定休憩を始める（10秒）','action gold wide'):
+   btn('freight.breakFinish','空ラックを積み、港へ出発','action gold wide'))+'</div>'+
+  btn('freight.cancel','契約を取りやめる','action wide'),'slim')
+}
+function prFreightBreak(start){
+ const j=g?.prFreight;if(panel!=='freightBreak'||j?.v!==2||j.stage!==1||!j.unloaded||!g.prFreightDock||!atGoal(g))return;
+ if(start){
+  if(j.rest>=prFreightBreakSecs)return;
+  prFreightBreakRun=j;prFreightRestSheet();return
+ }
+ if(j.rest<prFreightBreakSecs)return;
+ j.stage=2;j.docked=false;g.prFreightDock=false;g.p.queued=0;g.p.slide=false;
+ prFreightBreakRun=null;
+ // Company allowance at the receiving yard, never an action that spends player money.
+ j.fuel=g.car.fuel=100;j.hp=g.car.hp=100;
+ prFreightTarget();saveNow();dirty=true;hud(true);
+ sheet('freightHandoff','復荷を積み込みました','<p>飯島は空ラックをひとつ積み、戻り用の伝票を挟みました。「次の便のぶん、ラックだけは今夜のうちに港へ」</p>'+btn('close','共同配送所へ戻る','action gold wide'),'slim')
+}
+function prFreightBreakTick(dt){
+ if(!prFreightBreakRun)return;
+ const j=g?.prFreight;
+ if(panel!=='freightBreak'||prFreightBreakRun!==j||!g.prFreightDock){
+  prFreightBreakRun=null;return
+ }
+ if(document.hidden||!document.hasFocus()||dt<=0)return;
+ const before=Math.ceil(prFreightBreakSecs-j.rest);
+ j.rest=Math.min(prFreightBreakSecs,j.rest+dt);
+ const remaining=Math.ceil(prFreightBreakSecs-j.rest);
+ if(!remaining){prFreightBreakRun=null;saveNow();prFreightRestSheet();return}
+ if(remaining!==before)set('freightRestLeft','短休憩　残り '+remaining+'秒');
+}
+
 function prFreightRoutes(p){
  if(world.country||world.nodes[p.i]?.city!==0)return null;
  const options=world.ways.filter(w=>w.road.city===0&&!w.road.link&&w.to&&w.road.ward===0&&!w.road.tunnel);
@@ -18656,6 +18813,9 @@ function prFreightRoutes(p){
 }
 function prFreightBrief(){
  const j=g?.prFreight,done=!!save.social.prFreightFirstPaid,valid=!world.country&&(!g||world.nodes[g.p.i]?.city===0)&&(!g||g.mode==='free'&&!g.launch&&!g.p.lot&&!g.prTask&&!g.duel&&!g.parked);
+ if(j?.v===2){
+  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
+ }
  if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>巡航上限55 km/h。信号と停車位置は運転補助に従います。時間制限はありません。</p>'+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。勤務中は巡航上限55 km/h、赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
   (done?'<p>納品済み。青葉工機の試作車にドアが付きました。</p>':valid?btn('freight.take','契約して窓口へ','action gold wide'):'<p>青葉で別の仕事・ナビ依頼を終え、フリードライブの道路から受け付けます。</p>')+btn('close','閉じる','action wide'),'slim')
@@ -18670,22 +18830,29 @@ function prFreightTake(){
 }
 function prFreightResume(){
  const j=save.social.prFreightActive;
- if(!j||save.social.prFreightFirstPaid)return;
- if(j.v!==1||!Number.isInteger(j.seed)||j.seed<0||j.seed>0xffffffff||!Number.isInteger(j.stage)||j.stage<0||j.stage>2||!Array.isArray(j.stops)||j.stops.length!==2){save.social.prFreightActive=null;saveNow();return}
- if(world.seed!==j.seed||world.country)prChooseCountry('world',j.seed,true);
- if(!j.stops.every(t=>t&&Number.isInteger(t.h)&&Number.isInteger(t.id)&&world.ways[t.h]?.to===t.id)||!Number.isInteger(j.pos?.h)||!world.ways[j.pos.h]||!Number.isFinite(j.pos.left)||!Number.isFinite(j.pos.lane)){
-  save.social.prFreightActive=null;saveNow();return
+ if(!j||prFreightPaid(save.social,j))return;
+ if(!prFreightRecord(save.social,j)){prFreightDiscard(j);return}
+ if(world.seed!==j.seed||world.country){
+  const priorRegion=prRegion;let loaded=null;
+  try{prRegion=null;loaded=generate(j.seed)}catch(_){}finally{prRegion=priorRegion}
+  if(loaded?.seed!==j.seed||!prFreightCoordinates(loaded,j)){prFreightDiscard(j);return}
+  world=prWorlds.world=loaded;prRegion=null;save.prCountry='world';prWeatherEvent=null;prWeatherDue=prHours+1.8;
  }
+ if(!prFreightCoordinates(world,j)){prFreightDiscard(j);return}
  prFreightChanging=true;
  try{start('delivery')}finally{prFreightChanging=false}
  const w=world.ways[j.pos.h];g.p=driver(j.pos.h,clamp(j.pos.left,world.nodes[w.to].r,w.len-world.nodes[w.from].r),j.pos.lane);g.p.prCivicWallet=save;
- g.prFreight=j;g.title='地区内正規便：最後の部品';g.go=false;g.clock=0;g.time=Math.max(0,Number(j.elapsed)||0);
+ g.prFreight=j;g.p.prDistrictService=j.v===2;g.title=(j.v===2?'国内正規便：':'地区内正規便：')+prFreightLabel(j);g.go=false;g.clock=0;g.time=Math.max(0,Number(j.elapsed)||0);
  if(j.stage>0)prFreightLoan(j);
  prFreightTarget();g.prFreightDock=!!j.docked&&atGoal(g)&&g.p.left<=stopRange(g.p);saveNow();hud(true);dirty=true;
 }
+function prFreightDiscard(j){
+ save.social.prFreightActive=null;
+ if(j?.v===2){try{prFreightWrite('close')}catch(_){save.social.prFreightActive=j}}else saveNow()
+}
 function prFreightTarget(){const j=g.prFreight,t=j.stops[j.stage===1?1:0];g.stage=0;g.goal=t.id;g.goals=[t.id];g.finishRoad=t.h;g.key='';g.via=null}
 function prFreightLoan(j){
- const model=PRcars.find(v=>v.shape==='microvan'&&v.cat===9)||PRcars.find(v=>v.shape==='microvan');
+ const model=j.v===2?PRcars.find(v=>v.id===1013&&v.shape==='truck'):PRcars.find(v=>v.shape==='microvan'&&v.cat===9)||PRcars.find(v=>v.shape==='microvan');
  const car=prCar(model.id);if(Number.isFinite(j.fuel))car.fuel=clamp(j.fuel,0,100);if(Number.isFinite(j.hp))car.hp=clamp(j.hp,0,100);
  g.car=car;g.s=tune(car)
 }
@@ -18694,47 +18861,66 @@ function prFreightDock(){
  if(!g?.prFreight||!g.prFreightDock||!atGoal(g)||g.p.v>.1||g.p.left>stopRange(g.p))return;
  const j=g.prFreight;
  if(j.stage===2){prFreightLeave(true);return}
+ if(j.v===2&&j.stage===1){prFreightRestSheet();return}
  const pickup=j.stage===0;j.stage++;j.docked=false;g.prFreightDock=false;g.p.queued=0;g.p.slide=false;
  if(pickup){j.fuel=100;j.hp=100;prFreightLoan(j)}
  prFreightTarget();saveNow();dirty=true;hud(true);
- sheet('freightHandoff',pickup?'荷物を積みました':'受領票を受け取りました',pickup?'<p>舟橋が軽バンの荷室に小箱を留め、助手席に伝票を置きました。「段差で跳ねるから、箱の矢印を上にね」</p>'+btn('close','工場へ運ぶ','action gold wide'):'<p>青葉工機・瀬田「これだ。試作車のドア、今日こそ閉まるぞ」　控えに検品印が押されました。空車を返すと精算です。</p>'+btn('close','窓口に戻る','action gold wide'),'slim')
+ if(j.v===2){
+  sheet('freightHandoff','資材を積み込みました','<p>真壁が貸与箱車の輪止めを抜き、荷室の木箱を指しました。「重いのは右奥。荷受け口で飯島さんに伝票を渡して」</p>'+btn('close','こむぎ市へ運ぶ','action gold wide'),'slim');return
+ }
+ sheet('freightHandoff',pickup?'荷物を積みました' :'受領票を受け取りました',pickup?'<p>舟橋が軽バンの荷室に小箱を留め、助手席に伝票を置きました。「段差で跳ねるから、箱の矢印を上にね」</p>'+btn('close','工場へ運ぶ','action gold wide'):'<p>青葉工機・瀬田「これだ。試作車のドア、今日こそ閉まるぞ」　控えに検品印が押されました。空車を返すと精算です。</p>'+btn('close','窓口に戻る','action gold wide'),'slim')
 }
 let prFreightSettling=false;
 async function prFreightLeave(success){
  if(prFreightSettling)return;
- if(!success){prFreightSettle(false);return}
+ if(!success&&!prFreightContract(g)){prFreightSettle(false);return}
  if(!navigator.locks?.request){prFreightBrief();overlay.querySelector('.inner').insertAdjacentHTML('afterbegin','<p>安全な精算に必要な保存機能が利用できません。再起動して返庫してください。</p>');return}
  prFreightSettling=true;
- try{await navigator.locks.request(civicKey(save.lotSeed),()=>prFreightSettle(true))}
+ try{await navigator.locks.request(civicKey(save.lotSeed),()=>prFreightSettle(success))}
  finally{prFreightSettling=false}
+}
+function prFreightWrite(transaction){
+ const next=civicStateAtDisk(transaction);if(!next)throw Error('slot changed');
+ // One atomic wallet snapshot commits the durable balance and receipt.
+ const {prCivic,...main}=save;main.cash=next.settled.cash;main.social=next.settled.social;
+ localStorage.setItem(storage,JSON.stringify(main));
+ civicAdopt(next.settled,next.record);civicBound=true;
 }
 function prFreightSettle(success){
  const j=g?.prFreight;if(!j||success&&(j.stage!==2||!g.prFreightDock||!atGoal(g)))return;
  // One atomic wallet snapshot includes the one-off receipt; do not also enqueue a coin event.
  const live=civicJSON(storage);
  if(success&&civicSlot(live)!==save.lotSeed){prFreightBrief();return}
- const credit=success&&!save.social.prFreightFirstPaid&&!live?.social?.prFreightFirstPaid;
- const oldCash=save.cash,oldReceipt=save.social.prFreightFirstPaid;
- if(success)save.social.prFreightFirstPaid=1;
- save.social.prFreightActive=null;if(credit)save.cash+=prFreightPay;
+ const through=j.v===2,receipt=through?'prFreightThroughPaid':'prFreightFirstPaid',pay=through?prFreightThroughPay:prFreightPay;
+ const same=!through||live?.social?.prFreightActive?.v===2&&live.social.prFreightActive.serial===j.serial&&
+  (!success||live.social.prFreightActive.stage===2&&live.social.prFreightActive.docked);
+ const credit=success&&same&&!save.social[receipt]&&!live?.social?.[receipt];
+ const oldCash=save.cash,oldSocial=save.social;
  try{
-  const next=civicStateAtDisk();if(!next)throw Error('slot changed');
-  // Commit the durable balance and receipt before adopting the new base cash. A
-  // storage failure must not silently consume the payment when the user retries.
-  const {prCivic,...main}=save;main.cash=next.settled.cash;main.social=next.settled.social;
-  localStorage.setItem(storage,JSON.stringify(main));
-  civicAdopt(next.settled,next.record);civicBound=true;
+  if(same){
+   save.social={...oldSocial,prFreightActive:null};
+   if(success)save.social[receipt]=1;
+   if(credit)save.cash+=pay;
+   prFreightWrite(through?'close':null)
+  }else if(live?.social?.[receipt]){
+   const next=civicStateAtDisk();if(!next)throw Error('slot changed');
+   civicAdopt(next.settled,next.record)
+  }else{
+   const next=civicStateAtDisk();if(!next)throw Error('slot changed');
+   civicAdopt(next.settled,next.record);success=false;
+  }
  }catch(_){
-  save.cash=oldCash;save.social.prFreightFirstPaid=oldReceipt;save.social.prFreightActive=j;prFreightBrief();
+  save.cash=oldCash;save.social=oldSocial;prFreightBrief();
   overlay.querySelector('.inner').insertAdjacentHTML('afterbegin','<p>精算を保存できませんでした。運行票から再試行できます。</p>');return
  }
- g.prFreight=null;prFreightChanging=true;try{start('free')}finally{prFreightChanging=false}
+ prFreightBreakRun=null;g.prFreight=null;prFreightChanging=true;try{start('free')}finally{prFreightChanging=false}
  const v=j.origin||{};
  if(v.goal&&world.nodes[v.goal]){g.goal=v.goal;g.finishRoad=v.finishRoad!=null&&world.ways[v.finishRoad]?.to===v.goal?v.finishRoad:null;g.destinationName=typeof v.destinationName==='string'?v.destinationName.slice(0,120):''}
  if(v.via&&siteById(v.via))g.via=v.via;
  if(v.prPropertyGoal?.id){const site=civicFacilities().find(x=>x.id===v.prPropertyGoal.id);if(site)g.prPropertyGoal=site}
  g.key='';saveNow();hud(true);dirty=true;
- sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>最後の部品　＋'+(credit?prFreightPay:0)+' C</h3><p>瀬田から短い連絡。「ドア、ぴったり閉まったよ」</p>':'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim')
+ sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+
+  (through?'<p>翌朝、飯島から「一発で始動した。錆びそうだった車、やっと動かせる」と写真が届きました。</p>':'<p>瀬田から短い連絡。「ドア、ぴったり閉まったよ」</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim')
 }
 let pending='free';
 function brief(m){
@@ -20708,6 +20894,7 @@ function phFeed(){
   if(tasks)top+=phCard('運転記録',Object.keys(save.social).filter(k=>k.startsWith('help')).length+'件の依頼を達成 ・ 観光スター '+found()+' / '+world.stars.length+' ・ 走行 '+((save.km||0)/1000).toFixed(1)+' km',btn('jobs','ミッション一覧','phBtn'))
  }
  if(jobsPage||(tasks&&g.prFreight))rows+=phCard('地区内正規便「最後の部品」','青葉工機に一箱だけ。軽バン貸与、返庫後に4,200 C。',btn('freight.info',g.prFreight?'契約票を開く':'依頼を読む','phBtn phGo'),save.social.prFreightFirstPaid?'納品済み':g.prFreight?'勤務中':'初仕事');
+ if(jobsPage||(tasks&&prFreightContract(g)))rows+=phCard('国内正規便「'+prFreightThrough+'」','みなと工業区とこむぎ市の往復。箱車貸与、指定休憩、復荷あり。返庫後に12,500 C。',btn('freight.through','依頼を読む','phBtn phGo'),save.social.prFreightThroughPaid?'精算済み':save.social.prFreightFirstPaid?'地区間便':'初便精算で解放');
  if(jobsPage||ph.app==='events'){
   if(!jobsPage)rows+=raceDirectory(false);
   for(const k of jobsPage?['delivery','taxi','rescue','fire','chase']:[]){
@@ -20836,12 +21023,12 @@ overlay.addEventListener('click',e=>{
 function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
  
  const [a,b]=k.split('.');
- if(!g&&save.social.prFreightActive&&!save.social.prFreightFirstPaid&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
+ if(!g&&prFreightPending(save.social)&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
  if(g?.prFreight&&['free','home','continue','again','go','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
-  case 'freight':if(b==='take')prFreightTake();else if(b==='cancel')prFreightCancelConfirm();else if(b==='leave'&&panel==='freightCancel')prFreightLeave(false);else if(b==='dock')prFreightDock();else prFreightBrief();break;
+  case 'freight':if(b==='take')prFreightTake();else if(b==='through')prFreightThroughBrief();else if(b==='takeThrough')prFreightThroughTake();else if(b==='breakStart'||b==='breakFinish')prFreightBreak(b==='breakStart');else if(b==='cancel')prFreightCancelConfirm();else if(b==='leave'&&panel==='freightCancel')prFreightLeave(false);else if(b==='dock')prFreightDock();else prFreightBrief();break;
   case 'raceNavigate':navigateRace(raceMeeting(+b));break;
   case 'raceEnter':launchRace(raceMeeting(+b));break;
   case 'raceOpen':raceVenue(raceMeeting(+b));break;
@@ -21222,7 +21409,7 @@ const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL',
 let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
 function showEntry(){
  if(g.prFreight){const b=el('enterSite');b._site=b._meet=null;b.hidden=!g.prFreightDock;
-  b.removeAttribute('aria-disabled');b.firstElementChild.textContent='業務';b.lastElementChild.textContent=prFreightActs[g.prFreight.stage];return}
+  b.removeAttribute('aria-disabled');b.firstElementChild.textContent='業務';b.lastElementChild.textContent=(prFreightContract(g)?prFreightThroughActs:prFreightActs)[g.prFreight.stage];return}
  const btn=el('enterSite'),meet=nearbyRace(g),s=entrySite(g);
  if(meet){btn._site=null;btn.hidden=false;btn._meet=meet;btn.firstElementChild.textContent='受付';btn.lastElementChild.textContent=meet.title;return}
  btn._meet=null;btn.hidden=!s;
@@ -21295,7 +21482,7 @@ function hud(force){
  if(g.mode==='race')title=(g.rolling?'路上バトル ':'ゲート ')+Math.min(g.stage+1,4)+' / 4';
  if(g.via)title=sideLabel+prService(siteById(g.via))[0]+'　'+metresLabel(siteDistance(p,path,siteById(g.via)));
  else if(storeAhead)title=sideLabel+prService(site)[0]+'　'+bayDistance+' m';
- if(g.prFreight)title=prFreightPlaces[g.prFreight.stage]+'　'+(g.prFreightDock?'停車中':metresLabel(remaining(p,path)));
+ if(g.prFreight)title=(prFreightContract(g)?prFreightThroughPlaces:prFreightPlaces)[g.prFreight.stage]+'　'+(g.prFreightDock?'停車中':metresLabel(remaining(p,path)));
  set('goal',title);
  const red=!(storeAhead&&g.via)&&signal(p.h,streetTime(g))<0;
  const hint=autoStop?'自動停車':stop?(inBay?'ブレーキ！':'停車'):(guide?(guide<0?'左 ':'右 ')+q.angle+'°':q.angle>=14?'道なり '+(q.delta>0?'↗':'↖')+q.angle+'°':'直進');
@@ -21311,7 +21498,7 @@ function hud(force){
  if(g.mode==='escape')info='逃走 '+Math.round(g.gap)+' / 100 m';
  if(g.mode==='chase')info='距離 '+Math.round(g.gap)+' m　確保 '+Math.round(g.progress*100)+'%';
  if(names[g.mode])info=g.mode==='fire'?'鎮火 '+g.stage+' / 2':(g.mode==='delivery'?'荷物 ':'快適 ')+g.quality+'%';
- if(g.prFreight)info='最後の部品　'+(g.prFreight.stage+1)+'/3 ・ '+(g.prFreightDock?'業務ボタンで引き渡し':'正規便／巡航55 km/h');
+ if(g.prFreight)info=prFreightLabel(g.prFreight)+'　'+(g.prFreight.stage+1)+'/3 ・ '+(g.prFreightDock?'業務ボタンで引き渡し':'正規便／巡航上限'+prFreightLimit(g,direction(p).road)+' km/h');
  if(g.clock)info+='　残り '+Math.ceil(g.clock)+' 秒';
  if(g.prCivicHint>g.time)info+='\n海外へはパスポートが必要';
  if(queued)info+=(g.racing?'\n予告　':'\n予約　')+queued;
@@ -21407,11 +21594,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.28';
+  document.title='ポケットラリー WORLD 2.10.29';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.28',button=el('worldUpdate');
+   const here='2.10.29',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -21554,6 +21741,7 @@ function frame(now){
  if(prCalRunning){requestAnimationFrame(frame);return}
  stamp=now;staffFrame(now);
  const dt=Math.min(.12,Math.max(0,(now-(prev||now))*.001));prev=now;
+ prFreightBreakTick(dt);
  if(nextSave&&now>nextSave)saveNow();
  if(steerKey&&steerKey.startsWith('Arrow')&&Math.abs(g.steer)<96){
   steerWheel(g,clamp(g.steer+steerDirection[steerKey]*dt*175,-96,96));dirty=true

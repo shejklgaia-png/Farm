@@ -1,6 +1,6 @@
-# Pocket Rally WORLD+ 2.10.67
+# Pocket Rally WORLD+ 2.10.68
 
-- Added optional meals at the Aoba mountain cafe and a US roadside diner. Four dishes have unique illustrations.
-- Owners, regulars and neighboring customers share local recommendations; selected destinations can be sent directly to the existing navigator.
-- Meals do not change funds, time, fatigue or vehicle performance. Existing freight, camping, saved profiles and the five photo spots are retained.
-- Checked old saves and the parking-to-meal-to-sightseeing route in Chromium. Xperia hardware was not tested.
+- Dealer profiles now have distinct architecture and street-level storefronts, with matching cards in the phone directory.
+- Includes stepped galleries, wide pavilion canopies, double-bay workshops, and brick gables.
+- Existing navigation, parking approaches, stock, addresses, and saved progress are unchanged.
+- CPU, Flat GPU and Ultra Low Polygon GPU tested in desktop Chromium, including showroom lighting and entry/exit. Xperia hardware was not tested.

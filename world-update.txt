@@ -1,5 +1,5 @@
-dp8vAibitc0hvqLfk4YMoM+CFYLqetIhZkEOZddokzyj9groVN4pLon92bSuSrJ1aDPzXt4K3ZLdeTyGp/ffR/gCN5N8Fp3obBP8yLn+EYOeGDFvcrCgi6j66jUhrR38b6CjwpjSZ4MVxa7NAsqCERUhm9kmPckOkDaBfKwcZDxOZEFyFy5o4YTu3YMHQptBxGj//eCNXj7hfeJmwo0VbkvipQ/zZnmjzAOkrIeP5zNF/99Q77c7Nf7eirqUUXCgQlqeQZGydVBPVNXp8ak3ezyJyWYclCwl9jnVMUOn0/Qto29DKiWi70oBzleK7o3mvfKHqXvZUG4EUga1Je034m40seRAinHKxtqCi4DHWIxbk9e8+ix/3LsHGWHY+lVCqP4ps7r1P5z1znKun1f+N/M+17c8HZJeie8WIn7H37WURb2gaEereJWI5c2WEu3hNJM3hGOZ8SYm6ksT6c/ajkgDys2TF9tviC1yecdPxhk+AvPbJFEpnduwFBwyHqFy
-WORLD2 2.10.67
+b/lEqWPCjMeMdaBn6NtKTETLlNDYo2qz2aSfyeHky4rAf+/O08eNoT+U2CwxbaGI+T6dz1xoYYUtcjx7V6WkT/bMjtvntdugAvQ/FfPdzQZ5VW9fx8LE2XG5CwSwzecsNKH3U85bwROsuktYDuO293wU3kXuZfKgmIkPGe71EKT4RUnSutZ27JfUg13wvUrHUS7QgCUSlFFqE9k5RgwCl7x5TO1NCrKBbNmE604+DPM043qmHfl4UZlWNl8PfvNSH4dJjo4IJhWFVlxI9FRmK7PH/Y0Chqh/BL68PNp89jdqS/W5muqH+SF3QDzoW5kmsP+kspqKxHD3lmwthM59qIXcvSj5sp+cCQWh0HpzqzjB3uZwB5gxx4AlnqTT4srhDqyPmXYQwI0+4bnIGeby2IH+TqlQNFLfglwFvHTQ1NFeQ7DCy+7cvt0Ul9egHtxaUzxlSnsHtFASnUfADMEnZCa25nvCjgtSSv2mM0eD+yTcoeiPE3HzJWgO9o9ATJfk
+WORLD2 2.10.68
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7061,6 +7061,96 @@ function prStore(site){
  const make=(site.prCountry?.makes??prMakes(c))[n],symbol=PRcars.find(v=>v.make===make);
  return site.prShop={kind:'dealer',make,name:make+' '+(site.prCountry?.districts[site.zone]??ward)+'店',sign:symbol?.sign||'MOTORS',style:(n+2*c)%7,desc:make+' 正規店'}
 }
+// Shared architecture, local x·half-width / z·half-depth / y·store height.
+// These are visual shells above the legacy footprint, never drives or colliders.
+const PRDealerArch=(()=>{
+ const premium=new Set(['ロータス','アストンマーティン','ジャガー','ベントレー','ポルシェ','BMW','マクラーレン','ランボルギーニ','フェラーリ','ブガッティ','キャデラック','メルセデス','アウディ','テスラ','レクサス','スパイカー','ドンカーブート']);
+ const utility=new Set(['ジープ','ランドローバー','GMC','ラム','DAF','フォード','三菱','スバル','スズキ','ダチア','ボルボ']);
+ const make=(id,height,label)=>{
+  const faces=[],surface=(color,...pts)=>faces.push({color,pts});
+  const slab=(l,r,f,b,y,color)=>surface(color,[l,f,y],[r,f,y],[r,b,y],[l,b,y]);
+  const box=(l,r,f,b,y,H,colors)=>{
+   const p=[ [l,f],[r,f],[r,b],[l,b] ];
+   for(let i=0;i<4;i++){const a=p[i],q=p[(i+1)%4];surface(colors[i],[...a,y],[...q,y],[...q,H],[...a,H]);}
+   slab(l,r,f,b,H,colors[4]);
+   if(y<height)slab(l,r,f,b,y,colors[3]);
+  };
+  const raised=(l,r,f,b,peak,high,colors)=>{
+   const p=[l,f,height],q=[r,f,height],s=[l,b,height],t=[r,b,height],a=[peak,f,high],e=[peak,b,high];
+   surface(colors[0],p,a,q);surface(colors[1],t,e,s);surface(colors[2],p,s,e,a);surface(colors[3],a,e,t,q)
+  };
+  if(id==='gallery'){
+   slab(-1,1,-1,1,height,'#82999f');
+   box(-.83,.83,-.91,.86,height,.99,['#446c7a','#355661','#35505c','#405c6f','#96b4ba']);
+   box(-.67,.32,-.65,.67,.99,1.29,['#648b96','#3c6370','#455d6c','#536f7b','#b8cbd0']);
+   // Deep stepped slabs and inset standing-seam structural mullions.
+   box(-.90,.90,-.96,.9,.963,1.001,['#cad8d7','#90a6ad','#809aa6','#bdc8cf','#becdcf']);
+   box(-.73,.38,-.72,.72,1.263,1.309,['#f1f0df','#a7bdbe','#8fa9af','#cdd8d8','#e6ebe3']);
+   for(const u of [-.57,-.36,-.15,.06,.27]){
+    surface('#b1cace',[u-.009,-.653,.994],[u+.009,-.653,.994],[u+.009,-.653,1.264],[u-.009,-.653,1.264]);
+   }
+  }else if(id==='pavilion'){
+   slab(-1,1,-1,1,height,'#8a9d98');
+   // Low wide roof wing over the front display frontage; no posts in the driveway.
+   box(-1.025,1.025,-1.27,.49,height-.045,height+.046,['#eae8d4','#d1d5cd','#a8b9b6','#dee0d7','#f2efe0']);
+   surface('#557a7a',[-1.025,-1.272,height-.015],[1.025,-1.272,height-.015],[1.025,-1.272,height+.007],[-1.025,-1.272,height+.007]);
+   box(.33,.87,.10,.69,height,height+.107,['#537070','#47646a','#445e63','#638183','#aabcb7']);
+  }else if(id==='works'){
+   // Twin northlight sheds are asymmetric roofs, not two prisms drawn on the wall.
+   raised(-1,-.055,-.98,.99,-.26,1.06,['#6f796f','#515d5f','#a7ac9d','#3d6268']);
+   raised(-.055,1,-.98,.99,.69,1.17,['#788076','#434b51','#8d9b96','#4b6972']);
+   for(const [l,r,p,h] of [[-.98,-.055,-.26,1.06],[-.055,.99,.69,1.17]]){
+    for(const a of [-.62,-.25,.14,.51]){
+     const q=x=>h+(height-h)*x;
+     surface('#c2d3cd',[p+(r-p)*.07,a,q(.07)+.002],[p+(r-p)*.07,a+.071,q(.07)+.002],
+      [p+(r-p)*.88,a+.071,q(.88)+.002],[p+(r-p)*.88,a,q(.88)+.002]);
+    }
+   }
+  }else{
+   // Old brick hall: high central gable above lower, stepped end wings.
+   slab(-1,1,-1,1,height,'#615d61');
+   raised(-.65,.64,-1,1,-.02,1.27,['#a8765d','#805747','#8d554d','#ad6d61']);
+   box(-1,-.69,-.98,.94,height,height+.071,['#af8876','#8e6962','#7d625b','#916b5a','#80505a']);
+   box(.68,1,-.98,.94,height,height+.071,['#af8876','#805747','#7d625b','#916b5a','#80505a']);
+   // Recess and pale mantel of the tall gable window.
+   surface('#cbaa91',[-.15,-1.003,height+.017],[.13,-1.003,height+.017],[.13,-1.003,height+.125],[-.15,-1.003,height+.125]);
+   surface('#354f55',[-.119,-1.006,height+.032],[.10,-1.006,height+.032],[.10,-1.006,height+.109],[-.119,-1.006,height+.109]);
+   surface('#e4d4b2',[-.022,-1.009,height+.032],[.002,-1.009,height+.032],[.002,-1.009,height+.111],[-.022,-1.009,height+.111]);
+  }
+  return {id,height,label,faces}
+ };
+ const spec={
+  gallery:make('gallery',.69,'段状のガラスギャラリー'),
+  pavilion:make('pavilion',.59,'張り出し屋根の販売店'),
+  works:make('works',.67,'二連ノコギリ屋根の工房'),
+  hall:make('hall',.68,'レンガ造りの切妻ショールーム')
+ };
+ function find(s){
+  const d=prStore(s);
+  if(d?.kind==='special'){
+   if(d.cats.some(x=>[14,15,16,17,18,22,27].includes(x)))return spec.works;
+   if(d.cats.some(x=>[31,40].includes(x))||!d.make&&d.cats.includes(6))return spec.hall;
+   if(d.make==='VW'&&s.zone===6)return spec.hall;
+   if(d.cats.some(x=>[2,3,4,5,24].includes(x)))return spec.gallery;
+   return spec.pavilion;
+  }
+  if(d?.kind!=='dealer')return null;
+  return s.zone===6||s.city===4&&s.zone===1&&!premium.has(d.make)?spec.hall:
+   premium.has(d.make)?spec.gallery:utility.has(d.make)?spec.works:spec.pavilion
+ }
+ return {find};
+})();
+
+const prDealerArchNight=new Map();
+function prDealerArchInk(color,night=prNight()>.36){
+ if(!night)return color;
+ let out=prDealerArchNight.get(color);
+ if(!out){
+  out='#'+[0,1,2].map((i)=>Math.round(parseInt(color.slice(1+i*2,3+2*i),16)*(i===2?.67:.52)+[10,14,20][i]).toString(16).padStart(2,'0')).join('');
+  prDealerArchNight.set(color,out)
+ }
+ return out
+}
 function prService(site){
  if(site?.prRestArea)return [site.restName,...services[PR_REST.type].slice(1)];
  const d=prStore(site);
@@ -11847,6 +11937,7 @@ function streets(res){
   if(c==null||z==null||n===19||n===20)return res.walls[n];
   const store=shop&&typeof prStore==='function'?prStore(shop):null;
   const k=shop?.type,kind=store?.kind,inn=kind==='hotel'||kind==='motel',special=kind==='special';
+  const arch=shop&&PRDealerArch.find(shop);
   const tall=!shop&&(z===2||o.size>21),church=o.church,night=typeof prNight==='function'&&prNight()>.36;
   const v=shop?(store?.style??k):((o.style+n)&3);
   const key=[c,z,v,o.arc||0,church?1:tall?2:0,night?1:0,k,kind,store?.sign].join('/');
@@ -12085,8 +12176,60 @@ function streets(res){
     t.b(x+14,y-7,2,6,col).b(x+1,y-2,27,1,lit(col)).b(x+26,y-1,4,2,light).b(x,y,2,2,'#ed4433');
     if(!style)t.b(x-1,y-5,6,2,steel).b(x+1,y-4,1,4,steel)
    }
+   function dealerFront(arch,bill){
+    const body=arch.id,panel=night?'#33465a':'#68828d', bevel=night?'#565a67':'#a0b3b8';
+    const frame=(x,y,w,h,color=bevel)=>t.b(x,y,w,h,color).b(x+2,y+2,w-4,h-4,deep);
+    const display=(x,y,paint,boxy)=>{displaySpot(x+15,y-13);car(x,y,paint,boxy)};
+    const thinWord=(x,y,w,bg,fg=light)=>{t.b(x,y,w,11,bg);t.label(bill,x+3,y+1,w-6,9,fg)};
+    if(body==='gallery'){
+     band(0,72,night?'#172e4d':'#b4cbd2');
+     for(let x=5;x<w;x+=16){t.b(x,13,15,49,glass);t.b(x,14,15,2,rim)}
+     t.b(4,58,120,14,night?'#263a55':'#8daeb9');t.b(5,43,118,22,panel);
+     display(14,60,'#d36b61',0);display(89,60,'#ecf0e9',0);
+     for(const x of [4,28,68,95,122])t.b(x,13,2,52,night?'#7b9eb5':'#eef4e5');
+     t.b(68,51,18,21,deep).b(70,52,14,18,glass).b(80,55,1,11,ivory);
+     thinWord(76,4,48,night?'#243b58':'#355766');return;
+    }
+    if(body==='pavilion'){
+     band(0,72,night?'#43474c':'#e3e2cf');band(5,3,hue);band(26,3,night?'#291f32':'#a23e35');
+     frame(4,31,120,40,'#e1dfcd');t.b(7,36,114,28,panel);
+     display(16,61,'#dda75b',0);display(84,61,'#83bfbb',1);
+     t.b(57,39,15,32,'#6d8b88').b(59,41,11,29,glass).b(67,51,1,11,ivory);
+     for(const x of [5,122])t.b(x,30,2,40,'#84958f');
+     thinWord(41,11,46,night?'#442d38':'#d4d5c4',night?light:'#3a4945');return;
+    }
+    if(body==='works'){
+     band(0,72,night?'#323e40':'#7d8275');
+     for(let x=1;x<w;x+=7)t.b(x,1,1,70,night?'#4c5258':'#92998f');
+     thinWord(7,5,56,night?'#2b323e':'#4d5759');
+     for(const [i,x] of [6,69].entries()){
+      frame(x,20,53,51,night?'#606466':'#bcbda2');
+      t.b(x+3,27,47,34,night?'#47545c':'#7c8985');
+      for(let y=28;y<46;y+=3)t.b(x+3,y,47,1,night?'#5e747e':'#c0c6ac');
+      t.b(x+3,46,47,2,night?'#b89860':'#e9cf7e');
+      t.b(x+3,49,47,20,panel);
+      display(x+10,62,i?'#eee4c9':'#789c60',1);
+      t.b(x+46,21,8,5,deep).print(i?'02':'01',21,ivory,x+45)
+     }
+     t.b(59,19,10,52,night?'#59636a':'#afb29e');return;
+    }
+    band(0,72,night?'#62464c':'#a77460');
+    for(let y=4;y<72;y+=4){band(y,1,night?'#8c6e67':'#c49b79');for(let x=y%8?0:4;x<w;x+=8)t.b(x,y,1,4,night?'#8c6e67':'#bd957a')}
+    thinWord(37,5,54,night?'#49323a':'#4f3a3c');
+    for(const [i,x] of [8,79].entries()){
+     frame(x,27,41,42,night?'#756c63':'#d8c5a4');
+     t.b(x+4,34,33,31,night?'#5d676e':'#5e7c7d');
+     display(x+4,58,i?'#dc7548':'#85aeb5',0);
+     t.b(x+4,40,33,2,night?'#887c68':'#d2b89c');
+     for(const u of [x+11,x+30])t.b(u,32,2,9,night?'#7a7269':'#c3a888');
+     t.b(x-1,67,43,3,night?'#918677':'#d9c5a2')
+    }
+    frame(55,27,18,45,night?'#a08b75':'#ebc9a2');t.b(58,37,12,33,night?'#a8784c':'#695b51');
+   }
    function retail(){
-    const base=inn?wall:special?(v%2?wood:steel):mix(wall,ivory,.58),key=inn?sh(hue,.22):special?(v%2?wood:deep):hue;
+    if(front&&arch){dealerFront(arch,bill);return}
+    const material=arch&&{gallery:'#527d87',pavilion:'#d1cec1',works:'#697b7a',hall:'#a37663'}[arch.id];
+    const base=material||(inn?wall:special?(v%2?wood:steel):mix(wall,ivory,.58)),key=inn?sh(hue,.22):special?(v%2?wood:deep):hue;
     band(0,h,base);band(0,3,key);band(3,1,light);
     if(inn){
      const rooms=front?8:5;
@@ -12105,7 +12248,7 @@ function streets(res){
      if(c===2||c===3||c===4)for(let x=5;x<w-9;x+=16)pane(x,6,11,10,true,c===3);
      if(c===0||c===1||c===5)for(let x=1;x<w-6;x+=7)t.b(x,3,5,2,c===1?light:c===0?steel:bright)
     }
-    const y=inn?21:8;
+    const y=inn?21:arch?.id==='pavilion'?6:8;
     if(!inn&&c===5)for(let x=5;x<w;x+=12)star(x,6,4,bright);
     band(40,32,deep);
     for(let x=1;x<w;x+=14)pane(x,43,13,23,true);
@@ -12151,7 +12294,7 @@ function streets(res){
     if(front||side===1){
      const H=inn?17:20;
      t.b(0,y-1,w,H+2,deep).b(1,y,w-2,H,key);
-     lettering(t,bill,y+(inn?3:4),11,light);band(y+H,1,bright);
+     lettering(t,bill,y+(inn?3:4),arch?.id==='pavilion'?8:11,light);band(y+H,1,bright);
      if(c===5||special){
       for(let x=2;x<w;x+=4){bulb(x,y);bulb(x,y+H-1)}
      }
@@ -12185,6 +12328,18 @@ function streets(res){
     if(c===2||c===4)for(const x of [0,w-4])column(x,39,h,c===2?wood:ivory);
     if(c===3)for(let i=0;i<w;i+=4)t.b(i,38,4,i%8?5:3,i%8?ivory:hue);
     if(c===5)for(const x of [4,w-5]){star(x,37,5,bright);t.b(x,43,2,29,hue)}
+    if(arch?.id==='gallery'){
+     for(let x=1;x<w;x+=13){t.b(x,32,12,7,glass).b(x,32,12,1,rim);if(x%2)t.l(x,38,x+7,33,rim)}
+     for(const x of [1,49,78,w-4])if(x<w-1)t.b(x,42,2,28,ivory)
+    }else if(arch?.id==='works'){
+     for(const x of front?[3,w-45]:[3]){
+      t.b(x,43,42,2,'#d0cbad').b(x,44,2,27,'#4e605e').b(x+40,44,2,27,'#4e605e');
+      for(let u=x+2;u<x+37;u+=7)t.b(u,44,3,1,'#ead580')
+     }
+    }else if(arch?.id==='hall'){
+     for(let y=31;y<=40;y+=3){band(y,1,'#795950');for(let x=y%2?3:0;x<w;x+=7)t.b(x,y,1,3,'#885d50')}
+     for(const x of [1,46,79,w-5])if(x<w-1)t.b(x,40,3,31,'#966955')
+    }else if(arch?.id==='pavilion'){band(35,3,'#6a938c');band(38,2,'#e7e6d7')}
     if(front&&!inn)t.b(m-21,37,42,8,deep).print(special?byTrade[c][v%2]:'SHOWROOM',38,light)
    }
    function service(){
@@ -13690,8 +13845,8 @@ const PRFlatWorld=(()=>{
  }
  const roof=['#617997','#596a7b','#975b49','#79799e','#9c684d','#57799a'];
  const wall=['#a4b9be','#aa9a79','#c79b74','#e0c6a4','#b87368','#7777a5'];
- function houseArt(d,c,x,z,service,pitch,spire,img,gate){
-  const height=1,dep=pitch?.22:0;
+ function houseArt(d,c,x,z,service,pitch,spire,img,gate,arch){
+  const height=arch?.height||1,dep=pitch?.22:0;
   const p=[[-x,-z,0],[x,-z,0],[x,z,0],[-x,z,0],[-x,-z,height],[x,-z,height],[x,z,height],[-x,z,height],
    [-x*.51,0,height+dep],[x*.51,0,height+dep]];
   if(spire){
@@ -13704,7 +13859,9 @@ const PRFlatWorld=(()=>{
    p.push([-span,-z,line],[span,-z,line],[-span,-z-reach,line],[span,-z-reach,line],
     [-span,-z-reach,line-.05],[span,-z-reach,line-.05]);
   }
-  const pnt=painter(p,d,.235,64),v=pnt.coords;
+  const first=p.length;
+  for(const f of arch?.faces||[])for(const q of f.pts)p.push([q[0]*x,q[1]*z,q[2]]);
+  const pnt=painter(p,d,.235,arch?96:64),v=pnt.coords;
   const fill=(s,...i)=>pnt.polygon(i.map(j=>v[j]),s);
   const sa=Math.sin(d*TAU/DIRS),ca=Math.cos(d*TAU/DIRS),factor=[ca,-sa,-ca,sa];
   for(let j=0;j<4;j++){
@@ -13725,7 +13882,14 @@ const PRFlatWorld=(()=>{
     }
    }
   }
-  if(pitch){
+  if(arch){
+   let i=first;
+   const layers=arch.faces.map(o=>{
+    const p=v.slice(i,i+=o.pts.length),z=p.reduce((r,q)=>r+q[2],0)/p.length;
+    return {...o,p,z};
+   });
+   for(const o of layers.sort((a,b)=>b.z-a.z))pnt.polygon(o.p,prDealerArchInk(o.color));
+  }else if(pitch){
    fill(roof[c],4,5,9,8);fill('#415373',7,6,9,8);fill(wall[c],4,7,8);fill(wall[c],5,6,9)
   }else fill(roof[c],4,5,6,7);
   if(spire){
@@ -13744,11 +13908,11 @@ const PRFlatWorld=(()=>{
   const shop=o.shop;
   const entry=active&&q.box&&active.door>.18?Math.min(3,Math.ceil(active.door*3)):0;
   const gate=entry?[Math.min(.45,q.door/(4*o.dx)),Math.min(.77,entry*4.35/(3*o.size))]:null;
-  const tag=shop&&prStore(shop);
-  const pitch=!!(o.church||c===4&&o.zone!==2||[15,16,21,22].includes(o.n)||o.zone===6&&!o.arc);
-  const service=shop?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
-  const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
-  let image=memo(key,()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate));
+  const tag=shop&&prStore(shop),arch=shop&&PRDealerArch.find(shop);
+  const pitch=!arch&&!!(o.church||c===4&&o.zone!==2||[15,16,21,22].includes(o.n)||o.zone===6&&!o.arc);
+  const service=shop&&!arch?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
+  const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.id||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
+  let image=memo(key,()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch));
   if(image)return {image,sx:1,sy:1};
   const i=d+c*DIRS+entry*48;
   image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null));
@@ -13910,7 +14074,7 @@ const PRFlatWorld=(()=>{
   draws.sort((a,b)=>b.z-a.z);for(const q of draws)pnt.polygon(q.points,q.c);
   const img=pnt.finish();touristSprites.set(key,img);return img
  }
- return {usTourist,start,finish,direction,house,prop,flag,b1,gantry,bridge,yard,yardTile,cameraAngle};
+ return {directory:(wall,arch,city,dx,dz)=>houseArt(1,city,dx,dz,null,false,false,wall,null,arch),usTourist,start,finish,direction,house,prop,flag,b1,gantry,bridge,yard,yardTile,cameraAngle};
 })();
 
 // Bounded visual streetscape, with no new roads, blocking geometry or shop actions.
@@ -15306,7 +15470,11 @@ const drawCity = (function () {
     for(let j=0;j<4;j++)strip(x-1.87+j*.94,x-1.5+j*.94,bay-2.06,bay-1.87,accent)
    }
    if(k===2){
-    if(c===0||c===2)for(const j of [-1,1]){
+    const facade=PRDealerArch.find(site)?.id;
+    if(facade==='works')for(const j of [-1,1])post(j*6.94,W-3.62,1.05,iron);
+    else if(facade==='hall')for(const j of [-1,1])box(j*6.94,W-3.62,.42,.46,1.10,'#9c6a59','#d4b08a');
+    else if(facade==='pavilion')box(6.94,W-3.62,.23,.34,.94,'#6f8c87','#c0d5cb');
+    else if(!facade&&(c===0||c===2))for(const j of [-1,1]){
      const x=6.94*j;
      box(x,W-3.62,.47,.6,4.62,c===0?cream:iron);
      box(x,W-3.62,.55,.71,.32,accent,white,.81)
@@ -15954,7 +16122,14 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      const v=(u,top)=>{const k=F/(p.d+u*d);return [half+(p.x+u*dx)*k,horizon+(deck+eye-(top?height:raise))*k,k,s0+u*(s1-s0),top?0:1-raise/height]};
      PRGPU.poly([v(A,true),v(B,true),v(B,false),v(A,false)],0xffffffff,true,false,false,1.01,img,side?92/256:0,fog);
     };
-    if(gate){const a=Math.max(l,.5-gate.span/gate.width),b=Math.min(r,.5+gate.span/gate.width);if(b>a){strip(l,a);strip(a,b,gate.raise);strip(b,r)}else strip(l,r)}else strip(l,r);return;
+    if(gate?.holes){
+     let from=l;
+     for(const [lo,hi,raise] of gate.holes){
+      const a=Math.max(from,lo),b=Math.min(r,hi);if(b<=a)continue;
+      strip(from,a);strip(a,b,raise);from=b
+     }
+     strip(from,r);
+    }else if(gate){const a=Math.max(l,.5-gate.span/gate.width),b=Math.min(r,.5+gate.span/gate.width);if(b>a){strip(l,a);strip(a,b,gate.raise);strip(b,r)}else strip(l,r)}else strip(l,r);return;
    }
    const lo=max(0,ceil(x0-.5)),hi=min(W,ceil(x1-.5)),src=img.rgba;
    const tw=img.width,th=img.height,alpha=floor(256*fog);
@@ -16211,10 +16386,10 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   }
   // The original facade texture remains registered to the shell. Only a
   // near face receives a small real recess and shallow upper band.
-  function facadeRelief(o,img,side,fog,shade,gate){
+  function facadeRelief(o,img,side,fog,shade,gate,wallHeight=o.size){
    if(!ultraWorldEnabled()||gate||o.arc||o.church||o.d>(low?27:42)||o.d<.9||
       o.size<4||ultraReliefFaces>(low?76:156))return false;
-   const {x,z,dx,dz,size:h}=o;
+   const {x,z,dx,dz,}=o,h=wallHeight;
    const X=[x-dx,x+dx,x+dx,x-dx],Z=[z-dz,z-dz,z+dz,z+dz],i=(side+1)%4;
    const A=X[side],B=Z[side],D=X[i]-A,E=Z[i]-B,len=Math.hypot(D,E);
    if(len<2)return false;
@@ -16256,6 +16431,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   function house(o,fog){
    if(flatStats)flatStats.roofGeometry++;
    const {x,z,dx,dz,n}=o,img=assets.block(o),x0=x-dx,x1=x+dx,z0=z-dz,z1=z+dz;
+   const arch=o.shop&&PRDealerArch.find(o.shop),wallHeight=o.size*(arch?.height||1);
    block=o;
    localX=x+(cx-x)*o.u-(cz-z)*o.w;localZ=z+(cz-z)*o.u+(cx-x)*o.w;
    const dist=[z0-localZ,localX-x1,localZ-z1,x0-localX];
@@ -16265,8 +16441,14 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    // jambs, back of the room and its equipment in the same depth buffer.
    const cut=q?.box&&cam.lofty?ease((active.sample.y-q.wall+4.4)/3.5):0;
    const museum=ultraWorldEnabled()&&o.d<(low?31:48)&&ultraShowroomSite(o.shop)&&!o.arc;
+   const glazing=arch&&{
+    gallery:[[.038,.50,4.25],[.525,.91,4.25]],
+    pavilion:[[.070,.94,3.32]],
+    works:[[.067,.45,2.05],[.563,.94,2.05]],
+    hall:[[.093,.366,2.04],[.642,.915,2.04]]
+   }[arch.id];
    const gate=q?.box?{width:dx*2,span:q.door*.5+cut*(dx-q.door*.5),
-    raise:active.door*4.35+cut*o.size}:museum?{width:dx*2,span:dx*.83,raise:4.00}:null;
+    raise:active.door*4.35+cut*o.size}:museum?(glazing?{holes:glazing}:{width:dx*2,span:dx*.83,raise:4.00}):null;
    const ps=[localView(x0,z0),localView(x1,z0),localView(x1,z1),localView(x0,z1)];
    for(let j=0;j<4;j++){
     if(j===0&&o.arc){
@@ -16286,10 +16468,15 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const road=o.road&(1<<j),back=o.road&(1<<((j+2)%4));
     const tile=road?img:back?img.rear:img.flank;
     const wallGate=j===0?gate:null,shade=j===2||j===3;
-    if(!facadeRelief(o,tile,j,fog,shade,wallGate))face(tile,ps[j],ps[(j+1)%4],o.size,fog,shade,wallGate)
+    if(!facadeRelief(o,tile,j,fog,shade,wallGate,wallHeight))face(tile,ps[j],ps[(j+1)%4],wallHeight,fog,shade,wallGate)
    }
-   if(!cut)rooftop(o,fog,dist);
-   if(o.shop&&!o.shop.prRestArea&&o.d<(low?53:80)*scale&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
+   if(!cut){
+    if(arch){
+     const ink=prNight()>.36;
+     for(const f of arch.faces)roofPanel(prDealerArchInk(f.color,ink),...f.pts.map(p=>roofPoint(x+p[0]*dx,z+p[1]*dz,o.size*p[2])));
+    }else rooftop(o,fog,dist);
+   }
+   if(!arch&&o.shop&&!o.shop.prRestArea&&o.d<(low?53:80)*scale&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
   }
   function visible(p,r){
    return p.d>-r&&p.d<range+r&&abs(p.x+shift(p.d)*p.d/F)<p.d*slope+r*(1+slope)
@@ -16928,7 +17115,10 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const x=side*halfRoom;
     cabinFace('#798ca7',[pt(x,0,wall),pt(x,0,rear),pt(x,4,rear),pt(x,4,wall)]);
     const pillar=side*q.half*.64,front=wall-.07;
-    cabinFace('#d9ecf0',[pt(pillar-.064,0,front),pt(pillar+.064,0,front),pt(pillar+.064,3.92,front),pt(pillar-.064,3.92,front)]);
+    if(PRDealerArch.find(site)?.id==='gallery'){
+     const x=(side===1?-.31:.54)*halfRoom;
+     cabinFace('#c6e4e8',[pt(x-.052,0,front),pt(x+.052,0,front),pt(x+.052,4.15,front),pt(x-.052,4.15,front)]);
+    }
    }
    const hue=['#dc6b72','#6bcad5','#dbb47e'];
    for(const side of [-1,1]){
@@ -22127,7 +22317,8 @@ function phDirDealer(s,d,loc,metres,actions){
  const others=stock.filter(x=>x!==featured);
  const main=others.length?[others[0],others.find(x=>x.cat!==others[0].cat)||others[1]].filter(Boolean).map(x=>x.name):[];
  const imgs='<div class="prDirPair">'+phDirPic('front',s.city,s.id,'外観')+phDirPic('room',s.city,s.id,'店内')+'</div>';
- const info=(featured?'<div class="prDirFeature" data-stock-feature><em>注目の一台</em>'+phTxt(featured.name)+'</div>':'')+(main.length?'<small>主な取扱車：'+phTxt(main.join(' ／ '))+'</small>':'');
+ const arch=PRDealerArch.find(s);
+ const info=(arch?'<small class="prDirArch">'+arch.label+'</small>':'')+(featured?'<div class="prDirFeature" data-stock-feature><em>注目の一台</em>'+phTxt(featured.name)+'</div>':'')+(main.length?'<small>主な取扱車：'+phTxt(main.join(' ／ '))+'</small>':'');
  return phDirCard('prDirDealer',imgs,d.name,loc+' ・ 直線 '+metres,info,actions)
 }
 function phDirInn(s,d,loc,metres,actions){
@@ -22183,11 +22374,20 @@ function phDirDraw(){
     const wall=arts.block({city,zone:site?.zone??2,n:site?23+site.type:3,shop:site||null,style:city,church:kind==='church',arc:kind==='arc'?1:0,size:kind==='arc'?28:12});
     rect(0,82,240,32,site?'#99a5a9':'#889092');poly([[0,103],[240,86],[240,114],[0,114]],'#556577');
     if(kind==='front'){
+     const arch=site&&PRDealerArch.find(site);
+     if(arch){
+      const q=layouts[city][site.type],h=storeHeight(city,site.type);
+      const art=PRFlatWorld.directory(wall,arch,city,q.half/h,5.6/h);
+      const f=Math.min(221/art.width,96/art.height),W=art.width*f,H=art.height*f;
+      poly([[13,91],[75,105],[227,97],[154,85]],'#536878');
+      draw(art,120-W/2,104-H,W,H);
+     }else{
      poly([[23,89],[81,104],[216,92],[164,76]],'#586273');
      c.save();c.transform(1,.065,0,1,21,20);draw(wall,0,0,147,68);c.restore();
      c.save();c.transform(1,-.195,0,1,168,29.55);draw(wall.flank||wall,0,0,50,68);c.restore();
      poly([[21,20],[168,29.55],[218,19.8],[76,13]],'#8998a2');
      poly([[9,100],[50,104],[68,101],[28,98]],'#dae3df')
+     }
     }else if(kind==='church'){
      rect(36,75,162,15,'#ab9381');draw(wall,82,10,76,81);draw(wall.flank||wall,44,42,39,48);draw(wall.flank||wall,157,42,37,48)
     }else{for(let j=0;j<5;j++){const hh=[44,67,86,55,37][j];draw(wall,4+j*44,92-hh,40,hh)}}
@@ -24006,11 +24206,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.67';
+  document.title='ポケットラリー WORLD 2.10.68';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.67',button=el('worldUpdate');
+   const here='2.10.68',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

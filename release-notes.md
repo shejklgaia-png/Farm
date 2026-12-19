@@ -1,6 +1,6 @@
-# Pocket Rally WORLD+ 2.10.70
+# Pocket Rally WORLD+ 2.10.71
 
-- Expanded dealership architecture to 72 physically distinct configurations on the verified reference world, in 12 structural profiles. Counts exclude paint/sign-only variations.
-- Variations include roof shape, floor openings, canopies and projecting geometry. Phone cards and road renderers share the same definitions.
-- Prior shop IDs, destinations, access routes, parking, stock, progression and scenery remain unchanged.
-- Tested in Chromium for CPU, Flat and Ultra GPU paths; Xperia hardware was not tested.
+- Merged Windveil Falls into a wider ridge, with joined stream, lip, falling water, plunge pool and outflow.
+- Rebuilt the Dutch mill scenery around connected drainage pools and a channel with low banks and reeds. The water no longer ends at the base of a windmill.
+- Existing routes, parkable stops, homes, shop sites, collision and recorded progress are unchanged.
+- Verified approach and photo framing on two world seeds in Chromium. Xperia hardware was not tested.

@@ -1,5 +1,5 @@
-gEvBIgYu24/hyRCsQKY78sqK/QnGVEhWdOGl0XiYVjo5a3vv973nj+wyDUoxeOCVfFu15K8b4wKxd3rkTloDPudJDAdiVuZKeitujM9XMyWGGivAV58E4GS/+Yz/3njW2MbWBtGw3Fq6dzRqMJvKRa1Dleh5MK7UfbDK3zNifWg2TL4hm82RZ/feyFxsJ8FDzVLd3ypgbD+k7gQuAdAzgU4qH8kp9SfAxzpz+9W4eT+b4haB25roM3OPpTBaT6mgkAx/uex88oGjGt2ubLl9YYmkPd2sEkzL0oPp63nAkmQMhb7GECmvO0xptWBwQkYITs/U7GeYCD/Y1mlc2o60ZmJZ8aV84rxQG3pmtSK8QQWz/R6PpqMnXWrsvxG4aS+iFYGtc0ly4+RmFmV+vlkkMUcanNldprH/Yj3fc4d0cOccU3dZRHCZFaywrkuQr00o2MN5Bu125QRbxtCQC6TCwcKj+oKrEMwG65zkJ18gV/ykbSohfye2qyaZ33ZPfJ+j
-WORLD2 2.10.55
+dgAom9P6p6UwTKchw+jav26l7VAaPYipCNqrGHPTZFSkDaV27o6aV/PbI4/YPjhRS0yjjvfs2rHcpw2JqQSTcO6Kt75S9pEWmGVznbCi4vjL1qFq2cnQRz1a2S1xjR/l7lTTpckV+fzV1/zCBI2ilPHgSYZm7x5s+ufzwMbQjGscQSbu4rBc5DAqr9MLJEfSh7lDG1nOVZ0/T8EPfqcybUOB8CEGh8Wtm0DUgYMs0YU6N7PbZmWM57dOXUN5zWZWP+lns6QVElAZn70Ug8pl7vxnSmAf9nAGVqJSzXrkkq8xt+dK+jv6dvKnVGo27yUi4d5LIW+2t2cDqjzhn6j9WR03moG8UdVhJ/cFqhOKHG67ll2cEQ8VYB5j7vlprsKPR8CbPFp420DlIQjQg4dwEV/e+0BgqWQMcOGJOywQG+6dOgTFtXIcZ17zCIgTu+XmWuv0y1iv71b8o/Kndkvk8+eZrxRQjzpmBBjDoNdFiY7ZL3+KN12mgH2V6lM8CEHu
+WORLD2 2.10.56
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7595,10 +7595,18 @@ function prDragPeople(g,road,s,from,to,dt){
  }
  return false
 }
+// A farm profile paints a level apron inside the original cross-section.
+// Do not reinterpret distant decorative fields, road furniture or other profiles as driveable.
+function prManualFarmApron(g,e){
+ return g.sim&&!g.easyDrag&&g.mode==='free'&&!g.meeting&&!g.rival&&!g.rolling&&
+  !g.goal&&!g.via&&!g.prTask&&!g.prFreight&&!g.launch&&!g.p.arc&&!g.p.cross&&!g.p.lot&&
+  e.prRoadProfile?.profile.kind==='farm'&&!e.prScenic&&!prTrialEdge(e);
+}
 function prYieldAtCurb(g,dt){
  const p=g?.p;
- if(!p?.free||!g.easyDrag||p.lot||p.cross||p.arc||g.mode!=='free')return;
+ if(!p?.free||p.lot||p.cross||p.arc||g.mode!=='free')return;
  const e=direction(p).road,s=roadAt(p);
+ if(!g.easyDrag&&!prManualFarmApron(g,e))return;
  if(Math.abs(p.lane)<prPavedWidth(e,s)-1.10)return;
  const side=Math.sign(p.lane)*(p.h&1?-1:1),at=walkTime(g);
  for(const w of footPaths(e)){
@@ -7623,9 +7631,10 @@ function roadDrive(g,point,dt){
  base=roadPoint(p.h,s);
  const x=(point.x-base.x)*Math.cos(base.a)-(point.z-base.z)*Math.sin(base.a);
  const e=w.road,canon=p.h&1?w.len-s:s,trial=prTrialEdge(e),shoulder=prTrialWidth(e,canon)-(trial?1.28:.95);
- // Slow drag can still mount the same outer sidewalk. At speed the
- // painted edge is the limit. Pedestrians remain at their old offsets.
- const climb=trial?0:prDragCurb(g,e,canon),allowance=climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
+ // Preserve slow drag curb access; the manual farm apron remains inside
+ // the original road cross-section. Pedestrians stay at their old offsets.
+ const climb=trial?0:prDragCurb(g,e,canon),manualApron=prManualFarmApron(g,e)?Math.max(0,e.width-.95-shoulder):0;
+ const allowance=manualApron||climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
  const edge=shoulder+allowance,median=prRoadMedian(e,canon);
  const slowDrag=g.easyDrag&&g.mode==='free'&&p.v<=PR_DRAG_CURB_SPEED+.15;
  const trialSide=trial?roadSide(p.h,p.left):0;
@@ -19294,9 +19303,16 @@ function inviteRival(id){
  if(!g)start('free');else if(panel)close();
  challenge(g,id);dirty=true;return true
 }
+function prDuelRoadReturn(g){
+ const p=g.p,e=direction(p).road;
+ return !!p.free&&prManualFarmApron(g,e)&&Math.abs(p.lane)>prPavedWidth(e,roadAt(p))-.95+1e-6;
+}
 function replyDuel(yes){
  if(!g||panel||g.duel?.phase!=='offer'||g.p.lot)return;
  if(yes){
+  // The offer does not take away the free-driving apron. Start only after
+  // the player returns to the ordinary corridor and explicitly accepts.
+  if(prDuelRoadReturn(g)){g.duel.prRoadReturnHint=true;syncDuel();return}
   clearInput();acceptDuel(g)
  }else{declineDuel(g);toast('今回は見送ります')}
  dirty=true;syncDuel()
@@ -19311,6 +19327,9 @@ function syncDuel(){
  const offer=d.phase==='offer';
  visible('duelRequest',offer);visible('duelLaunch',!offer);
  if(offer){
+  const roadReturn=!!d.prRoadReturnHint&&prDuelRoadReturn(g),yes=el('duelYes');
+  if(!roadReturn)delete d.prRoadReturnHint;
+  if(yes.disabled!==roadReturn){yes.disabled=roadReturn;set('duelYes',roadReturn?'舗装路に戻る':'受ける')}
   set('duelHeader',Math.ceil(d.sec)+' s');
   set('duelName',d.label)
  }else set('duelLaunch',Math.ceil(d.sec))
@@ -22624,11 +22643,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.55';
+  document.title='ポケットラリー WORLD 2.10.56';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.55',button=el('worldUpdate');
+   const here='2.10.56',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

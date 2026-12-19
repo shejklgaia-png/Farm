@@ -5533,6 +5533,127 @@ function prPavedWidth(e,s){
  const edge=Math.min(s-e.lo,e.hi-s);
  return e.width-p.reserve*ease((edge-p.inset)/p.ramp);
 }
+// This optional road layout is selected before the initial renderer bake.
+let PR_LANE_PILOT=false,prLaneRequested=false,prLaneDeferred=false;
+const prTrialWorlds=new WeakMap(),prTrialRoads=new WeakSet();
+const prTrialEdge=e=>PR_LANE_PILOT&&prTrialRoads.has(e);
+const PR_LANE_SINGLE_EDGE=5.65,PR_LANE_MERGE_LOOK=36;
+function prTrialWidth(e,s){
+ const base=prPavedWidth(e,s);
+ if(!prTrialEdge(e))return base;
+ const f=clamp((s-e.lo)/e.run,0,1),u=Math.min(f,1-f);
+ const blend=Math.min(ease((u-.15)/.08),ease((.36-u)/.085));
+ return base+(PR_LANE_SINGLE_EDGE-base)*blend
+}
+function prTrialInfo(p){
+ const e=direction(p).road;
+ if(!prTrialEdge(e)||p.arc||p.cross||p.lot)return null;
+ const u=clamp(((p.h&1?e.hi-roadAt(p):roadAt(p)-e.lo))/e.run,0,1);
+ const hand=roadSide(p.h,p.left), inner=hand*PR_LANE_IN,outer=hand*PR_LANE_OUT;
+ // Full legal lanes end BEFORE the paint starts to taper, in both directions.
+ const end=u<.15?.15:u>=.36&&u<.64?.64:u>=.85?Infinity:-1;
+ const merge=(end-u)*e.run;
+ return {e,u,inner,outer,end,merge,side:hand,legalOuter:end!==-1&&merge>PR_LANE_MERGE_LOOK}
+}
+function prTrialGap(g,p,target,low=11,high=19){
+ const near=a=>a&&a!==p&&a.h===p.h&&!a.arc&&!a.cross&&!a.lot&&
+  Math.abs(a.lane-target)<2.15&&p.left-a.left>-low&&p.left-a.left<high;
+ return !near(g.p)&&!g.traffic.some(near)
+}
+// A single frame owns one immutable encounter snapshot. Position/order
+// tests cannot observe a neighbor partly updated in array iteration order.
+function prTrialHalfLength(g,p){
+ const car=p===g.p?g.car:PRcars[p.prid],shape=car?.shape??PRcars[car?.prid]?.shape??car?.body;
+ return {artic:8,double:5.8,coach:6.3,bus:5.7,tanker:6,trailer:7.8,crane:5.4,truck:4.6,dump:4.1}[shape]??2.55
+}
+function prTrialPrepare(g){
+ if(!g.prLaneTrialSession){g.prTrialFrame=null;return;}
+ const rows=[],frame=new Map(),ownership=g.prTrialOwnership??(g.prTrialOwnership=new Map());
+ for(let n=-1;n<g.traffic.length;n++){
+  const p=n<0?g.p:g.traffic[n];
+  if(!prTrialRoads.has(world.ways[p.h].road))continue;
+  const t=prTrialInfo(p);if(!t)continue;
+  const id=p===g.p?0:p.prTrialId??((p.prRoad??p.h)*32+(p.id??1)+1);
+  const lane=Math.abs(p.lane-t.inner)<.16?0:p.lane*t.side>PR_LANE_STEP?1:0;
+  const outside=p.lane*t.side>PR_LANE_IN+.16;
+  const end=Number.isFinite(t.end)&&t.end>0?t.end:t.end===-1?(t.u<.36?.15:.64):Infinity;
+  const distance=(end-t.u)*t.e.run,half=prTrialHalfLength(g,p);
+  const entry={p,t,id,h:p.h,left:p.left,lane,outside,end,distance,half,
+   speed:p===g.p?p.v:Math.max(0,p.prTrialSpeed??((p.cruise||0)*3.6)),
+   closing:outside&&Number.isFinite(end)&&distance<=PR_LANE_MERGE_LOOK};
+  rows.push(entry);
+  frame.set(p,{...entry,margin:Infinity,speedCap:Infinity,reserved:false,waiting:false})
+ }
+ rows.sort((a,b)=>a.h-b.h||a.left-b.left||a.id-b.id);
+ const margin=(p,q)=>p.half+q.half+2.4;
+ const key=x=>x.h+':'+x.end;
+ const retained=new Set();
+ for(const r of rows){
+  if(!r.closing)continue;
+  const k=key(r);if(retained.has(k))continue;retained.add(k);
+  const close=rows.filter(x=>x.closing&&key(x)===k);
+  const previous=ownership.get(k),kept=close.find(x=>x.id===previous);
+  const candidate=kept||close[0];
+  // Reserve the shot only if the gaps ahead AND behind are open. The
+  // leading claimant owns priority; a trailing car cannot jump the queue.
+  const available=kept||!rows.some(b=>{
+   if(b.h!==candidate.h||b.p===candidate.p||b.lane!==0)return false;
+   const delta=candidate.left-b.left;
+   const d=margin(candidate,b)+(delta>=0?candidate.speed:b.speed)/3.6*.52;
+   return Math.abs(delta)<d
+  });
+  if(!available){ownership.delete(k);continue}
+  ownership.set(k,candidate.id);frame.get(candidate.p).reserved=true;
+  if(!kept){
+   const log=g.prTrialGrants??(g.prTrialGrants=[]);
+   log.push({h:candidate.h,section:candidate.end,id:candidate.id,time:g.time,left:candidate.left});
+   if(log.length>128)log.shift()
+  }
+ }
+ for(const k of ownership.keys())if(!retained.has(k))ownership.delete(k);
+ for(const a of rows){
+  const c=frame.get(a.p);
+  if(a.closing&&!c.reserved){
+   c.waiting=true;c.margin=Math.max(0,a.distance-a.half-1.8);
+   c.speedCap=Math.sqrt(7.2*36*c.margin)
+  }
+  for(const b of rows){
+   if(b===a||b.h!==a.h||a.left-b.left<0||a.left===b.left&&a.id<b.id)continue;
+   const q=frame.get(b.p);
+   // A merging vehicle occupies both source AND reserved target until
+   // centered. Followers in either lane see that same reservation.
+   const physical=Math.abs(a.p.lane-b.p.lane)<2.65;
+   if(a.lane!==b.lane&&!physical&&!(q.reserved&&a.lane===0)&&!(c.reserved&&b.lane===0))continue;
+   const gap=Math.max(0,a.left-b.left-margin(a,b));
+   c.margin=Math.min(c.margin,gap);
+   c.speedCap=Math.min(c.speedCap,Math.sqrt(b.speed*b.speed+7.2*32*gap))
+  }
+ }
+ g.prTrialFrame=frame
+}
+function prTrialPlan(g,p,wants){
+ const t=prTrialInfo(p); if(!t)return null;
+ const inOuter=p.lane*t.side>PR_LANE_IN+.36;
+ const wantsOuter=wants*t.side>PR_LANE_IN+.36;
+ const frame=g.prTrialFrame?.get(p);
+ if(frame){
+  let target=t.inner;
+  if(frame.waiting)target=p.lane;
+  else if(!frame.reserved&&wantsOuter&&t.legalOuter&&(inOuter||prTrialGap(g,p,t.outer)))target=t.outer;
+  return {target,margin:frame.margin,speedCap:frame.speedCap,t,waiting:frame.waiting}
+ }
+ if(!t.legalOuter&&inOuter){
+  // Do not shove sideways or clip the shoulder if the merge lane is blocked.
+  if(!prTrialGap(g,p,t.inner))return {target:p.lane,margin:Math.max(0,t.merge-1.8),t,waiting:true};
+  return {target:t.inner,margin:Infinity,t,waiting:false}
+ }
+ if(wantsOuter&&t.legalOuter&&(inOuter||prTrialGap(g,p,t.outer)))return {target:t.outer,margin:Infinity,t,waiting:false};
+ return {target:t.inner,margin:Infinity,t,waiting:false}
+}
+function prTrialDrawOuter(e,s,t){
+ const a=(s-e.lo)/e.run,b=(t-e.lo)/e.run;
+ return !prTrialEdge(e)||b<=.149||a>=.851||(a>=.36&&b<=.64)
+}
 function combine(seed,parts,country=null){
  const m={seed,country,nodes:[null],roads:[],points:[],ways:[],lights:[],stars:[],sites:[],starts:[],islands:[],links:[]};
  const {nodes,roads,points,ways,lights}=m,rand=randomStream(seed^91723);
@@ -6119,6 +6240,7 @@ const requestedSeed=typeof location!=='undefined'&&/[?&]seed=(\d{1,10})(?:&|$)/.
 const prSeedValid=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff;
 const prUrlSeed=requestedSeed&&prSeedValid(Number(requestedSeed[1]))?Number(requestedSeed[1]):null;
 const prMainStorage=typeof location!=='undefined'&&location.hostname==='pocket-rally.invalid'?'farm.pocket-rally.v1':'farm.pocket-rally.world.v1';
+const prLaneOption=prMainStorage+'.road-layout.v1';
 const prSaveGarage=d=>Array.isArray(d?.cars)&&d.cars.length&&Number.isSafeInteger(d.lotSeed)&&d.lotSeed>=0?d.lotSeed:null;
 const prBaseMapKey=id=>prMainStorage+'.base-map.v1.'+id;
 const prMapJSON=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}};
@@ -6939,7 +7061,8 @@ function prTrafficFactory(e,rand){
  if(rand()>(e.prCountry?.traffic[zone]??prTrafficDensities[from][zone])||e.prCountry&&e.prOpen)return null;
  const w=world.ways[dir],left=world.nodes[w.to].r+e.run*(.11+.78*rand()),at=(dir&1)?left:e.len-left;
  const outer=prHalfWidth(e,at)>PR_LANE_OUT+1.0&&rand()<([.58,.53,.61,.49,.33,.62,.46,.53,.50][zone]);
- const a=driver(dir,left,roadSide(dir,left)*(outer?PR_LANE_OUT:PR_LANE_IN));
+ const legal=outer&&(!prTrialEdge(e)||prTrialInfo({h:dir,left})?.legalOuter);
+ const a=driver(dir,left,roadSide(dir,left)*(legal?PR_LANE_OUT:PR_LANE_IN));
  a.row=outer?PR_LANE_OUT:PR_LANE_IN;
  const {local,foreign}=prTrafficCatalog(from,zone),pool=rand()<u?local:foreign;
  const special=e.prCountry?.id==='za'&&[0,1,6].includes(zone)?pool.filter(x=>[13,17,19].includes(x.cat)):[];
@@ -6989,6 +7112,7 @@ function newGame(mode,save,zone=0,origin=null){
  g.goal=g.goals[0]||null;
  if(mode==='chase')g.goal=p.i;
  g.title=m[0];
+ g.prLaneTrialSession=PR_LANE_PILOT&&!!prTrialWorlds.get(world)?.length;
  const start=pose(p);
  // Separate traffic from gameplay RNG; restarting the same city starts
  // with the same population, which continues moving without late spawning.
@@ -7327,13 +7451,32 @@ function roadDrive(g,point,dt){
  }
  base=roadPoint(p.h,s);
  const x=(point.x-base.x)*Math.cos(base.a)-(point.z-base.z)*Math.sin(base.a);
- const e=w.road,canon=p.h&1?w.len-s:s,shoulder=prPavedWidth(e,canon)-.95;
+ const e=w.road,canon=p.h&1?w.len-s:s,trial=prTrialEdge(e),shoulder=prTrialWidth(e,canon)-(trial?1.28:.95);
  // Slow drag can still mount the same outer sidewalk. At speed the
  // painted edge is the limit. Pedestrians remain at their old offsets.
- const climb=prDragCurb(g,e,canon),allowance=climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
+ const climb=trial?0:prDragCurb(g,e,canon),allowance=climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
  const edge=shoulder+allowance,median=prRoadMedian(e,canon);
  const slowDrag=g.easyDrag&&g.mode==='free'&&p.v<=PR_DRAG_CURB_SPEED+.15;
- let lane=clamp(x,-edge,edge);
+ const trialSide=trial?roadSide(p.h,p.left):0;
+ // The normal manual chassis owns steering except across a reserved merge.
+ // Hold its lane until the same gap allocator used by automatic drivers
+ // clears it; then converge at a limited lateral speed rather than letting
+ // the taper or the old lane-edge clamp throw it into the adjacent car.
+ let wanted=x;
+ const merge=trialSide&&g.prTrialFrame?.get(p);
+ const guided=merge&&(merge.waiting||merge.reserved)&&merge.outside;
+ if(guided){
+  const old=p.lane*trialSide;
+  const target=merge.waiting?old:Math.max(PR_LANE_IN,old-5.8*dt);
+  wanted=trialSide*target;
+  const turn=merge.waiting?0:-trialSide*.28*ease((target-PR_LANE_IN)/2.3);
+  b.a=wrap(b.a+clamp(wrap(base.a+turn-b.a),-2.8*dt,2.8*dt));
+  b.rate*=Math.exp(-8*dt);
+ }else if(merge&&!merge.t.legalOuter&&p.lane*trialSide<=PR_LANE_STEP){
+  wanted=trialSide*Math.min(x*trialSide,PR_LANE_IN+.95);
+ }
+ g.prTrialManualState=guided?(merge.waiting?'waiting':'reserved'):null;
+ let lane=trialSide?trialSide*clamp(wanted*trialSide,1.28,edge):clamp(x,-edge,edge);
  if(median>.07&&!slowDrag){
   const side=Math.sign(p.lane)||roadSide(p.h,p.left),island=.86+median*.53;
   if(lane*side<island)lane=side*island
@@ -7345,9 +7488,9 @@ function roadDrive(g,point,dt){
   return
  }
  g.prPedYield=false;p.left=w.len-s;p.lane=lane;
- if(lane!==x){
+ if(lane!==wanted){
   const reverse=Math.cos(b.a-base.a)<-.08;
-  curb(g,b,base.a+(reverse?Math.PI:0),Math.sign(x||lane)*(reverse?-1:1),dt);
+  curb(g,b,base.a+(reverse?Math.PI:0),Math.sign(wanted||lane)*(reverse?-1:1),dt);
  }
  const raised=slowDrag?Math.max(.14*ease((Math.abs(lane)-shoulder)/Math.max(.1,allowance)),
   .13*median*ease((1.20-Math.abs(lane))/.8)):0;
@@ -7426,6 +7569,15 @@ function command(g,k){
   if(g.racing)g.override=1.35;
   const d=k==='laneL'?-PR_LANE_STEP:PR_LANE_STEP;
   const e=direction(p).road;
+  const trial=prTrialInfo(p);
+  if(trial){
+   const target=p.aim+d,outer=Math.abs(target-trial.outer)<.05,inner=Math.abs(target-trial.inner)<.05;
+   if((!inner&&!outer)||(outer&&!trial.legalOuter)){
+    event(g,'tap','試走区間：この方向に車線はありません');return
+   }
+   if(!prTrialGap(g,p,target)){event(g,'tap','試走区間：車間を待つ');return}
+   p.aim=target;return
+  }
   const edge=e.prOpen&&!p.arc?prHalfWidth(e,roadAt(p))-.95:PR_LANE_OUT;
   if(Math.abs(p.aim+d)>edge){event(g,'tap','道路の端です');return}
   if(!p.arc&&prRoadMedian(e,roadAt(p))>.08&&p.aim*(p.aim+d)<0){event(g,'tap','中央の島・切れ目で車線変更');return}
@@ -8214,6 +8366,7 @@ function dynamics(g,dt,before,heading){
  f.last={...b,pair,type}
 }
 function advanceTraffic(g,dt,inLot){
+ if(g.prLaneTrialSession&&!g.prTrialFrame)prTrialPrepare(g);
  const p=g.p,s=g.s,car=pose(p),reserved=inLot?-1:turningNode(g),approach=p.arc?p.arc.prev:p.h;
  for(const a of g.traffic){
   // Continue advancing distant drivers in small simulation batches. The
@@ -8242,8 +8395,14 @@ function advanceTraffic(g,dt,inLot){
    const meetup=raceRoadCache.get(world)?.get(edge.id);
    const room=prHalfWidth(edge,roadAt(a))>PR_LANE_OUT+1;
    const target=(room&&(meetup&&Math.abs(roadAt(a)-meetup.s)<55&&!g.meeting||a.row===PR_LANE_OUT)?PR_LANE_OUT:PR_LANE_IN)*roadSide(a.h,a.left);
+   const plan=prTrialPlan(g,a,target);
    if(edge.tollS)metres=Math.min(metres,prPermit(a,edge)*tick/3.6);
-   a.lane+=clamp(target-a.lane,-tick*4.7,tick*4.7)
+   if(plan){
+    metres=Math.min(metres,plan.margin,(plan.speedCap??Infinity)*tick/3.6);
+    a.prTrialSpeed=tick?3.6*metres/tick:0;
+   }
+   const aim=plan?.target??target;
+   a.lane+=clamp(aim-a.lane,-tick*4.7,tick*4.7)
   }
   metres=Math.min(metres,prRailMargin(g,a));
   if(a.arc){
@@ -8285,6 +8444,7 @@ function advanceTraffic(g,dt,inLot){
    g.fx.hit=1;g.cool=1.6;g.combo=0;event(g,'hit','接触！');
   }
  }
+ if(g.prLaneTrialSession)g.prTrialFrame=null
 }
 function step(g,dt){
  if(g.done||g.parked||g.meeting&&g.intro>0)return;
@@ -8333,7 +8493,7 @@ function step(g,dt){
  if(p.arc)vMax=Math.min(p.arc.cap,vMax);
  if(reserve)vMax=Math.min(32,vMax);
  const surface=direction(p).road,permit=prApproach(g,surface),power=g.prGrip;
- vMax=Math.min(vMax*power,permit);
+ vMax=Math.min(vMax*power,permit,prTrialEdge(surface)?55:Infinity);
  if(g.easyDrag&&!p.arc&&!p.cross&&(Math.abs(p.lane)>prPavedWidth(surface,roadAt(p))-.92||
   (Math.abs(p.lane)<1.25&&prRoadMedian(surface,roadAt(p))>.1)))vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
  prYieldAtCurb(g,dt);
@@ -8372,7 +8532,15 @@ function step(g,dt){
  const freightRed=g.prFreight&&!p.arc&&!p.cross&&!atGoal(g)&&signal(p.h,streetTime(g))<0;
  const freightMargin=freightRed?Math.max(0,p.left-r-2.2):Infinity;
  if(g.prFreight){p.boost=0;vMax=Math.min(prFreightLimit(g,surface),vMax)}
- const railMargin=Math.min(prRailMargin(g,p),freightMargin);
+ if(g.prLaneTrialSession)prTrialPrepare(g);
+ const trialMove=prTrialPlan(g,p,p.aim);
+ if(trialMove?.speedCap!=null)vMax=Math.min(vMax,trialMove.speedCap);
+ const railMargin=Math.min(prRailMargin(g,p),freightMargin,trialMove?.margin??Infinity);
+ if(trialMove&&!manualDrive(g)){
+  if(trialMove.waiting&&!g.prTrialMergeWait)event(g,'tap','試走区間：合流先の車を待つ');
+  g.prTrialMergeWait=trialMove.waiting;
+  p.aim=trialMove.target;
+ }
  if(surface.prCountry?.snow&&["packed","ice","deepSnow"].includes(surface.prOpen||surface.prRoadSurface))pedalDec*=.32+.68*power;
  const dec=Math.max(pedalDec,railMargin<46?80:0,
   permit<=p.v+7?Math.max(70,(p.v*p.v-400)/(7.2*Math.max(1,Math.abs(surface.tollS-roadAt(p))-5))):(power<1&&(!g.easyDrag||!g.dragBrake||surfaceOverspeed))?(surface.prCountry?34*power:49):0);
@@ -13454,7 +13622,7 @@ const drawCity = (function () {
     // Both renderers consume these shared strips; the physics samples
     // this same width. Retain the old outer edge, props and footpaths.
     // Move existing vertices instead of stacking extra shoulder strips.
-    const widths=rp&&line.map((p,i)=>prPavedWidth(e,i===0?lo:i===line.length-1?hi:p.s));
+    const widths=(rp||prTrialEdge(e))&&line.map((p,i)=>prTrialWidth(e,i===0?lo:i===line.length-1?hi:p.s));
     const shaped=(k,x)=>line.map((p,i)=>at(p,k*(widths[i]+x)));
     paint(0,widths?line.map(p=>at(p,-w-side)).concat(shaped(-1,0).reverse()):strip(line,-w-side,-w),pavement);
     paint(0,widths?shaped(1,0).concat(line.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement);
@@ -13484,10 +13652,18 @@ const drawCity = (function () {
      paint(2,r.concat(edge(1,0).reverse()),'#ecdf81',122);
     }
     if(e.prTaper)taper(e,line,lo,hi,paint);
+    if(prTrialEdge(e))for(const k of [-1,1]){
+     // Hatched non-driving space read from the same transition profile.
+     for(let s=lo+1.5;s<hi-2;s+=5.2){
+      const p=roadPoint(e.id,s),edge=prTrialWidth(e,s)+.2, outer=w-.48;
+      if(outer-edge<.8)continue;
+      paint(2,[at(p,k*edge),at(p,k*outer,k*1.9),at(p,k*outer,k*1.9+.22),at(p,k*edge,.22)],'#c6ad86',108)
+     }
+    }
     if(e.city===2&&d===0)for(const k of [-1,1])paint(2,strip(line,k*(w-.98),k*(w-.84)),'#ffcf45');
     paint(2,strip(line,-.116,.116),stripe);
     for(const k of [-1,1]){
-     if(widths)paint(2,shaped(k,-.48-design.edge).concat(shaped(k,-.48).reverse()),design.line);
+     if(widths)paint(2,shaped(k,-.48-(design?.edge??.18)).concat(shaped(k,-.48).reverse()),design?.line??white);
      else paint(2,strip(line,k*(w-.64),k*(w-.48)),white);
      paint(2,strip(line,k*w,k*(w+.58)),d===5?'#f8df8d':'#fff3de');
      if(d===2||d===5||d===8)paint(2,strip(line,k*.23,k*.34),stripe);
@@ -13521,7 +13697,7 @@ const drawCity = (function () {
     const dashEnd=rp&&s>a+8&&s<b-14?min(b-8,s+rp.dash):end;
     const lane=dashEnd===end?[p,mid,q]:[p,roadPoint(e.id,(s+dashEnd)/2),roadPoint(e.id,dashEnd)];
     for(const k of [-1,1]){
-     if(!e.prTaper||prHalfWidth(e,s)>6.8)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
+     if((!e.prTaper||prHalfWidth(e,s)>6.8)&&prTrialDrawOuter(e,s,dashEnd))paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
      paint(2,strip([p,mid,q],k*w,k*(w+.58)),wards[e.ward][4],90);
      if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,w+3),'post',1.08,0);
      if(d===5){
@@ -18455,6 +18631,7 @@ function prChooseCountry(id,seed=save.prCountrySeeds[id]??prUsualWorldSeed,renew
   try{next=country?prBuildCountry(seed,country):generate(seed)}finally{prRegion=prior}
  }
  world=prWorlds[id]=next;prRegion=country;save.prCountry=id;if(country)save.prCountrySeeds[id]=next.seed;
+ if(PR_LANE_PILOT)prLaneTrialSelect(world);
  prWeatherEvent=null;prWeatherDue=prHours+1.8;
 }
 if(save.prCountry!=='world'&&!civicCanTravel(save))save.prCountry='world';
@@ -19194,7 +19371,7 @@ function preferences(){
   (world.country?'<h3>タイヤ（停車中に変更）</h3><div class="tabs">'+prTires.map(([k,n])=>
    '<button data-act="snowTire.'+k+'" class="'+(prValidTire(save.cars[save.n].prTire)===k?'sel':'')+'" '+(g&&g.p.v>.5?'disabled':'')+'>'+n+'</button>').join('')+
    '</div><p class="small">冬用は圧雪・凍結向き。オールテレーンは未舗装向き。深雪や砂地では車の悪路性能も効きます。ゲーム内の挙動です。</p>':'')+
-  '</section>'+section('display','描画')+'<h3>描画設定</h3><div class="tabs driveModes">'+tab('renderer.auto','自動',save.renderer==='auto')+tab('renderer.cpu','CPU',save.renderer==='cpu')+tab('renderer.direct','GPU',save.renderer==='direct')+'</div>'+
+  prRoadLayoutUI()+'</section>'+section('display','描画')+'<h3>描画設定</h3><div class="tabs driveModes">'+tab('renderer.auto','自動',save.renderer==='auto')+tab('renderer.cpu','CPU',save.renderer==='cpu')+tab('renderer.direct','GPU',save.renderer==='direct')+'</div>'+
   '<p class="small" id="prRendererStatus">現在：'+prRendererStatus()+'</p>'+
   '<p class="small">自動は端末の実測に基づいて選択します。GPUは直接描画（読戻しなし）。利用できない場合はCPUに戻ります。</p>'+
   btn('renderer.retest','描画性能を再測定','action wide')+
@@ -20609,7 +20786,7 @@ function phSearch(){
  if(d)top+=phCard(d.name,d.desc+' ・ '+phLoc(ph.from),ph.from===inShop()?phBtn('sleep.0','駐車場で車中泊')+btn('close','出庫','phBtn')+(d.kind==='dealer'?phBtn('legacy','旧型RS在庫'):''):phBtn('go.'+ph.from.id,'この店へナビ','phGo'));
  if(a&&inShop()?.type===3)top+=phCard(phVenue(inShop()),'この会場から全会場へ入札できます。',phBtn('rx','特別競り RX')+phBtn('sleep.0','車中泊')+btn('close','出庫','phBtn'));
  if(a&&ph.tab===1)top+=phInfo('走行距離の長い整備前の車両です。落札後は修理屋で耐久を回復できます。');
- if(nav)top+=phRow(btn('map','拡大マップ','phBtn')+btn('map.zone','地区を指定','phBtn')+btn('map.site','最寄りの施設','phBtn'));
+ if(nav)top+=phRow(btn('map','拡大マップ','phBtn')+btn('map.zone','地区を指定','phBtn')+btn('map.site','最寄りの施設','phBtn'))+prRoadTrialNavCard(g);
  if(lod)top+=phRest()+phTabs(['宿泊施設','駐車場','郊外・広場']);
  if(dealer&&ph.tab===3)top+=phInfo('全ブランドと架装・競技部門。店舗のないブランドは、各地の会場に併設した窓口で取り寄せできます。');
  if(ph.make)top+=phRow(phPill(ph.make+' 取扱車')+phBtn('allMakes','全ブランドに戻る'));
@@ -21346,6 +21523,8 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'close':if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
+  case 'roadTrialNav':prRoadTrialNavigate(+b);break;
+  case 'roadLayout':try{localStorage.setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'prefs':prOptionGroup='controls';prOptionFromPhone=panel==='phone';preferences();break;
   case 'renderer':{
    const scroll=overlay.querySelector('.inner').scrollTop;
@@ -21888,11 +22067,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.40';
+  document.title='ポケットラリー WORLD 2.10.41';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.40',button=el('worldUpdate');
+   const here='2.10.41',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22122,7 +22301,52 @@ prWatchGameDensity();
 window.addEventListener('pagehide',idle);
 window.addEventListener('blur',idle);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)idle()});
-prMailArchive();setup();soundState();money();resize();prInitRenderer();requestAnimationFrame(frame);
+prMailArchive();
+// Preserve a job accepted by a prior app session on its original lanes.
+// This is evaluated once, so no road changes under an already-moving car.
+try{prLaneRequested=localStorage.getItem(prLaneOption)==='1'}catch(_){}
+prLaneDeferred=prLaneRequested&&prFreightPending(save.social);
+PR_LANE_PILOT=prLaneRequested&&!prLaneDeferred;
+function prLaneTrialSelect(m=world){
+ if(!PR_LANE_PILOT||m.country||m.prEventOnly)return [];
+ if(prTrialWorlds.has(m))return prTrialWorlds.get(m);
+ const catalog=prHousingCatalog(m),reserved=new Set([...catalog.homes,...catalog.offices].map(x=>x.frontage.h&~1));
+ const options=m.roads.filter(e=>[0,5].includes(e.city)&&!reserved.has(e.id)&&!e.site&&!e.prOpen&&!e.prTaper&&
+   !e.link&&!e.bridge&&!e.tunnel&&!e.prRoadSurface&&
+   [0,3,6,7].includes(e.zone)&&e.width>=PR_LANE_OUT+1.84&&e.run>=330&&e.high<.105);
+ options.sort((a,b)=>b.run-a.run||a.id-b.id);
+ const selected=Object.freeze([0,5].map(c=>options.find(e=>e.city===c)).filter(Boolean));
+ prTrialWorlds.set(m,selected);
+ for(const e of selected)prTrialRoads.add(e);
+ return selected
+}
+function prRoadLayoutUI(){
+ return '<div class="rangeLine">可変車線の試走<button id="prRoadLayout" class="pill" data-act="roadLayout" role="switch" aria-label="可変車線の試走" aria-checked="'+prLaneRequested+'">'+(prLaneRequested?'オン':'オフ')+'</button></div>'+
+  '<p class="small" id="prRoadLayoutNote">'+(prLaneDeferred?'配送の旧進捗を優先。配送終了後、次回起動で適用。':prLaneRequested!==PR_LANE_PILOT?'次回起動で適用します。':'対象は一部の一般道のみ。オンにするとスマホのナビに試走区間が出ます。')+'</p>';
+}
+function prRoadTrialNavCard(g){
+ if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
+ const selected=prLaneTrialSelect();
+ if(!selected.length)return '';
+ return phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。',
+  selected.map(e=>{
+   const allowed=e.city===0||prCivicCanTravel(g.prWallet);
+   const b=btn('roadTrialNav.'+e.city,cities[e.city][1]+'・'+wards[e.ward][0],allowed?'phGo':'phBtn');
+   return allowed?b:b.replace('<button ','<button disabled aria-label="'+cities[e.city][1]+'（パスポートが必要）" ');
+  }).join(''));
+}
+function prRoadTrialNavigate(city){
+ const e=prLaneTrialSelect().find(e=>e.city===city);
+ if(!e||!g||g.mode!=='free'||g.launch||g.rolling||g.duel||g.prTask||g.prFreight||g.prPropertyGoal||city!==0&&!prCivicCanTravel(g.prWallet))return false;
+ const b=[e.id,e.id+1].map(h=>{
+  const id=world.ways[h].to, path=route(g.p,id,h,true);
+  return {h,id,d:path.length?remaining(g.p,path):Infinity};
+ }).sort((a,b)=>a.d-b.d||a.h-b.h)[0];
+ if(!Number.isFinite(b.d)||!setDestination(g,b.id,b.h,cities[city][1]+'・車線試走区間')){toast('現在地から案内できる経路がありません');return false;}
+ close();hud(true);return true;
+}
+if(PR_LANE_PILOT)prLaneTrialSelect();
+setup();soundState();money();resize();prInitRenderer();requestAnimationFrame(frame);
 })();
 </script>
 <script id="campCabinRenderer">

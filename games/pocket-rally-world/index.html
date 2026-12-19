@@ -15098,7 +15098,7 @@ const drawCity = (function () {
   }
   // Clip once into a shared scratch path. Reject only if the complete
   // projected footprint, including possible stroke mitres, misses the canvas.
-  function plane(poly,col,lift=0,seam=false){
+  function plane(poly,col,lift=0,seam=false,depthPriority=0){
    const xyz=poly.xyz,first=xyz?poly.start:0,end=xyz?poly.end:poly.length;
    const stride=xyz?3:1,clip=.68;
    if(pathXY.length<(end-first)*4){pathXY=new Float64Array((end-first)*4);pathZ=new Float64Array((end-first)*2)}
@@ -15129,7 +15129,7 @@ const drawCity = (function () {
    const margin=seam?14:1;
    if(!n||right < -margin||left>W+margin||bottom < -margin||top>H+margin)return;
    const fill=typeof col==='number'?col:color(col);
-   depthPlane(n,top,bottom,fill,kind===4?1.13:kind===3?1.07:1.016,kind!==4,kind===6)
+   depthPlane(n,top,bottom,fill,depthPriority||(kind===4?1.13:kind===3?1.07:1.016),kind!==4,kind===6)
   }
   function background(){
    const e=cam.street,index=e?.city??nearestCity(cx,cz),span=F*TAU;
@@ -15836,7 +15836,8 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      const face=o.faces[i],solid=face.color.length===7;
      throughPortal=!rim&&!inside&&!!entry;
      kind=solid?5:4;
-     plane(face.corners,face.color,0,solid);if(flat)flatStats.tunnelPanels++
+     // This inlaid wall stripe is coplanar with the solid wall.
+     plane(face.corners,face.color,0,solid,gpu&&face.color==='#43e2ee'?1.01625:0);if(flat)flatStats.tunnelPanels++
     }
    }
    throughPortal=false
@@ -22403,11 +22404,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.46';
+  document.title='ポケットラリー WORLD 2.10.47';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.46',button=el('worldUpdate');
+   const here='2.10.47',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

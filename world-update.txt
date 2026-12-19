@@ -1,5 +1,5 @@
-YVTmBkMpGoeT2dRnzXlrPPY0+FcsA8uHaU3WBxLWLY/u0g/EMYpAHoFoTdHw2EqAGQg3TXy7XVb8/GyX9eHyH5pF6WIwXcBFGhEV/EfguJCA54l4nw1TDGdDWO4O6HNEMapv/hrTH43Kqq2ZkXgzoUrlFrW7bJ+NsvHOlp++2rHy6xxR8KF2Znng4451gQw1NrgEaMPk4o2GWHe4uKs1/uUsXCHauCEy+Fndc6H53i1nleI1DEdUe+3Oa50fig5aWWsWgcZ1XdafFxBiMo/OeCzybw234ODkwe2FSW30JLxZUY673sxr9PBfjWxFGWIc8iO3cve/Iqvb0U7Y3g3KVzf+HoWdcLvfDDxlVcnYkG5y6FLuuY5lCBLMI5PVAz6K700qjaQBY2gBzFuKArgaUc7k52ycEA0X0zOOnGgC3RNWQ4ZmGFjXrfkHltpUR4QSl1MuWJOFOYJhov4pXk4u/ing9UdTzwlk5FCIiimACrRx9zly9JP/7vKKKmZrgjkw
-WORLD2 2.10.30
+htzf+bp0NNBlnc8Anre70VlPDYLayXN1Ay8jj7OWSmRrY/uaH09uVs3D2MszrQExgBrX+qC+dbazxdaNXGi1ypTJzrIp80mwcbwuzhH7GOOiDptLpKZWjp2UqW4meZfhzcBd+2EywHzr455VAGRLIsOfB8pSgNxg7lzUaK6473fZwfboqQoMGfHBgR8PJndYUUkM/v0aj2yiD6TgZmWFRQJRkqKjk+dwHEbZp36tzdsjYvjKDj1aaPiktgao1m+FHPD1k9JplTb0WXP5uwYO7uWlJ8jIG4+O5WvJ9+oCzMCsQXD25TO9bCFLJkiwOPaJcRIa+PoLtH9iPxqHyg20ujzg3ARUIEBSKZeJNaBQIq+vHFtmTp77+XUHbpzAofEYiEnUDbWYEoyPPq/1zk9MpA/4lo21vyg8Saek6E53FPeeIYfeKxv85usqsGIdu4UepXS4l+yaQX6gxCZZNXvVIacs2ixWKpNrCtCCoBKgMvVnV/SPiWF9sbmY3zqwGZrV
+WORLD2 2.10.31
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -746,6 +746,9 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
  #buttons.oneHand,#buttons.oneHand.leftHand{width:min(332px,calc(100% - var(--mapSize) - 8px))}
  #drive:has(.dragMode.leftHand) #enterSite{left:auto;right:0}
 }
+.prParkAsk{margin-top:7px;border-top:1px solid currentColor}
+.prParkAsk summary{cursor:pointer;padding:10px 3px;min-height:44px;box-sizing:border-box;font:inherit;font-weight:700}
+.prParkLine,.prParkAsk p{margin:6px 0;line-height:1.55;overflow-wrap:anywhere}
 </style>
 <style id="worldRaceUI">
 .shopStaff{position:absolute;right:0;bottom:9%;width:32%;height:80%;pointer-events:none;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
@@ -20597,25 +20600,63 @@ function phPurchase(){
   useCar();phDetail(src,id,(src==='gift'?'受け取り完了':src==='auction'||src==='cheap'?'落札完了':'購入完了')+'　'+carName(o)+' に乗り換えました。')
  }else phNotice('残高と所有車を確認してください。')
 }
-function prRestStation(site,notice=''){
+// First-person, in-world local knowledge; no clock, reward, navigation or save writes.
+function prParkFollowup(site,i){
+ const nearest=pred=>world.sites.filter(s=>s!==site&&s.city===site.city&&pred(s))
+  .sort((a,b)=>distance(site.center,a.center)-distance(site.center,b.center)||a.id-b.id)[0];
+ if(i===0){
+  const notes=[
+   '風見峠で杉の頭を眺めたら、帰りはこむぎ市に寄るよ。畑で空がぱっと広くなるのが好きでね。',
+   'レッド峡谷の写真を見せたら「リバティにこんな場所が？」だって。劇場街の看板しか撮らない人には、ちょっとした秘密さ。',
+   'よく古書店街で寄り道しちゃう。川岸公園までの短いドライブのつもりが、本が一冊増えてるんだよね。',
+   '風車の丘では助手席の子が羽根を数えるんだ。ぶどう畑に着くと今度は列を数えだして、毎回途中で降参さ。',
+   '大堤防線を走った日に限って、帰りは切妻横丁に寄りたくなる。視界いっぱいの空のあと、小さな屋根が妙に落ち着くんだ。',
+   '絵はがきにするならレッドロック峠かな。カジノ街のネオンばかりと思われがちだけど、ここの砂の色もいいよ。'
+  ];
+  const regions={ru:'湖畔を回ったあとは除雪済み幹線が目印。雪原の集落より先まで行く日は、出発前に冬用タイヤを確かめるよ。',
+   za:'東海岸から戻ると、ハイベルト草原の広さに毎回びっくりする。未舗装を走りたい日はオールテレーンで出るんだ。'};
+  return ['この辺で好きな景色は？',regions[site.prCountry?.id]||notes[site.city]]
+ }
+ if(i===1){
+  const next=nearest(s=>s.prRestArea&&s.restName!==site.restName);
+  return ['次はどこでひと息つけますか？',next?
+   '私は「'+next.restName+'」でまた休むつもり。ここから直線で'+metresLabel(distance(site.center,next.center))+'。出庫したらスマホの「宿泊・休憩」でその名前を探せるよ。':
+   'この広場以外に同じ街の公共駐車場は見当たらないな。遠出の前に、私はここでひと休みするよ。']
+ }
+ const fuel=nearest(s=>s.type===5);
+ return ['近くで給油するなら？',fuel?
+  'この広場からなら、'+(site.prCountry?.districts[fuel.zone]||wards[fuel.city*9+fuel.zone][0])+'のスタンドが直線で一番近いよ。'+metresLabel(distance(site.center,fuel.center))+'くらい。週末の遠出はいつもそこで満タンにしてからさ。':
+  'この街には今の地図でスタンドが載っていないんだ。この先の給油場所を決めてから出るつもり。']
+}
+function prRestStation(site,speaker=-1){
  if(!site?.prRestArea||!g||inShop()!==site)return;
  const roster=prRestRoster(site),seen=new Set(save.prRestChats);
  const welcome=phCard(site.restName,'無料駐車場・24時間 ／ 駐車区画 A01 ／ トイレ・休憩ベンチ',
   phBtn('sleep.0','車中泊 ・ 4時間','phGo',!prCanCamp(g))+btn('close','本線へ出る','phBtn'));
- const people=roster.map((driver,i)=>phCard(phTxt(driver.name),phTxt(driver.status),
-  phBtn('restTalk.'+i,seen.has(prDriverStamp(site,i))?'もう一度話す':'話しかける','phGo'),phTxt(driver.topic))).join('');
- const msg=notice?'<p class="phInfo" role="status">'+phTxt(notice)+'</p>':'';
+ const people=roster.map((driver,i)=>{
+  const chatting=i===speaker&&prCanCamp(g);
+  let card=phCard(phTxt(driver.name),phTxt(driver.status),
+   phBtn('restTalk.'+i,seen.has(prDriverStamp(site,i))?'もう一度話す':'話しかける','phGo'),phTxt(driver.topic));
+  if(chatting){
+   const [question,answer]=prParkFollowup(site,i);
+   card=card.slice(0,-6)+'<p class="prParkLine" role="status">「'+phTxt(driver.line)+'」</p>'+
+    '<details class="prParkAsk"><summary>'+phTxt(question)+'</summary><p>「'+phTxt(answer)+'」</p></details></div>';
+  }
+  return card
+ }).join('');
+ const msg=typeof speaker==='string'?'<p class="phInfo" role="status">'+phTxt(speaker)+'</p>':'';
  sheet('restArea','パーキングエリア',msg+welcome+'<h3>休憩中のドライバー</h3><div class="phDeck">'+people+'</div>','prMob');
+ if(Number.isInteger(speaker)&&speaker>=0){const q=overlay.querySelector('.prParkAsk summary');q?.focus({preventScroll:true});q?.scrollIntoView({block:'nearest'})}
 }
 function prDriverStamp(site,i){return world.seed+':'+site.h+':'+site.enterH+':'+i}
 function prRestTalk(i){
- const site=inShop();if(!site?.prRestArea||!Number.isInteger(i))return;
+ const site=inShop();if(!site?.prRestArea||panel!=='restArea'||!prCanCamp(g)||!Number.isInteger(i))return;
  const person=prRestRoster(site)[i];if(!person)return;
  const key=prDriverStamp(site,i);
  if(!save.prRestChats.includes(key)){
   save.prRestChats=[...save.prRestChats.slice(-47),key];saveNow()
  }
- prRestStation(site,person.name+'「'+person.line+'」')
+ prRestStation(site,i)
 }
 function phRest(){
  const d=prStore(inShop()),h=d?.kind==='hotel',inn=h||d?.kind==='motel',pay=h?100:45;
@@ -21668,11 +21709,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.30';
+  document.title='ポケットラリー WORLD 2.10.31';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.30',button=el('worldUpdate');
+   const here='2.10.31',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

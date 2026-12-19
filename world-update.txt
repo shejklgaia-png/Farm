@@ -1,5 +1,5 @@
-Ihavvpgf4qZWbsBqLPLC/MLY88okoZT4kJHPpmQPFTaLLuVHljYKkUcjYsJBFRAS/xFmYLoFW1r8BJ2jjjE5StKI9LCSdLUaGxBfI41PVMkq+0E2U+3/FOBNdAlud1FaFQCr94x4D+6R9bbD2ocG15LoxpcVz7FDSiTdZdDoqwtY8/IBoKbrhHjR82AEyHSmcuTvrWAr0/YfjflsnlCuE3BWE0WToIsXfWop7oRwR8YnAyPENbv1i+/iagA3W7dmVuCo9BDwvWt+QfCJ6jHFLAcHshA/66eIyK8hKjphQpl8uEOhhnEiisAE3waq9vvwFp04eUb6UzhSZNHAdogAV4A9RNxsYZr7fa/l7Q+KNX9SSh3hiOB911oBHhjIvqMI9Y9mI4QkFF5JPlsq5toVmC758lqgiYlN7gciEAW3KSMmilEv2MSex4GKEDMILHddSN+O8SRMsX/nvgDBP/kEyJiPJrPsMMUv5KbrNJEJXO0SnITsNY4BdKM6yZhjWnao
-WORLD2 2.10.47
+T2zvLM9362sgeW6H08Dg1HjlN07dFbs5j8hAaSylekkpKgP8y94Hve8v4eVWHkB2g1T0MCCZ+Cq0G91eVzd+lJ3eODFTyHbQDJWewVzkVZEUY0ZHDnVNmFyRY3L5/g3loo3O8wv5JeM4xtxGZhOHPinuLxWzve+TiwuhHaY8jr2EeQGhH+yGrPfx27lJb7xkivHZUZ/cyPr6dnKIk3Cl5c+AHpvvCbwEhzWa7RJbMKoHA+OT5jaPUPysJbgmnDZCHRXAAc34KZQNG9UOo0wppPAej2Yhp3wocmj1ss8wmxIo0UTRMgwqVIn/A3HDD4whBwGPBNJ0WV6lrt1OuU8x4xMEf5ghRgm5YfZkpklHhMfwJZFxuEP1QI4qlYZKJj8B997bzC7EC9QEcSy29vzWSXOQB+WlaXPYqk9329RBWtoZBL/i7fmeQ28uMIk37dEF+BW+Luu8pEShde36I01N2tBOHxPUHHUrw32a515MEy6B+4RSWQT85NlMXGNOwzU9
+WORLD2 2.10.48
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7034,7 +7034,7 @@ function closest(p,kind,index){
 }
 // Map pins and shop detours opt in to steering. Mission targets by
 // themselves remain manual. An explicit turn lasts for one junction.
-function mapTarget(g){if(g.prFreight)return g.via||g.goal;if(g.prBusPilot)return g.goal;return g.via||((g.mode==='free'||g.rolling||g.meeting||g.buttonDrive)&&g.goal)}
+function mapTarget(g){if(g.prFreight)return g.via||g.goal;if(g.prBusPilot||g.prRegularTaxi)return g.goal;return g.via||((g.mode==='free'||g.rolling||g.meeting||g.buttonDrive)&&g.goal)}
 function selectedExit(g){
  const p=g.p;
  if(g.prFreight){const path=getPath(g);return path.length>1?choices(p).find(q=>q.h===path[1]):null}
@@ -7125,6 +7125,17 @@ const names={delivery:['ベーカリーで集荷','お店へ配達'],taxi:['お�
 function event(g,kind,msg='',value=0){g.events.push({kind,msg,value})}
 const PRbusPilotNames=['始発停留所：2人乗車','途中停留所：1人降車・2人乗車','終点停留所：3人降車'];
 const prBusPilotTitle='予約乗合バス・3停留所の試験便';
+const prRegularTaxiTitle='真砂 澪の送迎';
+function prRegularTaxiChoices(g){
+ const p=g.p,city=world.nodes[p.i].city;
+ const viable=world.points.filter(v=>v.city===city&&v.id!==p.i).map(v=>{
+  const path=route(p,v.id);
+  return {id:v.id,metres:Math.round(remaining(p,path)),legs:path.length};
+ }).filter(x=>x.legs>=2&&x.metres>=140).sort((a,b)=>a.metres-b.metres||a.id-b.id);
+ const near=viable.find(x=>x.metres>=180)||viable[0];
+ const far=near&&viable.find(x=>x.metres>=near.metres+190);
+ return near&&far?[near,far]:[];
+}
 function missionSampler(g){
  const p=g.p;
  let from=p.h,total=p.left;
@@ -7204,7 +7215,7 @@ function prTrafficFactory(e,rand){
  return a
 }
 
-function newGame(mode,save,zone=0,origin=null,busTrial=false){
+function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  const h=world.starts[zone],w=world.ways[h];
  const left=w.len-world.nodes[w.from].r;
  const p=origin?driver(origin.h,origin.left,origin.lane):driver(h,Math.min(left,Math.max(86,left*.82)));
@@ -7218,10 +7229,11 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false){
   traffic:[],out:0,road:district(p),drifts:0,passed:0,gap:38,track:[],rival:null};
  g.encounter=save.encounter;g.encounterTimer=20;
  if(busTrial&&mode==='taxi'&&s.body==='bus'){g.prBusPilot=true;g.prBusRiders=0}
+ if(regularTaxi&&mode==='taxi'&&s.body!=='bus')g.prRegularTaxi={};
  const sampler=missionSampler(g),target=sampler.target;
  Object.defineProperty(g,'prWallet',{value:save});
  if(names[mode]){
-  target(115,315);if(g.prBusPilot)target(140,320);target(335,610);g.clock=Math.ceil((mode==='rescue'?28:40)+sampler.total/(mode==='rescue'?18:16));
+  target(115,315);if(g.prBusPilot)target(140,320);if(!g.prRegularTaxi)target(335,610);g.clock=Math.ceil((mode==='rescue'?28:40)+sampler.total/(mode==='rescue'?18:16));
   if(mode==='delivery'&&s.body==='food')g.clock+=12;
  }
  if(mode==='race'){
@@ -7239,7 +7251,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false){
  if(mode==='escape'){g.clock=32;g.gap=50+Math.max(0,28-s.accel)*1.3}
  g.goal=g.goals[0]||null;
  if(mode==='chase')g.goal=p.i;
- g.title=g.prBusPilot?prBusPilotTitle:m[0];
+ g.title=g.prBusPilot?prBusPilotTitle:g.prRegularTaxi?prRegularTaxiTitle:m[0];
  g.prLaneTrialSession=PR_LANE_PILOT&&!!prTrialWorlds.get(world)?.length;
  const start=pose(p);
  // Separate traffic from gameplay RNG; restarting the same city starts
@@ -7731,13 +7743,20 @@ function finish(g,win,reason){
  const rank=!win?0:g.quality>=90&&g.hurt===0?3:g.quality>=65&&g.hurt<=2?2:1;
  const b=g.s.body,bonus=g.mode==='taxi'&&b==='bus'||g.mode==='delivery'&&b==='truck'?1.5:g.mode==='delivery'&&b==='pickup'?1.25:1;
  const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:g.rolling&&g.duel.winter&&g.duel.fixed==null&&prWinterKing(g.prWallet)?1.15:g.rolling&&g.duel.za&&g.duel.fixed==null&&prZaKing(g.prWallet)?1.18:g.rolling&&g.duel.lib&&g.duel.fixed==null&&prLibKing(g.prWallet)?1.16:1;
- const reward=win&&(!g.rolling||g.duel.fixed==null)?Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)*districtBonus):0;
- g.earned+=reward;
+ const reward=win&&(!g.rolling||g.duel.fixed==null)?(g.prRegularTaxi?.choice===1?180:0)+Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)*districtBonus):0;
+ if(!g.prRegularTaxi)g.earned+=reward;
  const xp=g.rolling&&win?prRaceEarn(g.prWallet,true,45):0;
  const fixed=prKazamiResult(g,win);
- g.done={win,reason,reward,rank,xp,fixed};event(g,win?'finish':'fail',reason,reward);
+ g.done={win,reason,reward,rank,xp,fixed};event(g,win?'finish':'fail',reason,g.prRegularTaxi?0:reward);
 }
 function visit(g){
+ if(g.prRegularTaxi&&!g.stage){
+  const t=g.prRegularTaxi;
+  t.choices=prRegularTaxiChoices(g);
+  g.go=false;g.gas=g.brake=0;g.navGas=false;g.goal=null;g.key='';
+  if(!t.choices.length){finish(g,false,'案内できる停車地点がありません');return}
+  return
+ }
  if(g.prBusPilot){
   g.prBusRiders=[2,3,0][g.stage];g.stage++;
   if(g.stage===g.goals.length){finish(g,true,'試験便の送迎完了');return}
@@ -7768,7 +7787,7 @@ function atGoal(g){
 }
 function guidedStop(g){
  if(g.prFreight)return !!g.gas&&(g.via?g.navGas&&!!roadside(g):atGoal(g));
- if(g.prBusPilot)return !!g.gas&&atGoal(g);
+ if(g.prBusPilot||g.prRegularTaxi)return !!g.gas&&atGoal(g);
  return !!g.gas&&!g.p.queued&&(g.via?g.navGas&&!!roadside(g):g.navGas&&atGoal(g))
 }
 function arrive(g){
@@ -8819,7 +8838,7 @@ function step(g,dt){
    if(p.v<2&&(!autoStop||p.left-r<=.4)){
     p.v=0;g.gas=g.brake=0;g.navGas=false;
     if(g.prFreight){g.go=false;g.fx=feel();g.prFreightDock=true;p.boost=0;return}
-    if(autoStop&&!g.prBusPilot){
+    if(autoStop&&!g.prBusPilot&&!g.prRegularTaxi){
      g.go=false;p.boost=0;g.fx=feel();collectStar(g);arrive(g);return
     }
     g.wait=g.mode==='fire'?(s.body==='fire'?1.4:2.8):1.35;
@@ -18562,6 +18581,10 @@ function civicStateAtDisk(freightTransaction){
  const localDelta=save.cash-civicBaseCash;
  const mergedSocial={...raw.social,...save.social};
  prFreightSerialMerge(raw.social,save.social,mergedSocial,freightTransaction);
+ if(raw.social?.prTaxiMasagoDone)mergedSocial.prTaxiMasagoDone=1;
+ if(raw.social?.prTaxiStandardWins||save.social?.prTaxiStandardWins)
+  mergedSocial.prTaxiStandardWins=Math.min(2,Math.max(Number(raw.social?.prTaxiStandardWins)||0,Number(save.social?.prTaxiStandardWins)||0));
+
  // Never treat an in-memory receipt as proof that a stale disk wallet was debited.
  for(const t of record.entries)if(['home','passport'].includes(t.kind)){
   const k=civicMarker(t);delete mergedSocial[k];
@@ -19103,7 +19126,7 @@ function departGarage(){
  launchUI();hud(true);radio.enable();radio.play('start');dirty=true
 }
 el('launchCar').onclick=departGarage;
-function start(mode,opening=false,busTrial=false){
+function start(mode,opening=false,busTrial=false,regularTaxi=false){
  if(!prFreightChanging&&(g?.prFreight||prFreightPending(save.social))){
   if(!g?.prFreight)prFreightResume();
   if(g?.prFreight){prFreightBrief();return}
@@ -19124,7 +19147,7 @@ function start(mode,opening=false,busTrial=false){
  if(previousWorld!==world){stoppedAt=null;previousWorld=world}
  else if(g)stoppedAt=g.p;
  const resumeTrip=circuitTrip||(mode==='free'&&previousWorld===world&&g?.rolling&&g.duel?.trip);
- g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,stoppedAt?district(stoppedAt):0,stoppedAt,busTrial)):null;
+ g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,stoppedAt?district(stoppedAt):0,stoppedAt,busTrial,regularTaxi)):null;
  if(opening&&g?.launch){g.s=tune(g.car);g.launch.phase='turn';g.launch.t=0;openingPreview=null;cameraView=0}
  if(g&&resumeTrip){
   Object.assign(g,resumeTrip);
@@ -19181,26 +19204,62 @@ function handle(){
  if(g.stars!==save.stars){save.stars=g.stars;saveNow()}
  if(save.prCivic.passport&&!save.prCivic.first&&!g.meeting&&g.mode==='free'&&!g.p.arc&&!direction(g.p).road.link&&cities[direction(g.p).road.city][0]!==cities[0][0])civicMutate('arrival');
  if(g.done)results();
+ else if(!panel&&g.prRegularTaxi?.choices&&g.prRegularTaxi.choice==null)prRegularTaxiChooseMenu();
  else if(g.parked&&!panel){saveNow();openService()}
 }
 const starsText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const found=()=>save.stars.toString(2).replace(/0/g,'').length;
+async function prRegularTaxiSettle(game){
+ const result=game.done;
+ if(result.taxiSaving)return;
+ result.taxiSaving=true;
+ function retry(){
+  if(g!==game)return;
+  sheet('regularTaxiSettle','送迎完了・精算待ち','<p>報酬を安全に保存できませんでした。保存できる状態で再試行してください。</p>'+
+   btn('regularTaxiSettle','精算を再試行','action gold wide')+btn('continue','精算せず街へ戻る','action wide'),'slim')
+ }
+ try{
+  if(!navigator.locks?.request)throw Error('no lock');
+  await navigator.locks.request(civicKey(save.lotSeed),()=>{
+   if(g!==game)return;
+   const next=civicStateAtDisk();if(!next)throw Error('slot changed');
+   const social=next.settled.social;
+   const award=(!social.prTaxiMasagoDone&&social.prTaxiStandardWins>=2&&!prFreightPending(social))?result.reward:0;
+   if(award){
+    social.prTaxiMasagoDone=1;next.settled.cash+=award;
+    const {prCivic,...main}=save;
+    main.cash=next.settled.cash;main.social=social;
+    localStorage.setItem(storage,JSON.stringify(main));
+   }
+   civicAdopt(next.settled,next.record);civicBound=true;
+   result.reward=award;game.earned+=award;result.taxiSettled=true;
+   if(!award)result.reason=social.prTaxiMasagoDone?'この依頼は精算済みです':'この依頼は精算できません';
+  });
+  if(g===game&&result.taxiSettled){money();results()}
+ }catch(_){retry()}
+ finally{result.taxiSaving=false}
+}
 function results(){
+ if(g?.prRegularTaxi&&g.done.win&&!g.done.taxiSettled){if(panel!=='regularTaxiSettle')prRegularTaxiSettle(g);return}
  prMailRecord(g);
  const r=g.done,m=g.mode,sec=+(g.rolling?g.time-g.duel.start:g.time).toFixed(2);
- if(r.win&&!g.rolling&&!g.meeting){
-  save.medals[m]=Math.max(save.medals[m]||0,r.rank);
-  save.records[m]=Math.min(save.records[m]||Infinity,sec);
+ if(r.win&&!g.rolling&&!g.meeting&&!g.prRegularTaxi){
+  if(m==='taxi'&&!g.prBusPilot&&!g.prResultRecorded){
+   g.prResultRecorded=true;
+   if(!g.prRegularTaxi)save.social.prTaxiStandardWins=Math.min(2,(Number(save.social.prTaxiStandardWins)||0)+1);
+  }
+  if(!g.prRegularTaxi)save.medals[m]=Math.max(save.medals[m]||0,r.rank);
+  if(!g.prRegularTaxi)save.records[m]=Math.min(save.records[m]||Infinity,sec);
  }
  saveNow();
  sheet('result',g.meeting?(r.win?'優勝':'レース結果'):r.win?'ミッションクリア':'チャレンジ終了',
   '<div style="text-align:center"><div class="huge">'+r.reason+'</div><h3 style="color:#e88109;letter-spacing:.2em;font-size:31px">'+starsText(r.rank)+'</h3>'+
-  '<h3>'+(g.meeting?g.meeting.title:g.rolling?'路上バトル':g.prBusPilot?prBusPilotTitle:jobs[m][0])+'　'+sec+' 秒</h3><p>走行 '+Math.round(g.rolling?g.p.dist-g.duel.dist:g.p.dist)+' m　ドリフト '+g.drifts+' 回<br>接触 '+g.hurt+' 回　報酬 '+r.reward+' C<br>合計獲得　'+g.earned+' C</p></div>'+
+  '<h3>'+(g.meeting?g.meeting.title:g.rolling?'路上バトル':g.prBusPilot?prBusPilotTitle:g.prRegularTaxi?prRegularTaxiTitle:jobs[m][0])+'　'+sec+' 秒</h3><p>走行 '+Math.round(g.rolling?g.p.dist-g.duel.dist:g.p.dist)+' m　ドリフト '+g.drifts+' 回<br>接触 '+g.hurt+' 回　報酬 '+r.reward+' C<br>合計獲得　'+g.earned+' C</p></div>'+
   (r.invites?.length?'<div class="prizeList prCircuitInviteNotice"><b>サーキット運営から招待</b><br>'+r.invites.map(x=>phTxt(x.title)).join(' ／ ')+'<br>街に戻ったらスマホのメールボックスでご確認ください。</div>':'')+
   (r.xp?'<div class="prizeList prRaceResultProgress">+'+r.xp+' XP ・ '+prRaceProgress(!!(g.rolling||g.meeting?.street),save)+'</div>':'')+
   (r.fixed?'<div class="prizeList prKazamiResult"><b>'+phTxt(r.fixed.name)+'</b><br>'+phTxt(r.fixed.line)+(r.fixed.prize?'<br>初勝利報酬：'+phTxt(r.fixed.prize):'')+
    (r.fixed.handover?'<br>'+phTxt(r.fixed.handover):'')+(r.fixed.promoted?'<br>'+phTxt(r.fixed.districtName||'風見峠')+'の一般ライバルが強化され、勝利報酬が上がりました。':'')+'</div>':'')+
-  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+(r.fixed?btn('continue','街へ戻って再戦を選ぶ','action gold wide'):btn('again','もう一度','action gold wide'))+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
+  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+(g.prRegularTaxi&&r.win?'':r.fixed?btn('continue','街へ戻って再戦を選ぶ','action gold wide'):btn('again','もう一度','action gold wide'))+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
 }
 function jobsPanel(){
  saveNow();
@@ -19583,6 +19642,19 @@ function prFreightSettle(success){
   (j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':through?'<p>翌朝、飯島から「一発で始動した。錆びそうだった車、やっと動かせる」と写真が届きました。</p>':'<p>瀬田から短い連絡。「ドア、ぴったり閉まったよ」</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim')
 }
 let pending='free';
+function prRegularTaxiEligible(){
+ const p=g?.p||stoppedAt,road=p?direction(p).road:world.ways[world.starts[0]].road;
+ return !world.country&&road.city===0&&!road.link&&tune(save.cars[save.n]).body!=='bus'&&
+ save.social.prTaxiStandardWins>=2&&!save.social.prTaxiMasagoDone&&!prFreightPending(save.social)&&
+ (!g||g.mode==='free'&&!g.prTask&&!g.meeting&&!g.rolling&&!g.done&&!g.parked&&!g.p.lot&&!g.launch&&!g.p.arc&&!g.p.cross)
+}
+function prRegularTaxiChooseMenu(){
+ const t=g.prRegularTaxi;
+ sheet('regularTaxiDrop','乗客に行き先を聞く','<p>真砂 澪「上映が終わるまでに、映画館の古い看板を届けたいんです。裏手なら私が少し運びます。正面の搬入口まで回ってくれるなら、遠回り分も払います」</p>'+
+  t.choices.map((x,i)=>'<div class="phCard"><b>'+['近い裏手','正面の搬入口'][i]+'</b><small>案内距離 約 '+x.metres+' m ・ '+['標準報酬','報酬 ＋180 C'][i]+'</small>'+btn('regularTaxiDrop.'+i,['裏手へ向かう','正面まで送る'][i],'phBtn phGo')+'</div>').join('')+
+  btn('continue','依頼を取りやめる','action wide'),'slim');
+}
+
 function prBusPilotEligible(){
  return tune(save.cars[save.n]).body==='bus'&&!prFreightPending(save.social)&&
  (!g||g.mode==='free'&&!g.prFreight&&!g.prTask&&!g.meeting&&!g.rolling&&!g.done&&!g.parked&&!g.p.lot)
@@ -19594,6 +19666,7 @@ function brief(m){
  sheet('brief',j[0],'<p>'+j[1]+'</p><h3>'+(origin?areaName(origin):wards[world.ways[world.starts[0]].road.ward][0])+'　'+(origin?'現在地':'出発地点')+'からスタート</h3>'+
   '<p class="blue">'+carName(car)+'　'+fleet[carId(car)][8]+'</p><div class="small">'+badgeInfo(car)+'</div>'+
   (g&&g.mode!=='free'&&!g.done?'<p>開始すると現在のミッションは終了します。</p>':'')+
+  (m==='taxi'&&prRegularTaxiEligible()?'<div class="phCard"><b>常連・真砂 澪｜看板を届けたい</b><small>「前にも駅まで乗せてもらいました。今日は閉館する映画館で、古い看板を送り出すんです。迎えに来てくれませんか」</small>'+btn('regularTaxi','真砂さんを迎えに行く','phBtn phGo')+'</div>':'')+
   (m==='taxi'&&prBusPilotEligible()?'<div class="phCard"><b>配車係・宮原｜'+prBusPilotTitle+'</b><small>「途中の停留所にも、乗る人と降りる人がいます。車内を確かめてから発車してください」</small><small>所有しているバスで、始発 → 途中 → 終点の順に走ります。赤信号や急操作は従来の送迎と同じ評価です。</small>'+btn('busPilot','3停留所の試験便を始める','phBtn phGo')+'</div>':'')+
   '<div class="grid2" style="margin-top:15px">'+btn('jobs','一覧へ')+btn('go','スタート '+ico('go'),'action gold')+'</div>','slim');
 }
@@ -21819,7 +21892,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
  
  const [a,b,c]=k.split('.');
  if(!g&&prFreightPending(save.social)&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
- if(g?.prFreight&&['free','home','continue','again','go','busPilot','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
+ if(g?.prFreight&&['free','home','continue','again','go','busPilot','regularTaxi','regularTaxiDrop','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
@@ -21922,12 +21995,20 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'jobs':jobsPanel();break;
   case 'job':brief(b);break;
   case 'go':start(pending);break;
+  case 'regularTaxi':if(panel==='brief'&&pending==='taxi'&&prRegularTaxiEligible())start('taxi',false,false,true);break;
+  case 'regularTaxiSettle':if(panel==='regularTaxiSettle'&&g?.prRegularTaxi&&g.done?.win&&!g.done.taxiSettled)prRegularTaxiSettle(g);break;
+  case 'regularTaxiDrop':{
+   const t=g?.prRegularTaxi,i=Number(b),x=t?.choices?.[i];
+   if(panel!=='regularTaxiDrop'||!t||t.choice!=null||!x)break;
+   t.choice=i;g.stage=1;g.goals.push(x.id);g.goal=x.id;g.key='';g.clock=55+Math.ceil(x.metres/10);
+   close();event(g,'pickup',i?'正面の搬入口へ':'近い裏手へ');hud(true);break
+  }
   case 'busPilot':if(panel==='brief'&&pending==='taxi'&&prBusPilotEligible())start('taxi',false,true);break;
   case 'continue':start('free');break;
   case 'again':
    if(g.meeting){launchRace(g.meeting,true);break}
    if(g.rolling){const id=g.duel.car.prid;start('free');inviteRival(id)}
-   else start(g.mode,false,!!g.prBusPilot);
+   else start(g.mode,false,!!g.prBusPilot,!!g.prRegularTaxi&&!g.done?.win);
    break;
   case 'usualMap':
    if(panel==='lookup'&&g?.mode==='free'&&!world.country&&!g.prFreight&&!g.p.lot&&!g.launch){
@@ -22290,6 +22371,7 @@ function hud(force){
  }
  let title=g.title;
  if(names[g.mode])title=g.prBusPilot?(PRbusPilotNames[g.stage]??'試験便終了'):names[g.mode][Math.min(1,g.stage)];
+ if(g.prRegularTaxi)title=g.stage?(g.prRegularTaxi.choice?'正面の搬入口':'近い裏手')+'まで '+metresLabel(remaining(p,path)):'真砂さんの迎え場所まで '+metresLabel(remaining(p,path));
  if(g.mode==='free'&&!g.via)title=g.goal?(g.destinationName||'目的地')+'まで '+metresLabel(remaining(p,path)):'フリードライブ';
  if(g.mode==='race')title=(g.rolling?'路上バトル ':'ゲート ')+Math.min(g.stage+1,4)+' / 4';
  if(g.via)title=sideLabel+prService(siteById(g.via))[0]+'　'+metresLabel(siteDistance(p,path,siteById(g.via)));
@@ -22406,11 +22488,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.47';
+  document.title='ポケットラリー WORLD 2.10.48';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.47',button=el('worldUpdate');
+   const here='2.10.48',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -6297,6 +6297,21 @@ function prFreightTiming(j,now=prClock()){
 function prFreightTimingHTML(j){
  const q=prFreightTiming(j);return q?'<p class="small">締切（ゲーム内時刻）'+(Math.floor(j.deadlineAt/24)+1)+'日目 '+prTime(j.deadlineAt)+' ・ '+q.text+'</p>':'';
 }
+function prFreightRestForecast(j){
+ if(!prFreightTracked(j)||j.stage<1)return '';
+ const h=Number.isFinite(j.awake)?Math.max(0,j.awake):0;
+ const wrap=s=>'<p class="small" data-rest-forecast><b>休息の目安</b>（ゲーム内時間）<br>'+s+'</p>';
+ if(j.faintActive)return wrap('気絶で'+prFaintDelay+'時間が経過しました。復帰しても、自動で走り出すことはありません。');
+ const remaining=target=>{
+  const minutes=Math.ceil(Math.max(0,(target-h)*60-1e-7)),hh=Math.floor(minutes/60),mm=minutes%60;
+  return (hh?hh+'時間':'')+(mm||!hh?mm+'分':'');
+ };
+ if(h<prFatigueLimits[1])return wrap('視界がぼやけるまで '+remaining(prFatigueLimits[1])+'。');
+ if(h<prFatigueLimits[2])return wrap('視界のぼやけが強まるまで '+remaining(prFatigueLimits[2])+'。');
+ const next=Math.max(prFatigueLimits[3],Number.isFinite(j.blackoutAt)?j.blackoutAt+prBlackoutGap:0);
+ const risk=prFreightBlackCount(j)%3===2?' 次の暗転で気絶すると、'+prFaintDelay+'時間を失います。':'';
+ return wrap((h<next?'次の一時暗転まで '+remaining(next)+'。':'休まず運転すると、一時暗転する時間帯です。')+risk);
+}
 function prFreightDeadlineHours(v,metres,mid=false){
  const rate=v===3?3.2:3.0,min=v===3?104:v===2?41:23,allowance=v===3?22:v===2?14:9;
  return Math.ceil(Math.max(min,(Number(metres)||0)/1000*rate+allowance)+(mid?4:0))
@@ -19612,9 +19627,9 @@ function prFreightRoutes(p){
 }
 function prFreightBrief(){
  const j=g?.prFreight,done=!!save.social.prFreightFirstPaid,valid=!world.country&&(!g||world.nodes[g.p.i]?.city===0)&&(!g||g.mode==='free'&&!g.launch&&!g.p.lot&&!g.prTask&&!g.duel&&!g.parked);
- if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
+ if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+prFreightTimingHTML(j)+prFreightRestForecast(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  if(j?.v===2){
-  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
+  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestForecast(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
  }
  if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>巡航上限55 km/h。信号と停車位置は運転補助に従います。</p>'+prFreightTimingHTML(j)+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。勤務中は巡航上限55 km/h、赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
@@ -22573,11 +22588,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.53';
+  document.title='ポケットラリー WORLD 2.10.54';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.53',button=el('worldUpdate');
+   const here='2.10.54',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

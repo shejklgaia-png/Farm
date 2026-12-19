@@ -17772,11 +17772,16 @@ function prMeetingCourse(g){
   const {h,a,b}=steps[i],w=world.ways[h],n=Math.max(1,Math.ceil((b-a)/15));
   for(let j=0;j<=n;j++)pts.push(roadPoint(h,a+(b-a)*j/n));
   const nxt=steps[i+1],turn=nxt&&w.choices?.find(q=>q.h===nxt.h);
-  for(let s=a+32;s<b-14;s+=55)markers.push({p:roadPoint(h,s),label:'↑'});
+  // A circuit's navigable straight ends at the tangent, not the crossing centre.
+  // Don't invite the driver straight past the turn/finish or sign behind the grid.
+  const stageRoad=!!g.prRaceRoute?.length,lo=stageRoad?(i?world.nodes[w.from].r:g.meeting.s):a;
+  const hi=stageRoad?b-world.nodes[w.to].r:b;
+  const cue=stageRoad?Math.max(lo,hi-22):b-26;
+  for(let s=a+32;s<(stageRoad?cue-12:b-14);s+=55)if(s>=lo)markers.push({p:roadPoint(h,s),label:'↑'});
   if(turn&&b-a>38){
    const from=roadPoint(h,b-13),to=roadPoint(nxt.h,Math.min(12,world.ways[nxt.h].len));
    const delta=Math.atan2(Math.sin(to.a-from.a),Math.cos(to.a-from.a));
-   markers.push({p:roadPoint(h,b-26),label:Math.abs(delta)<.20?'↑':delta>0?'↱':'↰',group:true,h,s:b-29});
+   markers.push({p:roadPoint(h,cue),label:Math.abs(delta)<.20?'↑':delta>0?'↱':'↰',group:true,h,s:b-29});
   }
   if(!nxt&&b-a>30){const s=b-world.nodes[w.to].r;markers.push({p:roadPoint(h,s),label:'終',group:true,h,s});}
  }
@@ -18783,7 +18788,7 @@ async function civicMutate(kind,id){
     if(next.settled.cash<CIVIC_FEE){warning='申請料まであと '+(CIVIC_FEE-next.settled.cash)+' C 必要です。';return}
     tx=append({kind,id,price:CIVIC_FEE});
    }else if(kind==='arrival'){
-    if(!state.passport||state.first||!g||g.meeting||g.mode!=='free'||g.p.arc||direction(g.p).road.link||cities[direction(g.p).road.city][0]===cities[0][0])return;
+    if(!state.passport||state.first||!g||g.meeting||g.mode!=='free'||g.p.arc||direction(g.p).road.link||civicNation(direction(g.p).road.city)===civicHomeNation)return;
     tx=append({kind});
    }else return;
    const record={...next.record,entries:[...next.record.entries,tx]};
@@ -19343,7 +19348,7 @@ function handle(){
  if(g.prReceipt){const r=g.prReceipt;save.social[r.key]=1;g.prReceipt=null;saveNow()}
  if(g.prMeet&&!panel){const city=g.prMeet-1;g.prMeet=0;prPhone('meet',city);return}
  if(g.stars!==save.stars){save.stars=g.stars;saveNow()}
- if(save.prCivic.passport&&!save.prCivic.first&&!g.meeting&&g.mode==='free'&&!g.p.arc&&!direction(g.p).road.link&&cities[direction(g.p).road.city][0]!==cities[0][0])civicMutate('arrival');
+ if(save.prCivic.passport&&!save.prCivic.first&&!g.meeting&&g.mode==='free'&&!g.p.arc&&!direction(g.p).road.link&&civicNation(direction(g.p).road.city)!==civicHomeNation)civicMutate('arrival');
  if(g.done)results();
  else if(!panel&&g.prRegularTaxi?.choices&&g.prRegularTaxi.choice==null)prRegularTaxiChooseMenu();
  else if(g.parked&&!panel){saveNow();openService()}
@@ -22641,11 +22646,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.56';
+  document.title='ポケットラリー WORLD 2.10.57';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.56',button=el('worldUpdate');
+   const here='2.10.57',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

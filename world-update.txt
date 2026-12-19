@@ -1,5 +1,5 @@
-el1C0tZunkptNoQmA3vGFyr0K4E39zsWhFwy/V8gnhydqEi9x7gaLLrfCUU6XFAm5jiQrjFOWNmgFu9scdd7r/tPd6btzMC6aVYFBhTVJ2cnQO2U784ylrl80WNnN3EEK9A9nUWugw/uiyzsZAyfIc9YJyu3MD4gTk1q3JQ64NPDD1ocHo9hiiZB9XbX2GaEY5I5PKoKyvTaZMyAC33ArmKChJjjDha5TtNJoCm4YkyrrqUO80PDtnS817OPHAL+Vv49RbLrvO5Vi2bFVWSrY+5xEq6/lBX//tuKqwvXHmz6ADy7y8ldc7/Fo6uhQL4iYUReCoJliVsDdlvtqt1IOVr5Ew2zA9v2+tT9UOwTYj4P1SaNa7N3mAfUZOE5a2QqIZ5BtZnLGAuYibTJRY66p2Y3P0IgAlmF892jb+XR8TJrXLfGuWpGjjpnEpr9LQAV/WvEi5xmH58DYc1agSlOSOMPvPceHdylbsldHn2/cxaxMEnq9EjunRyn+mM+dSxO
-WORLD2 2.10.72
+Z+H3IfV4Cwg9TIvmoTlgzNIIhxJwE9V4NcTwSwrIvyJUYZfkD8OLW/RTY+rnuxFf9b1+qsPwiEmrc+or4pdGyCmQ/8hB29dQrWD3L+gBfR17cpDsy+u95noYsIQVMS3eB6tC4AWmo9uM/4NUyazs5Y2hu7QKZc+MdGQoJEky6smDXFhOeOsDgh4OKV5T42dDbDo65fnRxFLrvfeSrT94FTO3Ez/+sHWKm4JkvoqW+7RjRrDwH8rHq/MFyxzSJoMPo/BgCzyyFmZjLNAN88hF35O1f3Cu9hUGuPQksKCEsMngw4doBHcIYqIDAZTWYs/5lRdgDhEZCh7PNJRkWLICJLuRTPdtnRSpK0VSwMbnxENsBeYJenttpvASm9mntecXZ2Q7LFB0i2/xnekcQUeScbL4FPiG1fykZk3BLxM3GoZpknsIGXds+4Zkf84ak8JVvXCKNcgAho+PnyPOG7RJHy68o3Mzx0DxLJqpEkBliTqJsjNM5Ly2OIJqMY6Z92j/
+WORLD2 2.10.73
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5805,11 +5805,62 @@ let PR_LANE_PILOT=false,prLaneRequested=false,prLaneDeferred=false;
 const prTrialWorlds=new WeakMap(),prTrialRoads=new WeakSet();
 const prTrialEdge=e=>PR_LANE_PILOT&&prTrialRoads.has(e);
 const PR_LANE_SINGLE_EDGE=5.65,PR_LANE_MERGE_LOOK=36;
+const prTrialShapes=new WeakMap(),prTrialBaselines=new WeakMap();
+let prTrialCurveRequested=false,prTrialCurveActive=false;
+function prTrialBands(e){return prTrialShapes.get(e)?.bands||null}
+function prTrialClosed(bands,u){return bands?.find(([a,b])=>u>=a&&u<b)||null}
+function prTrialNearShape(e,city,seed){
+ const jitter=(seed^Math.imul(e.id+17,0x9e3779b1))>>>0,A=city===0;
+ const spread=(jitter%5)*.004;
+ const bands=A?[[.273-spread,.727+spread]]:[[.157-spread,.413],[.587,.843+spread]];
+ const orig=e.points,old={...e,points:orig},sign=(jitter>>>17&1)?-1:1;
+ const amp=A?2.75+(jitter>>>24&3)*.11:1.72+(jitter>>>24&3)*.13;
+ const sections=bands.map(([a,b],i)=>({
+  lo:e.lo+(a+.069)*e.run,hi:e.lo+(b-.069)*e.run,amp:amp*sign*(i%2?-1:1)
+ }));
+ if(sections.some(r=>r.hi-r.lo<(A?75:48)))return null;
+ const shape=s=>{
+  const seg=sections.find(x=>s>x.lo&&s<x.hi);
+  if(!seg)return [0,0];
+  const length=seg.hi-seg.lo,phase=Math.PI*(s-seg.lo)/length,y=Math.sin(phase);
+  return [seg.amp*y*y*y,seg.amp*3*y*y*Math.cos(phase)*Math.PI/length]
+ };
+ // Preserve canonical distances, nodes and approaches: only the lateral centre
+ // inside the taper changes. Retain a hard envelope inside the old asphalt.
+ const stations=new Set(orig.map(o=>o.s));
+ for(const seg of sections)for(let i=0,n=Math.ceil((seg.hi-seg.lo)/2.6);i<=n;i++)stations.add(seg.lo+(seg.hi-seg.lo)*i/n);
+ const pts=[...stations].sort((a,b)=>a-b).map(s=>{
+  const prev=sampleRoad(old,e.id,s),[x,dx]=shape(s);
+  if(Math.abs(x)<1e-9)return {...prev,s};
+  const angle=prev.a+Math.atan(dx),p=offset(prev,prev.a,x);
+  return {...p,a:angle,s}
+ });
+ let minRadius=Infinity,maxStretch=0,maxYaw=0,critical=0,minEnvelope=Infinity;
+ for(let i=1;i<pts.length;i++){
+  const a=pts[i-1],b=pts[i],seg=b.s-a.s;
+  if(seg<.025)continue;
+  const [x]=shape((b.s+a.s)/2);
+  if(Math.abs(x)<.002)continue;
+  const diff=Math.abs(wrap(b.a-a.a));
+  if(diff>.00001)minRadius=Math.min(minRadius,seg/diff);
+  maxStretch=Math.max(maxStretch,Math.abs(Math.hypot(b.x-a.x,b.z-a.z)/seg-1));
+  const off=Math.abs(wrap(b.a-sampleRoad(old,e.id,b.s).a));
+  if(off>maxYaw){maxYaw=off;critical=b.s}
+  minEnvelope=Math.min(minEnvelope,prPavedWidth(e,(a.s+b.s)/2)-(Math.abs(x)+PR_LANE_SINGLE_EDGE));
+ }
+ if(minRadius<22||maxStretch>.072||maxYaw<3.6*DEG||minEnvelope<.65)return null;
+ for(let i=0;i<pts.length-1;i++)pts[i].da=wrap(pts[i+1].a-pts[i].a);
+ // Original first and last longitudinal reference/tangent are exact.
+ return {bands,original:orig,pts,maxYaw:maxYaw/DEG,minRadius,maxStretch,minEnvelope,critical,amp,title:A?'緩い片寄りカーブ':'向きの変わる連続カーブ'}
+}
+function prTrialOriginal(p,e,s){const points=prTrialBaselines.get(e);return points?sampleRoad({...e,points},e.id,s):p}
+
 function prTrialWidth(e,s){
  const base=prPavedWidth(e,s);
  if(!prTrialEdge(e))return base;
  const f=clamp((s-e.lo)/e.run,0,1),u=Math.min(f,1-f);
- const blend=Math.min(ease((u-.15)/.08),ease((.36-u)/.085));
+ const bands=prTrialBands(e),k=prTrialClosed(bands,f);
+ const blend=bands?(k?Math.min(ease((f-k[0])/.069),ease((k[1]-f)/.069)):0):Math.min(ease((u-.15)/.08),ease((.36-u)/.085));
  return base+(PR_LANE_SINGLE_EDGE-base)*blend
 }
 function prTrialInfo(p){
@@ -5818,9 +5869,10 @@ function prTrialInfo(p){
  const u=clamp(((p.h&1?e.hi-roadAt(p):roadAt(p)-e.lo))/e.run,0,1);
  const hand=roadSide(p.h,p.left), inner=hand*PR_LANE_IN,outer=hand*PR_LANE_OUT;
  // Full legal lanes end BEFORE the paint starts to taper, in both directions.
- const end=u<.15?.15:u>=.36&&u<.64?.64:u>=.85?Infinity:-1;
+ const bands=prTrialBands(e),closing=prTrialClosed(bands,u);
+ const end=bands?(closing?-1:bands.find(([a])=>a>u)?.[0]??Infinity):u<.15?.15:u>=.36&&u<.64?.64:u>=.85?Infinity:-1;
  const merge=(end-u)*e.run;
- return {e,u,inner,outer,end,merge,side:hand,legalOuter:end!==-1&&merge>PR_LANE_MERGE_LOOK}
+ return {e,u,inner,outer,end,merge,closeAt:closing?.[0],side:hand,legalOuter:end!==-1&&merge>PR_LANE_MERGE_LOOK}
 }
 function prTrialGap(g,p,target,low=11,high=19){
  const near=a=>a&&a!==p&&a.h===p.h&&!a.arc&&!a.cross&&!a.lot&&
@@ -5843,7 +5895,7 @@ function prTrialPrepare(g){
   const id=p===g.p?0:p.prTrialId??((p.prRoad??p.h)*32+(p.id??1)+1);
   const lane=Math.abs(p.lane-t.inner)<.16?0:p.lane*t.side>PR_LANE_STEP?1:0;
   const outside=p.lane*t.side>PR_LANE_IN+.16;
-  const end=Number.isFinite(t.end)&&t.end>0?t.end:t.end===-1?(t.u<.36?.15:.64):Infinity;
+  const end=Number.isFinite(t.end)&&t.end>0?t.end:t.end===-1?(t.closeAt??(t.u<.36?.15:.64)):Infinity;
   const distance=(end-t.u)*t.e.run,half=prTrialHalfLength(g,p);
   const entry={p,t,id,h:p.h,left:p.left,lane,outside,end,distance,half,
    speed:p===g.p?p.v:Math.max(0,p.prTrialSpeed??((p.cruise||0)*3.6)),
@@ -5919,7 +5971,8 @@ function prTrialPlan(g,p,wants){
 }
 function prTrialDrawOuter(e,s,t){
  const a=(s-e.lo)/e.run,b=(t-e.lo)/e.run;
- return !prTrialEdge(e)||b<=.149||a>=.851||(a>=.36&&b<=.64)
+ const bands=prTrialBands(e);
+ return !prTrialEdge(e)||(bands?!bands.some(([x,y])=>a<y&&b>x):b<=.149||a>=.851||(a>=.36&&b<=.64))
 }
 function combine(seed,parts,country=null){
  const m={seed,country,nodes:[null],roads:[],points:[],ways:[],lights:[],stars:[],sites:[],starts:[],islands:[],links:[]};
@@ -6645,7 +6698,7 @@ function roadAngle(w,h,s){
 }
 function roadPoint(h,s,lane=0){return sampleRoad(world.ways[h].road,h,s,lane)}
 function sampleRoad(e,h,s,lane=0){
- const w=e,points=e.points,d=(h&1)?w.len-s:s;
+ const w=e,points=Math.abs(lane)>=e.width+.48?prTrialBaselines.get(e)||e.points:e.points,d=(h&1)?w.len-s:s;
  const i=roadSegment(points,d);
  const a=points[i],b=points[i+1],u=clamp((d-a.s)/(b.s-a.s),0,1);
  const angle=a.a+a.da*u+((h&1)?Math.PI:0);
@@ -14979,8 +15032,9 @@ const drawCity = (function () {
     // Move existing vertices instead of stacking extra shoulder strips.
     const widths=(rp||prTrialEdge(e))&&line.map((p,i)=>prTrialWidth(e,i===0?lo:i===line.length-1?hi:p.s));
     const shaped=(k,x)=>line.map((p,i)=>at(p,k*(widths[i]+x)));
-    paint(0,widths?line.map(p=>at(p,-w-side)).concat(shaped(-1,0).reverse()):strip(line,-w-side,-w),pavement);
-    paint(0,widths?shaped(1,0).concat(line.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement);
+    const outerLine=prTrialBaselines.has(e)?line.map((p,i)=>prTrialOriginal(p,e,i===0?lo:i===line.length-1?hi:p.s)):line;
+    paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(shaped(-1,0).reverse()):strip(line,-w-side,-w),pavement);
+    paint(0,widths?shaped(1,0).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement);
     if(hasCanal(e)){
      const u=w+3.2;
      paint(0,strip(line,u-.4,u+7.7),'#dfc5a3',999,.04);
@@ -15020,7 +15074,7 @@ const drawCity = (function () {
     for(const k of [-1,1]){
      if(widths)paint(2,shaped(k,-.48-(design?.edge??.18)).concat(shaped(k,-.48).reverse()),design?.line??white);
      else paint(2,strip(line,k*(w-.64),k*(w-.48)),white);
-     paint(2,strip(line,k*w,k*(w+.58)),d===5?'#f8df8d':'#fff3de');
+     paint(2,strip(outerLine,k*w,k*(w+.58)),d===5?'#f8df8d':'#fff3de');
      if(d===2||d===5||d===8)paint(2,strip(line,k*.23,k*.34),stripe);
      if(d===5){
       const site=e.site;
@@ -15040,7 +15094,7 @@ const drawCity = (function () {
        rail(a,hi);
       }else paint(2,strip(line,k*(w+.5),k*(w+1.05)),'#b6cede',120,.55)
      }
-     if(d===1||d===0||d===6||d===2)paint(2,strip(line,k*(w+1.74),k*(w+1.86)),wards[e.ward][4],69);
+     if(d===1||d===0||d===6||d===2)paint(2,strip(outerLine,k*(w+1.74),k*(w+1.86)),wards[e.ward][4],69);
     }
    }
    if(e.prOpen)continue;
@@ -15052,7 +15106,9 @@ const drawCity = (function () {
       [2.43,2.58],[.49,1.47],[1.02,1.17]];
     for(let dir=0;dir<2;dir++){
      const h=e.id+dir,origin=dir?e.len-e.hi:e.lo,side=roadSide(h,e.len-origin);
-     for(const [start,end] of [[0,.15],[.36,.64]]){
+     const bands=prTrialBands(e);
+     const open= bands?bands.map(([a],i)=>[i?bands[i-1][1]:0,a]):[[0,.15],[.36,.64]];
+     for(const [start,end] of open){
       for(const lead of [25,8]){
        const s=origin+end*e.run-PR_LANE_MERGE_LOOK-lead;
        if(s-2.6<origin+start*e.run+2.5)continue;
@@ -24179,6 +24235,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
   case 'kazamiTour':prKazamiTourAction(b);break;
   case 'roadLayout':try{localStorage.setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
+  case 'roadCurveLayout':try{localStorage.setItem(prLaneOption+'.curve-local-v1',prTrialCurveRequested?'0':'1');prTrialCurveRequested=!prTrialCurveRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'prefs':prOptionGroup='controls';prOptionFromPhone=panel==='phone';preferences();break;
   case 'renderer':{
    const scroll=overlay.querySelector('.inner').scrollTop;
@@ -24738,11 +24795,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.72';
+  document.title='ポケットラリー WORLD 2.10.73';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.72',button=el('worldUpdate');
+   const here='2.10.73',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -25054,9 +25111,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)idle()});
 prMailArchive();
 // Preserve a job accepted by a prior app session on its original lanes.
 // This is evaluated once, so no road changes under an already-moving car.
-try{prLaneRequested=localStorage.getItem(prLaneOption)==='1'}catch(_){}
+try{prLaneRequested=localStorage.getItem(prLaneOption)==='1';prTrialCurveRequested=localStorage.getItem(prLaneOption+'.curve-local-v1')==='1'}catch(_){}
 prLaneDeferred=prLaneRequested&&prFreightPending(save.social);
 PR_LANE_PILOT=prLaneRequested&&!prLaneDeferred;
+prTrialCurveActive=PR_LANE_PILOT&&prTrialCurveRequested;
 function prLaneTrialSelect(m=world){
  if(!PR_LANE_PILOT||m.country||m.prEventOnly)return [];
  if(prTrialWorlds.has(m))return prTrialWorlds.get(m);
@@ -25065,14 +25123,31 @@ function prLaneTrialSelect(m=world){
    !e.link&&!e.bridge&&!e.tunnel&&!e.prRoadSurface&&
    [0,3,6,7].includes(e.zone)&&e.width>=PR_LANE_OUT+1.84&&e.run>=330&&e.high<.105);
  options.sort((a,b)=>b.run-a.run||a.id-b.id);
- const selected=Object.freeze([0,5].map(c=>options.find(e=>e.city===c)).filter(Boolean));
+ let selected;
+ if(prTrialCurveActive){
+  const meetings=m===world?raceMeets():[];
+  const protectedRoad=new Set([...(m.prPhotoStops||[]),...Object.values(m.prSights||{}),...meetings].map(x=>(x.h??-1)&~1));
+  selected=[0,5].map(c=>{
+   for(const e of options){
+    if(e.city!==c||protectedRoad.has(e.id)||![3,6,7].includes(e.zone))continue;
+    const v=prTrialNearShape(e,c,m.seed);if(!v)continue;
+    prTrialBaselines.set(e,v.original);prTrialShapes.set(e,v);e.points=v.pts;
+    // Bounds were already conservative; permit indexed scenery queries.
+    e.minX=Math.min(e.minX,...v.pts.map(x=>x.x));e.maxX=Math.max(e.maxX,...v.pts.map(x=>x.x));
+    e.minZ=Math.min(e.minZ,...v.pts.map(x=>x.z));e.maxZ=Math.max(e.maxZ,...v.pts.map(x=>x.z));
+    return e
+   }
+  }).filter(Boolean);
+ }else selected=[0,5].map(c=>options.find(e=>e.city===c)).filter(Boolean);
+ Object.freeze(selected);
  prTrialWorlds.set(m,selected);
  for(const e of selected)prTrialRoads.add(e);
  return selected
 }
 function prRoadLayoutUI(){
  return '<div class="rangeLine">可変車線の試走<button id="prRoadLayout" class="pill" data-act="roadLayout" role="switch" aria-label="可変車線の試走" aria-checked="'+prLaneRequested+'">'+(prLaneRequested?'オン':'オフ')+'</button></div>'+
-  '<p class="small" id="prRoadLayoutNote">'+(prLaneDeferred?'配送の旧進捗を優先。配送終了後、次回起動で適用。':prLaneRequested!==PR_LANE_PILOT?'次回起動で適用します。':'対象は一部の一般道のみ。オンにするとスマホのナビに試走区間が出ます。')+'</p>';
+  '<div class="rangeLine">局所カーブも試す<button id="prRoadCurveLayout" class="pill" data-act="roadCurveLayout" role="switch" aria-label="局所カーブも試す" aria-checked="'+prTrialCurveRequested+'">'+(prTrialCurveRequested?'オン':'オフ')+'</button></div>'+
+  '<p class="small" id="prRoadLayoutNote">'+(prLaneDeferred?'配送の旧進捗を優先。配送終了後、次回起動で適用。':prLaneRequested!==PR_LANE_PILOT||prLaneRequested&&prTrialCurveRequested!==prTrialCurveActive?'次回起動で適用します。':'対象は一部の一般道のみ。オンにするとスマホのナビに試走区間が出ます。')+'</p>';
 }
 function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
@@ -25080,8 +25155,9 @@ function prRoadTrialNavCard(g){
  if(!selected.length)return '';
  return phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。',
   selected.map(e=>{
-   const allowed=e.city===0||prCivicCanTravel(g.prWallet);
-   const b=btn('roadTrialNav.'+e.city,cities[e.city][1]+'・'+wards[e.ward][0],allowed?'phGo':'phBtn');
+   const allowed=e.city===0||prCivicCanTravel(g.prWallet),t=prTrialShapes.get(e);
+   const label=t?'｜'+t.title+'・'+(t.bands.length===1?'2→1→2':'2→1→2→1→2'):'';
+   const b=btn('roadTrialNav.'+e.city,cities[e.city][1]+'・'+wards[e.ward][0]+label,allowed?'phGo':'phBtn');
    return allowed?b:b.replace('<button ','<button disabled aria-label="'+cities[e.city][1]+'（パスポートが必要）" ');
   }).join(''));
 }

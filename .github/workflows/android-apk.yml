@@ -2,7 +2,7 @@ name: Farm Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [farm-hiroba-android-13-candidate]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
@@ -57,11 +57,11 @@ jobs:
               print(f'All {len(games)} linked games included')
           PY
           mkdir -p dist
-          cp "$APK" dist/Farm-Hiroba.apk
-          sha256sum dist/Farm-Hiroba.apk
+          cp "$APK" dist/Farm-Hiroba-v1.3.apk
+          sha256sum dist/Farm-Hiroba-v1.3.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Farm-Hiroba-APK
-          path: dist/Farm-Hiroba.apk
+          name: Farm-Hiroba-v1.3-candidate
+          path: dist/Farm-Hiroba-v1.3.apk
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 14

@@ -1,5 +1,5 @@
-G7Yu+lTt5OwL0TcpRArRKt1ovW+np/z18UatN4F1lrsivgH+YLJFBQ9QqtofEYQ5rU63ftBkLADCT2PwoEMAcAa/AEnf5JEz8nIXK0F/ntkZtsRlNV5r2VWkjdlibJVhpy05c0FAGHubVNNlnOeR3pndeOiA+Iipx8gyhRF+Ti/bPVY+q2Qq6ctro2H4enVI5xCeRvzBNEm7HTtjf+IoqrS69BKgwOlW80QrfNaKaWyT7RThuE3sLjbV0c2VEP/Dnd0ADKZDM1qq+BeHv0b0hNzqwQ4snwNfJZsmDOtdWMDiPVNvuewuJK+tO0qiAEVm6zS1C5Bp4kmR2IhOFXhCGvh9Hxa/rVOPBHoSNJ1jFzRHRYDWUPC7IawbDjUNAc31a4ggTzzyn0/o2rr6DNCtCqqOIkOYeLzeyeJ9WMvv9fa66QCFTf4yEkZGUpKryNexN0VOGVqcjhigsCjaak4eC9fAw7zalJKo91p6KxgQG6JOzyd3cWJfc0G7vT962EIA
-WORLD2 2.10.43
+hktm0A8uGjltkvhrLl3aUivjYc++/kqLh+zWLsYrgMp3RoAsr6b/HDn10d8kyFZlNWmC/OVS2ojwTg+E5MfDGDJDPtSYCMByKnASC44rnCg30N+rNFsjLOuMpdRroVWFZIBQLGElDCFQjwpyv5f8j8ppOBW5xEWss/6KCnMar4VSv9MfO50+Ew6E0hm+1kTlWa9GyQO0MwwNahfBbK9OhgZvmye79vQ8L9w2Efwybm6qJrLDAAd75q+bCgdrLLf5BSmH1uLbWiTeupCfcdXmaV3f0BGaCbld+FD5NqnaMIzEdd0/b1okSgW5avoCKDVk2C7+rj5yV/Te74AB9k0Y/3/MvTWSjg6WyK99BkV9iOKJG+f/6MhMD/6STcn4iC8dXFcr175YBTS2JjcRwaMDodrxsn8JO6iSdchZPMpZuqcRA2rrlj/bniZiC9z4uOGKKgehPmub4NSgnS4ooYLYu7+JTOtx20KZS1FOtLEq81W4sZRgrkM/wOHuEjR9CQux
+WORLD2 2.10.44
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -6856,7 +6856,71 @@ function siteRoute(p,site){
  return best
 }
 function destination(g){return g.via||g.goal}
+const prKazamiTourCache=new WeakMap();
+function prKazamiTourRoutes(m=world){
+ if(m.country||m.prEventOnly)return null;
+ if(prKazamiTourCache.has(m))return prKazamiTourCache.get(m);
+ const eligible=h=>{const e=m.ways[h]?.road;return e&&e.city===0&&e.zone===4&&e.kind==='shore'&&!e.link&&!e.prOpen};
+ let best=null;
+ for(let h=0;h<m.ways.length;h++){
+  if(!eligible(h))continue;
+  const legs=[],seen=new Set(),curves=[];
+  let next=h;
+  while(eligible(next)&&!seen.has(next&~1)){
+   legs.push(next);seen.add(next&~1);
+   const q=m.ways[next].choices.find(x=>x.h!==(next^1)&&eligible(x.h)&&!seen.has(x.h&~1));
+   if(!q)break;
+   curves.push(q.angle);next=q.h;
+  }
+  const hairpins=curves.filter(deg=>deg>=120).length;
+  if(legs.length<4||hairpins<2)continue;
+  const length=legs.reduce((sum,h)=>sum+m.ways[h].road.length3,0);
+  const score=hairpins*1000000+curves.reduce((a,b)=>a+b,0)*100+legs.length;
+  if(!best||score>best.score||score===best.score&&h<best.forward[0]){
+   best={forward:legs,reverse:legs.slice().reverse().map(h=>h^1),length,hairpins,score};
+  }
+ }
+ prKazamiTourCache.set(m,best);return best
+}
+function prKazamiTourAllowed(g){
+ return !!g&&g.mode==='free'&&!world.country&&!world.prEventOnly&&!g.prFreight&&!g.prBusPilot&&!g.prTask&&
+  !g.meeting&&!g.rolling&&!g.duel&&!g.prPropertyGoal&&!g.parked&&!g.launch&&!g.done&&!g.p.lot;
+}
+function prKazamiTourState(g){
+ const j=g.prKazamiTour;
+ return j&&prKazamiTourAllowed(g)&&j.map===world&&!g.via&&g.finishRoad===j.legs.at(-1)&&g.goal===world.ways[g.finishRoad].to?j:null
+}
+function prKazamiAdvance(j,p){
+ // An arc may temporarily assign its destination road before the exit.
+ // Never count a waypoint until the car is actually on the new road.
+ if(!p.arc&&!p.cross&&!p.lot&&p.h===j.legs[j.index])j.index++;
+}
+function prKazamiTourPath(g,j){
+ const p=g.p;prKazamiAdvance(j,p);
+ const key=p.h+':'+j.index;
+ if(j.key===key)return j.path;
+ j.key=key;
+ if(j.index===j.legs.length){
+  return j.path=p.h===g.finishRoad?[p.h]:route(p,g.goal,g.finishRoad,true);
+ }
+ const remain=j.legs.slice(j.index),target=remain[0];
+ if(p.h===target)return j.path=remain;
+ if(j.index&&p.h===j.legs[j.index-1]&&choices(p).some(q=>q.h===target))
+  return j.path=[p.h,...remain];
+ const approach=route(p,world.ways[target].to,target,true);
+ if(approach.length)return j.path=approach.concat(remain.slice(1));
+ // A legal directed connection can be absent on another old approach.
+ // Do not discard the requested destination or keep steering blind.
+ g.prKazamiTour=null;g.key='';
+ const ordinary=route(p,g.goal,g.finishRoad,true);
+ if(ordinary.length){event(g,'tap','峠の経由案内を終了・出口まで通常案内');return ordinary;}
+ const hadNav=g.navGas;
+ g.navGas=false;if(hadNav)g.gas=0;
+ event(g,'tap','峠の経由案内を終了・経路なし');
+ return ordinary
+}
 function getPath(g){
+ const t=prKazamiTourState(g);if(t)return prKazamiTourPath(g,t);
  const p=g.p,site=g.via&&siteById(g.via);
  const passed=site&&direction(p).road.site===site&&(p.cross||p.left<siteLeft(site,p.h)-.05);
  const key=p.h+':'+g.goal+':'+g.finishRoad+':'+g.via+':'+!!passed;
@@ -6949,7 +7013,7 @@ function setSite(g,id){
 function clearNavigation(g){
  g.prPropertyGoal=null;
  if(g.via)g.via=null;
- else if(g.mode==='free'){g.goal=null;g.finishRoad=null;g.destinationName=''}
+ else if(g.mode==='free'){g.prKazamiTour=null;g.goal=null;g.finishRoad=null;g.destinationName=''}
  if(!mapTarget(g)&&g.navGas){
   g.navGas=false;g.gas=0;
   if(!g.p.v)g.go=false
@@ -6957,7 +7021,7 @@ function clearNavigation(g){
 }
 function setDestination(g,id,h=null,title=''){
  if(g.mode!=='free'||!world.nodes[id]||!prCivicCanTravel(g.prWallet)&&cities[world.nodes[id].city][0]!==cities[0][0])return false;
- g.prPropertyGoal=null;g.goal=id;g.finishRoad=h;g.destinationName=title;g.via=null;
+ g.prKazamiTour=null;g.prPropertyGoal=null;g.goal=id;g.finishRoad=h;g.destinationName=title;g.via=null;
  startGuidance(g);
  return true
 }
@@ -7641,7 +7705,12 @@ function collectStar(g){
   g.stars|=1<<star;take(g,g.s.body==='van'?300:150,g.stars===65535?'スター全制覇！':'観光スター！');
  }
 }
-function atGoal(g){return g.goal===g.p.i&&(g.finishRoad==null||g.p.h===g.finishRoad)}
+function atGoal(g){
+ if(g.goal!==g.p.i||(g.finishRoad!=null&&g.p.h!==g.finishRoad))return false;
+ const t=prKazamiTourState(g);
+ if(!t)return true;
+ prKazamiAdvance(t,g.p);return t.index===t.legs.length;
+}
 function guidedStop(g){
  if(g.prFreight||g.prBusPilot)return !!g.gas&&atGoal(g);
  return !!g.gas&&!g.p.queued&&(g.via?g.navGas&&!!roadside(g):g.navGas&&atGoal(g))
@@ -20801,6 +20870,31 @@ function prMailRead(id){
 function phTabs(labels){
  return '<div class="phTabs">'+labels.map((x,i)=>phBtn('tab.'+i,x,i===ph.tab?'on':'')).join('')+'</div>'
 }
+function prKazamiTourCard(g){
+ if(!prKazamiTourAllowed(g)||g.via)return '';
+ const guide=prKazamiTourRoutes();if(!guide)return '';
+ const active=prKazamiTourState(g),brief=(guide.length/1000).toFixed(1)+' km / '+guide.hairpins+'か所の折り返し。通常の最短案内とは別です。';
+ const controls=active?btn('kazamiTour.stop','案内を終了','phBtn'):
+  btn('kazamiTour.0','樹海側から','phGo')+btn('kazamiTour.1','展望道側から','phBtn');
+ return phCard('風見峠のつづら折りを走る',active?brief+' 通過 '+Math.min(active.index,active.legs.length)+' / '+active.legs.length+' 区間。':brief,controls);
+}
+function prKazamiTourAction(which){
+ if(!prKazamiTourAllowed(g)||g.via)return;
+ if(which==='stop'){
+  if(prKazamiTourState(g)){clearNavigation(g);close();hud(true)}
+  return
+ }
+ if(which!=='0'&&which!=='1')return;
+ const plan=prKazamiTourRoutes(),legs=which==='0'?plan?.forward:plan?.reverse;
+ if(!legs)return;
+ const first=legs[0],end=legs.at(-1),mark=world.ways[end].to;
+ if(g.p.h!==first&&!route(g.p,world.ways[first].to,first,true).length){
+  toast('現在地から峠の入口へ案内できません');return;
+ }
+ if(!setDestination(g,mark,end,'風見峠の出口'))return;
+ g.prKazamiTour={map:world,legs,index:0,key:'',path:null};
+ close();hud(true);
+}
 function phSearch(){
  const k=ph.app,a=k==='auction',shop=k==='stock',lod=k==='rest',dealer=k==='dealers',nav=k==='nav';
  const d=prStore(ph.from);
@@ -20808,7 +20902,7 @@ function phSearch(){
  if(d)top+=phCard(d.name,d.desc+' ・ '+phLoc(ph.from),ph.from===inShop()?phBtn('sleep.0','駐車場で車中泊')+btn('close','出庫','phBtn')+(d.kind==='dealer'?phBtn('legacy','旧型RS在庫'):''):phBtn('go.'+ph.from.id,'この店へナビ','phGo'));
  if(a&&inShop()?.type===3)top+=phCard(phVenue(inShop()),'この会場から全会場へ入札できます。',phBtn('rx','特別競り RX')+phBtn('sleep.0','車中泊')+btn('close','出庫','phBtn'));
  if(a&&ph.tab===1)top+=phInfo('走行距離の長い整備前の車両です。落札後は修理屋で耐久を回復できます。');
- if(nav)top+=phRow(btn('map','拡大マップ','phBtn')+btn('map.zone','地区を指定','phBtn')+btn('map.site','最寄りの施設','phBtn'))+prRoadTrialNavCard(g);
+ if(nav)top+=phRow(btn('map','拡大マップ','phBtn')+btn('map.zone','地区を指定','phBtn')+btn('map.site','最寄りの施設','phBtn'))+prRoadTrialNavCard(g)+prKazamiTourCard(g);
  if(lod)top+=phRest()+phTabs(['宿泊施設','駐車場','郊外・広場']);
  if(dealer&&ph.tab===3)top+=phInfo('全ブランドと架装・競技部門。店舗のないブランドは、各地の会場に併設した窓口で取り寄せできます。');
  if(ph.make)top+=phRow(phPill(ph.make+' 取扱車')+phBtn('allMakes','全ブランドに戻る'));
@@ -21546,6 +21640,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
+  case 'kazamiTour':prKazamiTourAction(b);break;
   case 'roadLayout':try{localStorage.setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'prefs':prOptionGroup='controls';prOptionFromPhone=panel==='phone';preferences();break;
   case 'renderer':{
@@ -22090,11 +22185,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.43';
+  document.title='ポケットラリー WORLD 2.10.44';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.43',button=el('worldUpdate');
+   const here='2.10.44',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

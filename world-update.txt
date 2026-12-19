@@ -1,5 +1,5 @@
-T2zvLM9362sgeW6H08Dg1HjlN07dFbs5j8hAaSylekkpKgP8y94Hve8v4eVWHkB2g1T0MCCZ+Cq0G91eVzd+lJ3eODFTyHbQDJWewVzkVZEUY0ZHDnVNmFyRY3L5/g3loo3O8wv5JeM4xtxGZhOHPinuLxWzve+TiwuhHaY8jr2EeQGhH+yGrPfx27lJb7xkivHZUZ/cyPr6dnKIk3Cl5c+AHpvvCbwEhzWa7RJbMKoHA+OT5jaPUPysJbgmnDZCHRXAAc34KZQNG9UOo0wppPAej2Yhp3wocmj1ss8wmxIo0UTRMgwqVIn/A3HDD4whBwGPBNJ0WV6lrt1OuU8x4xMEf5ghRgm5YfZkpklHhMfwJZFxuEP1QI4qlYZKJj8B997bzC7EC9QEcSy29vzWSXOQB+WlaXPYqk9329RBWtoZBL/i7fmeQ28uMIk37dEF+BW+Luu8pEShde36I01N2tBOHxPUHHUrw32a515MEy6B+4RSWQT85NlMXGNOwzU9
-WORLD2 2.10.48
+TCvOQu8LsRNZhEHIin1qMr+cAa054M3+85nE9V8A8EhfTnILtKvhF+ESMpEmp4Bd90u6KB0XN1FFheW7BFSEqq+9Q3KY/+yT8u/PE0ve5/y3ImhqbP6mshaRHwCyZXVns4mST1LmHspmYGtrCXjb806ySKzIS3abb11FPTVjN8kfDjac8iZTRDTmoUgkPtr9ldYE8uyLNxxOtxUD70Bkdz/ANwyeAChBByymw3ORDLy3jkExBywUp6BALXqtwN7mGp10t9zAabxYPfvKrMx2523Fc6UBTnwkfyC2joOk7rWP8hCyZIdRXj9Hbkt9HjUXLTIN2zY94q1AneknafgGmxMyggCy4MqSZhbj5H+Si0saUJGVG1qG7FoQNqNN0ucI8fhwXNSoc8hhXVcFrKcrPP6MDaFhDwAWXX0ldoAY2nUvfs/HK7+S4obFbY9xnPaMqANoUPOAwZlHCO3ur/gqChEKBAC28TGInCmFqKL7eVnS+QTL1vBoLx9BPYVSGRae
+WORLD2 2.10.49
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -16448,6 +16448,17 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   }
     Object.assign(housingDraw,PRHousingVisual.stats());window.PR_HOUSING_VISUAL_STATS=housingDraw;
   if(flat)PRFlatWorld.finish();
+  // A dealer-owned apron light reuses the local depth-tested light pool.
+  // It is limited to the selected outdoor stock spot, not the road or moving lights.
+  function dealerGlow(draw){
+   for(const q of cam.prDealerSpots||[]){
+    const p=project(q.x,q.z,q.y+.06);
+    if(p&&p.d>=2&&p.d<=64){
+      const rx=2.45*p.k,ry=rx*clamp(eye/p.d,.16,.50);
+      draw(p.x,p.y,rx,ry,p.k*1.18,175,0xffd9f3ff);
+    }
+   }
+  }
     const darkness=prNight();
   if(direct){
    PRGPU.presentBase(darkness,cam.weather);
@@ -16458,6 +16469,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      PRGPU.glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff,power);
      if(o.d<(low?40:54))PRGPU.glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe,power)
     }
+    dealerGlow((x,y,rx,ry,k,lum,tint)=>PRGPU.glow(x,y,rx,ry,k,lum,tint,power))
    }
    let beam=null;
    if(cam.focus&&focus&&(darkness>.18||cam.inside)){
@@ -16499,6 +16511,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff);
     if(o.d<(low?40:54))glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe)
    }
+   dealerGlow(glow)
   }
   // Invert the local ground projection per row and transform into vehicle
   // space. The two lamps follow the car, including during a photo orbit.
@@ -17895,7 +17908,7 @@ function driveFrame(c,W,H,g,low){
     else sprite(cc,x,y,w,angle,{...o,pitch,t},false)
    }
    else PRmodel.road(cc,pos,{...o,t},angle,pitch,k,project,source?geometry(source,false).grade||0:0,0,false);
-   prLights(cc,x,y,w,angle,pitch,o);
+   if(pos.prDealerSpot)prBulbSize=null;else prLights(cc,x,y,w,angle,pitch,o);
    if(fade<1)cc.globalAlpha=1;
    if(!prPhoto&&(tag==='RIVAL'||tag==='TARGET')&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
   });
@@ -17909,7 +17922,7 @@ function driveFrame(c,W,H,g,low){
   }
  }
  {
- const localSite=p.lot?.path.plan.site||direction(p).road.site;
+ const localSite=p.lot?.path.plan.site||direction(p).road.site,displayLight=prNight()>.18;
  // Parked display vehicles are model content as well. Discover nearby
  // lots independently of the player's current street, without entering
  // or modifying any of them.
@@ -17956,6 +17969,13 @@ function driveFrame(c,W,H,g,low){
    const parked=(x,car,label='')=>{
     const pt=lotPoint(site,x,q.bay);pt.a=site.center.a-site.side*Math.PI*.5;
     if(!label&&site.type===2&&site.city===0)pt.a+=Math.PI;
+    if(displayLight&&!label&&site.type===2&&q.bay<q.wall){
+     const kind=prStore(site)?.kind;
+     if(kind==='dealer'||kind==='special'){
+      pt.prDealerSpot=true;
+      (cam.prDealerSpots??=[]).push(pt)
+     }
+    }
     addCar(pt,car,label)
    };
    if(!site.prDemo){
@@ -22488,11 +22508,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.48';
+  document.title='ポケットラリー WORLD 2.10.49';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.48',button=el('worldUpdate');
+   const here='2.10.49',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

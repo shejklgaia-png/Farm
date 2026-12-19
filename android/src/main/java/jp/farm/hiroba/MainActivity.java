@@ -1,6 +1,10 @@
 package jp.farm.hiroba;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.ComponentName;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -26,6 +30,8 @@ import java.io.ByteArrayInputStream;
 public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
+    private static final String SERA_PACKAGE = "org.shejklgaia.sera.release";
+    private static final String SERA_PAGE = "https://" + HOST + "/assets/games/sera/index.html";
     private static final int PICK_FILE = 81;
     private WebView web;
     private ValueCallback<Uri[]> pendingFile;
@@ -33,7 +39,7 @@ public final class MainActivity extends Activity {
     private FarmUpdates updates;
     private FarmKiosk kiosk;
     private boolean kioskRestored;
-    private Button admin;
+    private Button admin, sera;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean checking, installing, checkedAtStartup;
     private FarmUpdates.Version available;
@@ -86,8 +92,10 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
                 if(admin != null) admin.setVisibility(View.GONE);
+                if(sera != null) sera.setVisibility(View.GONE);
             }
             @Override public void onPageFinished(WebView view, String url) {
+                updateSeraButton();
                 if(admin != null){admin.setVisibility(View.VISIBLE);admin.setText(isHome(url)?(available!=null?"管理・更新あり":"管理"):"ひろば");}
                 if((HOME+"#world-update").equals(url)){
                     view.evaluateJavascript("history.replaceState(null,'',location.pathname)",null);
@@ -139,9 +147,52 @@ public final class MainActivity extends Activity {
                 .setNegativeButton("続ける",null).setPositiveButton("戻る",(d,w)->web.loadUrl(HOME)).show();
             return true;
         });
-        setContentView(frame);
+        sera = new Button(this);
+        sera.setText("SERA アプリを開く");
+        sera.setAllCaps(false);
+        sera.setVisibility(View.GONE);
+        sera.setOnClickListener(v -> launchSera());
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.addView(frame, new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(sera, new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
         if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
         immersive();
+    }
+    private boolean canLeaveFarm() {
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        return manager != null && manager.getLockTaskModeState() == ActivityManager.LOCK_TASK_MODE_NONE;
+    }
+    private void updateSeraButton() {
+        if (sera != null) sera.setVisibility(usable() && SERA_PAGE.equals(web.getUrl()) && canLeaveFarm()
+                ? View.VISIBLE : View.GONE);
+    }
+    private void launchSera() {
+        if (!usable() || !SERA_PAGE.equals(web.getUrl()) || !canLeaveFarm()) return;
+        PackageManager packages = getPackageManager();
+        try {
+            Intent launch = packages.getLaunchIntentForPackage(SERA_PACKAGE);
+            ComponentName component = launch != null ? launch.getComponent() : null;
+            if (component == null || !SERA_PACKAGE.equals(component.getPackageName())) {
+                showSeraUnavailable();
+                return;
+            }
+            ActivityInfo target = packages.getActivityInfo(component, 0);
+            if (!target.enabled || !target.exported || !target.applicationInfo.enabled
+                    || !SERA_PACKAGE.equals(target.packageName)) {
+                showSeraUnavailable();
+                return;
+            }
+            startActivity(launch);
+        } catch (PackageManager.NameNotFoundException | android.content.ActivityNotFoundException | SecurityException e) {
+            showSeraUnavailable();
+        }
+    }
+    private void showSeraUnavailable() {
+        new AlertDialog.Builder(this).setTitle("SERA アプリを開けません")
+            .setMessage("この端末にSERAのAndroid版がインストールされ、有効になっていることを確認してください。")
+            .setPositiveButton("OK", null).show();
     }
     private boolean isHome(String url) {
         if(url==null)return false;
@@ -300,14 +351,14 @@ public final class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) immersive();
+        if (focused) { immersive(); updateSeraButton(); }
     }
     @Override protected void onResume() {
-        super.onResume();if(web!=null)web.onResume();immersive();
+        super.onResume();if(web!=null)web.onResume();immersive();updateSeraButton();
         if(!kioskRestored){kioskRestored=true;
             if(kiosk.owner()&&kiosk.hasPin()&&kiosk.wanted())getWindow().getDecorView().post(()->{
                 if(!usable())return;
-                try{kiosk.enter();immersive();}catch(Exception e){Toast.makeText(this,"キオスク再開に失敗しました",Toast.LENGTH_LONG).show();}
+                try{kiosk.enter();immersive();updateSeraButton();}catch(Exception e){Toast.makeText(this,"キオスク再開に失敗しました",Toast.LENGTH_LONG).show();}
             });
         }
     }

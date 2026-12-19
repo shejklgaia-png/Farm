@@ -1,8 +1,8 @@
-name: Farm Android APK
+name: Farm SERA Android test build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [sera-launch-qa-20261219]
     paths:
       - 'android/**'
       - '.github/workflows/android-apk.yml'
@@ -35,8 +35,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Build installable APK
-        run: gradle -p android --no-daemon assembleDebug
+      - name: Build side-by-side QA APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/build.gradle')
+          s = p.read_text()
+          a = "applicationId 'jp.farm.hiroba'"
+          assert s.count(a) == 1
+          p.write_text(s.replace(a, "applicationId 'jp.farm.hiroba.seratest'"))
+          p = Path('android/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          a = 'android:label="ファームひろば"'
+          assert s.count(a) == 1
+          p.write_text(s.replace(a, 'android:label="ファームひろば SERA確認版"'))
+          PY
+          gradle -p android --no-daemon assembleDebug
       - name: Check APK signature and bundled games
         shell: bash
         run: |
@@ -57,11 +73,11 @@ jobs:
               print(f'All {len(games)} linked games included')
           PY
           mkdir -p dist
-          cp "$APK" dist/Farm-Hiroba.apk
-          sha256sum dist/Farm-Hiroba.apk
+          cp "$APK" dist/Farm-Hiroba-SERA-test.apk
+          sha256sum dist/Farm-Hiroba-SERA-test.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Farm-Hiroba-APK
+          name: Farm-Hiroba-SERA-test
           path: dist/Farm-Hiroba.apk
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 7

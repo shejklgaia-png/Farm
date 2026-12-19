@@ -14035,8 +14035,12 @@ const drawCity = (function () {
     // Do not touch the junction approach or the roadside-object RNG.
     const dashEnd=rp&&s>a+8&&s<b-14?min(b-8,s+rp.dash):end;
     const lane=dashEnd===end?[p,mid,q]:[p,roadPoint(e.id,(s+dashEnd)/2),roadPoint(e.id,dashEnd)];
+    // A lane divider promises space for the outer lane, not just for its paint.
+    // Use the traffic envelope over the dash, also at rest-area slip transitions.
+    const outerDash=prTrialDrawOuter(e,s,dashEnd)&&(!e.prTaper||
+      Math.min(prHalfWidth(e,s),prHalfWidth(e,(s+dashEnd)*.5),prHalfWidth(e,dashEnd))>PR_LANE_OUT+1);
     for(const k of [-1,1]){
-     if((!e.prTaper||prHalfWidth(e,s)>6.8)&&prTrialDrawOuter(e,s,dashEnd))paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
+     if(outerDash)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
      paint(2,strip([p,mid,q],k*w,k*(w+.58)),wards[e.ward][4],90);
      if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,w+3),'post',1.08,0);
      if(d===5){
@@ -22713,11 +22717,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.60';
+  document.title='ポケットラリー WORLD 2.10.61';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.60',button=el('worldUpdate');
+   const here='2.10.61',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

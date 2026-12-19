@@ -1,5 +1,5 @@
-V/yc4ESRQSxWbFipxgOOJIokRmfKL4Yjzvgnwq4CLE72b8EfB4+/Uc/6aKqBK6YJYWottwODOdPodHHjHjQb5hqrEkSlhkbswXnK4RgmQA0H/VUV9VnWP0IotksA2KaX+CTnqzJyrggzjmjfcjzPuqLpF9JXbRa/v7TEea+RsSWK6+w8tjg5M+dbkfsxgyRSLeUIfCQ2wVngDJRVAB8Hc+wGz324CqKsI35fKJFHhYeMqbvshRhkw5nz2pH3i6AKXkzNo8rKbA4aJHQC1FlgfcmiqOE+iWWWExOIPmSPTkzpVdwAU1S/nAG2ivNrphd5HM4MKI2htGAJwzFSm2fUXbmzHv5ACDTsxrRWaATllCXVulpYxwqlSTVCSbWVvEVYQAhlXGw1fqlgOQAdqyhZS6+5/5+1ECMlU66T2UY8iWmkCAf2e6c9f0v8NWQLs8VbWh56wbqVlDUJx/i260XMpiE4ZT3byE9D+8M7Hq8FVmrhWTty28eTCdREmgUauTUs
-WORLD2 2.10.39
+fRUNasUe8ubr0KVKzUm0rW1zOlaZKWZKt6HEZ3dinG/AIzxH9Xi89dOnc/vHiW7nTI1wlqjBT1RteQOsFEJJN19N7cSFkYO4PUmLKNG/8jjG58F4YljzvyKefYofpZDe4K+lPLgKhtmca3/p18NAOBmqpr3G6TxuEMFIOj596eOFw2A0uA7AFOEsxogkLqFmj5qGj51Xbx5lqXURq3zvL8yw6eYZto7FE7CAhTbn1p5CNRYvWnGMtoyz5jIGeeaMg0CL4dRpjjQ31QvWeLXQQ+J1WiklJN4t5ZG9lBmNMcZzVoVWEiGmE5x7wIUla4XPyrDLI+hapFAGkb0HxIpLjFSjIIxaovB35sh3h1YZsAMw6dPsgxdG64qswWoqKdOaQdTGMTJMJuTGxv7NSjDm5NmZ5QLigeGKDuhFaLssItlAe0l8pgEekoXkXFJ4KlXTwmyS6yE8IwC0d7dO6H5dUJEzH1nyMDNnXLo1mRCEqAyDp8puFrRwNWOoPxWzl5Ty
+WORLD2 2.10.40
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -17257,7 +17257,7 @@ function prMeetingCourse(g){
    const delta=Math.atan2(Math.sin(to.a-from.a),Math.cos(to.a-from.a));
    markers.push({p:roadPoint(h,b-26),label:Math.abs(delta)<.20?'↑':delta>0?'↱':'↰',group:true,h,s:b-29});
   }
-  if(!nxt&&b-a>30)markers.push({p:roadPoint(h,b-18),label:'終',group:true,h,s:b-24});
+  if(!nxt&&b-a>30){const s=b-world.nodes[w.to].r;markers.push({p:roadPoint(h,s),label:'終',group:true,h,s});}
  }
  if(!pts.length)return null;
  const closures=[],closedArms=new Set();
@@ -17359,11 +17359,11 @@ function prMeetingProps(g,t,b,actor,cam,scale){
  }
  for(const {p,label} of course.markers){if(!close(p))continue;
   actor(p,(c,x,y,k,d,project)=>{
-   const q=project(p.x,p.z,p.y+4.8);if(!q||q.k<.7)return;
+   const q=project(p.x,p.z,p.y+(label==='終'?6.95:4.8));if(!q||q.k<.7)return;
    const sz=Math.max(8,q.k*1.45);
    prGpuRect(c,q.x-sz*.58,q.y-sz*.60,sz*1.16,sz*1.12,'#10233b');
    type(c,label,q.x,q.y,sz*.84,'#6df4ee','#0a1b32')
-  },0,1.1,5.5);
+  },0,1.1,label==='終'?8.2:5.5);
  }
  for(const {p,people,rails} of course.crowds){if(!close(p))continue;
   for(const q of rails)actor(q,(c,x,y,k,d,project)=>raceBarrier(c,q,k,project,g.meeting.street),0,1.7,1.3);
@@ -17661,7 +17661,8 @@ function driveFrame(c,W,H,g,low){
  if(g.goal&&!g.via&&g.mode!=='chase'){
   const path=getPath(g),last=path[path.length-1];
   const v=world.nodes[g.goal],w=world.ways[last];
-  const pt=v.arms.length===2?arcPoint(v,w.end,w.choices[0].delta,0,.35):
+  const finalRace=g.meeting&&!g.rolling&&g.stage===g.goals.length-1;
+  const pt=finalRace?roadPoint(last,w.len-v.r):v.arms.length===2?arcPoint(v,w.end,w.choices[0].delta,0,.35):
    offset(v,w.end,0,-Math.max(0,v.r-13));
   actor(pt,(cc,x,y,k,d)=>{if(d>3)gate(cc,x,y,k,g,t)},0,10,9)
  }
@@ -21889,11 +21890,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.39';
+  document.title='ポケットラリー WORLD 2.10.40';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.39',button=el('worldUpdate');
+   const here='2.10.40',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

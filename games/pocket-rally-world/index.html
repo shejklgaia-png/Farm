@@ -443,6 +443,9 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 .venue .shelf.parts button{flex-direction:row;justify-content:space-between;padding:0 23px 0 14px;font-size:clamp(14px,2.2vmin,17px);min-height:clamp(48px,8vmin,68px)}
 .venue .shelf.parts button.sel:after{top:calc(50% - 10px);right:6px;border-radius:12px;width:19px;height:19px;line-height:19px}
 .venue .shelf.parts small{margin-right:9px}
+.venue .shelf .prCabinKitCopy{display:grid;min-width:0;text-align:left;gap:2px;margin:5px 6px 5px 0}
+.venue .shelf .prCabinKitCopy small{margin:0}
+.venue .shelf small.prCabinKitPrice{white-space:nowrap;flex:none}
 .venue .checkout{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .venue .checkout>span{font-size:clamp(12px,2.1vmin,16px);text-align:center;flex:1;line-height:1.35;color:#304a69}
 .venue .pay{min-height:calc(var(--tap) + 7px);border:2px solid #162541;background:linear-gradient(#ffe565,#ffbf2f);border-radius:12px;box-shadow:inset 0 -4px #ec920f,0 2px #193253;color:#182643;gap:9px;font-weight:900;flex:1.55;padding:4px 10px 6px;font-size:clamp(15px,2.6vmin,20px);white-space:nowrap}
@@ -4656,6 +4659,27 @@ const parts={
  steering:['ハンドル',['純正','スポーツ','クラシック'],[0,110,160]],
  roof:['ルーフ',['なし','ネコミミ','アヒル','タクシー灯','赤色灯'],[0,150,180,90,200]]
 };
+// Bundles are views over canonical existing parts, never independent inventory entries.
+const PRcabinKits=[
+ {id:'sprint',name:'スプリント',parts:{seat:1,cabin:0,steering:1},description:'バケットの張り出し・小径スポーツハンドル'},
+ {id:'heritage',name:'ヘリテージ',parts:{seat:3,cabin:3,steering:2},description:'チェック座面・木目の三本ライン・クラシックリム'},
+ {id:'touring',name:'ツーリング',parts:{seat:2,cabin:2,steering:0},description:'キャメル革の縁取り・マリン内張り・純正ハンドル'}
+];
+function prCabinKitMatches(car,i){
+ const k=PRcabinKits[i];
+ return !!car&&!!k&&Object.entries(k.parts).every(([slot,v])=>car[slot]===v);
+}
+function prCabinKitPrice(save,i){
+ const k=PRcabinKits[i],o=save.cars[save.n];
+ if(!k||!o||isBike(o))return null;
+ return Object.entries(k.parts).reduce((cost,[slot,v])=>cost+(o[slot]===v||save.owned.includes(slot+'-'+v)?0:parts[slot][2][v]),0);
+}
+function prInstallCabinKit(save,i){
+ const cost=prCabinKitPrice(save,i);
+ if(cost===null||save.cash<cost)return false;
+ for(const [slot,v] of Object.entries(PRcabinKits[i].parts))install(save,slot,v);
+ return true;
+}
 function defaults(n){
  return {garageId:'fleet:'+n+':0',body:fleet[n][0],paint:fleet[n][2],engine:0,gear:0,brake:0,wheels:0,intake:0,wing:0,
  seat:0,cabin:0,steering:0,fuel:100,hp:100,odo:0,series:0,stripe:[0,1,5,8,11].includes(n)?0:2,roof:0};
@@ -19328,7 +19352,7 @@ function navReady(label){
  close();hud(true);toast(label+' ・ '+(g.easyDrag?'経路表示':g.navGas?'自動走行':'自動で右左折'))
 }
 const inShop=()=>g&&g.parked?siteById(g.parked):null;
-const inCabin=()=>!isBike(preview)&&['seat','steering','cabin'].includes(tab);
+const inCabin=()=>!isBike(preview)&&['seat','steering','cabin','kits'].includes(tab);
 const badgeInfo=o=>'走行 '+(o.odo/1000).toFixed(1)+' km　燃料 '+Math.ceil(o.fuel)+'%　耐久 '+Math.round(o.hp)+'%';
 function useCar(){
  g.car=save.cars[save.n];g.s=tune(g.car);
@@ -20204,25 +20228,29 @@ function garage(reset){
  if(g&&(!inShop()||inShop().type>1))return;
  const images=panel==='garage'&&tab==='cars'?document.querySelectorAll('.carIcon'):[];
  const current=save.cars[save.n],carTab=tab==='cars',paint=tab==='paint';
- if(reset)choice=carTab?save.n:paint?current.paint:current[tab];
+ if(tab==='kits'&&isBike(current)){tab='seat';reset=true}
+ const kits=tab==='kits';
+ if(reset)choice=carTab?save.n:paint?current.paint:kits?Math.max(0,PRcabinKits.findIndex((_,i)=>prCabinKitMatches(current,i))):current[tab];
+ if(kits&&!PRcabinKits[choice])choice=0;
  if(panel!=='garage')[previewAngle,previewPitch]=viewpoints[0];
- preview=carTab?save.cars[choice]:{...current,[tab]:choice};
+ preview=carTab?save.cars[choice]:kits?{...current,...PRcabinKits[choice].parts}:{...current,[tab]:choice};
  const n=carTab?choice:save.n,desc=fleet[carId(preview)];
  const s=tune(preview),old=tune(current);
- const nav={cars:'車種',paint:'カラー'};
+ const nav={cars:'車種',paint:'カラー',kits:'内装セット'};
  for(const k in parts)nav[k]=parts[k][0];
  if(isBike(current))Object.assign(nav,{seat:'ジャケット',cabin:'ヘルメット',steering:'グリップ',roof:'装飾',wing:'テール'});
- const families=[['車種','cars'],['性能','engine','gear','brake','wheels'],['外装','paint','intake','wing','stripe','roof'],[isBike(current)?'装備':'内装','seat','cabin','steering']];
+ const families=[['車種','cars'],['性能','engine','gear','brake','wheels'],['外装','paint','intake','wing','stripe','roof'],[isBike(current)?'装備':'内装','seat','cabin','steering',...(isBike(current)?[]:['kits'])]];
  const group=families.find(row=>row.includes(tab));
  const tabs='<div class="families">'+families.map(row=>btn('tab.'+row[1],row[0],row===group?'sel':'')).join('')+'<button id="fleetAtlas">全車図鑑</button></div>'+
   (carTab?'':'<div class="partsBar">'+group.slice(1).map(k=>btn('tab.'+k,nav[k],k===tab?'sel':'')).join('')+'</div>');
- const price=i=>current[tab]===i||save.owned.includes(tab+'-'+i)?0:parts[tab][2][i];
- const list=carTab?save.cars:paint?colors:parts[tab][1];
+ const price=i=>kits?prCabinKitPrice(save,i):current[tab]===i||save.owned.includes(tab+'-'+i)?0:parts[tab][2][i];
+ const list=carTab?save.cars:paint?colors:kits?PRcabinKits:parts[tab][1];
  const paintNames=['レッド','オレンジ','イエロー','ライム','ミント','スカイ','ブルー','パープル','ピンク','ホワイト','シルバー','ブラック'];
  const shelf=list.map((v,i)=>{
   const active=(paint?v:i)===choice;
   const item=carTab?'<canvas class="carIcon" width="96" height="62"></canvas>'+carName(v)+(prGarageRewardKey(v.garageId)?'<small>地区限定仕様</small>':''):
    paint?'<i style="background:'+v+'"></i><small>'+paintNames[i]+'</small>':
+   kits?'<span class="prCabinKitCopy"><b>'+v.name+'</b><small>'+v.description+'</small></span><small class="prCabinKitPrice">'+(prCabinKitMatches(current,i)?'装備中':price(i)?credit(price(i)):'追加費用なし')+'</small>':
    '<b>'+gearLabel(current,tab,i)+'</b><small>'+(price(i)?credit(price(i)):current[tab]===i?'装備中':'所有')+'</small>';
   return btn('pick.'+i,item,active?'sel':'')
  }).join('');
@@ -20233,8 +20261,8 @@ function garage(reset){
  const winterParts=PRwinter.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map(r=>btn('winterEquip.'+r.id.slice(-1),phTxt(r.rewards.display)+'　'+(current[r.rewards.key]?'解除':'装着'),'')).join('');
  const zaParts=PRza.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map(r=>btn('zaEquip.'+r.id.slice(-1),phTxt(r.rewards.name)+'　'+(current[r.rewards.key]?'解除':'装着'),'')).join('');
  const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+limited+winterParts+zaParts+'</div>';
- const active=carTab?save.n===n:current[tab]===choice;
- const note=amountLabel(cost,carTab?'所有 '+save.cars.length+' 台':paint?'塗装は無料':'購入品は全車共通');
+ const active=carTab?save.n===n:kits?prCabinKitMatches(current,choice):current[tab]===choice;
+ const note=amountLabel(cost,carTab?'所有 '+save.cars.length+' 台':paint?'塗装は無料':kits?(cost?'未所有の部品のみ購入':'追加費用なし'):'購入品は全車共通');
  const footer='<span role="status">'+note+'</span>'+purchase('apply',active?(carTab?'選択中':'装着中'):cost?'購入・装着':carTab?'乗り換える':paint?'塗装する':'装着する',cost,active);
  shopPanel('garage',preview,content,footer,{tag:inCabin()?'インテリア':'ドラッグで回転',detail:desc[8]+'　／　ドリフト '+s.lo+'～'+s.hi+' km/h',stats:shopStat(preview,old)});
  el('fleetAtlas').onclick=()=>openAtlas(preview.prid??PRstarter);
@@ -20249,7 +20277,7 @@ function garage(reset){
 function applyChoice(){
  if(tab==='cars')save.n=choice;
  else if(tab==='paint')save.cars[save.n].paint=choice;
- else if(!install(save,tab,choice))return;
+ else if(tab==='kits'?!prInstallCabinKit(save,choice):!install(save,tab,choice))return;
  if(g){g.car=save.cars[save.n];g.s=tune(g.car)}
  saveNow();radio.play('buy');sprites.clear();dirty=true;garage(false);
  el('garagefoot').querySelector('span').textContent=persistent?'保存済み ✓':'今回のみ反映';
@@ -21744,11 +21772,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.32';
+  document.title='ポケットラリー WORLD 2.10.33';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.32',button=el('worldUpdate');
+   const here='2.10.33',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -1416,8 +1416,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #overlay .prDeviceStatus .wallet .coin{width:15px;height:15px;font-size:10px}
 #overlay .prDeviceStatus .prFarmBack{text-decoration:underline;text-underline-offset:2px}
 @media (max-height:525px){.prHeldPhone .phHead{display:block;position:relative}.prHeldPhone .phHead .phTime{position:static;margin-top:3px;font-size:12px}.prHeldPhone .phHead b{font-size:14px}.prDeviceStatus{padding-inline:4px}}
-/* Move only the existing driving shortcut. Its header cell and all mode/input guards stay intact. */
-#prDrivePhone{translate:var(--prPhoneX,0px) var(--prPhoneY,0px)}
+/* The shortcut grows upward and inward, without resizing its header cell. */
+#prDrivePhone{translate:var(--prPhoneX,0px) var(--prPhoneY,0px);scale:1.16;transform-origin:var(--prPhoneOrigin,right) bottom}
 /* Dedicated lane buttons reserve both corners. Keep the map separately tappable. */
 #drive.prButtonDrive #buttons{display:none!important}
 #drive.prButtonDrive #gps{top:calc(var(--unit) + 10px);bottom:auto}
@@ -19933,6 +19933,7 @@ function prDockDrivePhone(){
  // phone at their normal height instead of moving it or changing its availability.
  const map=el('gps').getBoundingClientRect(),top=rail.height?rail.top:d.bottom-5-map.height;
  const x=group.width?(left?group.left:group.right-phone.offsetWidth):(left?d.left:d.right-phone.offsetWidth);
+ phone.style.setProperty('--prPhoneOrigin',left?'left':'right');
  phone.style.setProperty('--prPhoneX',Math.round(x-head.left-phone.offsetLeft)+'px');
  phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
 }
@@ -22777,11 +22778,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.63';
+  document.title='ポケットラリー WORLD 2.10.64';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.63',button=el('worldUpdate');
+   const here='2.10.64',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

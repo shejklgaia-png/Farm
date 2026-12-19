@@ -7759,7 +7759,7 @@ const PRdrivers=[
 // The special-stage graph exists only while an entered event is active.
 const PRcircuits=[
  {id:8101,title:'赤砂バレー・オフロード',city:5,zone:7,rank:'D',minRank:0,n:6,pay:740,surface:['gravel','sand','gravel','field'],bump:[2,5,1,3,0,3,2,1],scale:1,points:[[0,0],[0,260],[180,410],[480,370],[595,165],[475,-140],[180,-225],[-70,-140]]},
- {id:8102,title:'工業埠頭・クロスロード',city:4,zone:6,rank:'C',minRank:1,n:6,pay:1220,surface:['tarmac','gravel','tarmac','field'],bump:[0,1,1,3,0,0,0],scale:1,points:[[0,0],[0,345],[160,435],[470,435],[530,140],[382,-95],[114,-162],[-95,-120]]},
+ {id:8102,title:'工業埠頭・クロスロード',prPaceChain:true,city:4,zone:6,rank:'C',minRank:1,n:6,pay:1220,surface:['tarmac','gravel','tarmac','field'],bump:[0,1,1,3,0,0,0],scale:1,points:[[0,0],[0,345],[160,435],[470,435],[530,140],[382,-95],[114,-162],[-95,-120]]},
  {id:8103,title:'北嶺ロングラリー・林道',city:0,zone:4,rank:'B',minRank:2,n:6,pay:2900,surface:['gravel','field','gravel','tarmac'],bump:[1,4,0,5,2,4,2,1,3,4,2,1],scale:2.8,points:[[0,0],[-40,285],[130,415],[395,392],[540,595],[815,560],[935,325],[860,130],[920,-110],[600,-240],[290,-210],[-70,-140]]},
  {id:8104,title:'ベルリーヴ・クロスロード耐久',city:3,zone:3,rank:'A',minRank:3,n:8,pay:4800,surface:['tarmac','tarmac','gravel','field','gravel'],bump:[1,0,0,4,1,5,0,0,1,2],scale:2.9,points:[[0,0],[-45,305],[140,540],[490,650],[680,480],[890,600],[1110,415],[1040,130],[880,-110],[490,-285],[120,-220],[-132,-110]]},
  {id:8105,title:'石切場モトクロス',city:1,zone:4,rank:'D',minRank:0,n:6,pay:770,bike:true,trail:true,surface:['field','gravel'],bump:[2,6,5,1,5,6,2,1],scale:.69,points:[[0,0],[0,240],[165,325],[390,215],[470,-5],[335,-190],[125,-235],[-120,-110]]},
@@ -20957,7 +20957,7 @@ function launchRace(r,retry=false){
   const path=prCoursePath(world,r);
   g.goals=path.map(h=>world.ways[h].to);
   g.prRaceRoute=path;g.prRaceNotes=prCircuitNotes(world,path);g.prLapCourse=!r.prTraverse;
-  if(r.prTraverse)g.prRoadbook=prTraverseBook(world,path,r.s);
+  if(r.prTraverse||r.prPaceChain)g.prRoadbook=prTraverseBook(world,path,r.s);
  }else{
   sampler.target(210,390);sampler.target(240,410);sampler.target(280,490);sampler.target(190,380)
  }
@@ -21796,11 +21796,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.36';
+  document.title='ポケットラリー WORLD 2.10.37';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.36',button=el('worldUpdate');
+   const here='2.10.37',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -18322,6 +18322,26 @@ function civicRestConfirm(id){
  const note=persistent?'':'<p role="status">セーブできませんでした。このセッションでのみ有効です。</p>';
  sheet('civicWoke','起床','<p class="eyebrow">HOME / WAKE</p><h3>'+prTime(prClock())+' に起床</h3><p>'+phTxt(site.name)+'で8時間休みました。休息効果は残り'+Math.ceil(g.prRest/60)+'分です。</p>'+note+btn('close','ここから出発する','action gold')+btn('civicRestBack.'+t,'住宅の窓口に戻る'),'slim')
 }
+// An owned home gives access to the existing garage collection, not work vehicles.
+function civicGarageSite(id){
+ return civicRestIdle()&&g.car===save.cars[save.n]?civicRestSite(id):null
+}
+function civicGarage(id){
+ if(panel!=='civicDesk'&&panel!=='civicGarage')return;
+ const site=civicGarageSite(id);if(!site)return;
+ const token=civicToken(id);
+ const order=[save.n,...save.cars.keys()].filter((i,j)=>j===0||i!==save.n);
+ const rows=order.map(i=>{const car=save.cars[i];return phCard(phTxt(carName(car)),badgeInfo(car),
+   i===save.n?'<span class="phPill">選択中</span>':btn('civicRide.'+i+'.'+token,'この車を出発車にする','phBtn phGo'),
+   prGarageRewardKey(car.garageId)?'地区限定仕様':'')}).join('');
+ sheet('civicGarage','自宅のガレージ','<p>'+phTxt(site.name)+'で使う車を選びます。購入費用はかかりません。</p>'+btn('civicGarageBack.'+token,'住宅の窓口に戻る')+'<div class="phDeck">'+rows+'</div>','slim')
+}
+function civicGarageRide(id,index){
+ if(panel!=='civicGarage'||!civicGarageSite(id)||!Number.isInteger(index)||!save.cars[index]||index===save.n)return;
+ const live=civicStateAtDisk();
+ if(!live||!civicStatus(live.record,live.settled.social).homes.some(h=>h.id===id))return;
+ save.n=index;useCar();civicDesk(id)
+}
 function civicDesk(id){
  const site=civicFacilities().find(x=>x.id===id);if(!site||!civicAt(site))return;
  const s=save.prCivic,owned=s.homes.find(h=>h.id===id);
@@ -18336,6 +18356,7 @@ function civicDesk(id){
  }
  const homeImage=site.kind==='home'?PRHousingVisual.deskImage(site.record):'';
  if(owned)action+=civicRestIdle()?btn('civicRest.'+civicToken(id),'自宅で休む ・ 8時間'):'<p class="small">自宅での休息は、依頼や競技を終えて停車してから利用できます。</p>';
+ if(owned&&civicGarageSite(id))action+='<p class="small">出発車：'+phTxt(carName(save.cars[save.n]))+'</p>'+btn('civicGarage.'+civicToken(id),'ガレージ ・ 出発車を選ぶ');
  if(owned&&s.primary===id)action+=btn('civicMail','郵便受け'+(prMailUnread()?' ・ 未読 '+prMailUnread()+'件':''),'action');
  sheet('civicDesk',site.name,homeImage+'<p>'+phTxt(site.address)+'</p><p>'+text+'</p>'+action+btn('close','出発する'),'slim')
 }
@@ -21194,7 +21215,7 @@ overlay.addEventListener('click',e=>{
 
 function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
  
- const [a,b]=k.split('.');
+ const [a,b,c]=k.split('.');
  if(!g&&prFreightPending(save.social)&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
  if(g?.prFreight&&['free','home','continue','again','go','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
@@ -21214,6 +21235,9 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   }
   case 'civicStart':if(!g)start('free');prPhone('civic');break;
   case 'civicDesk':civicDesk(civicRaw(b));break;
+  case 'civicGarage':civicGarage(civicRaw(b));break;
+  case 'civicGarageBack':if(panel==='civicGarage')civicDesk(civicRaw(b));break;
+  case 'civicRide':civicGarageRide(civicRaw(c),+b);break;
   case 'civicRest':civicRestOpen(civicRaw(b));break;
   case 'civicRestConfirm':civicRestConfirm(civicRaw(b));break;
   case 'civicRestBack':civicRestBack(civicRaw(b));break;
@@ -21772,11 +21796,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.35';
+  document.title='ポケットラリー WORLD 2.10.36';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.35',button=el('worldUpdate');
+   const here='2.10.36',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

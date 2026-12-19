@@ -1297,6 +1297,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .raceTelemetry .raceStand span{overflow-wrap:anywhere}
 .raceTelemetry .racePace{border-left-color:#ffcf65}
 .raceTelemetry .racePace b{color:#ffdc82}
+.raceTelemetry .raceTurn{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;color:#ffdc82;vertical-align:middle;font:800 25px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+.raceTelemetry .raceTurn svg{display:block;width:30px;height:30px;flex:none}
+.raceTelemetry .raceTurn.raceTurnAfter{font-size:15px;margin-left:4px}
+.raceTelemetry .raceTurnAfter svg{width:19px;height:19px}
+.raceTelemetry .racePace .raceTurnDist{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;font:750 14px/1.05 var(--font-ui);font-variant-numeric:tabular-nums;color:#f3f7fb}
+.raceTelemetry .raceTurnDist small{color:#bfccd8;font:500 10px/1 var(--font-ui);border-left:1px solid #687986;padding-left:5px}
 .raceTelemetry .raceCrest{display:block;color:#fff2d2;font-weight:700;border-top:1px solid #687986;padding-top:2px}
 .raceTelemetry .racePace:not(.raceTraverse):has(.raceCrest){display:grid;grid-template-columns:auto auto;gap:2px 10px}
 .raceTelemetry .racePace:not(.raceTraverse) .raceCrest{grid-column:1/-1;justify-self:stretch;text-align:right}
@@ -8270,6 +8276,23 @@ function prTraverseBook(m,path,grid){
   return {gate,toNext:0,h,arc:q?.length||0}
  }).map((v,i,all)=>({...v,toNext:all[i+1]?all[i+1].gate-v.gate-v.arc:0}))
 }
+// Original single-stroke pace arrows, pointing away from the bottom of the tile.
+const prPaceArrows={
+ '6':'M20 28V18Q20 13 15 4 M14 10L15 4L21 7',
+ '5':'M21 28V19Q21 13 11 4 M12 11L11 4L18 5',
+ '4':'M22 28V19Q22 13 7 5 M9 12L7 5L14 4',
+ '3':'M23 28V19Q23 13 4 10 M9 15L4 10L10 6',
+ '2':'M23 28V20Q23 11 5 13 M10 17L5 13L10 8',
+ '1':'M24 28V18Q24 7 14 10Q9 12 5 16 M12 16H5V9',
+ 'ヘアピン':'M24 28V13Q24 5 16 5Q8 5 8 14V23 M3 17L8 23L13 17'
+};
+function prStageTurn(note,small=false){
+ const path=note&&note.deg>=6&&prPaceArrows[note.grade];
+ if(!path)return '';
+ const hp=note.grade==='ヘアピン',right=note.side==='右',label=note.side+' '+note.grade;
+ return '<span class="raceTurn'+(small?' raceTurnAfter':'')+'" role="img" aria-label="'+label+'" title="'+label+'"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path'+(right?' transform="translate(32 0) scale(-1 1)"':'')+' d="'+path+'"/></svg>'+(hp?'HP':note.grade)+'</span>'
+}
+function prRallyPaceEvent(r){return r?.course&&!r.bike&&r.surface?.some(s=>s!=='tarmac')}
 function prStageCall(g){
  const i=g.stage,p=g.p,h=g.prRaceRoute?.[i],note=g.prRaceNotes?.[i];
  if(!note||g.meeting?.bike||p.h!==h||p.cross)return null;
@@ -8290,8 +8313,9 @@ function prStageCall(g){
  const remaining=Math.max(0,p.left-world.nodes[w.to].r)+(i?g.prRoadbook[i-1].arc*arcFraction:0);
  const rem=Math.max(0,last.gate-page.gate+remaining);
  const nextLabel=i+2===g.prRaceRoute.length?'フィニッシュ':next?.deg<6?'直進':next?next.side+' '+next.grade:'';
- const chain=!finish&&d<=160&&nextLabel?'通過後 '+(Math.round(page.toNext/10)*10)+' m　'+nextLabel:'';
- return {metres,label,detail,finish,crest,chain,rest:'残り '+(rem/1000).toFixed(1)+' km'}
+ const chainLead=!finish&&d<=160&&nextLabel?'通過後 '+(Math.round(page.toNext/10)*10)+' m':'';
+ const chain=chainLead?chainLead+'　'+nextLabel:'';
+ return {metres,label,detail,finish,crest,chain,chainLead,rest:'残り '+(rem/1000).toFixed(1)+' km'}
 }
 const raceMeetCache=new WeakMap(),raceRoadCache=new WeakMap();
 function raceMeets(){
@@ -17845,6 +17869,44 @@ function prMeetingCourse(g){
  }
  return g.prPresentation={owner:world,steps,pts,bounds,markers,crowds,closures,closedArms}
 }
+// Free navigation: only mark the first real turn on the registered route.
+// Distances run along the directed route up to the junction's entry tangent.
+function prRegisteredNavTurn(g){
+ const p=g.p;
+ if(!(g.via||g.mode==='free'&&g.goal)||g.mode==='race'||g.meeting||g.rolling||g.duel?.phase==='count'||g.done||g.parked||p.lot||p.cross||p.arc)return null;
+ const reach=clamp(14+Math.max(0,p.v)/3.6*4.2,42,130);
+ let d=Math.max(0,p.left-tangent(p))*direction(p).road.factor;
+ if(d>reach)return null;
+ const path=getPath(g);
+ for(let i=0;i+1<path.length&&d<=reach;i++){
+  const w=world.ways[path[i]],x=w.choices.find(q=>q.h===path[i+1]);
+  if(!x)return null;
+  if(x.t||x.angle>=25){
+   const entry=w.len-world.nodes[w.to].r;
+   return {h:path[i],s:entry,side:Math.sign(x.delta),metres:d};
+  }
+  const n=world.ways[path[i+1]];
+  d+=x.length+Math.max(0,n.len-world.nodes[n.from].r-world.nodes[n.to].r)*n.road.factor;
+ }
+ return null
+}
+function prRegisteredNavProp(g,actor){
+ if(prPhoto||g.rear)return;
+ const cue=prRegisteredNavTurn(g);if(!cue)return;
+ const {h,s,side}=cue,p=roadPoint(h,s,roadSide(h,world.ways[h].len-s)*PR_LANE_IN);
+ const paint=(c,x,y,r)=>{
+  c.save();c.translate(x,y);c.scale(side*r,r);
+  c.fillStyle='#10233b';c.fillRect(-1,-1,2,2);
+  c.fillStyle='#73f2e4';c.beginPath();
+  for(const [i,[u,v]] of [[-.58,.71],[-.58,-.36],[.09,-.36],[.09,-.73],[.76,-.14],[.09,.44],[.09,.09],[-.15,.09],[-.15,.71]].entries()){if(!i)c.moveTo(u,v);else c.lineTo(u,v)}
+  c.closePath();c.fill();c.restore()
+ };
+ actor(p,(c,x,y,k,d,project)=>{
+  const q=project(p.x,p.z,p.y+4.1);if(!q||d<2.4)return;
+  const r=clamp(q.k*1.10,6,18);
+  if(!prGpuRoadIcon(c,'nav-turn-'+side,q.x,q.y,r,paint))paint(c,q.x,q.y,r);
+ },0,1.8,6);
+}
 // Engine enforcement contract: call before allowing an outgoing directed way.
 function prMeetingArmClosed(game,h){return !!prMeetingCourse(game)?.closedArms.has(h)}
 function prMeetingFullMap(c,g){
@@ -18149,6 +18211,7 @@ function driveFrame(c,W,H,g,low){
   }
  }
  prMeetingProps(g,t,b,actor,cam,scale);
+ prRegisteredNavProp(g,actor);
  if(g.meeting)for(let i=0;i<g.racers.length;i++){
   const ai=g.racers[i];if(!ai.finished)addCar(pose(ai.p),ai.car,'',ai.p)
  }
@@ -21790,7 +21853,9 @@ function raceOverlay(){
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
-  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(call.rest?' raceTraverse':'')+'"><b>'+call.label+'</b><span'+(call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(call.detail?' ・ '+call.detail:'')+'</span>'+(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
+  const rally=call&&prRallyPaceEvent(r),turn=rally&&!call.finish?prStageTurn(g.prRaceNotes[g.stage]):'';
+  const after=rally&&call.chain&&g.stage+2<g.prRaceRoute.length?prStageTurn(g.prRaceNotes[g.stage+1],true):'';
+  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(call.rest?' raceTraverse':'')+'"><b>'+(turn||call.label)+'</b><span'+(turn?' class="raceDistance raceTurnDist"':call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(call.detail?(turn?'<small>'+call.detail+'</small>':' ・ '+call.detail):'')+'</span>' +(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(call.chain?'<span class="raceAfter">'+(after?call.chainLead+after:call.chain)+'</span>':'')+'</div>':'')+'</div>';
  }
 }
 
@@ -22648,11 +22713,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.59';
+  document.title='ポケットラリー WORLD 2.10.60';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.59',button=el('worldUpdate');
+   const here='2.10.60',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

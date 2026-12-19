@@ -1,5 +1,5 @@
-mxm9ExT4WxRpmrj1x3JWen3kRV8wYBGF0TD2mPUu9SrN6F5MUGJ/PHOx1z46n6xKOmlFduDNindizVi3qHYJB1KyjxotJRo62ZmpljyYInJG0v5Ca/tKRbyCWk70lLE/38ne03AY5uEQeeC4Ee6rH+ARnP3DdkbrUNwamJgnB6cfdppMaNlVO/AbyvewK6UQ1X2dDvKe1x4s9FnDOLxheucbqNcN3qCDljDvC7uLLwjEuLnky0uSSAx5JUsq7evoFaSS8fUkHRMr0XE4iZ47+Y+RV93XMqy2chjcgYlzKECiBZCp7dYndi7y0kemLX2av3gdVXejE3W1ga8ySqk71+b2IYXRlzm6VvHvJkgoUggzO7GvwVShWDCkMcOxM34UjutzYa9s6uD3rFbJ09hZLbgUKo620Quop2X9RZbwVNztuvBjtebsi8eASnXjdLkF43CghuLpsY4i2ZJIKMqcCVvFboqRt/8/m5Wo09eAbUNkOZtZMaL+I5o9FuDrTErD
-WORLD2 2.10.57
+EtDwdRaVsZPsnLtIp2AkOGGPpjbRO5cz2m9VRdy+ytgGR+atgXZhuNsGAtYVKmZAmiuvyOZG5LVn67DOSBD2aEZIFmCYACsTdTgfpi9WwGyoMB1R19U5yf7iN0qkPdLY0CYfdW05oyhQkGWal53vssQKgY1TIYD8gYhAuQfWJiCGy3JWCidF7smY+G9y+OatnudDo1jFh5vRglkeOeP3KmQYDt9KlpK8KHQ+d5s6/ivSX0j0V+TGurjzWJJ3q9xo4dPz9xlRtsyzIQyAhLbUAfhuDseMDgqmfoS97jArmv9+OEEbKadSSwN4nLxqB3cLLwr4Ktqb0MXCRFUqTm4ScSjUsmJWUlfsi0BsbIa7vjOcuKCFHd1G6QVsllrq5Q3uPzIOAcDA89cPr1w9FwFw++1INqWq9+eUrlNcQMXQIHB0FwOhww5btJatSgpZULFAj1R8vvz2dFVug7b9tJNvuUR25RRr5sKv6htrBVJlbqDmDynyxWW25zL+XEGHMKjQ
+WORLD2 2.10.58
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -8406,8 +8406,13 @@ function meetingAIStep(g,dt){
   const p=ai.p,s=ai.stats,geo=geometry(p),beforeJump=prJumpBefore(p,g);
   if(g.meeting.street&&g.time>1.5&&!p.arc){const target=roadSide(p.h,p.left)*PR_LANE_OUT;p.lane+=clamp(target-p.lane,-dt*2.0,dt*2.0);p.aim=p.lane}
   const cap=p.arc?.cap||Infinity;
-  const e=direction(p).road,power=e.prCountry&&!p.arc?prGrip(e,ai.car):1;
-  p.v=clamp(Math.min(cap,s.top*ai.skill*power-geo.grade*36,p.v+dt*(s.accel*ai.skill*power-geo.grade*11)),0,s.top);
+  const e=direction(p).road,stageSurface=g.meeting.course&&!e.prCountry&&!p.arc&&!!e.prOpen&&e.prOpen!=='tarmac';
+  const power=(e.prCountry&&!p.arc||stageSurface)?prGrip(e,ai.car):1;
+  // The same domestic dirt that limits the player limits this rival. Crossing
+  // onto loose ground must shed overspeed over time, not erase it in a frame.
+  let target=s.top*ai.skill*power-geo.grade*36;
+  if(stageSurface&&power<1)target=Math.max(target,p.v-49*dt);
+  p.v=clamp(Math.min(cap,target,p.v+dt*(s.accel*ai.skill*power-geo.grade*11)),0,s.top);
   let ds=p.v*dt/3.6/geo.stretch;p.dist+=ds;
   if(p.arc){p.arc.s+=ds;if(p.arc.s>=p.arc.len){p.left-=p.arc.s-p.arc.len;p.arc=null}}
   else{
@@ -22648,11 +22653,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.57';
+  document.title='ポケットラリー WORLD 2.10.58';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.57',button=el('worldUpdate');
+   const here='2.10.58',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

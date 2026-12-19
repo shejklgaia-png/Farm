@@ -1,5 +1,5 @@
-R2/4CwtdmsuGOEJM8/psIF8GHFYE8GzwHir+NY0iYIWvZ8P8DwduJdJVgQtNop5mZeir1nyWjhmyiwzji+9Tjf4WeDQxJgT85l3aG0sRgk1asxGHnMW8uXsMb8eSTs3Pdyr7PhOuXB1mGYaIovYaq4YF3XvNmixSky+PSnZ6m9Ikcwgx24LBrflWQZJWFHcLpOxko7kQf6ooRlLncnsPAI8D4PnbfB40Oux61Wp6/JPgUhcm674VscrHlclW2/PxKVum5C55jCgtyT1LvolCNDRAIcHGQ/mdJN429dfjv61s9m1Z/6O5zjR4ONWpt5jw8oCr5WsTbl4alPadLz+FUBSBJOYGCUz/5rt2/fecof6SaMhwNJ2HPR5iACn+ytYz5OuQmAnBrfxqzvMZZWaD0M1ouIn62REa0qM9Gbj5tvpEJWL+eVhQ4IJ1GzQBS/1iF+H38mcr1T2EpdmaNMigkcRymSEi10Eu1P2ZhRdKIvUgiD7rgHLhaMw0ktr4eZl0
-WORLD2 2.10.24
+ZtWnLpEdIanG6U+e3sQu5uW/lWZ/7p2pmHqTXW1/UYzuoorkAZftbEZm3cXLCq/LpBm1hiKc+RO9U44myV1ANoZg4Xr8ib9zsukca8FUIprOW3OX0rfifQChD2hpqGrf42d7Ixc9tlPMDKJ64qXCk6YQ74oFsQK9OOcaebRqcasr1Pdn3pWtkvWMF4JkgrRA9Nd3dpbRsrp/tyNms3yyI42/6HCuVCopTjSdFTGXkYLVSJDkOoCY74pQIzRjcBSYQA9I+gxVu1yemQuX/WvxVypqIhOP4PuyhCR+f0m5hPS04hhD/Ircwse9LlmIEWEP3fegeY62fejqVISybWoSgrBKw2NYbCURUpBqfhrfYH6jD5W8RR7GLc82ZPiNbyXqA6dm+yJqxqyxUXunpDAXfoXjRyLylF7c1zGl/90sz+THvnl6j0GKyDEft+A+8JjSlHdeUbY63VqNylXHRrstC/IzNXEBgKdoXtE/9R6TABcereAUWu+7a6tmcFOiEQYr
+WORLD2 2.10.25
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5470,6 +5470,37 @@ function prParkingPath(plan,out){
  }
  return {legs,time,plan,out}
 }
+// Profiles are keyed independently, never consuming the map/placement RNG.
+const PR_ROAD_PROFILE={
+ 3:{kind:'farm',line:'#eee4be',edge:.15,range:1.27},
+ 6:{kind:'old-town',line:'#f4e8d2',edge:.17,range:1.15},
+ 7:{kind:'shore',line:'#fff5e0',edge:.23,range:1.12}
+};
+function prRoadProfiles(m){
+ for(const e of m.roads){
+  const profile=PR_ROAD_PROFILE[e.zone];
+  // Protected entrances, interchanges, canal streets, surfaces and courses
+  // keep their full legacy cross-sections and construction.
+  if(!profile||e.site||e.link||e.bridge||e.tunnel||e.prOpen||e.prRoadSurface||
+    e.prTaper||e.kind==='shore'&&e.zone!==7||e.city===4&&e.zone===6||
+    e.run<102||e.high>.105||e.width<PR_LANE_OUT+2.25)continue;
+  let hash=(m.seed^Math.imul(e.id+211,0x9e3779b1))>>>0;
+  hash=Math.imul(hash^(hash>>>16),0x85ebca6b)>>>0;hash=(hash^(hash>>>13))>>>0;
+  if((hash&255)<55)continue;
+  const reserve=Math.min(e.width-(PR_LANE_OUT+1.84),.56+profile.range*((hash>>>8&255)/255));
+  // Leave 1.84 m outside the outer lane centre: 1.25 m truck half-body,
+  // and 0.59 m to the edge, without changing speed, traffic or lane count.
+  const ramp=30+(hash>>>16&15)*.44;
+  const inset=13+(hash>>>20&7)*1.05;
+  e.prRoadProfile={profile,reserve,inset,ramp,dash:2.55+(hash>>>23&15)*.165};
+ }
+}
+function prPavedWidth(e,s){
+ const p=e.prRoadProfile;
+ if(!p)return prHalfWidth(e,s);
+ const edge=Math.min(s-e.lo,e.hi-s);
+ return e.width-p.reserve*ease((edge-p.inset)/p.ramp);
+}
 function combine(seed,parts,country=null){
  const m={seed,country,nodes:[null],roads:[],points:[],ways:[],lights:[],stars:[],sites:[],starts:[],islands:[],links:[]};
  const {nodes,roads,points,ways,lights}=m,rand=randomStream(seed^91723);
@@ -5545,6 +5576,7 @@ function combine(seed,parts,country=null){
  prReserve(m);
  if(!assignSites(m))return null;
  assignPublicRestAreas(m);
+ prRoadProfiles(m);
  return m
 }
 // One world-space layout per service and region.
@@ -7161,7 +7193,7 @@ function prYieldAtCurb(g,dt){
  const p=g?.p;
  if(!p?.free||!g.easyDrag||p.lot||p.cross||p.arc||g.mode!=='free')return;
  const e=direction(p).road,s=roadAt(p);
- if(Math.abs(p.lane)<prHalfWidth(e,s)-1.10)return;
+ if(Math.abs(p.lane)<prPavedWidth(e,s)-1.10)return;
  const side=Math.sign(p.lane)*(p.h&1?-1:1),at=walkTime(g);
  for(const w of footPaths(e)){
   if(w.side!==side||s<w.a-12||s>w.b+12)continue;
@@ -7184,8 +7216,11 @@ function roadDrive(g,point,dt){
  }
  base=roadPoint(p.h,s);
  const x=(point.x-base.x)*Math.cos(base.a)-(point.z-base.z)*Math.sin(base.a);
- const e=w.road,canon=p.h&1?w.len-s:s,shoulder=prHalfWidth(e,canon)-.95;
- const allowance=prDragCurb(g,e,canon),edge=shoulder+allowance,median=prRoadMedian(e,canon);
+ const e=w.road,canon=p.h&1?w.len-s:s,shoulder=prPavedWidth(e,canon)-.95;
+ // Slow drag can still mount the same outer sidewalk. At speed the
+ // painted edge is the limit. Pedestrians remain at their old offsets.
+ const climb=prDragCurb(g,e,canon),allowance=climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
+ const edge=shoulder+allowance,median=prRoadMedian(e,canon);
  const slowDrag=g.easyDrag&&g.mode==='free'&&p.v<=PR_DRAG_CURB_SPEED+.15;
  let lane=clamp(x,-edge,edge);
  if(median>.07&&!slowDrag){
@@ -8121,7 +8156,7 @@ function step(g,dt){
  if(reserve)vMax=Math.min(32,vMax);
  const surface=direction(p).road,permit=prApproach(g,surface),power=g.prGrip;
  vMax=Math.min(vMax*power,permit);
- if(g.easyDrag&&!p.arc&&!p.cross&&(Math.abs(p.lane)>prHalfWidth(surface,roadAt(p))-.92||
+ if(g.easyDrag&&!p.arc&&!p.cross&&(Math.abs(p.lane)>prPavedWidth(surface,roadAt(p))-.92||
   (Math.abs(p.lane)<1.25&&prRoadMedian(surface,roadAt(p))>.1)))vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
  prYieldAtCurb(g,dt);
  const drive=s.accel*(g.gas===2?1:.52)*(1-.25*wear)*power;
@@ -13175,6 +13210,7 @@ const drawCity = (function () {
    if(!e.prOpen)walks.push(...footPaths(e));
    const first=world.nodes[e.a],last=world.nodes[e.b];
    const a=first.r,b=e.len-last.r,w=e.width,d=e.zone,stripe=e.link||e.city<2?'#ffca48':'#fff9db';
+   const rp=e.prRoadProfile,design=rp?.profile;
    const rural=d===3||d===4;
    const verge=d===4?15:25;
    const parts=max(1,ceil((b-a)/(e.high>.1?13:28)));
@@ -13231,8 +13267,13 @@ const drawCity = (function () {
     // Keep paving outside the asphalt. On a slope, a single wide strip
     // could project across the road when viewed at bumper height.
     const pavement=e.prCountry?.snow?'#c5d8e1':wards[e.ward][5];
-    paint(0,strip(line,-w-side,-w),pavement);
-    paint(0,strip(line,w,w+side),pavement);
+    // Both renderers consume these shared strips; the physics samples
+    // this same width. Retain the old outer edge, props and footpaths.
+    // Move existing vertices instead of stacking extra shoulder strips.
+    const widths=rp&&line.map((p,i)=>prPavedWidth(e,i===0?lo:i===line.length-1?hi:p.s));
+    const shaped=(k,x)=>line.map((p,i)=>at(p,k*(widths[i]+x)));
+    paint(0,widths?line.map(p=>at(p,-w-side)).concat(shaped(-1,0).reverse()):strip(line,-w-side,-w),pavement);
+    paint(0,widths?shaped(1,0).concat(line.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement);
     if(hasCanal(e)){
      const u=w+3.2;
      paint(0,strip(line,u-.4,u+7.7),'#dfc5a3',999,.04);
@@ -13247,7 +13288,7 @@ const drawCity = (function () {
       paint(2,strip([edge,at(edge,0,delta)],u-.35,u+7.4),'#cc9c7e',140,.28)
      }
     }
-    paint(1,strip(line,-w,w),prSurfacePigment(e,streetColor[d]));
+    paint(1,widths?shaped(-1,0).concat(shaped(1,0).reverse()):strip(line,-w,w),prSurfacePigment(e,streetColor[d]));
     // Small physical islands rendered separately from the longitudinal lane
     // line. Their noses are tapered, with a visibly open gap between them.
     const mm=line.map((p,i)=>prRoadMedian(e,i===0?lo:i===line.length-1?hi:p.s));
@@ -13262,7 +13303,8 @@ const drawCity = (function () {
     if(e.city===2&&d===0)for(const k of [-1,1])paint(2,strip(line,k*(w-.98),k*(w-.84)),'#ffcf45');
     paint(2,strip(line,-.116,.116),stripe);
     for(const k of [-1,1]){
-     paint(2,strip(line,k*(w-.64),k*(w-.48)),white);
+     if(widths)paint(2,shaped(k,-.48-design.edge).concat(shaped(k,-.48).reverse()),design.line);
+     else paint(2,strip(line,k*(w-.64),k*(w-.48)),white);
      paint(2,strip(line,k*w,k*(w+.58)),d===5?'#f8df8d':'#fff3de');
      if(d===2||d===5||d===8)paint(2,strip(line,k*.23,k*.34),stripe);
      if(d===5){
@@ -13289,10 +13331,13 @@ const drawCity = (function () {
    if(e.prOpen)continue;
    if(e.tollS)bridge(e);
    for(let s=a+3;s<b-1;s+=8.6){
-    const p=roadPoint(e.id,s),q=roadPoint(e.id,min(b,s+3.75)),mid=roadPoint(e.id,(min(b,s+3.75)+s)/2);
+    const end=min(b,s+3.75),p=roadPoint(e.id,s),q=roadPoint(e.id,end),mid=roadPoint(e.id,(end+s)/2);
     const paint=batch(p,16);
+    // Do not touch the junction approach or the roadside-object RNG.
+    const dashEnd=rp&&s>a+8&&s<b-14?min(b-8,s+rp.dash):end;
+    const lane=dashEnd===end?[p,mid,q]:[p,roadPoint(e.id,(s+dashEnd)/2),roadPoint(e.id,dashEnd)];
     for(const k of [-1,1]){
-     if(!e.prTaper||prHalfWidth(e,s)>6.8)paint(2,strip([p,mid,q],k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
+     if(!e.prTaper||prHalfWidth(e,s)>6.8)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
      paint(2,strip([p,mid,q],k*w,k*(w+.58)),wards[e.ward][4],90);
      if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,w+3),'post',1.08,0);
      if(d===5){
@@ -21109,11 +21154,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.24';
+  document.title='ポケットラリー WORLD 2.10.25';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.24',button=el('worldUpdate');
+   const here='2.10.25',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

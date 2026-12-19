@@ -8314,7 +8314,19 @@ function nearbyRace(g){
  return raceMeets().find(r=>(p.h&~1)===r.h&&Math.abs(roadAt(p)-r.s)<=48)||null
 }
 function raceRoster(r,car){
- if(r.bike)return Array.from({length:r.n-1},(_,i)=>{const o={...car,paint:colors[(i+2)%colors.length],stripe:i%4};return {car:o,who:PRdrivers[i%6],skill:.73+i*.025}});
+ if(r.bike){
+  // Independent stock entries: player upgrades, paint and garage identity do not leak to rivals.
+  const ids=(r.trail?['motoTrail']:['motoGP','motoGP','motoCafe']).map(body=>fleet.findIndex(x=>x[0]===body));
+  const eligible=ids.filter(i=>i>=0&&prRaceVehicle(r,{body:fleet[i][0]}));
+  const fallback=fleet.findIndex(x=>prRaceVehicle(r,{body:x[0]}));
+  const paint=[3,0,5,9,1,7,11];
+  return Array.from({length:r.n-1},(_,i)=>{
+   const o=defaults(eligible.length?eligible[i%eligible.length]:fallback);
+   o.garageId='race-bike:'+r.id+':'+i;
+   o.paint=colors[paint[i%paint.length]];o.stripe=i%4;
+   return {car:o,who:PRdrivers[i%6],skill:.73+i*.025}
+  })
+ }
  const rand=randomStream(world.seed^Math.imul(r.id+1,719)),pool=PRcars.filter(x=>r.cats.includes(x.cat)),used=new Set([car.prid]),out=[];
  for(let i=0;i<r.n-1;i++){
   let x=pool[Math.floor(rand()*pool.length)];
@@ -22541,11 +22553,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.51';
+  document.title='ポケットラリー WORLD 2.10.52';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.51',button=el('worldUpdate');
+   const here='2.10.52',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

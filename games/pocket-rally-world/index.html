@@ -16381,10 +16381,18 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    }
    kind=oldKind;return faces;
   }
+  // Reserve the existing static-scenery mesh budget for nearby objects first.
+  // The far-to-near draw list still drives decals, actors and sprite fallback.
+  // No new models, and both existing object/face limits remain in ultraWorld.
+  const ultraNearMeshes=ultraWorldEnabled()?new Map():null;
+  function ultraSceneryFog(o){return min(.87,max(0,(o.d-38*scale)/max(1,range-16*scale)))}
   function drawFlat(o,x,y,k){
-   if(ultraWorldEnabled()){
-    const shape=ultraWorldShape(o);
-    if(shape&&ultraWorld(o,min(.87,max(0,(o.d-38*scale)/max(1,range-16*scale))),shape))return;
+   if(ultraNearMeshes){
+    if(ultraNearMeshes.has(o)){if(ultraNearMeshes.get(o))return;}
+    else{
+     const shape=ultraWorldShape(o);
+     if(shape&&ultraWorld(o,ultraSceneryFog(o),shape))return;
+    }
    }
    if(o.type==='fauna'){
     if(world.country&&o.n===16&&prNight()<.69)return;
@@ -16462,6 +16470,18 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      if(p){flatStamp(PRFlatWorld.b1(),p.x,p.y,p.k);flatStats.apronSprites++}
     }
    }
+  }
+  if(ultraNearMeshes){
+   const nearItems=[];
+   for(const o of list){
+    if(o.actor||!Number.isFinite(o.x)||!Number.isFinite(o.z)||o.d>55)continue;
+    const d2=(o.x-cx)**2+(o.z-cz)**2;
+    if(d2>55*55)continue;
+    const shape=ultraWorldShape(o);
+    if(shape)nearItems.push({o,d2,shape});
+   }
+   nearItems.sort((a,b)=>a.d2-b.d2);
+   for(const {o,shape} of nearItems)ultraNearMeshes.set(o,ultraWorld(o,ultraSceneryFog(o),shape));
   }
   for(const o of list){
    if(o.actor||o.type==='wall')continue;
@@ -22553,11 +22573,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.52';
+  document.title='ポケットラリー WORLD 2.10.53';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.52',button=el('worldUpdate');
+   const here='2.10.53',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -1,6 +1,4 @@
-# Pocket Rally WORLD+ 2.10.71
-
-- Merged Windveil Falls into a wider ridge, with joined stream, lip, falling water, plunge pool and outflow.
-- Rebuilt the Dutch mill scenery around connected drainage pools and a channel with low banks and reeds. The water no longer ends at the base of a windmill.
-- Existing routes, parkable stops, homes, shop sites, collision and recorded progress are unchanged.
-- Verified approach and photo framing on two world seeds in Chromium. Xperia hardware was not tested.
+# Pocket Rally WORLD+ 2.10.72
+- リバティ劇場街に地区固定ライバルを3人追加。普段の走り屋バトルを進めると「ことづて」から固有の紹介とナビを受け取れます。
+- 撃破報酬は限定カスタムパーツ。最強格を初めて倒すとフルカスタムのコルベットC2が手に入り、同じ地区のランダムライバルと報酬が強化されます。
+- 既存の観光・食事・ディーラーは維持。ブラウザーで対戦・報酬・保存・観光ナビの共存を確認しました。Xperia実機は未確認です。

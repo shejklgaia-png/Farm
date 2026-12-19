@@ -13912,6 +13912,25 @@ const drawCity = (function () {
     }
    }
    if(e.prOpen)continue;
+   if(prTrialEdge(e)){
+    // The outer lane closes at .15 and .64 in travel coordinates, in
+    // either direction. Warn before the existing merge reservation starts.
+    // This paint is baked once and neither consumes RNG nor changes lanes.
+    const arrow=[[-.31,-2.6],[.31,-2.6],[1.31,.24],[2.02,.04],
+      [2.43,2.58],[.49,1.47],[1.02,1.17]];
+    for(let dir=0;dir<2;dir++){
+     const h=e.id+dir,origin=dir?e.len-e.hi:e.lo,side=roadSide(h,e.len-origin);
+     for(const [start,end] of [[0,.15],[.36,.64]]){
+      for(const lead of [25,8]){
+       const s=origin+end*e.run-PR_LANE_MERGE_LOOK-lead;
+       if(s-2.6<origin+start*e.run+2.5)continue;
+       const sprite=arrow.map(([u,v])=>sampleRoad(e,h,s+v,side*(PR_LANE_OUT-u)));
+       const point=sampleRoad(e,h,s,side*PR_LANE_OUT);
+       batch(point,6)(2,sprite,'#fff1bd',110,.022);
+      }
+     }
+    }
+   }
    if(e.tollS)bridge(e);
    for(let s=a+3;s<b-1;s+=8.6){
     const end=min(b,s+3.75),p=roadPoint(e.id,s),q=roadPoint(e.id,end),mid=roadPoint(e.id,(end+s)/2);
@@ -22506,11 +22525,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.49';
+  document.title='ポケットラリー WORLD 2.10.50';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.49',button=el('worldUpdate');
+   const here='2.10.50',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

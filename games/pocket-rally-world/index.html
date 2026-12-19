@@ -15,6 +15,16 @@ svg{height:1.35em;width:1.35em;flex:none;vertical-align:middle;stroke-linecap:ro
 #scene,#safe,#overlay{position:absolute;inset:0;width:100%;height:100%}
 #scene,#turntable,.carIcon{image-rendering:crisp-edges;image-rendering:pixelated}
 #scene{touch-action:none}
+#prDriveFatigueShade{position:absolute;inset:0;background:#080a10;opacity:0;pointer-events:none;transition:opacity 1.4s linear}
+body[data-pr-drive-fatigue="blur"] #prDriveFatigueShade{opacity:.24}
+body[data-pr-drive-fatigue="heavy"] #prDriveFatigueShade{opacity:.64}
+body[data-pr-drive-fatigue="black"] #prDriveFatigueShade{opacity:1}
+body[data-pr-drive-fatigue]:not([data-pr-fatigue-direct]) #scene{transition:filter .8s linear}
+body[data-pr-drive-fatigue="blur"]:not([data-pr-fatigue-direct]) #scene{filter:blur(1px)}
+body[data-pr-drive-fatigue="heavy"]:not([data-pr-fatigue-direct]) #scene{filter:blur(2px)}
+#prDriveFatigueHelp{position:absolute;top:calc(var(--unit) + 66px);left:6px;z-index:2;padding:.4em .7em;max-width:77vw;background:#201923;color:#fff4df;border:1px solid #dcc39b;border-radius:6px;font-size:clamp(11px,3vmin,15px);font-weight:700;text-align:left}
+#prFreightDueHud{position:absolute;top:calc(var(--unit) + 40px);right:6px;z-index:2;padding:.25em .42em;background:#142130ef;color:#fff4df;border-radius:5px;font-size:clamp(10px,2.5vmin,13px);max-width:46vw;text-align:right}#prFreightDueHud[data-late="yes"]{border:1px solid #efc796}
+@media(prefers-reduced-motion:reduce){#prDriveFatigueShade{transition:none}body:is([data-pr-drive-fatigue="blur"],[data-pr-drive-fatigue="heavy"]) #scene{filter:none;transition:none}}
 #safe{padding:var(--pad);pointer-events:none;inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);width:auto;height:auto}
 #safe button,#safe a,#safe nav,#overlay{pointer-events:auto}
 #top,.row,.tool,.level{display:flex;align-items:center;gap:8px}
@@ -1402,9 +1412,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 </head>
 <body>
 <canvas id="scene"></canvas>
+<div id="prDriveFatigueShade" aria-hidden="true"></div>
 <div id="safe">
  <header id="top">
   <a class="tool" href="../../index.html" id="farm" aria-label="Farm ゲームひろばへ戻る">← 広場へ</a>
+  <output id="prFreightDueHud" hidden></output>
+  <button type="button" id="prDriveFatigueHelp" data-act="freight.info" hidden>休息先を確認</button>
   <div class="row" id="topDrive" hidden>
    <button class="tool" id="readout" data-act="photo" title="カメラモード (P)" aria-label="カメラモード"><span id="speed">0</span><span id="prMeter"><b id="prClock"></b>km/h</span></button>
    <div class="tool wallet"><i class="coin">C</i><span class="money"></span></div>
@@ -5450,7 +5463,7 @@ function assignPublicRestAreas(m){
 }
 function prParkingCanEnter(game,site){
  const p=game?.p;
- if(!site?.prRestArea||game.mode!=='free'||!p||p.arc||p.cross||p.h!==site.enterH||p.v>.25||
+ if(!site?.prRestArea||game.mode!=='free'&&!prFreightRestParking(game,site)||!p||p.arc||p.cross||p.h!==site.enterH||p.v>.25||
     p.lot||game.parked||game.passedShop===site.id)return false;
  const delta=p.left-siteLeft(site,p.h);
  // Entry is from the near lane before the turning nose, never by reversing on
@@ -6265,6 +6278,46 @@ function prLegacyOwnedMap(raw,id){
 }
 const prFreightTracked=j=>j?.v===2||j?.v===3;
 function prFreightContract(g){return prFreightTracked(g?.prFreight)}
+function prFreightRestParking(g,s){
+ const j=g?.prFreight,road=s&&world.ways[s.enterH]?.road;
+ return !!(prFreightTracked(j)&&j.stage>=1&&s?.prRestArea&&road&&(j.v===3?prFreightIntlEdge(road):prFreightAobaRoad(road)))
+}
+function prFreightRestOK(j){return j.rest>=10&&(j.v!==3||Number.isFinite(j.sleepAt)||j.stage>=2)}
+// The schedule clock advances one in-game hour in 30 active real seconds.
+// A standard 1,900 s round trip can fit a single patient-paced sleep.
+// Fatigue starts on taking the truck, not on boot, the menu, or the clock face.
+const prFatigueLimits=[40,48,56,64],prBlackoutGap=5,prBlackoutHold=.24,prFaintDelay=18;
+function prFreightTiming(j,now=prClock()){
+ if(!Number.isFinite(j?.deadlineAt))return null;
+ const remaining=j.deadlineAt-now, mins=Math.max(0,Math.ceil(Math.abs(remaining)*60));
+ return {late:remaining<0,mins,text:(remaining<0?'遅延 ＋':'残り ')+Math.floor(mins/60)+'時間'+String(mins%60).padStart(2,'0')+'分'}
+}
+function prFreightTimingHTML(j){
+ const q=prFreightTiming(j);return q?'<p class="small">締切（ゲーム内時刻）'+(Math.floor(j.deadlineAt/24)+1)+'日目 '+prTime(j.deadlineAt)+' ・ '+q.text+'</p>':'';
+}
+function prFreightDeadlineHours(v,metres,mid=false){
+ const rate=v===3?3.2:3.0,min=v===3?104:v===2?41:23,allowance=v===3?22:v===2?14:9;
+ return Math.ceil(Math.max(min,(Number(metres)||0)/1000*rate+allowance)+(mid?4:0))
+}
+function prFreightEnsureDeadline(j){
+ if(Number.isFinite(j.deadlineAt))return;
+ // Old signed contracts get a generous single migration grant, never a new deadline on reload.
+ const mid=j.stage>0||(Number(j.elapsed)||0)>1;
+ j.deadlineAt=prClock()+prFreightDeadlineHours(j.v,j.bookMetres,mid)
+}
+function prFreightBlackCount(j){return Number.isSafeInteger(j?.blackouts)&&j.blackouts>0?j.blackouts:0}
+function prFatigueLevel(j){
+ if(!prFreightTracked(j)||j.stage<1)return '';
+ const h=Number.isFinite(j.awake)?j.awake:0;
+ return j.faintActive===true||Number.isFinite(j.blackoutAt)&&h>=j.blackoutAt&&h-j.blackoutAt<prBlackoutHold?'black':h>=prFatigueLimits[2]?'heavy':h>=prFatigueLimits[1]?'blur':h>=prFatigueLimits[0]?'warning':''
+}
+function prFreightFatigueSleep(j,parking){
+ if(!prFreightTracked(j)||j.rest<10)return 0;
+ if(j.v===3&&!prFreightRestOK(j))return 8;
+ if((Number(j.awake)||0)<prFatigueLimits[0])return 0;
+ return j.v===3?8:parking?4:0
+}
+
 function prFreightIntlEdge(e){return !!e&&(e.link?e.link[0]===3&&e.link[1]===4:e.city===3||e.city===4)}
 function prFreightReceipt(j){return j?.v===3?'prFreightIntlPaid':j?.v===2?'prFreightThroughPaid':'prFreightFirstPaid'}
 function prFreightLimit(g,road){
@@ -6282,7 +6335,7 @@ function prFreightPending(s){return !!s?.prFreightActive&&!prFreightPaid(s,s.prF
 function prFreightAobaRoad(e){return !!e&&e.city===0&&!e.link&&!e.prOpen&&e.prRoadSurface!=='gravel'}
 function prFreightRecord(s,j){
  return (j?.v===1||prFreightTracked(j)&&(j.v===3?s?.prFreightThroughPaid:s?.prFreightFirstPaid)&&Number.isSafeInteger(j.serial)&&j.serial>0&&j.serial===prFreightSerial(s)&&
-  typeof j.unloaded==='boolean'&&Number.isFinite(j.rest)&&j.rest>=0&&j.rest<=10&&(!j.unloaded?j.rest===0:true)&&(j.stage!==2||j.unloaded&&j.rest===10))&&
+  typeof j.unloaded==='boolean'&&Number.isFinite(j.rest)&&j.rest>=0&&j.rest<=10&&(j.unloaded||j.rest===0||j.roadRest===true)&&(j.stage!==2||j.unloaded&&j.rest===10))&&
   prSeedValid(j.seed)&&[0,1,2].includes(j.stage)&&Array.isArray(j.stops)&&j.stops.length===2;
 }
 function prFreightCoordinates(map,j){
@@ -6977,7 +7030,7 @@ function closest(p,kind,index){
 }
 // Map pins and shop detours opt in to steering. Mission targets by
 // themselves remain manual. An explicit turn lasts for one junction.
-function mapTarget(g){if(g.prFreight||g.prBusPilot)return g.goal;return g.via||((g.mode==='free'||g.rolling||g.meeting||g.buttonDrive)&&g.goal)}
+function mapTarget(g){if(g.prFreight)return g.via||g.goal;if(g.prBusPilot)return g.goal;return g.via||((g.mode==='free'||g.rolling||g.meeting||g.buttonDrive)&&g.goal)}
 function selectedExit(g){
  const p=g.p;
  if(g.prFreight){const path=getPath(g);return path.length>1?choices(p).find(q=>q.h===path[1]):null}
@@ -7039,10 +7092,10 @@ function entrySite(g){
  const p=g.p;
  if(p.lot||p.cross||p.arc)return null;
  const site=direction(p).road.site;
- if(!site||g.passedShop===site.id||g.mode!=='free'&&g.via!==site.id)return null;
+ if(!site||g.passedShop===site.id||g.prFreight&&!prFreightRestParking(g,site)||g.mode!=='free'&&g.via!==site.id&&!prFreightRestParking(g,site))return null;
  if(site.prRestArea){
   const delta=p.left-siteLeft(site,p.h);
-  return g.mode==='free'&&p.h===site.enterH&&delta>=-.65&&delta<=58?site:null
+  return (g.mode==='free'||prFreightRestParking(g,site))&&p.h===site.enterH&&delta>=-.65&&delta<=58?site:null
  }
  const d=p.left-siteLeft(site,p.h)+LOT_APPROACH-layouts[site.city][site.type].gate;
  return d<=68&&d>=-24?site:null
@@ -7050,7 +7103,7 @@ function entrySite(g){
 function roadside(g){
  if(g.p.lot)return null;
  const p=g.p,site=direction(p).road.site;
- if(!site||p.cross||g.passedShop===site.id||site.prRestArea&&(p.h!==site.enterH||g.mode!=='free'))return null;
+ if(!site||p.cross||g.passedShop===site.id||site.prRestArea&&(p.h!==site.enterH||g.mode!=='free'&&!prFreightRestParking(g,site)))return null;
  if(p.left<siteLeft(site,p.h)-(g.via?.05:1))return null;
  return (g.via===site.id||(!g.via&&g.mode==='free'&&!g.goal))?site:null
 }
@@ -7710,7 +7763,8 @@ function atGoal(g){
  prKazamiAdvance(t,g.p);return t.index===t.legs.length;
 }
 function guidedStop(g){
- if(g.prFreight||g.prBusPilot)return !!g.gas&&atGoal(g);
+ if(g.prFreight)return !!g.gas&&(g.via?g.navGas&&!!roadside(g):atGoal(g));
+ if(g.prBusPilot)return !!g.gas&&atGoal(g);
  return !!g.gas&&!g.p.queued&&(g.via?g.navGas&&!!roadside(g):g.navGas&&atGoal(g))
 }
 function arrive(g){
@@ -12357,8 +12411,13 @@ const PRGPU = (() => {
   const fullVS=`#version 300 es
   precision highp float;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.,1.);}`;
   postProgram=makeProgram(fullVS,`#version 300 es
-  precision highp float;uniform sampler2D sceneColor;uniform sampler2D scenDepth;uniform float night;uniform float hazeAmount;uniform float kmax;uniform float hazeFalloff;uniform vec3 hazeTint;out vec4 outColor;${glDepthCode}
-  void main(){vec3 c=texelFetch(sceneColor,ivec2(gl_FragCoord.xy),0).rgb;
+  precision highp float;uniform sampler2D sceneColor;uniform sampler2D scenDepth;uniform float night;uniform float hazeAmount;uniform float kmax;uniform float hazeFalloff;uniform vec3 hazeTint;uniform float fatigueSoft;out vec4 outColor;${glDepthCode}
+  void main(){ivec2 pos=ivec2(gl_FragCoord.xy);vec3 c=texelFetch(sceneColor,pos,0).rgb;
+   if(fatigueSoft>0.){ivec2 hi=textureSize(sceneColor,0)-ivec2(1);
+    vec3 a=texelFetch(sceneColor,clamp(pos-ivec2(1,1),ivec2(0),hi),0).rgb;
+    vec3 b=texelFetch(sceneColor,clamp(pos+ivec2(1,1),ivec2(0),hi),0).rgb;
+    c=mix(c,(a+b)*.5,fatigueSoft);
+   }
    if(night>0.0){vec3 v=floor(floor(c*255.0+.5)/8.0)*8.0+4.0;float r=v.r,g=v.g,b=v.b;
    bool emissive=(r==252.&&g==108.&&b==108.)||(r==84.&&g==228.&&b==172.)||(r==236.&&g==140.&&b==252.)||(r>=244.&&g>160.&&b<148.)||(g>=236.&&b>=236.&&r<140.)||(r>=244.&&b>=156.&&g<=100.);
    float lum=emissive?.095:((r>228.&&g<108.)||(r>236.&&g>240.&&b>224.)?.61:1.);
@@ -12420,7 +12479,7 @@ const PRGPU = (() => {
   void main(){vec3 b=bitsAt(ivec2(gl_FragCoord.xy));float d=sceneK(b);bool person=b.b>=128.;if((clipAlpha.y<.5&&d>clipAlpha.x*1.12)||(person&&d>clipAlpha.x+.0005))discard;outColor=vec4(vColor,clipAlpha.z);}
   `);
   modelLoc=locations(modelProgram,['size','kmax','origin','delta','forward','tr0','tr1','clipAlpha','scenDepth']);
-  postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint']);lightLoc=locations(lightProgram,['size','scenDepth','kmax']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
+  postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft']);lightLoc=locations(lightProgram,['size','scenDepth','kmax']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
   postVAO=gl.createVertexArray();lightVAO=gl.createVertexArray();lightVBO=gl.createBuffer();gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);[2,4,2,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,11*4,off*4);return off+n},0);
   actorVAO=gl.createVertexArray();actorVBO=gl.createBuffer();gl.bindVertexArray(actorVAO);gl.bindBuffer(gl.ARRAY_BUFFER,actorVBO);[3,2,4,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,12*4,off*4);return off+n},0);
   if(window.PR_NATIVE_TEST){directFb=gl.createFramebuffer();directTex=gl.createTexture();directDepth=gl.createRenderbuffer()}
@@ -12464,6 +12523,7 @@ const PRGPU = (() => {
   gl.depthMask(true);gl.clearDepth(0);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
   gl.useProgram(postProgram);gl.bindVertexArray(postVAO);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,col);gl.uniform1i(postLoc.sceneColor,0);gl.uniform1f(postLoc.night,Math.round(night*36)/36);
   gl.uniform1f(postLoc.hazeAmount,weather?weather.look.opacity*weather.level:0);
+  gl.uniform1f(postLoc.fatigueSoft,window.PR_FREIGHT_SOFT||0);
   if(weather){
    const {r,g,b,metres}=weather.look,shade=1-night*.54;
    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,depOut);gl.uniform1i(postLoc.scenDepth,1);
@@ -18425,7 +18485,7 @@ function prFreightSerialMerge(raw,local,merged,transaction){
  if(prFreightTracked(merged.prFreightActive)&&prFreightPaid(merged,merged.prFreightActive))merged.prFreightActive=null;
  // Ordinary autosaves cannot undo a cancellation or steal a new signed dispatch.
  if(n>q||prFreightTracked(a)&&(a.v!==b?.v||a.serial!==b.serial||a.stage>b.stage||
-   a.stage===b.stage&&(+!!a.unloaded>+!!b.unloaded||a.rest>b.rest||a.elapsed>b.elapsed))){
+   a.stage===b.stage&&(+!!a.unloaded>+!!b.unloaded||a.rest>b.rest||a.elapsed>b.elapsed||Number(a.sleepAt)>Number(b.sleepAt||0)||a.sleepAt===b.sleepAt&&(Number(a.awake)>Number(b.awake||0)||prFreightBlackCount(a)>prFreightBlackCount(b))))){
   merged.prFreightActive=a||null;return
  }
  if(n===q&&prFreightTracked(b)&&!prFreightTracked(a))merged.prFreightActive=null;
@@ -18444,11 +18504,19 @@ function civicStateAtDisk(freightTransaction){
   if(raw.social&&Object.hasOwn(raw.social,k))mergedSocial[k]=raw.social[k];
  }
  const settled=civicSettle({...raw,social:mergedSocial,cash:Math.max(0,baseCash+localDelta)},record);
+ const shift=settled.social.prFreightActive;
+ if(shift&&shift.serial&&shift.serial===raw.social?.prFreightActive?.serial){
+  const tick=Math.max(Number(raw.prHours)||0,Number(save.prHours)||0,Number(shift.clockFloor)||0,Number(shift.sleepAt)||0);
+  settled.prHours=tick
+ }
  return {settled,record}
 }
 function civicAdopt(settled,record){
  const before=civicCanTravel(save);
  save.cash=settled.cash;save.social=settled.social;civicBaseCash=settled.cash;civicRecord=record;
+ const active=settled.social.prFreightActive;
+ const shiftFloor=Math.max(Number(active?.sleepAt)||0,Number(active?.clockFloor)||0);
+ if(shiftFloor>prHours){prHours=shiftFloor;save.prHours=shiftFloor}
  save.prCivic=civicStatus(record,settled.social);
  if(g&&before!==civicCanTravel(save))g.key='';
 }
@@ -18463,6 +18531,7 @@ function civicSaveNow(){
  const next=civicStateAtDisk();if(!next)return false;
  civicAdopt(next.settled,next.record);
  const {prCivic,...main}=save;
+ if(prFreightTracked(next.settled.social.prFreightActive))main.prHours=Math.max(Number(main.prHours)||0,Number(next.settled.prHours)||0);
  const k=civicKey(save.lotSeed);
  // Write even the fresh marker so an intervening old tab is not mistaken for legacy.
  if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(civicRecord));
@@ -18873,7 +18942,7 @@ function saveNow(){
  if(g?.prFreight&&save.social.prFreightActive===g.prFreight&&prFreightPending(save.social)){
   const j=g.prFreight,p=g.p;
   // Only serialize a straight, walkable checkpoint. Arcs resume at their entrance.
-  if(!p.arc&&!p.cross)j.pos={h:p.h,left:p.left,lane:p.lane};
+  if(!p.arc&&!p.cross&&!p.lot)j.pos={h:p.h,left:p.left,lane:p.lane};
   j.docked=!!g.prFreightDock;j.fuel=g.car.fuel;j.hp=g.car.hp;j.elapsed=g.time;
  }
  if(g)save.rest=g.prRest||0;save.prHours=prClock();
@@ -19130,9 +19199,9 @@ function prFreightIntlBrief(message=''){
  const km=q?(q.metres/1000).toFixed(1):'';
  const note=paid?'精算済み。朝の開門に間に合いました。':!s.prFreightThroughPaid?'先に国内正規便「明日の試運転」を精算してください。':!civicCanTravel(save)?'ゲーム内のパスポートを取得してください。':s.prFreightActive?'進行中の正規便を終えてください。':!eligible?'フランスのベルリーヴに移動し、他の依頼を終えて停車してください。':!q?'この地点から往復経路が見つかりません。ベルリーヴの別の道路で開き直してください。':'';
  sheet('freightIntl','国際正規便：'+prFreightIntl,(message?'<p role="alert">'+phTxt(message)+'</p>':'')+
-  '<p>ベルリーヴの工房長 クレール・ヴァラン</p><h3>「明け方に水門を開けないと、朝市の運搬船が入れない」</h3><p>整備ポンプを北の工房へ。会社の箱車と運送状を受け取り、ハーヴェンで受領確認。宿舎で睡眠を取り、修理済みの交換用モーターを積み、会社へ箱車を返します。</p>'+
+  '<p>ベルリーヴの工房長 クレール・ヴァラン</p><h3>「明け方に水門を開けないと、朝市の運搬船が入れない」</h3><p>整備ポンプを北の工房へ。会社の箱車と運送状を受け取り、ハーヴェンで受領確認。途中の指定休憩所か工房の宿舎で8時間眠り、修理済みの交換用モーターを積み、会社へ箱車を返します。</p>'+
   '<p>フランス → オランダ → フランス。途中国を地図上で圧縮した架空経路です。EU域内輸送を参考にしており、関税イベントはありません。パスポートはゲーム内の渡航条件です。</p>'+
-  (q?'<p>距離の目安 '+km+' km。急がせる制限時間はありません。</p>':'')+
+  (q?'<p>距離の目安 '+km+' km。締切は配車の申込みからゲーム内 '+prFreightDeadlineHours(3,q.metres)+' 時間後です。</p>':'')+
   '<p>会社が標準燃料・通行料を負担。巡航55 km/h以下、赤信号で停車。返庫精算 42,000 C（一回限定）。</p>'+
   (note?'<p>'+note+'</p>':btn('freight.takeIntl','運送状を受け取り、配車を申し込む','action gold wide'))+btn('close','閉じる','action wide'),'slim')
 }
@@ -19149,7 +19218,7 @@ async function prFreightIntlTake(){
    prFreightIntlBrief('運行状況が変わりました。ゲームを開き直してください。');return
   }
   const prev=save.social,serial=prFreightSerial(s)+1;
-  const j={v:3,serial,seed:world.seed,stage:0,stops:quote.stops,pos:prFreightRestPos(g.p),docked:false,elapsed:0,unloaded:false,rest:0,
+  const j={v:3,serial,seed:world.seed,stage:0,bookMetres:quote.metres,stops:quote.stops,pos:prFreightRestPos(g.p),docked:false,elapsed:0,unloaded:false,rest:0,
    origin:{goal:g.goal,via:g.via,finishRoad:g.finishRoad,destinationName:g.destinationName,prPropertyGoal:null}};
   save.social={...prev,prFreightThroughSerial:serial,prFreightActive:j};
   try{prFreightWrite('claim')}catch(_){save.social=prev;prFreightIntlBrief('運行票を保存できませんでした。');return}
@@ -19185,11 +19254,11 @@ function prFreightThroughBrief(message=''){
  const home=g?.prFreight;if(home){prFreightBrief();return}
  const ok=prFreightThroughEligible(), quote=unlock&&!done&&ok?prFreightThroughRoutes(g?.p||driver(world.starts[0],world.ways[world.starts[0]].len*.65)):null;
  prFreightQuote=quote;
- const plan=quote?'<p>運行経路：みなと工業区 → こむぎ市 → みなと工業区<br>地図上の目安 '+(quote.metres/1000).toFixed(1)+' km（現在地から）。信号と荷役込みで約 '+Math.ceil(quote.metres/900)+'～'+(Math.ceil(quote.metres/670)+1)+'分。</p>':'';
+ const plan=quote?'<p>運行経路：みなと工業区 → こむぎ市 → みなと工業区<br>地図上の目安 '+(quote.metres/1000).toFixed(1)+' km（現在地から）。締切は申込みからゲーム内 '+prFreightDeadlineHours(2,quote.metres)+' 時間後。信号と荷役込みで約 '+Math.ceil(quote.metres/900)+'～'+(Math.ceil(quote.metres/670)+1)+'分。</p>':'';
  sheet('freightThrough','国内正規便：'+prFreightThrough,(message?'<p role="alert">'+phTxt(message)+'</p>':'')+
   '<p>みなと共同配送所・配車主任 真壁 誠</p><h3>「明朝に試運転。治具が着かなきゃ、始動すらできない」</h3>'+
-  '<p>青葉工機がまとめた穴あけ治具を、こむぎ市の整備組合へ。貸与箱車のエルフで納品し、指定の休憩を取ってから空の輸送ラックを積み、港へ返します。</p>'+plan+
-  '<p>国内・地区間便。巡航55 km/h以下（市街・悪天候は制限低下）、赤信号で自動停止。指定休憩10秒。今回は宿泊を伴わない区間担当です。貸与無料、貸与車の標準燃料・通行料は会社負担。返庫後の手取り <b>12,500 C</b>（一回限定）。パスポート不要。</p>'+
+  '<p>青葉工機がまとめた穴あけ治具を、こむぎ市の整備組合へ。貸与箱車のエルフで納品し、往路か荷受け後に休憩を済ませ、空の輸送ラックを積み、港へ返します。</p>'+plan+
+  '<p>国内・地区間便。巡航55 km/h以下（市街・悪天候は制限低下）、赤信号で自動停止。安全な駐車場、または荷受け口で、お好きなタイミングに10秒休憩します。貸与無料、貸与車の標準燃料・通行料は会社負担。返庫後の手取り <b>12,500 C</b>（一回限定）。パスポート不要。</p>'+
   (done?'<p>精算済み。治具は翌朝の試運転に間に合いました。</p>':!unlock?'<p>先に地区内便「最後の部品」の精算を済ませてください。</p>':profile.prFreightActive?'<p>先に進行中の運行票を完了または取りやめてください。</p>':!ok?'<p>青葉の道路へ戻り、他の依頼を終えて停車すると受付できます。</p>':!quote?'<p>この地点から往復できる経路が見つかりません。青葉市街の別の道路から開き直してください。</p>':btn('freight.takeThrough','契約して共同配送所へ','action gold wide'))+
   btn('close','閉じる','action wide'),'slim')
 }
@@ -19210,7 +19279,7 @@ async function prFreightThroughTake(){
     prFreightThroughBrief('別画面のセーブが先に更新されました。運行状況を確認してください。');return
    }
    const prev=save.social,serial=prFreightSerial(s)+1;
-   const j={v:2,serial,seed:world.seed,stage:0,stops:quote.stops,pos:prFreightRestPos(g.p),docked:false,elapsed:0,
+   const j={v:2,serial,seed:world.seed,stage:0,bookMetres:quote.metres,stops:quote.stops,pos:prFreightRestPos(g.p),docked:false,elapsed:0,
     unloaded:false,rest:0,origin:{goal:g.goal,via:g.via,finishRoad:g.finishRoad,destinationName:g.destinationName,prPropertyGoal:null}};
    save.social={...prev,prFreightThroughSerial:serial,prFreightActive:j};
    try{prFreightWrite('claim')}catch(_){save.social=prev;prFreightThroughBrief('契約を保存できませんでした。空き容量を確認して再試行できます。');return}
@@ -19218,49 +19287,102 @@ async function prFreightThroughTake(){
   })
  }finally{prFreightThroughBusy=false}
 }
-function prFreightRestSheet(){
- const j=g?.prFreight;if(!prFreightTracked(j)||j.stage!==1||!g.prFreightDock||!atGoal(g))return;
- if(!j.unloaded){j.unloaded=true;j.rest=0;saveNow()}
- const remaining=Math.max(0,Math.ceil(prFreightBreakSecs-j.rest)),running=prFreightBreakRun===j&&remaining>0;
- if(j.v===3){
-  sheet('freightBreak','納品完了・宿舎で睡眠','<p>工房のヨーストが運送状に受領印を押した。「夜明けまで僕らが見ているから、宿舎で休んで。朝、交換用モーターを渡すよ」</p><h3 id="freightRestLeft">'+(remaining?'睡眠の準備　残り '+remaining+'秒':'休息を確定できます')+'</h3><div id="freightRestActions">'+(remaining?(running?btn('close','いったん車へ戻る','action wide'):btn('freight.breakStart','宿舎に入る ・ 残り'+remaining+'秒','action gold wide')):btn('freight.breakFinish','8時間眠ってから復荷を積む','action gold wide'))+'</div>'+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
+let prFreightRestVisit=null,prFreightSleepBusy=false;
+function prFreightRestOptions(){
+ const j=g?.prFreight;
+ if(!prFreightTracked(j)||j.stage<1||j.faintActive||g.parked||g.p.lot||g.prFreightDock)return [];
+ return world.sites.filter(s=>prFreightRestParking(g,s)&&s.id!==g.passedShop).map(s=>({s,r:siteRoute(g.p,s)}))
+  .filter(x=>x.r&&Number.isFinite(x.r.metres)).sort((a,b)=>a.r.metres-b.r.metres).slice(0,4)
+}
+function prFreightRestLinks(){
+ const j=g?.prFreight;
+ if(j?.faintActive)return btn('freight.faintResume','気絶から復帰 ・ 運転操作を再開','action gold wide');
+ if(!prFreightTracked(j)||j.stage<1||prFreightRestOK(j)&&!prFatigueLevel(j))return '';
+ const r=prFreightRestOptions();
+ return '<p>休息は自分で開始します。 '+(r.length?'途中の駐車場に寄るか、荷受け口で休めます。':'この地点から途中の休憩先は見つかりません。荷受け口で休めます。')+'</p>'+
+  r.map(({s,r})=>btn('freight.park.'+s.id,s.restName+'へ案内 ・ '+metresLabel(r.metres),'action wide')).join('')
+}
+function prFreightParkTo(id){
+ if(panel!=='freight'||!prFreightRestOptions().some(x=>x.s.id===id))return;
+ g.via=id;g.key='';g.navGas=true;g.go=true;g.gas=1;g.brake=0;g.p.queued=0;
+ close();dirty=true;hud(true)
+}
+function prFreightRestContext(site){
+ const j=g?.prFreight;
+ if(!prFreightTracked(j)||j.stage<1)return null;
+ if(site){
+  const p=g.p,l=p.lot;
+  return prFreightRestParking(g,site)&&inShop()===site&&l&&!l.path.out&&l.t>=l.path.time-.001&&p.v<=.25?site:null
  }
- sheet('freightBreak','荷卸し・指定休憩',
-  '<p>整備組合・飯島 茉白「リフト、もう一段下げて。うん、そこなら治具が噛まない」</p><p>治具の検品は完了。空ラックの照合中に指定の短休憩を取ります。ここでだけ再開でき、休憩の残りはセーブされます。</p>'+
-  '<h3 id="freightRestLeft">'+(remaining?'短休憩　残り '+remaining+'秒':'短休憩　完了')+'</h3>'+
-  '<div id="freightRestActions">'+(remaining?running?btn('close','休憩を中断して車へ','action wide'):
-   btn('freight.breakStart',j.rest>0?'指定休憩を再開（残り '+remaining+'秒）':'指定休憩を始める（10秒）','action gold wide'):
-   btn('freight.breakFinish','空ラックを積み、港へ出発','action gold wide'))+'</div>'+
-  btn('freight.cancel','契約を取りやめる','action wide'),'slim')
+ return j.stage===1&&g.prFreightDock&&atGoal(g)&&g.p.v<.1&&!g.p.lot?'receiving':null
+}
+function prFreightRestSheet(site=null,note=''){
+ const ctx=prFreightRestContext(site),j=g?.prFreight;if(!ctx)return;
+ prFreightRestVisit={g,j,ctx};
+ const parked=ctx!=='receiving';
+ if(!parked&&!j.unloaded){j.unloaded=true;saveNow()}
+ const remaining=Math.max(0,Math.ceil(prFreightBreakSecs-j.rest)),running=prFreightBreakRun===j&&remaining>0,night=j.v===3;
+ const settled=prFreightRestOK(j),task=night?'8時間睡眠':'10秒休憩',sleep=prFreightFatigueSleep(j,parked);
+ const title=parked?ctx.restName:night?'納品完了・工房の宿舎':'荷卸し・整備組合';
+ const main=settled?'必要な'+task+'は済んでいます。'+(parked?'荷受けへ向かえます。':'復荷を積めます。'):
+  '必要な'+task+'のタイミングを選べます。時間は自動で進みません。';
+ const recovery=sleep?btn('freight.sleepConfirm',sleep+'時間眠る'+(settled?' ・ 疲労回復':''),'action gold wide'):'';
+ const step=settled?(recovery+(parked?'':btn('freight.breakFinish',night?'交換用モーターを積み、出発':'空ラックを積み、港へ出発','action gold wide'))):
+  remaining?(running?'':btn('freight.breakStart',night?'睡眠の準備を始める':'短休憩を始める','action gold wide')):
+  recovery;
+ sheet('freightBreak',title,(note?'<p role="alert">'+phTxt(note)+'</p>':'')+'<p>'+main+'</p>'+prFreightTimingHTML(j)+
+  '<h3 id="freightRestLeft">'+(remaining?'残り '+remaining+'秒':settled?'休息済み':'準備完了')+'</h3>'+step+
+  btn('close',parked?'本線に戻る':'いったん車に戻る','action wide')+(!parked?btn('freight.cancel','契約を取りやめる','action wide'):''),'slim')
+}
+function prFreightRestHere(){
+ const v=prFreightRestVisit;
+ return panel==='freightBreak'&&v?.g===g&&v.j===g?.prFreight&&prFreightRestContext(v.ctx==='receiving'?null:v.ctx)===v.ctx?v:null
 }
 function prFreightBreak(start){
- const j=g?.prFreight;if(panel!=='freightBreak'||!prFreightTracked(j)||j.stage!==1||!j.unloaded||!g.prFreightDock||!atGoal(g))return;
+ const v=prFreightRestHere(),j=v?.j;if(!j)return;
  if(start){
   if(j.rest>=prFreightBreakSecs)return;
-  prFreightBreakRun=j;prFreightRestSheet();return
+  if(v.ctx!=='receiving')j.roadRest=true;
+  prFreightBreakRun=j;prFreightRestSheet(v.ctx==='receiving'?null:v.ctx);return
  }
- if(j.rest<prFreightBreakSecs)return;
+ if(v.ctx!=='receiving'||!j.unloaded||!prFreightRestOK(j))return;
  j.stage=2;j.docked=false;g.prFreightDock=false;g.p.queued=0;g.p.slide=false;
  prFreightBreakRun=null;
- // Company allowance at the receiving yard, never an action that spends player money.
  j.fuel=g.car.fuel=100;j.hp=g.car.hp=100;
- if(j.v===3)prSleep(8);
  prFreightTarget();saveNow();dirty=true;hud(true);
- if(j.v===3){sheet('freightHandoff','交換用モーターを積み込みました','<p>朝 '+prTime(prClock())+'。ヨーストが返り便の運送状を渡した。「水門は開いたよ。これでこっちの修理も間に合った」</p>'+btn('close','ベルリーヴへ戻る','action gold wide'),'slim');return}
+ if(j.v===3){sheet('freightHandoff','交換用モーターを積み込みました','<p>ヨーストが返り便の運送状を渡した。「水門は開いたよ。これでこっちの修理も間に合った」</p>'+btn('close','ベルリーヴへ戻る','action gold wide'),'slim');return}
  sheet('freightHandoff','復荷を積み込みました','<p>飯島は空ラックをひとつ積み、戻り用の伝票を挟みました。「次の便のぶん、ラックだけは今夜のうちに港へ」</p>'+btn('close','共同配送所へ戻る','action gold wide'),'slim')
+}
+async function prFreightSleepConfirm(){
+ const visit=prFreightRestHere(),j=visit?.j,hour=prFreightFatigueSleep(j,visit?.ctx!=='receiving');
+ if(!j||!hour||prFreightSleepBusy)return;
+ if(!navigator.locks?.request){prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx,'安全に保存できる環境で再試行してください。');return}
+ prFreightSleepBusy=true;
+ try{await navigator.locks.request(civicKey(save.lotSeed),()=>{
+  if(prFreightRestHere()!==visit)return;
+  const raw=civicJSON(storage),live=raw?.social?.prFreightActive;
+  if(civicSlot(raw)!==save.lotSeed||live?.v!==j.v||live.serial!==j.serial||live.stage!==j.stage)return;
+  if(!prFreightFatigueSleep(live,visit.ctx!=='receiving')||Number(live.sleepAt||0)>Number(j.sleepAt||0)){
+   if(Number.isFinite(live.sleepAt)){for(const k of ["sleepAt","awake","blackouts","blackoutAt","faintActive","faints","clockFloor"])j[k]=live[k];prHours=Math.max(prHours,live.sleepAt,Number(live.clockFloor)||0);g.prNextWakeSave=0}
+   prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx);return
+  }
+  const old=[prHours,prWeatherEvent,prWeatherDue,save.prHours,j.sleepAt,j.awake,j.blackouts,j.blackoutAt,j.faintActive];
+  j.sleepAt=prSleep(hour);j.awake=0;j.blackouts=0;j.blackoutAt=null;j.faintActive=false;save.prHours=j.sleepAt;
+  try{prFreightWrite('close')}catch(_){[prHours,prWeatherEvent,prWeatherDue,save.prHours,j.sleepAt,j.awake,j.blackouts,j.blackoutAt,j.faintActive]=old;
+   prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx,'睡眠を保存できませんでした。時間は進んでいません。');return}
+  g.prNextWakeSave=0;dirty=true;prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx)
+ })}finally{prFreightSleepBusy=false}
 }
 function prFreightBreakTick(dt){
  if(!prFreightBreakRun)return;
- const j=g?.prFreight;
- if(panel!=='freightBreak'||prFreightBreakRun!==j||!g.prFreightDock){
-  prFreightBreakRun=null;return
- }
+ const v=prFreightRestHere(),j=v?.j;
+ if(!j||prFreightBreakRun!==j){prFreightBreakRun=null;return}
  if(document.hidden||!document.hasFocus()||dt<=0)return;
  const before=Math.ceil(prFreightBreakSecs-j.rest);
  j.rest=Math.min(prFreightBreakSecs,j.rest+dt);
  const remaining=Math.ceil(prFreightBreakSecs-j.rest);
- if(!remaining){prFreightBreakRun=null;saveNow();prFreightRestSheet();return}
- if(remaining!==before)set('freightRestLeft','短休憩　残り '+remaining+'秒');
+ if(!remaining){prFreightBreakRun=null;saveNow();prFreightRestSheet(v.ctx==='receiving'?null:v.ctx);return}
+ if(remaining!==before)set('freightRestLeft','残り '+remaining+'秒');
 }
 
 function prFreightRoutes(p){
@@ -19282,12 +19404,12 @@ function prFreightRoutes(p){
 }
 function prFreightBrief(){
  const j=g?.prFreight,done=!!save.social.prFreightFirstPaid,valid=!world.country&&(!g||world.nodes[g.p.i]?.city===0)&&(!g||g.mode==='free'&&!g.launch&&!g.p.lot&&!g.prTask&&!g.duel&&!g.parked);
- if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
+ if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  if(j?.v===2){
-  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
+  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
  }
- if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>巡航上限55 km/h。信号と停車位置は運転補助に従います。時間制限はありません。</p>'+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
- sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。勤務中は巡航上限55 km/h、赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
+ if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>巡航上限55 km/h。信号と停車位置は運転補助に従います。</p>'+prFreightTimingHTML(j)+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
+ sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。勤務中は巡航上限55 km/h、赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
   (done?'<p>納品済み。青葉工機の試作車にドアが付きました。</p>':valid?btn('freight.take','契約して窓口へ','action gold wide'):'<p>青葉で別の仕事・ナビ依頼を終え、フリードライブの道路から受け付けます。</p>')+btn('close','閉じる','action wide'),'slim')
 }
 function prFreightRestPos(p){return {h:p.h,left:p.left,lane:p.lane}}
@@ -19309,6 +19431,7 @@ function prFreightResume(){
   world=prWorlds.world=loaded;prRegion=null;save.prCountry='world';prWeatherEvent=null;prWeatherDue=prHours+1.8;
  }
  if(!prFreightCoordinates(world,j)){prFreightDiscard(j);return}
+ prFreightEnsureDeadline(j);
  prFreightChanging=true;
  try{start('delivery')}finally{prFreightChanging=false}
  const w=world.ways[j.pos.h];g.p=driver(j.pos.h,clamp(j.pos.left,world.nodes[w.to].r,w.len-world.nodes[w.from].r),j.pos.lane);g.p.prCivicWallet=save;
@@ -19354,11 +19477,13 @@ function prFreightWrite(transaction){
  const next=civicStateAtDisk(transaction);if(!next)throw Error('slot changed');
  // One atomic wallet snapshot commits the durable balance and receipt.
  const {prCivic,...main}=save;main.cash=next.settled.cash;main.social=next.settled.social;
+ if(prFreightTracked(next.settled.social.prFreightActive))main.prHours=Math.max(Number(main.prHours)||0,Number(next.settled.prHours)||0);
  localStorage.setItem(storage,JSON.stringify(main));
  civicAdopt(next.settled,next.record);civicBound=true;
 }
 function prFreightSettle(success){
  const j=g?.prFreight;if(!j||success&&(j.stage!==2||!g.prFreightDock||!atGoal(g)))return;
+ const timeResult=prFreightTiming(j);
  // One atomic wallet snapshot includes the one-off receipt; do not also enqueue a coin event.
  const live=civicJSON(storage);
  if(success&&civicSlot(live)!==save.lotSeed){prFreightBrief();return}
@@ -19370,7 +19495,7 @@ function prFreightSettle(success){
  try{
   if(same){
    save.social={...oldSocial,prFreightActive:null};
-   if(success)save.social[receipt]=1;
+   if(success){save.social[receipt]=1;if(timeResult)save.social.prFreightLastTiming={receipt,late:timeResult.late,minutes:timeResult.mins}}
    if(credit)save.cash+=pay;
    prFreightWrite(through?'close':null)
   }else if(live?.social?.[receipt]){
@@ -19390,7 +19515,7 @@ function prFreightSettle(success){
  if(v.via&&siteById(v.via))g.via=v.via;
  if(v.prPropertyGoal?.id){const site=civicFacilities().find(x=>x.id===v.prPropertyGoal.id);if(site)g.prPropertyGoal=site}
  g.key='';saveNow();hud(true);dirty=true;
- sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+
+ sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+(timeResult?'<p>'+(timeResult.late?'遅配 ・ '+timeResult.text:'時間内に完了 ・ '+timeResult.text)+'</p>':'')+
   (j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':through?'<p>翌朝、飯島から「一発で始動した。錆びそうだった車、やっと動かせる」と写真が届きました。</p>':'<p>瀬田から短い連絡。「ドア、ぴったり閉まったよ」</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim')
 }
 let pending='free';
@@ -19738,6 +19863,7 @@ function useCar(){
 }
 function openService(){
  const loc=inShop();if(!loc)return;
+ if(g.prFreight&&prFreightRestParking(g,loc)){prFreightRestSheet(loc);return}
  const target=civicFacilities().find(x=>x.id===g.civicTarget);
  if(target&&civicAt(target)){g.civicTarget=null;civicDesk(target.id);return}
  switch(loc.type){
@@ -21468,7 +21594,7 @@ function phFeed(){
  }
  if(jobsPage||(tasks&&g.prFreight))rows+=phCard('地区内正規便「最後の部品」','青葉工機に一箱だけ。軽バン貸与、返庫後に4,200 C。',btn('freight.info',g.prFreight?'契約票を開く':'依頼を読む','phBtn phGo'),save.social.prFreightFirstPaid?'納品済み':g.prFreight?'勤務中':'初仕事');
  if(jobsPage||(tasks&&prFreightContract(g)))rows+=phCard('国内正規便「'+prFreightThrough+'」','みなと工業区とこむぎ市の往復。箱車貸与、指定休憩、復荷あり。返庫後に12,500 C。',btn('freight.through','依頼を読む','phBtn phGo'),save.social.prFreightThroughPaid?'精算済み':save.social.prFreightFirstPaid?'地区間便':'初便精算で解放');
- if(jobsPage||(tasks&&g.prFreight?.v===3))rows+=phCard('国際正規便「'+prFreightIntl+'」','ベルリーヴとハーヴェンの往復。箱車貸与・宿舎で睡眠・返庫後に42,000 C。',btn('freight.intl','依頼を読む','phBtn phGo'),save.social.prFreightIntlPaid?'精算済み':save.social.prFreightThroughPaid?'長距離便':'国内便精算で解放');
+ if(jobsPage||(tasks&&g.prFreight?.v===3))rows+=phCard('国際正規便「'+prFreightIntl+'」','ベルリーヴとハーヴェンの往復。箱車貸与・任意の休息先で睡眠・返庫後に42,000 C。',btn('freight.intl','依頼を読む','phBtn phGo'),save.social.prFreightIntlPaid?'精算済み':save.social.prFreightThroughPaid?'長距離便':'国内便精算で解放');
  if(jobsPage||ph.app==='events'){
   if(!jobsPage)rows+=raceDirectory(false);
   for(const k of jobsPage?['delivery','taxi','rescue','fire','chase']:[]){
@@ -21604,7 +21730,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
-  case 'freight':if(b==='take')prFreightTake();else if(b==='through')prFreightThroughBrief();else if(b==='takeThrough')prFreightThroughTake();else if(b==='intl')prFreightIntlBrief();else if(b==='takeIntl')prFreightIntlTake();else if(b==='breakStart'||b==='breakFinish')prFreightBreak(b==='breakStart');else if(b==='cancel')prFreightCancelConfirm();else if(b==='leave'&&panel==='freightCancel')prFreightLeave(false);else if(b==='dock')prFreightDock();else prFreightBrief();break;
+  case 'freight':if(b==='park')prFreightParkTo(+c);else if(b==='faintResume')prFreightFaintResume();else if(b==='sleepConfirm')prFreightSleepConfirm();else if(b==='take')prFreightTake();else if(b==='through')prFreightThroughBrief();else if(b==='takeThrough')prFreightThroughTake();else if(b==='intl')prFreightIntlBrief();else if(b==='takeIntl')prFreightIntlTake();else if(b==='breakStart'||b==='breakFinish')prFreightBreak(b==='breakStart');else if(b==='cancel')prFreightCancelConfirm();else if(b==='leave'&&panel==='freightCancel')prFreightLeave(false);else if(b==='dock')prFreightDock();else prFreightBrief();break;
   case 'raceNavigate':navigateRace(raceMeeting(+b));break;
   case 'raceEnter':launchRace(raceMeeting(+b));break;
   case 'raceOpen':raceVenue(raceMeeting(+b));break;
@@ -21984,6 +22110,7 @@ function bindThumb(){
  });
 }
 function driveTick(dt){
+ if(g.prFreight?.faintActive)return;
  if(g.p.lot){advance(g,dt);return}
  if(!g.sim){advance(g,dt);return}
  if(thumb?.turning){thumb.age+=dt;if(!thumb.single)steerAt(thumb,thumb.x)}
@@ -21997,7 +22124,7 @@ function driveTick(dt){
 const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL','driftR'];
 let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
 function showEntry(){
- if(g.prFreight){const b=el('enterSite');b._site=b._meet=null;b.hidden=!g.prFreightDock;
+ if(g.prFreight&&g.prFreightDock){const b=el('enterSite');b._site=b._meet=null;b.hidden=false;
   b.removeAttribute('aria-disabled');b.firstElementChild.textContent='業務';b.lastElementChild.textContent=prFreightNames(g.prFreight,true)[g.prFreight.stage];return}
  const btn=el('enterSite'),meet=nearbyRace(g),s=entrySite(g);
  if(meet){btn._site=null;btn.hidden=false;btn._meet=meet;btn.firstElementChild.textContent='受付';btn.lastElementChild.textContent=meet.title;return}
@@ -22008,7 +22135,7 @@ function showEntry(){
  if(s.prRestArea)btn.setAttribute('aria-disabled',String(!prParkingCanEnter(g,s)));else btn.removeAttribute('aria-disabled')
 }
 function enterNearby(){
- if(g.prFreight){if(!panel&&g.prFreightDock)prFreightDock();return}
+ if(g.prFreight&&g.prFreightDock){if(!panel)prFreightDock();return}
  const meet=nearbyRace(g);if(!panel&&meet&&el('enterSite')._meet===meet){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput();raceVenue(meet);return}
  const s=entrySite(g);
  if(panel||!s||el('enterSite')._site!==s||s.prRestArea&&!prParkingCanEnter(g,s))return;
@@ -22071,7 +22198,7 @@ function hud(force){
  if(g.mode==='race')title=(g.rolling?'路上バトル ':'ゲート ')+Math.min(g.stage+1,4)+' / 4';
  if(g.via)title=sideLabel+prService(siteById(g.via))[0]+'　'+metresLabel(siteDistance(p,path,siteById(g.via)));
  else if(storeAhead)title=sideLabel+prService(site)[0]+'　'+bayDistance+' m';
- if(g.prFreight)title=prFreightNames(g.prFreight)[g.prFreight.stage]+'　'+(g.prFreightDock?'停車中':metresLabel(remaining(p,path)));
+ if(g.prFreight)title=g.via&&prFreightRestParking(g,siteById(g.via))?siteById(g.via).restName+' ・ 休息先':prFreightNames(g.prFreight)[g.prFreight.stage]+'　'+(g.prFreightDock?'停車中':metresLabel(remaining(p,path)));
  set('goal',title);
  const red=!(storeAhead&&g.via)&&signal(p.h,streetTime(g))<0;
  const hint=autoStop?'自動停車':stop?(inBay?'ブレーキ！':'停車'):(guide?(guide<0?'左 ':'右 ')+q.angle+'°':q.angle>=14?'道なり '+(q.delta>0?'↗':'↖')+q.angle+'°':'直進');
@@ -22183,11 +22310,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.44';
+  document.title='ポケットラリー WORLD 2.10.45';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.44',button=el('worldUpdate');
+   const here='2.10.45',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22326,6 +22453,62 @@ function resize(){
  dirty=true;
 }
 let titleAt=0;
+function prFreightWakeTick(hours){
+ const j=g?.prFreight;
+ if(!prFreightTracked(j)||j.stage<1||!Number.isFinite(hours)||hours<=0)return;
+ j.awake=Math.min(240,(Number.isFinite(j.awake)?j.awake:0)+hours);
+ if(j.awake>=(g.prNextWakeSave??0)){g.prNextWakeSave=j.awake+.5;if(!nextSave)nextSave=performance.now()+400}
+ if(!j.faintActive&&!g.parked&&!g.p.lot&&j.awake>=prFatigueLimits[3]&&(!Number.isFinite(j.blackoutAt)||j.awake>=j.blackoutAt+prBlackoutGap))prFreightBlackout()
+}
+let prFaintBusy=false;
+async function prFreightBlackout(){
+ const run=g,j=run?.prFreight,seen=prFreightBlackCount(j);
+ if(prFaintBusy||!j||!navigator.locks?.request)return;
+ prFaintBusy=true;
+ try{await navigator.locks.request(civicKey(save.lotSeed),()=>{
+  if(g!==run||g.prFreight!==j||panel)return;
+  const raw=civicJSON(storage),v=raw?.social?.prFreightActive;
+  if(civicSlot(raw)!==save.lotSeed||v?.serial!==j.serial||v.v!==j.v)return;
+  if(v.sleepAt!==j.sleepAt||prFreightBlackCount(v)>seen){
+   for(const k of ['awake','blackouts','blackoutAt','faintActive','faints','clockFloor','sleepAt'])j[k]=v[k];
+   prHours=Math.max(prHours,Number(v.clockFloor)||0,Number(v.sleepAt)||0);if(j.faintActive){g.go=false;g.gas=0;g.p.v=0}
+   return
+  }
+  if(j.awake<prFatigueLimits[3]||Number.isFinite(j.blackoutAt)&&j.awake<j.blackoutAt+prBlackoutGap)return;
+  const keys=['blackouts','blackoutAt','faintActive','faints','clockFloor'],old=keys.map(k=>j[k]),clock=prHours;
+  j.blackouts=seen+1;j.blackoutAt=j.awake;
+  if(j.blackouts%3===0){j.faintActive=true;j.faints=(j.faints||0)+1;prHours+=prFaintDelay;j.clockFloor=prHours}
+  save.prHours=prHours;
+  try{prFreightWrite('close')}catch(_){keys.forEach((k,i)=>{j[k]=old[i]});prHours=save.prHours=clock;return}
+  if(j.faintActive){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput()}
+  dirty=true
+ })}finally{prFaintBusy=false}
+}
+function prFreightFaintResume(){
+ const j=g?.prFreight;if(panel!=='freight'||!j?.faintActive)return;
+ j.faintActive=false;g.go=false;g.gas=0;g.p.v=0;saveNow();prFreightBrief()
+}
+let prFatigueShown='',prFatigueOpaqueAt=Infinity;
+function prFreightWorldCovered(now){return prFatigueShown==='black'&&now>=prFatigueOpaqueAt}
+const prFreightReduced=matchMedia('(prefers-reduced-motion: reduce)');
+function prFreightFatigueUI(dt=0){
+ const j=g?.prFreight,deadline=g&&!g.done?prFreightTiming(j):null,o=el('prFreightDueHud');
+ const text=deadline?.text||'';
+ if(o.textContent!==text){o.textContent=text;o.dataset.late=deadline?.late?'yes':'no'}
+ o.hidden=!deadline||!!panel;
+ const level=g&&!panel&&!g.done?prFatigueLevel(j):'';
+ const direct=window.PR_RENDER_MODE==='direct'&&window.PR_GPU_STATS?.mode==='direct';
+ const detail=direct&&!prFreightReduced.matches?(level==='heavy'?.48:level==='blur'?.28:0):0;
+ const old=window.PR_FREIGHT_SOFT||0,d=Math.max(0,dt);
+ const soft=!level||level==='black'||prFreightReduced.matches?0:d?old+(detail-old)*Math.min(1,d*5):detail;
+ window.PR_FREIGHT_SOFT=Math.abs(soft)<.002?0:soft;
+ document.body.toggleAttribute('data-pr-fatigue-direct',!!level&&direct);
+ if(level===prFatigueShown)return;
+ prFatigueShown=level;prFatigueOpaqueAt=level==='black'?performance.now()+(prFreightReduced.matches?0:1450):Infinity;dirty=true;
+ if(level)document.body.dataset.prDriveFatigue=level;else delete document.body.dataset.prDriveFatigue;
+ const b=el('prDriveFatigueHelp');b.hidden=!level;
+ if(level)b.textContent=(j?.faintActive?'気絶：18時間のタイムロス':level==='black'?'一時暗転':level==='warning'?'疲労警告・この先で視界が低下':'疲労で視界低下')+' ・ 休息先を確認';
+}
 function frame(now){
  if(prCalRunning){requestAnimationFrame(frame);return}
  stamp=now;staffFrame(now);
@@ -22345,7 +22528,7 @@ function frame(now){
   if(!g.intro){g.count=3;g.go=true;g.gas=g.buttonDrive?0:2;g.brake=0;event(g,'tick')}
  }
  raceOverlay();
- const running=g&&!panel&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
+ const running=g&&!panel&&!g.prFreight?.faintActive&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
  if(running){
   const lot=g.p.lot;driveTick(dt);
   if(!lot&&g.p.lot)clearInput();
@@ -22358,9 +22541,9 @@ function frame(now){
   !document.hidden&&(!panel||panel==='garage'||panel==='sound'),running?g.fx.scrape:0,g?.mode==='race'&&!g.done?g.worldMusic:null,p?world.nodes[p.i]?.city:null);
  // The street stays alive when the car is parked at the roadside.
  // Menus and hidden tabs do not advance the local pedestrian clock.
- const stroll=g&&!panel&&!running&&!g.done&&!document.hidden;
+ const stroll=g&&!panel&&!running&&!g.done&&!g.prFreight?.faintActive&&!document.hidden;
  if((running||stroll)&&!document.hidden){
-   prHours+=dt/30;
+   prHours+=dt/30;prFreightWakeTick(dt/30);
    if(prWeatherEvent||prHours>=prWeatherDue){
     const changing=!!prWeatherEvent;
     if(changing||!g.launch)prWeatherTick(direction(p).road,prHours,prWeatherRandom,roadAt(p));
@@ -22368,6 +22551,7 @@ function frame(now){
    }
    set('prClock',prTime(prHours))
   }
+ prFreightFatigueUI(dt);
  const idleWalk=stroll&&!dirty;
  if(stroll){
   prYieldAtCurb(g,dt);g.walkIdle=(g.walkIdle||0)+dt;
@@ -22377,7 +22561,7 @@ function frame(now){
  if(!title)titleAt=0;
  if(dirty||running&&now-drawAt>=(low?31:15)||title&&now-titleAt>=(low?65:40)){
   const t=performance.now();drawAt=now;dirty=false;
-  if(g){scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
+  if(g){if(!prFreightWorldCovered(now))scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
    const preview=getOpening();
    if(preview.launch){

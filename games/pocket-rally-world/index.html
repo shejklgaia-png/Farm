@@ -7202,77 +7202,173 @@ function prStore(site){
 const PRDealerArch=(()=>{
  const premium=new Set(['ロータス','アストンマーティン','ジャガー','ベントレー','ポルシェ','BMW','マクラーレン','ランボルギーニ','フェラーリ','ブガッティ','キャデラック','メルセデス','アウディ','テスラ','レクサス','スパイカー','ドンカーブート']);
  const utility=new Set(['ジープ','ランドローバー','GMC','ラム','DAF','フォード','三菱','スバル','スズキ','ダチア','ボルボ']);
- const make=(id,height,label)=>{
-  const faces=[],surface=(color,...pts)=>faces.push({color,pts});
-  const slab=(l,r,f,b,y,color)=>surface(color,[l,f,y],[r,f,y],[r,b,y],[l,b,y]);
-  const box=(l,r,f,b,y,H,colors)=>{
-   const p=[ [l,f],[r,f],[r,b],[l,b] ];
-   for(let i=0;i<4;i++){const a=p[i],q=p[(i+1)%4];surface(colors[i],[...a,y],[...q,y],[...q,H],[...a,H]);}
-   slab(l,r,f,b,H,colors[4]);
-   if(y<height)slab(l,r,f,b,y,colors[3]);
-  };
-  const raised=(l,r,f,b,peak,high,colors)=>{
-   const p=[l,f,height],q=[r,f,height],s=[l,b,height],t=[r,b,height],a=[peak,f,high],e=[peak,b,high];
-   surface(colors[0],p,a,q);surface(colors[1],t,e,s);surface(colors[2],p,s,e,a);surface(colors[3],a,e,t,q)
-  };
-  if(id==='gallery'){
-   slab(-1,1,-1,1,height,'#82999f');
-   box(-.83,.83,-.91,.86,height,.99,['#446c7a','#355661','#35505c','#405c6f','#96b4ba']);
-   box(-.67,.32,-.65,.67,.99,1.29,['#648b96','#3c6370','#455d6c','#536f7b','#b8cbd0']);
-   // Deep stepped slabs and inset standing-seam structural mullions.
-   box(-.90,.90,-.96,.9,.963,1.001,['#cad8d7','#90a6ad','#809aa6','#bdc8cf','#becdcf']);
-   box(-.73,.38,-.72,.72,1.263,1.309,['#f1f0df','#a7bdbe','#8fa9af','#cdd8d8','#e6ebe3']);
-   for(const u of [-.57,-.36,-.15,.06,.27]){
-    surface('#b1cace',[u-.009,-.653,.994],[u+.009,-.653,.994],[u+.009,-.653,1.264],[u-.009,-.653,1.264]);
-   }
-  }else if(id==='pavilion'){
-   slab(-1,1,-1,1,height,'#8a9d98');
-   // Low wide roof wing over the front display frontage; no posts in the driveway.
-   box(-1.025,1.025,-1.27,.49,height-.045,height+.046,['#eae8d4','#d1d5cd','#a8b9b6','#dee0d7','#f2efe0']);
-   surface('#557a7a',[-1.025,-1.272,height-.015],[1.025,-1.272,height-.015],[1.025,-1.272,height+.007],[-1.025,-1.272,height+.007]);
-   box(.33,.87,.10,.69,height,height+.107,['#537070','#47646a','#445e63','#638183','#aabcb7']);
-  }else if(id==='works'){
-   // Twin northlight sheds are asymmetric roofs, not two prisms drawn on the wall.
-   raised(-1,-.055,-.98,.99,-.26,1.06,['#6f796f','#515d5f','#a7ac9d','#3d6268']);
-   raised(-.055,1,-.98,.99,.69,1.17,['#788076','#434b51','#8d9b96','#4b6972']);
-   for(const [l,r,p,h] of [[-.98,-.055,-.26,1.06],[-.055,.99,.69,1.17]]){
-    for(const a of [-.62,-.25,.14,.51]){
-     const q=x=>h+(height-h)*x;
-     surface('#c2d3cd',[p+(r-p)*.07,a,q(.07)+.002],[p+(r-p)*.07,a+.071,q(.07)+.002],
-      [p+(r-p)*.88,a+.071,q(.88)+.002],[p+(r-p)*.88,a,q(.88)+.002]);
-    }
-   }
-  }else{
-   // Old brick hall: high central gable above lower, stepped end wings.
-   slab(-1,1,-1,1,height,'#615d61');
-   raised(-.65,.64,-1,1,-.02,1.27,['#a8765d','#805747','#8d554d','#ad6d61']);
-   box(-1,-.69,-.98,.94,height,height+.071,['#af8876','#8e6962','#7d625b','#916b5a','#80505a']);
-   box(.68,1,-.98,.94,height,height+.071,['#af8876','#805747','#7d625b','#916b5a','#80505a']);
-   // Recess and pale mantel of the tall gable window.
-   surface('#cbaa91',[-.15,-1.003,height+.017],[.13,-1.003,height+.017],[.13,-1.003,height+.125],[-.15,-1.003,height+.125]);
-   surface('#354f55',[-.119,-1.006,height+.032],[.10,-1.006,height+.032],[.10,-1.006,height+.109],[-.119,-1.006,height+.109]);
-   surface('#e4d4b2',[-.022,-1.009,height+.032],[.002,-1.009,height+.032],[.002,-1.009,height+.111],[-.022,-1.009,height+.111]);
-  }
-  return {id,height,label,faces}
+ const names={
+  gallery:['段状のガラス棟','箱型ショールーム','中央ガラス採光棟'],
+  pavilion:['水平ひさしの販売店','片流れの販売店','中央が上がる双翼屋根'],
+  works:['ノコギリ屋根の工房','円弧屋根の工房','越屋根の工房'],
+  hall:['中央切妻のレンガ館','双切妻のレンガ館','寄棟のレンガ館']
  };
- const spec={
-  gallery:make('gallery',.69,'段状のガラスギャラリー'),
-  pavilion:make('pavilion',.59,'張り出し屋根の販売店'),
-  works:make('works',.67,'二連ノコギリ屋根の工房'),
-  hall:make('hall',.68,'レンガ造りの切妻ショールーム')
+ const decks={gallery:.68,pavilion:.57,works:.68,hall:.68};
+ // Each floor plan is visually different before a sign or color is applied.
+ const bays={
+  gallery:[[[.044,.339,3.91],[.401,.949,4.15]],[[.047,.288,3.85],[.319,.641,4.07],[.673,.945,3.92]],[[.061,.941,4.12]]],
+  pavilion:[[[.054,.943,3.11]],[[.064,.427,3.11],[.535,.926,2.91]],[[.05,.253,2.69],[.287,.689,3.13],[.727,.944,2.69]]],
+  works:[[[.063,.453,2.24],[.552,.94,2.24]],[[.056,.282,1.93],[.317,.672,2.37],[.714,.943,1.93]],[[.052,.603,2.33],[.663,.931,1.87]]],
+  hall:[[[.088,.374,1.96],[.628,.913,1.96]],[[.059,.258,1.88],[.287,.618,2.18],[.724,.937,1.88]],[[.093,.345,2.22],[.551,.91,1.79]]]
  };
- function find(s){
+ const prefixes={gallery:'G',pavilion:'P',works:'W',hall:'H'};
+ const massSteps=[{span:.78,lift:.04,apron:.06},{span:.98,lift:.10,apron:.20},{span:.59,lift:.18,apron:.34}];
+ const known=new WeakMap(), rounds=new WeakSet();
+ function family(s){
   const d=prStore(s);
   if(d?.kind==='special'){
-   if(d.cats.some(x=>[14,15,16,17,18,22,27].includes(x)))return spec.works;
-   if(d.cats.some(x=>[31,40].includes(x))||!d.make&&d.cats.includes(6))return spec.hall;
-   if(d.make==='VW'&&s.zone===6)return spec.hall;
-   if(d.cats.some(x=>[2,3,4,5,24].includes(x)))return spec.gallery;
-   return spec.pavilion;
+   if(d.cats.some(x=>[14,15,16,17,18,22,27].includes(x)))return 'works';
+   if(d.cats.some(x=>[31,40].includes(x))||!d.make&&d.cats.includes(6))return 'hall';
+   if(d.make==='VW'&&s.zone===6)return 'hall';
+   if(d.cats.some(x=>[2,3,4,5,24].includes(x)))return 'gallery';
+   return 'pavilion';
   }
-  if(d?.kind!=='dealer')return null;
-  return s.zone===6||s.city===4&&s.zone===1&&!premium.has(d.make)?spec.hall:
-   premium.has(d.make)?spec.gallery:utility.has(d.make)?spec.works:spec.pavilion
+  if(d?.kind!=='dealer')return '';
+  return s.zone===6||s.city===4&&s.zone===1&&!premium.has(d.make)?'hall':
+   premium.has(d.make)?'gallery':utility.has(d.make)?'works':'pavilion'
+ }
+ function shape(id,seq,s){
+  const arch=seq%3,windows=Math.floor(seq/3)%3,stage=Math.floor(seq/9)%3;
+  const {span,lift,apron}=massSteps[stage],height=decks[id]+(.01+.012*windows)*(id==='pavilion'?1:0);
+  const mirror=(s.prSlot??s.id)%2?1:-1,skew=[-.08,.11,-.14][stage]*mirror;
+  const faces=[],surface=(color,...pts)=>faces.push({color,pts});
+  const slab=(l,r,f,b,y,c)=>surface(c,[l,f,y],[r,f,y],[r,b,y],[l,b,y]);
+  const palette=(a,b,c)=>[a,b,b,b,c];
+  const trim=palette('#cad8ce','#96abad','#e7e5d3');
+  const metal=palette('#7c8c87','#597271','#adbdb5');
+  const glass=palette('#567885','#395d68','#acc9cd');
+  const brick=palette('#9b6a56','#79514a','#ad6c59');
+  const dark=palette('#6e5f58','#56454b','#866c60');
+  const box=(l,r,f,b,y,H,col)=>{
+   const p=[[l,f],[r,f],[r,b],[l,b]];
+   for(let i=0;i<4;i++){const a=p[i],q=p[(i+1)%4];surface(col[i],[...a,y],[...q,y],[...q,H],[...a,H]);}
+   slab(l,r,f,b,H,col[4]);
+   if(y<height)slab(l,r,f,b,y,col[3]);
+  };
+  const ridge=(l,r,f,b,o,H,col,Y=height)=>section([[l,Y],[o,H],[r,Y]],f,b,col);
+  const section=(v,f,b,col)=>{
+   // Cross-section is polygonal and extruded front to rear using real faces.
+   const a=v.map(([x,y])=>[x,f,y]),q=v.map(([x,y])=>[x,b,y]);
+   // Front/back strip triangulation also represents stepped and sawtooth roofs.
+   const low=v[0][1],end=v.at(-1)[0],start=v[0][0];
+   for(let i=0;i+1<v.length;i++){
+    const u=a[i],p=a[i+1],r=q[i],s=q[i+1];
+    surface(i%2===0?col[4]:col[1],u,r,s,p);
+    if(u[0]===p[0])continue;
+    const l=[u[0],f,low],R=[p[0],f,low];
+    if(u[2]>low&&p[2]>low){surface(col[0],l,u,p,R);surface(col[2],[u[0],b,low],r,s,[p[0],b,low])}
+    else if(u[2]>low){surface(col[0],l,u,R);surface(col[2],[u[0],b,low],r,[p[0],b,low])}
+    else if(p[2]>low){surface(col[0],l,p,R);surface(col[2],[u[0],b,low],s,[p[0],b,low])}
+   }
+   slab(start,end,f,b,low,col[3])
+  };
+  const skylight=(l,r,f,b,y)=>box(l,r,f,b,y,y+.045,glass);
+  const e=(l,r,z,at,lo,hi,ink)=>surface(ink,[l,z,lo],[r,z,lo],[r,z,hi],[l,z,hi]);
+  const full=()=>slab(-1,1,-1,1,height,id==='hall'?'#805e53':'#899ca0');
+  full();
+  if(id==='gallery'){
+   if(arch===0){
+    box(-.91,.91,-.89,.95,height,.90+lift,glass);
+    const X=span*.51,C=skew-.12;
+    box(C-X,C+X,-.76+apron*.24,.69,.90+lift,1.10+lift,glass);
+    box(C-X-.065,C+X+.065,-.82+apron*.24,.74,1.086+lift,1.12+lift,trim)
+   }else if(arch===1){
+    const L=-span+.03,R=span-.03;
+    box(-.47+skew,.38+skew,-.60,.73,height,.96+lift,glass);
+    box(L,R,-1.07-apron*.30,.61,.87,.995+lift,metal);
+    box(L-.055,R+.055,-1.12-apron*.30,.66,.982+lift,1.032+lift,trim);
+    for(const x of [L+.12,.10,R-.12])e(x-.012,x+.012,-1.073-apron*.30,0,.88,.949+lift,'#c2dbde')
+   }else{
+    const X=span*.66,C=skew*.43;
+    box(C-X,C+X,-.92,.9,height,.91+lift,glass);
+    const ya=.89+lift,Y=1.09+lift;
+    section([[C-X-.04,ya],[C-X*.63,ya+.104],[C, Y],[C+X*.63,ya+.104],[C+X+.04,ya]],-.945-apron*.38,.92,glass);
+    for(const k of [-.56,0,.61])skylight(C+X*k-.03,C+X*k+.03,.10,.73,ya+.025)
+   }
+  }else if(id==='pavilion'){
+   const L=-1+(.88-span)*.54,R=1-(.88-span)*.54,Z=-1-apron;
+   if(arch===0){
+    box(L,R,Z,.47,height-.036,height+.056+lift*.31,trim);
+    skylight(.27+skew,.81,.12,.72,height+.054+lift*.31)
+   }else if(arch===1){
+    const Y=height+.12+lift,mid=height+.045;
+    const f=Z,b=.89;
+    section([[L,mid],[L, Y],[R,mid+.013]],f,b,metal);
+    box(L,R,f,.12,height-.037,mid,trim)
+   }else{
+    const y=height+.09+lift*.42,C=skew*.65;
+    ridge(L,R,Z,.69,C,y+.12+lift,trim,height+.01);
+    box(L,R,Z,.34,height-.037,height+.015,metal);
+    skylight(C-.12,C+.12,.26,.79,y+.035)
+   }
+  }else if(id==='works'){
+   const P=skew*.7,A=(.38+.21*span);
+   if(arch===0){
+    ridge(-1,P,-.99,.96,-A+skew,1.04+lift,metal);
+    ridge(P,1,-.99,.96,.44+.20*span,1.055+lift,metal);
+    for(const [r,p,Y] of [[P,-A+skew,1.04+lift],[1,.44+.20*span,1.055+lift]]){
+     const q=t=>Y+(height-Y)*t;
+     for(const f of [-.57,-.19,.20,.59])surface('#acccc7',[p+(r-p)*.08,f,q(.08)+.003],[p+(r-p)*.08,f+.066,q(.08)+.003],[p+(r-p)*.85,f+.066,q(.85)+.003],[p+(r-p)*.85,f,q(.85)+.003])
+    }
+   }else if(arch===1){
+    const sec=Array.from({length:7},(_,i)=>{const t=i/6;return [t*2-1,height+(.28+.58*lift)*Math.sin(t*Math.PI)]});
+    section(sec,-1.028,.98,metal);
+    box(-.39*span,.39*span,-.32,.80,height+.24+lift*.58,height+.34+lift*.58,glass)
+   }else{
+    box(-1,1,-1-apron*.25,1,height,height+.05,metal);
+    const L=-span*.58+skew,R=span*.58+skew;
+    box(L,R,-.78,.91,height+.05,height+.29+lift,glass);
+    ridge(L-.12,R+.12,-.89,.98,skew,height+.40+lift,metal,height+.29+lift)
+   }
+  }else{
+   const C=skew*.68;
+   if(arch===0){
+    ridge(C-span*.72,C+span*.72,-1.004,.99,C,1.1+lift,brick);
+    for(const side of [-1,1]){
+     const p=side<0?-1:C+span*.76,q=side<0?C-span*.76:1;
+     box(p,q,-.95,.93,height,height+.032+lift*.54,dark)
+    }
+    e(C-.105,C+.105,-1.008,0,height+.029,height+.132,'#d4b29a');e(C-.077,C+.077,-1.013,0,height+.052,height+.108,'#3c5761')
+   }else if(arch===1){
+    ridge(-1,-.026,-1,.93,-.66+skew,1.035+lift,brick);
+    ridge(.03,1,-.95,.99,.43+.19*span,1.00+lift,brick);
+    box(-.078,.076,-1.015,.99,height,height+.067,dark)
+   }else{
+    const y=height+.32+lift, l=-.93,r=.93,f=-.987,b=.987;
+    const L=skew-span*.51,R=skew+span*.51, F=-.48+apron*.3,B=.52;
+    const p=[l,f,height],q=[r,f,height],s=[r,b,height],t=[l,b,height];
+    const a=[L,F,y],e=[R,F,y],i=[R,B,y],j=[L,B,y];
+    surface(brick[4],p,q,e,a);surface(brick[1],q,s,i,e);surface(brick[4],s,t,j,i);surface(brick[1],t,p,a,j);surface(dark[4],a,e,i,j);
+    box(.48,.68,.10,.40,height+.025,y+.16,dark)
+   }
+  }
+  // Bounded true positions, and a separate readable façade program.
+  const key=prefixes[id]+String(seq+1).padStart(2,'0');
+  return {id,key,profile:arch,windows,mass:stage,height,label:names[id][arch],faces,open:bays[id][windows]};
+ }
+ function reset(w){
+  // One pass per actual map. Use stable generation IDs; sizing does not affect placement or the save.
+  const group=new Map();
+  for(const s of w.sites){
+   const f=family(s);if(!f)continue;
+   if(!group.has(f))group.set(f,[]);
+   group.get(f).push(s);
+  }
+  for(const [f,sites] of group)
+   sites.sort((a,b)=>a.id-b.id).forEach((s,i)=>known.set(s,shape(f,i,s)));
+  rounds.add(w)
+ }
+ function find(s){
+  if(!s||s.type!==2)return null;
+  let a=known.get(s);if(a)return a;
+  if(world?.sites&&!rounds.has(world)){reset(world);a=known.get(s);if(a)return a;}
+  const id=family(s);if(!id)return null;
+  a=shape(id,(s.prSlot??s.id)%27,s);known.set(s,a);return a;
  }
  return {find};
 })();
@@ -12076,7 +12172,7 @@ function streets(res){
   const arch=shop&&PRDealerArch.find(shop);
   const tall=!shop&&(z===2||o.size>21),church=o.church,night=typeof prNight==='function'&&prNight()>.36;
   const v=shop?(store?.style??k):((o.style+n)&3);
-  const key=[c,z,v,o.arc||0,church?1:tall?2:0,night?1:0,k,kind,store?.sign].join('/');
+  const key=[c,z,v,o.arc||0,church?1:tall?2:0,night?1:0,k,kind,store?.sign,arch?.key].join('/');
   const hit=cache.get(key);if(hit)return hit;
   const [coat,paint,name,alt]=palette[c][z],wood=['#603638','#8f4930','#563633','#644246','#5b3434','#624051'][c];
   const wall=[lit('#'+coat,.09),sh('#'+coat,.14),'#'+coat,lit('#'+coat,.26)][v%4];
@@ -12313,54 +12409,68 @@ function streets(res){
     if(!style)t.b(x-1,y-5,6,2,steel).b(x+1,y-4,1,4,steel)
    }
    function dealerFront(arch,bill){
-    const body=arch.id,panel=night?'#33465a':'#68828d', bevel=night?'#565a67':'#a0b3b8';
-    const frame=(x,y,w,h,color=bevel)=>t.b(x,y,w,h,color).b(x+2,y+2,w-4,h-4,deep);
-    const display=(x,y,paint,boxy)=>{displaySpot(x+15,y-13);car(x,y,paint,boxy)};
-    const thinWord=(x,y,w,bg,fg=light)=>{t.b(x,y,w,11,bg);t.label(bill,x+3,y+1,w-6,9,fg)};
-    if(body==='gallery'){
-     band(0,72,night?'#172e4d':'#b4cbd2');
-     for(let x=5;x<w;x+=16){t.b(x,13,15,49,glass);t.b(x,14,15,2,rim)}
-     t.b(4,58,120,14,night?'#263a55':'#8daeb9');t.b(5,43,118,22,panel);
-     display(14,60,'#d36b61',0);display(89,60,'#ecf0e9',0);
-     for(const x of [4,28,68,95,122])t.b(x,13,2,52,night?'#7b9eb5':'#eef4e5');
-     t.b(68,51,18,21,deep).b(70,52,14,18,glass).b(80,55,1,11,ivory);
-     thinWord(76,4,48,night?'#243b58':'#355766');return;
-    }
-    if(body==='pavilion'){
-     band(0,72,night?'#43474c':'#e3e2cf');band(5,3,hue);band(26,3,night?'#291f32':'#a23e35');
-     frame(4,31,120,40,'#e1dfcd');t.b(7,36,114,28,panel);
-     display(16,61,'#dda75b',0);display(84,61,'#83bfbb',1);
-     t.b(57,39,15,32,'#6d8b88').b(59,41,11,29,glass).b(67,51,1,11,ivory);
-     for(const x of [5,122])t.b(x,30,2,40,'#84958f');
-     thinWord(41,11,46,night?'#442d38':'#d4d5c4',night?light:'#3a4945');return;
-    }
-    if(body==='works'){
-     band(0,72,night?'#323e40':'#7d8275');
-     for(let x=1;x<w;x+=7)t.b(x,1,1,70,night?'#4c5258':'#92998f');
-     thinWord(7,5,56,night?'#2b323e':'#4d5759');
-     for(const [i,x] of [6,69].entries()){
-      frame(x,20,53,51,night?'#606466':'#bcbda2');
-      t.b(x+3,27,47,34,night?'#47545c':'#7c8985');
-      for(let y=28;y<46;y+=3)t.b(x+3,y,47,1,night?'#5e747e':'#c0c6ac');
-      t.b(x+3,46,47,2,night?'#b89860':'#e9cf7e');
-      t.b(x+3,49,47,20,panel);
-      display(x+10,62,i?'#eee4c9':'#789c60',1);
-      t.b(x+46,21,8,5,deep).print(i?'02':'01',21,ivory,x+45)
+    const id=arch.id,facadeH=storeHeight(c,2)*arch.height;
+    let cap,trim,lintel,paneCol,key;
+    if(id==='gallery'){cap=night?'#172e4d':'#b0c8d2';trim=night?'#718a9b':'#e4ede6';lintel=night?'#375068':'#8099a2';paneCol=night?'#253657':'#597f91';key=night?'#263b58':'#355766'}
+    if(id==='pavilion'){cap=night?'#43474c':'#e0ddcc';trim=night?'#8e8374':'#f0eddd';lintel=night?'#562d3c':'#a74842';paneCol=night?'#35495c':'#638a8f';key=night?'#4c3843':'#cfd0bd'}
+    if(id==='works'){cap=night?'#333d43':'#7f887c';trim=night?'#63757a':'#aebab0';lintel=night?'#c69461':'#caae62';paneCol=night?'#3d5767':'#738782';key=night?'#2b323e':'#414c4f'}
+    if(id==='hall'){cap=night?'#66474c':'#a87761';trim=night?'#a68772':'#e2c8ad';lintel=night?'#7f5d58':'#925b49';paneCol=night?'#536572':'#56777a';key=night?'#5c3b40':'#694a46'}
+    band(0,72,cap);
+    if(id==='hall'){
+     for(let y=3;y<72;y+=4){
+      band(y,1,night?'#89716b':'#c69b7c');
+      for(let x=y%8?arch.profile:4-arch.profile;x<w;x+=8)t.b(x,y,1,3,night?'#7f645d':'#c99a7d')
      }
-     t.b(59,19,10,52,night?'#59636a':'#afb29e');return;
+    }else if(id==='works'){
+     for(let x=2;x<w;x+=5+arch.profile*2)t.b(x,1,1,70,trim);
+    }else if(id==='gallery'){
+     for(let x=3;x<w;x+=arch.profile===2?13:17)t.b(x,14,1,46,trim);
+     band(19,1,lintel);
+    }else band(26-arch.profile*2,3,lintel);
+    const walls=[];
+    for(const [idx,[start,end,raise]] of arch.open.entries()){
+     const x=Math.round(w*start),R=Math.round(w*end),W=R-x,y=Math.max(18,Math.round(72*(1-raise/facadeH))),bottom=id==='hall'?68:71;
+     walls.push([x,R]);
+     t.b(x-2,y-4,W+4,bottom-y+5,trim).b(x,y,W,bottom-y,deep).b(x+1,y+1,W-2,bottom-y-2,paneCol);
+     // Physical opening intervals also cut the depth-rendered front in ultra.
+     if(id==='works'){
+      const top=y-16-arch.profile*2;
+      t.b(x-1,top-2,W+2,y-top+3,deep).b(x+1,top,W-2,y-top,cap);
+      for(let j=top+2;j<y;j+=3)t.b(x+1,j,W-2,1,trim);
+      t.b(x,y-1,W,2,lintel).print(String(idx+1).padStart(2,'0'),top-5,ivory,R-11)
+     }else{
+      const beams=id==='hall'?2:id==='gallery'?Math.max(1,Math.floor(W/34)):arch.profile===1?1:0;
+      for(let j=1;j<=beams;j++){
+       const X=x+Math.floor(W*j/(beams+1));t.b(X,y+2,1,id==='hall'?9:bottom-y-3,trim)
+      }
+      if(id==='hall')t.b(x-2,bottom-2,W+4,3,trim).b(x,y+9,W,1,trim);
+      if(id==='gallery')t.b(x,y-1,W,2,rim);
+     }
+     const count=W>53?2:1;
+     for(let j=0;j<count;j++){
+      const X=Math.round(x+W*(j+1)/(count+1)),z=Math.min(14,Math.floor(W/(count+1)*.81)),left=X-z;
+      const cy=bottom-(id==='hall'?6:5),tall=id==='works'&&(idx+j)%2===0;
+      const paint=['#da735e','#e5e4d6','#88a86d','#77afbd'][(idx+arch.profile+j+(id==='works'?2:0))%4];
+      const P=night?'#9c8662':'#b7c6aa';
+      // Map the spot and car into this window so it cannot cover an entry or neighbouring wall.
+      for(let sh=0;sh<9;sh++){
+       const Y=Math.max(y+1,cy-13+sh),ww=Math.floor(Math.min(z,3+sh*.7));
+       t.b(X-ww,Y,ww*2,1,sh%2?P:trim)
+      }
+      t.b(left,cy-2,z*2,6,paint).b(left+3,cy-(tall?10:7),Math.max(5,z*2-8),7,paint);
+      t.b(left+5,cy-(tall?9:6),Math.max(3,z*2-12),4,paneCol);
+      for(const X0 of [left+2,left+z*2-5])t.b(X0,cy+1,3,5,deep).p(X0+1,cy+2,trim);
+      t.b(left+z*2-4,cy-1,3,2,light)
+     }
     }
-    band(0,72,night?'#62464c':'#a77460');
-    for(let y=4;y<72;y+=4){band(y,1,night?'#8c6e67':'#c49b79');for(let x=y%8?0:4;x<w;x+=8)t.b(x,y,1,4,night?'#8c6e67':'#bd957a')}
-    thinWord(37,5,54,night?'#49323a':'#4f3a3c');
-    for(const [i,x] of [8,79].entries()){
-     frame(x,27,41,42,night?'#756c63':'#d8c5a4');
-     t.b(x+4,34,33,31,night?'#5d676e':'#5e7c7d');
-     display(x+4,58,i?'#dc7548':'#85aeb5',0);
-     t.b(x+4,40,33,2,night?'#887c68':'#d2b89c');
-     for(const u of [x+11,x+30])t.b(u,32,2,9,night?'#7a7269':'#c3a888');
-     t.b(x-1,67,43,3,night?'#918677':'#d9c5a2')
+    const sep=walls.slice(1).map((v,i)=>[walls[i][1]+1,v[0]-1]).sort((a,b)=>b[1]-b[0]-(a[1]-a[0]))[0];
+    if(sep&&sep[1]-sep[0]>=8&&id!=='works'){
+     const W=Math.min(id==='hall'?18:12,sep[1]-sep[0]),x=Math.round((sep[0]+sep[1]-W)/2),y=id==='hall'?28:38;
+     t.b(x,y,W,72-y,trim).b(x+2,y+3,W-4,68-y,night?'#b9885c':lintel).p(x+W-3,58,light)
     }
-    frame(55,27,18,45,night?'#a08b75':'#ebc9a2');t.b(58,37,12,33,night?'#a8784c':'#695b51');
+    const width=Math.min(w-14,Math.max(29,bill.length*4+10)), pos=id==='gallery'?[w-width-6,7,Math.floor((w-width)*.5)][arch.profile]:id==='works'?9+arch.profile*10:Math.floor((w-width)/2);
+    const sy=id==='gallery'?3:id==='pavilion'?10:4;
+    t.b(pos,sy,width,11,key).label(bill,pos+3,sy+1,width-6,9,id==='pavilion'&&!night?'#384843':light);
    }
    function retail(){
     if(front&&arch){dealerFront(arch,bill);return}
@@ -14047,7 +14157,7 @@ const PRFlatWorld=(()=>{
   const tag=shop&&prStore(shop),arch=shop&&PRDealerArch.find(shop);
   const pitch=!arch&&!!(o.church||c===4&&o.zone!==2||[15,16,21,22].includes(o.n)||o.zone===6&&!o.arc);
   const service=shop&&!arch?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
-  const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.id||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
+  const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.key||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
   let image=memo(key,()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch));
   if(image)return {image,sx:1,sy:1};
   const i=d+c*DIRS+entry*48;
@@ -16577,12 +16687,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    // jambs, back of the room and its equipment in the same depth buffer.
    const cut=q?.box&&cam.lofty?ease((active.sample.y-q.wall+4.4)/3.5):0;
    const museum=ultraWorldEnabled()&&o.d<(low?31:48)&&ultraShowroomSite(o.shop)&&!o.arc;
-   const glazing=arch&&{
-    gallery:[[.038,.50,4.25],[.525,.91,4.25]],
-    pavilion:[[.070,.94,3.32]],
-    works:[[.067,.45,2.05],[.563,.94,2.05]],
-    hall:[[.093,.366,2.04],[.642,.915,2.04]]
-   }[arch.id];
+   const glazing=arch?.open;
    const gate=q?.box?{width:dx*2,span:q.door*.5+cut*(dx-q.door*.5),
     raise:active.door*4.35+cut*o.size}:museum?(glazing?{holes:glazing}:{width:dx*2,span:dx*.83,raise:4.00}):null;
    const ps=[localView(x0,z0),localView(x1,z0),localView(x1,z1),localView(x0,z1)];
@@ -17256,9 +17361,11 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      cabinFace('#c6e4e8',[pt(x-.052,0,front),pt(x+.052,0,front),pt(x+.052,4.15,front),pt(x-.052,4.15,front)]);
     }
    }
-   const hue=['#dc6b72','#6bcad5','#dbb47e'];
+   const hue=['#dc6b72','#6bcad5','#dbb47e'],open=PRDealerArch.find(site)?.open;
    for(const side of [-1,1]){
-    const X=side*q.half*.41,Z=q.wall+3.38,sel=(site.id+side+1)%hue.length,col=hue[sel];
+    const bay=open&&(side<0?open[0]:open.at(-1));
+    const target=!bay?side*.41:open.length===1?bay[0]+bay[1]-1+side*Math.min(.42,(bay[1]-bay[0])*.54):bay[0]+bay[1]-1;
+    const X=clamp(target,-.78,.78)*q.half,Z=q.wall+3.38,sel=(site.id+side+1)%hue.length,col=hue[sel];
     const a=(x,y,z)=>lotPoint(site,X+x,Z+z,y);
     const poly=(color,p)=>{plane(p,color);faces++};
     const cuboid=(w,l,low,height,color,topFinish=null,frontFinish=null)=>{
@@ -22460,7 +22567,7 @@ function phDirDealer(s,d,loc,metres,actions){
  const main=others.length?[others[0],others.find(x=>x.cat!==others[0].cat)||others[1]].filter(Boolean).map(x=>x.name):[];
  const imgs='<div class="prDirPair">'+phDirPic('front',s.city,s.id,'外観')+phDirPic('room',s.city,s.id,'店内')+'</div>';
  const arch=PRDealerArch.find(s);
- const info=(arch?'<small class="prDirArch">'+arch.label+'</small>':'')+(featured?'<div class="prDirFeature" data-stock-feature><em>注目の一台</em>'+phTxt(featured.name)+'</div>':'')+(main.length?'<small>主な取扱車：'+phTxt(main.join(' ／ '))+'</small>':'');
+ const info=(arch?'<small class="prDirArch" data-dealer-variant="'+arch.key+'">'+arch.label+'</small>':'')+(featured?'<div class="prDirFeature" data-stock-feature><em>注目の一台</em>'+phTxt(featured.name)+'</div>':'')+(main.length?'<small>主な取扱車：'+phTxt(main.join(' ／ '))+'</small>':'');
  return phDirCard('prDirDealer',imgs,d.name,loc+' ・ 直線 '+metres,info,actions)
 }
 function phDirInn(s,d,loc,metres,actions){
@@ -22506,7 +22613,8 @@ function phDirDraw(){
  function image(kind,city,id){
   const site=kind==='front'||kind==='room'?siteById(id):null;
   // Stock and room images are location-sensitive; do not recycle identities between regenerated regions.
-  const key=[world.seed,world.country?.id||'jp',city,kind,site?prStore(site)?.sign||site.prRestArea||site.type:id,site?.zone||0,night?1:0].join('/');
+  const arch=kind==='front'&&site?PRDealerArch.find(site):null;
+  const key=[world.seed,world.country?.id||'jp',city,kind,site?prStore(site)?.sign||site.prRestArea||site.type:id,site?.zone||0,arch?.key||'',night?1:0].join('/');
   let cv=phDirImages.get(key);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=240;cv.height=114;
   if(kind==='room'){
@@ -22519,7 +22627,6 @@ function phDirDraw(){
     const wall=arts.block({city,zone:site?.zone??2,n:site?23+site.type:3,shop:site||null,style:city,church:kind==='church',arc:kind==='arc'?1:0,size:kind==='arc'?28:12});
     rect(0,82,240,32,site?'#99a5a9':'#889092');poly([[0,103],[240,86],[240,114],[0,114]],'#556577');
     if(kind==='front'){
-     const arch=site&&PRDealerArch.find(site);
      if(arch){
       const q=layouts[city][site.type],h=storeHeight(city,site.type);
       const art=PRFlatWorld.directory(wall,arch,city,q.half/h,5.6/h);
@@ -24351,11 +24458,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.69';
+  document.title='ポケットラリー WORLD 2.10.70';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.69',button=el('worldUpdate');
+   const here='2.10.70',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

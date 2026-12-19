@@ -14,9 +14,9 @@ def validate(raw,ver):
  return msg.split(b'\n',1)[1]
 baseline=validate(old,b'2.10.53')
 html=Path(candidate).read_bytes()
-assert hashlib.sha256(html).hexdigest()=='2d8bb8fa7bfb8da21056a98007de8067b7393433e609ad6c28a4bf3823ef25d3'
+assert hashlib.sha256(html).hexdigest()=='871f0a379885032afaf69cfc133a08425b8d6614d691aa8f345f13a842b85906'
 assert len(html)+530<8388608 and b'</html>' in html
-assert 21053 > 21052
+assert 21054 > 21053
 html.decode('utf-8')
 assert baseline!=html and html.count(b"WORLD 2.10.54';")==1 and html.count(b"const here='2.10.54'")==1
 if mode=='sign':

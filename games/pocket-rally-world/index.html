@@ -5865,6 +5865,35 @@ function prTrialWidth(e,s){
  const blend=bands?(k?Math.min(ease((f-k[0])/.069),ease((k[1]-f)/.069)):0):Math.min(ease((u-.15)/.08),ease((.36-u)/.085));
  return base+(PR_LANE_SINGLE_EDGE-base)*blend
 }
+// A painted merge describes lane ownership, not the edge of a rigid object.
+// This only expands an already-enabled legacy trial, never ordinary roads.
+function prTrialCorridor(e,s){
+ if(!prTrialEdge(e))return null;
+ const bs=prTrialBands(e),u=(s-e.lo)/e.run,band=prTrialClosed(bs,u);
+ if(!band)return null;
+ const local=sampleRoad(e,e.id,s),old=prTrialOriginal(local,e,s);
+ const shift=(local.x-old.x)*Math.cos(old.a)-(local.z-old.z)*Math.sin(old.a);
+ const cos=Math.max(.92,Math.cos(local.a-old.a)),base=prPavedWidth(e,s),mark=prTrialWidth(e,s);
+ // Left/right measured at the original asphalt outline, in the new moving frame.
+ // Keep a small edge buffer later (for vehicle centre), not by shrinking the paint.
+ const paved=[Math.max(mark,(base+shift)/cos),Math.max(mark,(base-shift)/cos)];
+ const type=e.city===5?'barrier':'apron';
+ const physical=type==='barrier'?[mark,mark]:paved;
+ return {type,mark,paved,physical,band};
+}
+const PR_TRIAL_APRON_SPEED=25,PR_TRIAL_BODY_EDGE=1.28,PR_TRIAL_APRON_EDGE=1.42;
+function prTrialApronAllowed(g,c){
+ if(c?.type!=='apron'||!g||g.mode!=='free'||(!g.sim&&!g.easyDrag)||g.meeting||g.rolling||g.duel||g.goal||g.via||
+  g.prFreight||g.prTask||g.prPropertyGoal||g.launch||g.p.arc||g.p.cross||g.p.lot)return false;
+ // If already on the paved apron, continue decelerating without a sideways snap.
+ return g.p.v<=PR_TRIAL_APRON_SPEED+.15||Math.abs(g.p.lane)>c.mark-PR_TRIAL_BODY_EDGE+.16;
+}
+function prTrialSideIndex(h,side){return side*(h&1?-1:1)<0?0:1}
+function prTrialVehicleEdge(c,h,side,allow){
+ const i=prTrialSideIndex(h,side),old=c.mark-PR_TRIAL_BODY_EDGE;
+ return allow?Math.max(old,c.physical[i]-PR_TRIAL_APRON_EDGE):old
+}
+
 function prTrialInfo(p){
  const e=direction(p).road;
  if(!prTrialEdge(e)||p.arc||p.cross||p.lot)return null;
@@ -5899,9 +5928,10 @@ function prTrialPrepare(g){
   const outside=p.lane*t.side>PR_LANE_IN+.16;
   const end=Number.isFinite(t.end)&&t.end>0?t.end:t.end===-1?(t.closeAt??(t.u<.36?.15:.64)):Infinity;
   const distance=(end-t.u)*t.e.run,half=prTrialHalfLength(g,p);
+  const apron=p===g.p&&prTrialApronAllowed(g,prTrialCorridor(t.e,roadAt(p)));
   const entry={p,t,id,h:p.h,left:p.left,lane,outside,end,distance,half,
    speed:p===g.p?p.v:Math.max(0,p.prTrialSpeed??((p.cruise||0)*3.6)),
-   closing:outside&&Number.isFinite(end)&&distance<=PR_LANE_MERGE_LOOK};
+   closing:!apron&&outside&&Number.isFinite(end)&&distance<=PR_LANE_MERGE_LOOK};
   rows.push(entry);
   frame.set(p,{...entry,margin:Infinity,speedCap:Infinity,reserved:false,waiting:false})
  }
@@ -8623,9 +8653,12 @@ function roadDrive(g,point,dt){
  // the original road cross-section. Pedestrians stay at their old offsets.
  const climb=trial?0:prDragCurb(g,e,canon),manualApron=prManualFarmApron(g,e)?Math.max(0,e.width-.95-shoulder):0;
  const allowance=manualApron||climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
- const edge=shoulder+allowance,median=prRoadMedian(e,canon);
+ const pass=trial?prTrialCorridor(e,canon):null,apron=prTrialApronAllowed(g,pass);
+ const side=trial?roadSide(p.h,p.left):0;
+ const edge=apron?prTrialVehicleEdge(pass,p.h,side,true):shoulder+allowance,median=prRoadMedian(e,canon);
+ const useApron=apron&&edge>shoulder+.025;
  const slowDrag=g.easyDrag&&g.mode==='free'&&p.v<=PR_DRAG_CURB_SPEED+.15;
- const trialSide=trial?roadSide(p.h,p.left):0;
+ const trialSide=side;
  // The normal manual chassis owns steering except across a reserved merge.
  // Hold its lane until the same gap allocator used by automatic drivers
  // clears it; then converge at a limited lateral speed rather than letting
@@ -8640,7 +8673,7 @@ function roadDrive(g,point,dt){
   const turn=merge.waiting?0:-trialSide*.28*ease((target-PR_LANE_IN)/2.3);
   b.a=wrap(b.a+clamp(wrap(base.a+turn-b.a),-2.8*dt,2.8*dt));
   b.rate*=Math.exp(-8*dt);
- }else if(merge&&!merge.t.legalOuter&&p.lane*trialSide<=PR_LANE_STEP){
+ }else if(!useApron&&merge&&!merge.t.legalOuter&&p.lane*trialSide<=PR_LANE_STEP){
   wanted=trialSide*Math.min(x*trialSide,PR_LANE_IN+.95);
  }
  g.prTrialManualState=guided?(merge.waiting?'waiting':'reserved'):null;
@@ -8650,7 +8683,7 @@ function roadDrive(g,point,dt){
   if(lane*side<island)lane=side*island
  }
  let next=lane===x?point:offset(base,base.a,lane);
- if(allowance&&(Math.abs(lane)>shoulder-.08||Math.abs(p.lane)>shoulder-.14)&&prDragPeople(g,e,canon,b,next,dt)){
+ if((allowance||useApron)&&(Math.abs(lane)>shoulder-.08||Math.abs(p.lane)>shoulder-.14)&&prDragPeople(g,e,canon,b,next,dt)){
   if(g.prPedYield!==true)event(g,'tap','歩行者優先・停車');
   g.prPedYield=true;p.v=0;g.gas=0;g.brake=1;p.boost=0;b.rate=0;
   return
@@ -9805,6 +9838,10 @@ function step(g,dt){
  if(reserve)vMax=Math.min(32,vMax);
  const surface=direction(p).road,permit=prApproach(g,surface),power=g.prGrip;
  vMax=Math.min(vMax*power,permit,prTrialEdge(surface)?55:Infinity);
+ const prApronNow=!p.arc&&!p.cross&&!p.lot&&prTrialCorridor(surface,roadAt(p));
+ if(prTrialApronAllowed(g,prApronNow)&&Math.abs(p.lane)>prApronNow.mark-PR_TRIAL_BODY_EDGE-.045){
+  p.boost=0;vMax=Math.min(vMax,PR_TRIAL_APRON_SPEED)
+ }
  if(g.easyDrag&&!p.arc&&!p.cross&&(Math.abs(p.lane)>prPavedWidth(surface,roadAt(p))-.92||
   (Math.abs(p.lane)<1.25&&prRoadMedian(surface,roadAt(p))>.1)))vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
  prYieldAtCurb(g,dt);
@@ -15304,9 +15341,11 @@ const drawCity = (function () {
     // Move existing vertices instead of stacking extra shoulder strips.
     const widths=(rp||prTrialEdge(e))&&line.map((p,i)=>prTrialWidth(e,i===0?lo:i===line.length-1?hi:p.s));
     const shaped=(k,x)=>line.map((p,i)=>at(p,k*(widths[i]+x)));
+    const corridor=prTrialEdge(e)&&prTrialBands(e)&&line.map((p,i)=>prTrialCorridor(e,i===0?lo:i===line.length-1?hi:p.s));
+    const actual=(k)=>line.map((p,i)=>at(p,k*(corridor?.[i]?.physical[k<0?0:1]??widths[i])));
     const outerLine=prTrialBaselines.has(e)?line.map((p,i)=>prTrialOriginal(p,e,i===0?lo:i===line.length-1?hi:p.s)):line;
-    paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(shaped(-1,0).reverse()):strip(line,-w-side,-w),pavement);
-    paint(0,widths?shaped(1,0).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement);
+    paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(actual(-1).reverse()):strip(line,-w-side,-w),pavement);
+    paint(0,widths?actual(1).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement);
     if(hasCanal(e)){
      const u=w+3.2;
      paint(0,strip(line,u-.4,u+7.7),'#dfc5a3',999,.04);
@@ -15321,7 +15360,7 @@ const drawCity = (function () {
       paint(2,strip([edge,at(edge,0,delta)],u-.35,u+7.4),'#cc9c7e',140,.28)
      }
     }
-    paint(1,widths?shaped(-1,0).concat(shaped(1,0).reverse()):strip(line,-w,w),prSurfacePigment(e,streetColor[d]));
+    paint(1,widths?actual(-1).concat(actual(1).reverse()):strip(line,-w,w),prSurfacePigment(e,streetColor[d]));
     // Small physical islands rendered separately from the longitudinal lane
     // line. Their noses are tapered, with a visibly open gap between them.
     const mm=line.map((p,i)=>prRoadMedian(e,i===0?lo:i===line.length-1?hi:p.s));
@@ -15334,11 +15373,29 @@ const drawCity = (function () {
     }
     if(e.prTaper)taper(e,line,lo,hi,paint);
     if(prTrialEdge(e))for(const k of [-1,1]){
-     // Hatched non-driving space read from the same transition profile.
+     // Three separate boundaries: road markings, remaining asphalt, and a real
+     // edge wall where shapes narrow the road. No pavement masquerading as a wall.
+     if(e.city===5&&corridor)for(let i=1;i<line.length;i++){
+      const A=line[i-1],B=line[i],ca=corridor[i-1],cb=corridor[i];
+      if(!ca||!cb)continue;
+      const u=ca.physical[k<0?0:1],v=cb.physical[k<0?0:1];
+      const freeA=ca.paved[k<0?0:1]-u,freeB=cb.paved[k<0?0:1]-v;
+      const hh=t=>.70*ease((t-.48)/.73);
+      const ta=hh(freeA),tb=hh(freeB);if(Math.max(ta,tb)<.025)continue;
+      const sa=Math.min(.60,Math.max(.08,freeA*.65)),sb=Math.min(.60,Math.max(.08,freeB*.65));
+      const pt=(p,y,h)=>{const q=at(p,k*y);q.y+=h;return q};
+      const a=pt(A,u,.02),b=pt(B,v,.02),c=pt(B,v,tb),d=pt(A,u,ta),U=pt(B,v+sb,tb),V=pt(A,u+sa,ta);
+      paint(2,[a,b,c,d],'#b67b47',144,0,true);
+      paint(2,[d,c,U,V],'#f4dcb5',144,0,true);
+      paint(2,[V,U,pt(B,v+sb,.02),pt(A,u+sa,.02)],'#77583c',144,0,true);
+      paint(2,[pt(A,u,ta*.49),pt(B,v,tb*.49),pt(B,v,tb*.73),pt(A,u,ta*.73)],'#fee2a5',114,0,true)
+     }
      for(let s=lo+1.5;s<hi-2;s+=5.2){
-      const p=roadPoint(e.id,s),edge=prTrialWidth(e,s)+.2, outer=w-.48;
-      if(outer-edge<.8)continue;
-      paint(2,[at(p,k*edge),at(p,k*outer,k*1.9),at(p,k*outer,k*1.9+.22),at(p,k*edge,.22)],'#c6ad86',108)
+      const p=roadPoint(e.id,s),around=prTrialCorridor(e,s),edge=prTrialWidth(e,s)+.2;
+      const outer=(around?.paved[k<0?0:1]??w)-.48;
+      if(outer-edge<.8||around?.type==='barrier')continue;
+      const tone=around?'#927c63':'#c6ad86';
+      paint(2,[at(p,k*edge),at(p,k*outer,k*1.9),at(p,k*outer,k*1.9+.22),at(p,k*edge,.22)],tone,108)
      }
     }
     if(e.city===2&&d===0)for(const k of [-1,1])paint(2,strip(line,k*(w-.98),k*(w-.84)),'#ffcf45');
@@ -25227,11 +25284,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.76';
+  document.title='ポケットラリー WORLD 2.10.77';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.76',button=el('worldUpdate');
+   const here='2.10.77',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -25585,7 +25642,7 @@ function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
  if(!selected.length)return '';
- return phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。',
+ return phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 青葉は白線の外に舗装が残り、自由操舵・ドラッグの低速フリー走行で入れます。ベガスは実物の柵で道幅が狭くなります。':''),
   selected.map(e=>{
    const allowed=e.city===0||prCivicCanTravel(g.prWallet),t=prTrialShapes.get(e);
    const label=t?'｜'+t.title+'・'+(t.bands.length===1?'2→1→2':'2→1→2→1→2'):'';

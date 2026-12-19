@@ -13931,6 +13931,22 @@ const drawCity = (function () {
      }
     }
    }
+   // Fremont side streets retain irregular patches from small road repairs.
+   // Static, near-field material only: independent of placement/simulation RNG.
+   if(e.city===5&&d===6&&!e.kind&&!e.site&&!e.link&&!e.bridge&&!e.tunnel&&
+     !e.prTaper&&!e.prRoadSurface&&!prTrialEdge(e)&&b-a>=125&&e.high<.105){
+    const patch=randomStream((world.seed^Math.imul(e.id+631,0x85ebca6b))>>>0);
+    for(let s=a+24+patch()*9,index=0;s<b-17;s+=64+patch()*48,index++){
+     const k=!index||patch()<.50?1:-1,l=2.0+patch()*1.04,h=.57+patch()*.26;
+     const outline=[[-h,-l],[h*.64,-l+.25],[h,-l+.65],[h,l-.39],
+       [h*.36,l],[-h*.72,l-.16],[-h,l-.57]];
+     const sides=outline.map(([u,v])=>prPavedWidth(e,s+v)-2.16+u);
+     if(sides.some(x=>x<6.37))continue; // outside the lane dividing paint
+     const verts=outline.map(([,v],i)=>roadPoint(e.id,s+v,k*sides[i]));
+     const center=roadPoint(e.id,s,k*(prPavedWidth(e,s)-2.16));
+     batch(center,7)(2,verts,patch()<.58?'#44465b':'#4b4c61',88,.011);
+    }
+   }
    if(e.tollS)bridge(e);
    for(let s=a+3;s<b-1;s+=8.6){
     const end=min(b,s+3.75),p=roadPoint(e.id,s),q=roadPoint(e.id,end),mid=roadPoint(e.id,(end+s)/2);
@@ -22525,11 +22541,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.50';
+  document.title='ポケットラリー WORLD 2.10.51';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.50',button=el('worldUpdate');
+   const here='2.10.51',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

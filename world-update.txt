@@ -1,5 +1,5 @@
-r56YWw3isEoF4IVBWDUsQLQtpN70sUcltyzwcenz1BEG9ScMkAlGtfxyhtibLqd1C5PpvliB8DmX8DRaM0LasfqiFRp0LufJbhi6Yyvc3zjeQF3zBzm/iG4ckQEsQOwDRT0GD66vEyqR6MHFN4pVbcWs3lt/fbQSjdJj5y+o05xatIJIRhKUkzMzDNEBkQCNobMs1XnJSDF5NWKDC4DZ48WwjvzYYed92lN4e/GdgKFFHRAZYKoVH1pq/Q7jsPRDgYGyLFtuvvtVN5WmGVez/yp8Cr/kIAMpYcV2Fi4GxzYEq7drvWpQCXbnd00u7fEOhEVP8vI7SPba7spKvvD/JiQvnbEIFsEonxKMZtmEHMV0dCIYhlmoOTUZQ7ssHVIQavcA5QKR9BimWgkQUdU1StKW8QB2cvzGj9CylX1GtzPqotXSCM9kRiY6aLKuzZfkypYenKM50x37qTjksOat/2wlj+rKLb62fIVvUfuTFIftf9eAuvwPmx0XN7kj3gHk
-WORLD2 2.10.27
+p4zbp7oeot0Y5YuegTfJZBcafuBKzUwgh5h0eoW0BjmG8+rzfwE7Y2EnFF6hUbwAn4Hb49S3HwtzRuxMEwAT+enXoIfe5WgkNLQCLs0Jou+CMf//PR/1nXw7RT4FERAXoH1WktmLsTmnNBEsmzABINT/hSuSeDgI1wkj+GQezdV4xc82TCnlnlocXsSsNFT9wQjspldzaMJKxYPjPLQYbJ5rTZ1nDiAnTMEfCVIw2Rc2mAcccBRDT2LFAoN7+nr3xwvf2FUmfg5+lA7b5k8w5qD0SgA2JMPb9ZuOE4FAdgibZOP7mtxp1gDi+jUZPWaUJ1YepTJ8WNC4j0i2vu5FqQGolSz0Z2gy4IQQDhmLO7JarD8T2gjn1N9evAw3EiTt1MObVRuE376sjIXjq0iyYXR3up5nzUo0BNpAwLp0ktiRFVLwiyMeII+XDP1q0yR6vpdFBhrkXylSwKzmcXIKQfSfUF8OdUdmaCMKHQ5jmq8Y/CcMw3BSfJJudgWL7SmA
+WORLD2 2.10.28
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -6084,7 +6084,49 @@ function generate(seed){
 }
 const freshSeed=()=>Math.floor(Math.random()*0x100000000)>>>0;
 const requestedSeed=typeof location!=='undefined'&&/[?&]seed=(\d{1,10})(?:&|$)/.exec(location.search);
-let world=generate(requestedSeed&&Number(requestedSeed[1])<=4294967295?Number(requestedSeed[1]):freshSeed());
+const prSeedValid=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff;
+const prUrlSeed=requestedSeed&&prSeedValid(Number(requestedSeed[1]))?Number(requestedSeed[1]):null;
+const prMainStorage=typeof location!=='undefined'&&location.hostname==='pocket-rally.invalid'?'farm.pocket-rally.v1':'farm.pocket-rally.world.v1';
+const prSaveGarage=d=>Array.isArray(d?.cars)&&d.cars.length&&Number.isSafeInteger(d.lotSeed)&&d.lotSeed>=0?d.lotSeed:null;
+const prBaseMapKey=id=>prMainStorage+'.base-map.v1.'+id;
+const prMapJSON=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}};
+function prLegacyOwnedMap(raw,id){
+ const journal=prMapJSON(prMainStorage+'.civic.v2.'+id);
+ if(journal?.v!==2||!Array.isArray(journal.entries))return null;
+ const baseNames=new Set(cities.map(c=>c[2].toLowerCase())),homes=new Map();
+ let primary=null;
+ for(const [i,t] of journal.entries.entries()){
+  if(!t||t.seq!==i+1||typeof t.id!=='string')continue;
+  if(t.kind==='address'){if(homes.has(t.id))primary=t.id;continue}
+  if(t.kind!=='home'||!Number.isSafeInteger(t.price)||t.price<3600||Number(raw.social?.['civic:v2:'+t.seq])<t.price||!Number.isFinite(Number(raw.social?.['civic:v2:'+t.seq])))continue;
+  const m=/^([^:]+):(\d{1,10}):[0-8]:[0-9]$/.exec(t.id),n=m&&Number(m[2]);
+  if(m&&prSeedValid(n)&&(baseNames.has(m[1])||Object.hasOwn(prCountries,m[1]))){
+   homes.set(t.id,baseNames.has(m[1])?n:null);
+   primary??=t.id
+  }
+ }
+ return homes.get(primary)??[...homes.values()].find(prSeedValid)??null
+}
+function prInitialBaseWorld(){
+ if(prUrlSeed!==null)return generate(prUrlSeed);
+ const raw=prMapJSON(prMainStorage),id=prSaveGarage(raw);
+ if(id!==null){
+  const fixed=prMapJSON(prBaseMapKey(id));
+  if(prSeedValid(fixed))return generate(fixed);
+  const home=prLegacyOwnedMap(raw,id);
+  if(home!==null)return generate(home);
+  // Check the saved navigation IDs against the candidate graph instead of
+  // guessing a main-map seed from a region seed or a numeric road/lot ID.
+  const job=raw.social?.prFreightActive;
+  if(!raw.social?.prFreightFirstPaid&&job?.v===1&&prSeedValid(job.seed)&&[0,1,2].includes(job.stage)&&Array.isArray(job.stops)&&job.stops.length===2){
+   const city=generate(job.seed),p=job.pos;
+   if(city.seed===job.seed&&Number.isInteger(p?.h)&&city.ways[p.h]&&Number.isFinite(p.left)&&Number.isFinite(p.lane)&&job.stops.every(t=>Number.isInteger(t?.h)&&Number.isInteger(t.id)&&city.ways[t.h]?.to===t.id))return city
+  }
+ }
+ return generate(freshSeed())
+}
+let world=prInitialBaseWorld();
+const prUsualWorldSeed=world.seed;
 function direction(p){return world.ways[p.h]}
 function tangent(p){return world.nodes[p.i].r}
 function choices(p){return direction(p).choices}
@@ -17914,7 +17956,7 @@ const set=(id,s)=>{const e=el(id);if(e.textContent!==String(s))e.textContent=s};
 const visible=(id,on)=>{if(el(id).hidden===!!on)el(id).hidden=!on};
 const btn=(k,name,cls='action')=>'<button class="'+cls+'" data-act="'+k+'">'+name+'</button>';
 const coin='<i class="coin">C</i>';
-const storage=location.hostname==='pocket-rally.invalid'?'farm.pocket-rally.v1':'farm.pocket-rally.world.v1';
+const storage=prMainStorage;
 const standalone=typeof location!=='undefined'&&(location.hostname==='pocket-rally.invalid'||document.baseURI==='https://pocket-rally.invalid/');
 // Legacy builds rewrite the primary slot and intentionally know nothing about
 // region seeds or tires. Keep only those extensions in a separate local slot.
@@ -17926,7 +17968,7 @@ let save=profile(),persistent=true;
 const CIVIC_HOME=3600,CIVIC_NEXT_HOME=6500,CIVIC_FEE=750;
 const CIVIC_TIERS={entry:CIVIC_HOME,standard:CIVIC_NEXT_HOME,upgraded:10500,premium:16000,luxury:25000};
 const civicKey=id=>storage+'.civic.v2.'+id;
-const civicSlot=d=>Array.isArray(d?.cars)&&d.cars.length&&Number.isSafeInteger(d.lotSeed)&&d.lotSeed>=0?d.lotSeed:null;
+const civicSlot=prSaveGarage;
 const civicCanTravel=prCivicCanTravel;
 function civicJSON(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
 function civicRead(id){const r=civicJSON(civicKey(id));return r?.v===2&&Array.isArray(r.entries)?r:null}
@@ -17990,6 +18032,13 @@ function civicAdopt(settled,record){
  save.prCivic=civicStatus(record,settled.social);
  if(g&&before!==civicCanTravel(save))g.key='';
 }
+function prRememberBaseMap(){
+ if(prUrlSeed!==null)return;
+ const k=prBaseMapKey(save.lotSeed);
+ // A temporary map, a foreign district and a resumed delivery all change
+ // 'world'; only the canonical startup choice may initialize this key.
+ try{if(!prSeedValid(prMapJSON(k)))localStorage.setItem(k,JSON.stringify(prUsualWorldSeed))}catch(_){}
+}
 function civicSaveNow(){
  const next=civicStateAtDisk();if(!next)return false;
  civicAdopt(next.settled,next.record);
@@ -17998,7 +18047,7 @@ function civicSaveNow(){
  // Write even the fresh marker so an intervening old tab is not mistaken for legacy.
  if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(civicRecord));
  localStorage.setItem(storage,JSON.stringify(main));
- civicBound=true;return true
+ civicBound=true;prRememberBaseMap();return true
 }
 async function civicMutate(kind,id){
  if(civicBusy)return;
@@ -18037,7 +18086,7 @@ async function civicMutate(kind,id){
    localStorage.setItem(civicKey(save.lotSeed),JSON.stringify(record));
    const {prCivic,...main}=settled;
    localStorage.setItem(storage,JSON.stringify(main));
-   civicAdopt(settled,record);civicBound=true;money();
+   civicAdopt(settled,record);civicBound=true;prRememberBaseMap();money();
   });
  }catch(e){warning='保存を完了できませんでした。開き直して手続き状況を確認してください。'}
  finally{civicBusy=false}
@@ -18217,7 +18266,7 @@ try{
 }catch(e){persistent=false;save.prCivic=civicStatus(civicFresh(false),{})}
 prHours=save.prHours??15.5;
 const prWorlds={world};
-function prChooseCountry(id,seed=save.prCountrySeeds[id]??prWorlds.world.seed,renew=false){
+function prChooseCountry(id,seed=save.prCountrySeeds[id]??prUsualWorldSeed,renew=false){
  const country=prCountries[id]||null;let next=!renew&&prWorlds[id];
  if(!next){
   const prior=prRegion;prRegion=country;
@@ -20893,9 +20942,15 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    if(g.rolling){const id=g.duel.car.prid;start('free');inviteRival(id)}
    else start(g.mode);
    break;
+  case 'usualMap':
+   if(panel==='lookup'&&g?.mode==='free'&&!world.country&&!g.prFreight&&!g.p.lot&&!g.launch){
+    if(world.seed!==prUsualWorldSeed){prChooseCountry('world',prUsualWorldSeed,true);start('free')}
+    mapPanel();
+   }
+   break;
   case 'country':
    if(g?.mode!=='free'||g.p.lot||g.parked||!['world','ru','za'].includes(b)||b===save.prCountry||b!=='world'&&!civicCanTravel(save))break;
-   try{prChooseCountry(b);start('free');mapPanel('zone')}catch(e){console.warn(e)}
+   try{prChooseCountry(b,undefined,b==='world'&&prWorlds.world.seed!==prUsualWorldSeed);start('free');mapPanel('zone')}catch(e){console.warn(e)}
    break;
   case 'countryTerrain':{
    const v=world.country&&world.excursions[+b];
@@ -20909,7 +20964,9 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'map':mapPanel(b);break;
   case 'lookup':
    if(!g||g.mode!=='free')break;
-   sheet('lookup','街番号で再現','<p>現在の街番号は '+world.seed+' です。好きな街の番号を入力すると、道路と建物の配置を再現できます。</p>'+
+   const temporary=!world.country&&world.seed!==prUsualWorldSeed;
+   sheet('lookup','街番号で再現','<p>現在の街番号は '+world.seed+' です。好きな街の番号を入力すると、道路と建物の配置を再現できます。'+(world.country?'':' この地図の切り替えは今回のプレイにのみ適用されます。')+'</p>'+
+    (temporary?btn('usualMap','いつもの街に戻る ・ '+prUsualWorldSeed,'action wide'):'')+
     '<input id="seed" aria-label="街番号" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="例　123">'+
     '<p id="codeInfo" class="small">交通やミッションの行き先は毎回変わります。</p>'+
     '<div class="grid2">'+btn('map','地図に戻る')+btn('load','この街を開く','action gold')+'</div>','slim');
@@ -21352,11 +21409,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.27';
+  document.title='ポケットラリー WORLD 2.10.28';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.27',button=el('worldUpdate');
+   const here='2.10.28',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

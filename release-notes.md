@@ -1,6 +1,6 @@
-# Pocket Rally WORLD+ 2.10.66
+# Pocket Rally WORLD+ 2.10.67
 
-- Added five driveable sightseeing locations to the in-game 「よりみち」 phone app, each with a photograph captured in the game, navigation, and a camera shortcut when safely stopped nearby.
-- Three United States sites (Liberty light crossing, red rock overlook and the orbital museum), Japan's Windveil Falls, and two Dutch drainage windmills.
-- Preserves existing roads, traffic, sites, navigation and passport travel restrictions. Current graphics profiles remain unchanged.
-- Verified in desktop Chromium with mobile layout. Xperia hardware has not been tested.
+- Added optional meals at the Aoba mountain cafe and a US roadside diner. Four dishes have unique illustrations.
+- Owners, regulars and neighboring customers share local recommendations; selected destinations can be sent directly to the existing navigator.
+- Meals do not change funds, time, fatigue or vehicle performance. Existing freight, camping, saved profiles and the five photo spots are retained.
+- Checked old saves and the parking-to-meal-to-sightseeing route in Chromium. Xperia hardware was not tested.

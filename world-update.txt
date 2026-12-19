@@ -1,5 +1,5 @@
-cwZ+nYdlcVGqwKzUQyUz/vB5aTpABTn5WohfnRC6mTs/8JgP2ylQBu6cldxna+lpkP/jMAQgFH+gUTTwtQqsad6QKwt5ZCMYSauaypjSog0ScXiOjDjCsWqU6PK36CTrAwIgSuF2/pKeGQaz68k+w7TS8WFnZSQe1xjO8YRiuLAzRSDL6QHSuBIq1ttrJCpNpPog+i6VpWpuVGPWvoa2S+/q4G6BaSlBa73Nk9mo/hy8+UxEDJIKf1RxOpDYYRyFkMZ+TCsM6npObsa26HYza1l2ss84pt/rVfGnhVLFX9W+MF0giKrMxYVom6gVovyV9ZUJd8nXru1A2fufyBaS8bfQnglh8IrdOO+6omHXXFgt9MSfbFQwUjItpi5ywRPcwICiXVX5kMvS5TZAM+Rb7lORtVBIkfKQSQgMhzuw4MpTJ7rckXoB5nfMRwVfjLFjiCFBOr++w5tOL90G66Hn7sIsPGpbiYVjvZ4GKrHeKwN9cK6na++ApKTyMta4SnOm
-WORLD2 2.10.66
+dp8vAibitc0hvqLfk4YMoM+CFYLqetIhZkEOZddokzyj9groVN4pLon92bSuSrJ1aDPzXt4K3ZLdeTyGp/ffR/gCN5N8Fp3obBP8yLn+EYOeGDFvcrCgi6j66jUhrR38b6CjwpjSZ4MVxa7NAsqCERUhm9kmPckOkDaBfKwcZDxOZEFyFy5o4YTu3YMHQptBxGj//eCNXj7hfeJmwo0VbkvipQ/zZnmjzAOkrIeP5zNF/99Q77c7Nf7eirqUUXCgQlqeQZGydVBPVNXp8ak3ezyJyWYclCwl9jnVMUOn0/Qto29DKiWi70oBzleK7o3mvfKHqXvZUG4EUga1Je034m40seRAinHKxtqCi4DHWIxbk9e8+ix/3LsHGWHY+lVCqP4ps7r1P5z1znKun1f+N/M+17c8HZJeie8WIn7H37WURb2gaEereJWI5c2WEu3hNJM3hGOZ8SYm6ksT6c/ajkgDys2TF9tviC1yecdPxhk+AvPbJFEpnduwFBwyHqFy
+WORLD2 2.10.67
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -810,6 +810,34 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 .prTalkList,.prTalkThread{background:#e9f0e9;padding:7px;min-height:72px}.prTalkList button{display:flex;align-items:center;width:100%;gap:8px;padding:9px 6px;border:0;border-bottom:1px solid #d1dbd3;text-align:left;color:#263b3a;background:#f9fbf5;box-shadow:none;border-radius:4px}.prTalkList i{background:#247576;font-style:normal}.prTalkList button:nth-child(2n) i{background:#705858}.prTalkList span{min-width:0;flex:1}.prTalkList b,.prTalkList small{display:block}.prTalkList small,.prTalkThread>small{font-size:10px;color:#506561}.prTalkList p{margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.prTalkList em{color:#56746c}
 .prTalkBubble,.prTalkThread .phCard{padding:9px 11px;background:#fff;color:#26413c;border:1px solid #d3ded6;border-radius:2px 13px 13px 13px;margin:8px 18px 8px 0}.prTalkBubble.mine{margin-left:25px;margin-right:0;background:#bfebd2;border-radius:13px 2px 13px 13px}.prTalkThread nav{justify-content:flex-end}.prTalkThread .prSocBtn{background:#e1f5ea;color:#27554b;border-color:#96c9b5}
 #overlay .prDeviceStatus [data-drive-push]{appearance:none;cursor:pointer;flex:0 1 auto;min-width:0;max-width:55%;white-space:normal;overflow-wrap:anywhere;background:#52332b;color:#fff8e9;border:0;border-radius:5px;padding:4px 6px;font:700 10px/1.2 system-ui}
+</style>
+<style id="prDiningUI">
+#overlay .prDining{width:min(94vw,790px);max-height:min(92%,810px);background:#202431;border:1px solid #efd6a5;color:#fff7ea;border-radius:14px}
+#overlay .prDining .bar{background:#211e2a;color:#fff1d7;border-bottom:1px solid #997a6c;min-height:38px}
+#overlay .prDining .inner{padding:0;background:#262331;overflow-y:auto;scrollbar-color:#a88170 #332a33}
+.prDineGrid{background:#f4e7cc;color:#342823;text-align:left;font:500 13px/1.55 system-ui,sans-serif}
+.prDineGrid[data-theme="desert"]{background:#e9e3e2;color:#332732}
+.prDineRoom{position:relative;overflow:hidden;background:#382935;color:#fff3de}
+.prDineRoom svg,.prDineDish svg{width:100%;height:auto;display:block}
+.prDineRoom>div{position:absolute;inset:auto 0 0;padding:32px 14px 7px;background:linear-gradient(transparent,#251b23 88%);text-shadow:0 1px 3px #1b1423}
+.prDineRoom small,.prDinePeople>small{font:800 9px/1.4 system-ui;letter-spacing:.19em;color:#e9b770}.prDineRoom h2{font:800 clamp(19px,4vw,29px)/1.15 system-ui;margin:0}
+.prDineRoom p,.prDineDish p,.prDineAnswer p{margin:4px 0}
+.prDineColumns{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr);gap:9px;padding:9px}
+.prDineDish,.prDinePeople{background:#fffbef;border:1px solid #ba9b77;border-radius:9px;overflow:hidden;color:#342823}
+.prDineGrid[data-theme="desert"] :is(.prDineDish,.prDinePeople){background:#fff7ed;border-color:#b5938a;color:#342932}
+.prDineDish>nav{padding:6px;display:flex;gap:4px;flex-wrap:wrap}
+#overlay .prDining .prDineBtn,#overlay .prDineEntry{background:#6d4737;color:#fff6e7;border:1px solid #573328;border-radius:6px;box-shadow:none;font:750 12px/1.3 system-ui;padding:7px 8px;min-height:36px;touch-action:manipulation}
+#overlay .prDining .prDineBtn{background:#f7edde;color:#392a26;border-color:#d5b692}
+#overlay .prDining .prDineBtn.selected{background:#704434;color:white;border-color:#704434}
+#overlay .prDining .prDineBtn.guide{background:#335b54;color:white;border-color:#335b54}
+.prDineDish>div,.prDinePeople{padding:8px 10px}
+.prDineDish h3,.prDinePeople h3{margin:0;color:inherit;font-size:15px;font-weight:800}
+.prDinePeople>small{color:#78533f}.prDinePeople>.prDineBtn{display:block;width:100%;text-align:left;margin-top:4px}
+.prDineAnswer{margin:5px 0;background:#eaeade;color:#34483b;padding:7px;border-left:3px solid #73877b}
+.prDineGrid footer{padding:3px 9px 10px;display:flex;align-items:center;gap:7px;color:#503e37}
+.prDineGrid footer small{font-size:10px}
+@media(max-width:565px){.prDineColumns{grid-template-columns:1fr}.prDineRoom>div{padding-top:22px}}
+@media(max-height:550px) and (min-width:566px){.prDineRoom svg{height:172px;object-fit:cover}.prDineRoom>div{padding-top:15px}}
 </style>
 <style id="worldRaceUI">
 .shopStaff{position:absolute;right:0;bottom:9%;width:32%;height:80%;pointer-events:none;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
@@ -22397,11 +22425,237 @@ function prParkFollowup(site,i){
   'この広場からなら、'+(site.prCountry?.districts[fuel.zone]||wards[fuel.city*9+fuel.zone][0])+'のスタンドが直線で一番近いよ。'+metresLabel(distance(site.center,fuel.center))+'くらい。週末の遠出はいつもそこで満タンにしてからさ。':
   'この街には今の地図でスタンドが載っていないんだ。この先の給油場所を決めてから出るつもり。']
 }
+// Static, original vector scenery and food. Used only in the optional food-stop panel.
+function prDineRect(x,y,w,h,f,r=0,extra=''){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'" '+extra+'/>'}
+function prDineE(x,y,rx,ry,f,extra=''){return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" '+extra+'/>'}
+function prDineP(d,f,s='none',w=1,extra=''){return '<path d="'+d+'" fill="'+f+'" stroke="'+s+'" stroke-width="'+w+'" stroke-linecap="round" '+extra+'/>'}
+const prDineGrad=(id,stops,x=false)=>'<linearGradient id="'+id+'" x2="'+(x?'100%':'0%')+'" y2="'+(x?'0%':'100%')+'">'+stops.map(([n,c])=>'<stop offset="'+n+'%" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+function prDineRoom(theme,site){
+ const japan=theme==='aoba',warm=prClock()%24>=17||prClock()%24<7;
+ const wood=japan?'#301d1b':'#2c3442',frame=japan?'#57332a':'#596875',bright=japan?'#f9c082':'#ffbca0',sky=japan?(warm?'#89718a':'#78a7b2'):'#6c628b',ground=japan?'#555a48':'#713e3b';
+ const R=prDineRect,E=prDineE,P=prDineP,r=randomStream((site.h^0xd1ae84)>>>0),grad=prDineGrad;
+ let h='<svg viewBox="0 0 780 358" role="img" aria-label="'+(japan?'杉板と真鍮の灯り。大きな窓越しに青葉の山を望む食堂':'鋼と革張りのダイナー。夕暮れの荒野を窓越しに望む')+'" xmlns="http://www.w3.org/2000/svg"><defs>'+
+ grad('dRoomWall',[[0,wood],[62,frame],[100,'#211d24']])+grad('dRoomGlass',[[0,sky],[70,japan?'#c7baa1':'#f0a484'],[100,ground]])+
+ grad('dRoomFloor',[[0,japan?'#3e2b28':'#736b6c'],[100,'#171725']])+grad('dRoomSeat',[[0,japan?'#b9794e':'#c15245'],[65,japan?'#714332':'#833738'],[100,'#321f27']])+grad('dRoomTable',[[0,'#e2b38b'],[30,japan?'#b9794c':'#e7bf9f'],[100,japan?'#7b4936':'#716883']])+
+ '<radialGradient id="dRoomLight"><stop stop-color="#ffe4a3" stop-opacity=".53"/><stop offset="100%" stop-color="#ffa35d" stop-opacity="0"/></radialGradient><clipPath id="dRoomW">'+R(143,69,497,158,'white',japan?1:21)+'</clipPath></defs>';
+ h+=R(0,0,780,358,'url(#dRoomWall)')+P('M0 60L143 69V228L0 288Z',japan?'#442723':'#4b4e59')+P('M640 70L780 52V282L640 227Z',japan?'#58352a':'#5a5867');
+ for(let i=0;i<23;i++){const x=13+i*34;h+=P('M'+x+' 2L'+(x+8)+' 65','none',japan?'#674036':'#465365',1.2)}
+ h+=P('M0 314 L142 226 H640 L780 314 V358 H0Z','url(#dRoomFloor)');
+ for(const x of [20,149,248,350,450,550,650,760])h+=P('M'+(355+x*.1)+' 228L'+x+' 358','none',japan?'#956854':'#d1aca1',1.05,'opacity=".54"');
+ for(const y of [246,274,311,352])h+=P('M0 '+y+'H780','none',japan?'#785243':'#96909a',japan?1:1.9,'opacity=".58"');
+ h+=R(135,60,513,175,'#171d22',japan?3:26)+R(140,65,503,165,japan?'#9c6f51':'#b8bbb5',japan?4:23);
+ h+='<g clip-path="url(#dRoomW)">'+R(143,69,498,158,'url(#dRoomGlass)')+
+ E(japan?492:556,japan?114:137,japan?25:31,japan?25:31,warm||!japan?'#ffd39a':'#f6f1d9','opacity=".84"')+
+ P(japan?'M130 174L185 139 221 152 296 96 350 141 405 113 451 137 486 123 545 152 577 112 622 143 643 138V230H130Z':'M134 187L164 165H208L224 145H268L280 155H302L331 183 391 180 433 159H448L465 165 471 176 530 174 550 187 600 178 650 147V230H134Z',japan?'#607e82':'#82525e')+
+ P(japan?'M140 199L183 162 227 177 266 144 291 159 326 148 366 176 436 154 478 178 520 169 556 176 597 151 635 168V229H136Z':'M140 200L229 190 300 198 342 180 428 198 523 183 601 194 643 181V230H140Z',ground)+
+ P(japan?'M140 219Q250 204 303 219T459 217Q554 197 646 208V230H140Z':'M140 212Q304 201 464 220Q586 220 655 200V229H140Z',japan?'#526b64':'#a3644a')+
+ P(japan?'M149 218Q232 206 279 213Q329 222 376 211':'M393 226 Q492 206 651 202','none',japan?'#87a2a1':'#d5a583',2);
+ for(let i=0;i<42;i++){
+  const x=143+r()*497|0,y=179+r()*41|0,j=2+r()*5|0;
+  h+=japan?P('M'+x+' '+y+'l'+(-j*1.3)+' '+(j*2)+'h'+(j*2.6)+'z',i%3?'#3a544b':'#658267','none',1,'opacity=".8"'):
+   E(x,y,j*.9,j*.33,i%3?'#583944':'#936047','opacity=".62"');
+ }
+ h+=P('M149 84L239 70H352L186 153Z','#fff','none',1,'opacity=".085"')+P('M473 193L635 120V108L458 190Z','#fff','none',1,'opacity=".075"')+'</g>';
+ for(const x of japan?[143,251,376,507,638]:[143,392,638])h+=R(x,69,japan?6:5,159,wood,1)+R(x+2,72,1,150,bright,0,'opacity=".35"');
+ h+=R(125,227,532,10,japan?'#624335':'#6c707a',4)+R(128,226,525,2,bright,0,'opacity=".62"');
+ // Side cabinet, ceramics in the mountain room, enamel counter in the desert.
+ h+=R(19,150,104,95,japan?'#272326':'#414f50',5)+R(23,154,96,81,japan?'#332626':'#2b3a3d')+R(14,238,116,10,frame,3);
+ for(let i=0;i<4;i++){const x=29+i*23;h+=R(x,164,12,17,japan?'#b0b2a0':'#d9c284',3)+E(x+6,164,6,2.4,japan?'#c8c4a9':'#ead3ab')+
+ E(x+7,205,11,4,japan?'#ab7a4c':'#dec092')+R(x,201,12,4,japan?'#d3975d':'#c6beb4')}
+ h+=R(654,134,95,68,japan?'#79523f':'#6b4857',5)+R(658,138,87,60,japan?'#ead5a1':'#222934',2);
+ h+='<text x="702" y="160" fill="'+(japan?'#5c4134':'#ffac92')+'" text-anchor="middle" font-size="10" font-family="sans-serif" letter-spacing="2">'+(japan?'峠の台所':'LAST LIGHT')+'</text><text x="702" y="179" fill="'+(japan?'#5c4134':'#facda4')+'" text-anchor="middle" font-size="8" font-family="sans-serif">'+(japan?'山側の窓席':'COFFEE & GRILL')+'</text>';
+ h+=P('M30 328Q28 285 45 261H188Q215 264 215 294V358H20Z','url(#dRoomSeat)',wood,3)+P('M571 358V286Q572 261 604 256H747Q762 266 765 293L780 358Z','url(#dRoomSeat)',wood,3)+
+ P('M23 291H194M583 288H759','none',bright,2,'opacity=".51"');
+ for(const x of [55,85,115,145,175,608,638,668,698,728])h+=P('M'+x+' 267v17','none',wood,1.4,'opacity=".49"');
+ h+=P('M259 307L493 307L583 358H195Z','url(#dRoomTable)',wood,2)+P('M267 313L222 358M281 321L253 358M472 316L516 358M305 318L289 356','none',frame,1.25,'opacity=".64"');
+ for(const x of [192,388,596]){
+  const y=x===388?54:43;h+=E(x,y+33,115,76,'url(#dRoomLight)')+P('M'+x+' 0V'+(y-11),'none','#272127',2)+P('M'+(x-26)+' '+(y+10)+'q13 -25 26 -25t26 25z',japan?'#c58a55':'#7c8992',wood,1)+E(x,y+10,25,4,'#fce7b7')+E(x,y+10,14,2,'#fff4c8')
+ }
+ return h+'</svg>'
+}
+function prDineFood(theme,dish){
+ const R=prDineRect,E=prDineE,P=prDineP,japan=theme==='aoba',r=randomStream(9104+dish*114+(japan?88:0)),G=prDineGrad;
+ let h='<svg viewBox="0 0 720 283" role="img" aria-label="'+(japan?dish?'陶器の皿に盛った焼き野菜カレーと温泉卵':'湯気の立つ醤油ラーメン。焼き豚、煮玉子、青ねぎ':'')+'" xmlns="http://www.w3.org/2000/svg"><defs>'+
+ G('dFoodCloth',[[0,japan?'#9e714c':'#433947'],[58,japan?'#825438':'#635052'],[100,'#40303b']])+G('dFoodRim',[[0,'#fff2d2'],[52,'#dbd2b7'],[100,'#94857d']])+
+ G('dFoodBroth',[[0,'#e39143'],[65,'#aa592a'],[100,'#764137']])+G('dFoodCurry',[[0,'#ae682e'],[65,'#714430'],[100,'#492c27']])+
+ G('dFoodEgg',[[0,'#fff4d7'],[92,'#eddeac'],[100,'#d9ba88']])+G('dFoodBread',[[0,'#fcd07c'],[46,'#db8b3c'],[100,'#9b4824']])+
+ G('dFoodPink',[[0,'#dca18b'],[53,'#a75b4d'],[100,'#753a33']])+G('dFoodCoffee',[[0,'#ba7250'],[100,'#4c302c']])+
+ '<radialGradient id="dFoodShadow"><stop stop-opacity=".65" stop-color="#231d21"/><stop offset="100%" stop-color="#271d20" stop-opacity="0"/></radialGradient></defs>';
+ h=h.replace('aria-label=""','aria-label="'+(dish?'林檎のパイとバニラアイス':'焼き目のあるバーガーとハーブポテト')+'"');
+ h+=R(0,0,720,283,'url(#dFoodCloth)');
+ if(japan){
+  for(let i=0;i<48;i++){const x=r()*720|0,y=r()*283|0,span=18+r()*159|0;h+=P('M'+x+' '+y+'q5 -2 '+span+' -3','none',i%4===0?'#ecd69a':'#38251d',i%4===0?.8:.45,'opacity=".19"')}
+  h+=P('M0 60L5 159 176 266 197 83Z','#49343c','none',1,'opacity=".75"');
+  for(let i=0;i<7;i++)h+=P('M'+(3+i*23)+' '+(65+i*2)+'l-16 157','none','#c89d76',.8,'opacity=".33"');
+ }else{
+  h+=P('M6 48L175 29 220 261 21 273Z','#b2aca0','none',1,'opacity=".75"');
+  for(let i=0;i<13;i++)h+=P('M'+(12+i*12)+' '+(51-i*1.2)+'l29 204','none',i%2?'#936364':'#f1e6ce',i%3===0?1.65:.6,'opacity=".39"');
+ }
+ h+=E(367,184,244,100,'url(#dFoodShadow)');
+ if(japan&&!dish){
+  h+=P('M177 132Q185 240 350 258Q511 255 537 134Z','#4c2730','#39232b',4)+
+  E(357,139,184,92,'#c17c55','stroke="#422a30" stroke-width="5"')+
+  E(357,136,176,85,'#3e3135','stroke="#edba88" stroke-width="1.5"')+
+  E(357,138,156,70,'url(#dFoodBroth)','stroke="#805549" stroke-width="2"');
+  for(let i=0;i<66;i++){
+   const an=r()*Math.PI*2,rad=r()*.89,x=Math.round(357+Math.cos(an)*154*rad),y=Math.round(138+Math.sin(an)*67*rad);
+   h+=E(x,y,.9+r()*2.9,.5+r()*1.15,i%4?'#ffba69':'#f9d498','opacity=".43"');
+  }
+  for(let i=0;i<45;i++){const x=236+r()*182|0,y=111+r()*73|0;
+   h+=P('M'+x+' '+y+'q14 -17 30 -3t22 2','none',i%3?'#e9b365':'#ffcb78',.85+r()*1.35,'opacity=".81"');
+  }
+  h+=P('M213 128l2 -58 45 -2 17 53z','#3f503c','#26342e',2)+P('M223 101l41 3M229 83l30 -2','none','#78866d',1.5,'opacity=".8"');
+  for(const [x,y,a] of [[425,105,16],[405,116,9],[437,136,18]]){
+   h+='<g transform="rotate('+a+' '+x+' '+y+')">'+E(x,y,33,19,'url(#dFoodPink)','stroke="#703a2c" stroke-width="1.4"')+
+    P('M'+(x-20)+' '+y+'q14 -16 37 -1t-8 11q-9 -6 3 -8','none','#e8ad87',2.4,'opacity=".86"')+'</g>'
+  }
+  h+=E(286,164,31,22,'url(#dFoodEgg)','stroke="#bc9d6a" stroke-width="1.2" transform="rotate(-23 286 164)"')+
+   E(282,167,19,13,'#efaa44','transform="rotate(-23 282 167)"')+E(276,164,8,3,'#ffcf69','opacity=".52"');
+  for(let i=0;i<22;i++){const x=332+r()*54|0,y=97+r()*29|0;h+=E(x,y,2.6,1.4,'none','stroke="'+(i%3?'#79a354':'#bad474')+'" stroke-width="1.45"')}
+  for(const x of [320,359,400])h+=P('M'+x+' 101c-20 -28 26 -33 2 -58q-4 -11 7 -22','none','#fff8e3',2,'opacity=".35"');
+ }else{
+  h+=E(360,162,186,87,'url(#dFoodRim)','stroke="#f7dec6" stroke-width="2"')+
+   E(360,153,165,69,'#e3ceaa','stroke="#997e65" stroke-width="2"')+E(360,150,156,64,'#eed9b8');
+  if(japan){
+   h+=P('M209 157Q230 104 318 100L363 119 367 194Q255 222 208 159Z','#eee3c5')+
+    P('M346 108Q451 77 500 128Q541 186 441 204Q391 216 363 194L350 172Z','url(#dFoodCurry)','#974d32',1);
+   for(let i=0;i<105;i++){const x=225+r()*126|0,y=107+r()*90|0;
+    if(((x-285)/71)**2+((y-153)/49)**2<1)h+=E(x,y,1+r()*2,1,i%4?'#fff0d4':'#d4c29c','transform="rotate(19 '+x+' '+y+')"')
+   }
+   for(const [x,y,f] of [[418,128,'#baa139'],[456,135,'#d77838'],[416,176,'#d18440'],[452,182,'#6b8950'],[484,157,'#cb9044'],[392,139,'#6d8c45']]){
+    h+=P('M'+(x-13)+' '+y+'l12 -8 12 5 2 10 -14 6 -12 -6z',f,'#59392c',2);
+    h+=P('M'+(x-8)+' '+y+'l13 -4','none','#ffd886',2,'opacity=".63"')
+   }
+   h+=E(350,163,30,21,'#f6e5c4','stroke="#d7bc9e" stroke-width="1.6"')+E(350,162,13,12,'#f1ac43')+E(346,157,6,3,'#ffd883','opacity=".68"')
+  }else if(!dish){
+   for(let i=0;i<18;i++){
+    const x=430+r()*50|0,y=104+r()*62|0;h+=R(x,y,39-r()*14,9,i%3===0?'#be7738':'#edb66c',2,'stroke="#a86b43" stroke-width="1" transform="rotate('+(-43+r()*85)+' '+x+' '+y+')"')
+   }
+   h+=P('M228 159Q274 145 391 157L386 180Q356 204 263 187Q229 179 228 159Z','url(#dFoodBread)','#6b382c',2)+
+    P('M220 151Q248 132 392 143Q407 151 393 163Q362 179 257 169Q215 165 220 151Z','#5c3729','#3d2925',2)+
+    P('M226 141q23 6 40 6l40 23 37 -25 36 2 18 -10z','#ffc657')+
+    P('M220 131q33 -9 71 0t103 -4l-1 14q-39 14 -65 3t-70 2q-29 0 -38 -15z','#a74535')+
+    P('M218 119q14 -8 28 0l16 -6 22 4 19 -7 30 8 21 -7 24 7 20 -3 -6 14 -33 6 -23 -3 -23 9 -31 -9 -31 3 -24 -7z','#799953','#4f6c3d',1.5)+
+    P('M221 117Q235 53 305 51Q369 51 389 95L400 119Q358 137 265 130Z','url(#dFoodBread)','#9b522d',2)+
+    P('M244 98Q266 71 315 71T368 90','none','#ffdc96',3,'opacity=".49"');
+   for(let i=0;i<37;i++){const x=238+r()*141|0,y=69+r()*51|0;if(((x-310)/74)**2+((y-100)/35)**2<.93)h+=E(x,y,1.8+.7*r(),.8,'#fff0c5','transform="rotate('+(-48+r()*79)+' '+x+' '+y+')"')}
+   h+=E(448,174,24,11,'#b18b73')+E(448,171,20,10,'#f5ddbf')+E(448,171,14,7,'#a94633');
+  }else{
+   h+=P('M265 161l156 -61 39 65 -55 27 -139 -14z','#966044','#593738',2)+
+    P('M265 157L421 83l45 70q-28 19 -71 27z','url(#dFoodBread)','#a96937',2)+
+    P('M270 170l27 -3 18 5 26 -3 20 5 21 -2 20 5 29 -11 13 -3','none','#deb67c',3);
+   const pieR=randomStream(47118);
+   for(let i=0;i<42;i++){const x=276+169*pieR()|0,y=88+83*pieR()|0;if(y>161-(x-269)*.43&&y<161+(x-274)*.08&&x<420+(y-90)*.61)h+=E(x,y,1.4+pieR()*1.7,.7,i%4?'#bf7a3e':'#fdd88e')}
+   for(const [x,y] of [[450,106],[475,117],[453,131]])h+=E(x,y,24,18,'url(#dFoodEgg)','stroke="#bea487" stroke-width="1.1"')+P('M'+(x-12)+' '+y+'q17 -11 25 -1','none','#fff5df',2,'opacity=".78"');
+   h+=P('M321 145q17 -10 30 -9m10 0q12 -9 27 -12m8 2q13 -10 23 -12','none','#824535',2,'opacity=".73"');
+  }
+ }
+ // Cup, garnish and utensils stay beyond the dish's silhouette.
+ h+=E(567,94,62,29,'url(#dFoodShadow)')+E(600,77,15,10,'none','stroke="#cdb699" stroke-width="5"')+
+  P('M540 66Q542 104 570 104Q593 103 595 68Z',japan?'#7e9587':'#ece1bf','#6e524e',1.5)+E(567,69,28,13,'url(#dFoodRim)')+
+  E(567,69,22,10,'url(#dFoodCoffee)')+P('M553 71q9 -9 22 -2q-8 5 -16 4','none',japan?'#d59e78':'#f2c281',1.4,'opacity=".7"');
+ for(let i=0;i<(japan?2:1);i++)h+=P('M'+(520+i*16)+' '+(238+i*6)+'l143 -42','none','#372a33',japan?6:9,'opacity=".5"')+
+  P('M'+(516+i*15)+' '+(231+i*6)+'l145 -40','none',japan?'#edb587':'#c8c4ba',japan?4:5);
+ return h+'</svg>'
+}
+const prDineProfiles={
+ aoba:{name:'峠の台所',sub:'炙った木の香りと、山を望む窓席。',mark:'AOBA / MOUNTAIN TABLE',
+  dishes:[['醤油ラーメン','鶏の醤油だしに、炙った焼き豚と半熟煮玉子。'],['焼き野菜カレー','甘い焼き目の野菜と、白いご飯。温泉卵を崩してどうぞ。']],
+  sources:[['店主におすすめを聞く','店主・砂原','あの道は午後になると木立の奥まで光が入るんだ。「{name}」って書いておけば地図で迷わないよ。'],['窓際の常連に話しかける','窓際の常連・古瀬','私は帰る前に必ず「{name}」へ寄る。峠でアクセルを入れっぱなしだと、思ったより燃料を食うからね。'],['隣のテーブルの会話','隣の席・二人連れ','「次、どこで手を伸ばそうか」「{name}はどう？ 缶のお茶が冷めるまで、あそこでぼんやりしたいな」']]
+ },
+ desert:{name:'LAST LIGHT DINER',sub:'クロームの縁取りと赤革のシート。窓の向こうに長い道。',mark:'ROADSIDE / LAST LIGHT',
+  dishes:[['グリドルバーガー','鉄板で焼いたビーフ、溶けたチェダー。ハーブのポテト添え。'],['焼き林檎のパイ','香ばしく焼いた生地と温かい林檎。バニラアイスを添えて。']],
+  sources:[['カウンターで店主に聞く','カウンターのルー','皿を置く音が消えるくらい静かな場所がある。「{name}」。寄り道を一つ選ぶなら、俺はそこだね。'],['旅の途中の客と話す','旅の客・エヴァ','車で遠回りする日は「{name}」を覚えてる。道に迷っても、看板が見えるとほっとするよ。'],['隣のブースから聞こえた話','隣のブース・整備帰りの客','「直したばっかりなのに、また妙な音だ」「急ぐなよ。『{name}』がこの辺だ。先に見てもらおう」']]
+ }
+};
+// Tied to already generated parking facilities: no change to world generation or save.
+function prDineTheme(s){return !world.country&&s?.prRestArea&&s.prRestArea!=='camp'?(s.city===0?'aoba':[1,5].includes(s.city)?'desert':''):''}
+function prDineAllowed(s){return !!(g&&s&&inShop()===s&&prDineTheme(s)&&prCanCamp(g)&&!g.prFreight&&!prFreightPending(save.social))}
+function prDineExitPose(s){
+ const h=s.enterH,q=world.ways[h];
+ const p=driver(h,Math.max(world.nodes[q.to].r+.1,siteLeft(s,h)-LOT_APPROACH-PR_REST.merge),s.side*(h&1?-1:1)*Math.max(PR_LANE_OUT,q.road.width-2.55));
+ p.prCivicWallet=g.prWallet;return p
+}
+function prDineLeads(s,key){
+ const p=prDineExitPose(s);
+ const allowed=city=>prCivicCanTravel(save)||cities[city][0]===cities[0][0];
+ const near=arr=>arr.map(x=>({x,n:distance(s.center,x.center)})).sort((a,b)=>a.n-b.n).slice(0,14).map(o=>o.x);
+ const siteLead=predicate=>{
+  const target=near(world.sites.filter(x=>x!==s&&x.city===s.city&&predicate(x))).find(x=>allowed(x.city)&&siteRoute(p,x));
+  return target?{name:prService(target)[0],site:target.id}:null
+ };
+ const native=world.excursions.filter(x=>['beach','gravel','sand','drylake','deepSnow','field','tarmac'].includes(x.kind));
+ const registered=(world.prPhotoStops||[]).filter(x=>Number.isInteger(x.id)&&Number.isInteger(x.h));
+ const excursions=[...registered,...native].filter(x=>x.city===s.city&&world.nodes[x.id]&&allowed(world.nodes[x.id].city)&&x.h!==s.h);
+ // Prefer a registered attraction with a reachable roadside photo cue, then
+ // a legacy excursion that actually fits the stock camera's stop radius.
+ const nearest=excursions.map(x=>{
+  const n=world.nodes[x.id];
+  const stop=pose(driver(x.h,n.r+.9));
+  const named=registered.includes(x);
+  const within=named?Math.hypot(stop.x-x.x,stop.z-x.z)<(x.radius??32):distance(stop,n)<28.3;
+  return {x,n:distance(s.center,n),rank:within?(named?0:1):2};
+ }).sort((a,b)=>a.rank-b.rank||a.n-b.n);
+ const travel=nearest.map(o=>o.x).find(x=>route(p,x.id,x.h,true).length);
+ const ordered=[travel?{name:travel.name,id:travel.id,h:travel.h}:null,key==='aoba'?siteLead(x=>x.type===5):siteLead(x=>x.prRestArea),key==='aoba'?siteLead(x=>x.prRestArea):siteLead(x=>x.type===4)];
+ const alternatives=near(world.sites.filter(x=>x!==s&&x.city===s.city&&[0,1,4,5,6].includes(x.type)));
+ const fallbackLines=key==='aoba'?['この窓から先が下りだよ。帰りは「{name}」を目印にすると分かりやすい。','この前は「{name}」に寄ってから帰ったよ。曲がる場所を聞かれたらいつもそこを教えるんだ。','「帰りに寄れる場所あったっけ」「{name}。名前を忘れないうちに控えておこう」']:['道を戻るなら「{name}」の看板を覚えておくといい。夕方でも探しやすいよ。','私は「{name}」を次の寄り道にしたよ。今日は予定を詰め込みすぎないことにしたんだ。','「先に行き先を決めようよ」「じゃあ『{name}』。この辺の道なら、その名前で通じるよ」'];
+ const picked=new Set(ordered.filter(x=>x?.site).map(x=>x.site));
+ return ordered.map((x,i)=>{
+  if(x)return x;
+  const f=alternatives.find(y=>!picked.has(y.id)&&allowed(y.city)&&siteRoute(p,y));if(!f)return null;
+  picked.add(f.id);return {site:f.id,name:prService(f)[0],line:fallbackLines[i]}
+ });
+
+}
+let prDineVisit=null;
+function prDineRender(s){
+ const d=prDineVisit,profile=prDineProfiles[d.key],dish=profile.dishes[d.dish];
+ const text=phTxt,block=g.prTask?'依頼中のため、行き先は変更できません。':'';
+ const heading='<header class="prDineRoom">'+prDineRoom(d.key,s)+'<div><small>'+text(profile.mark)+'</small><h2>'+text(profile.name)+'</h2><p>'+text(profile.sub)+'</p></div></header>';
+ const choices=profile.dishes.map(([name],i)=>btn('dine.dish.'+i,name,'prDineBtn'+(d.dish===i?' selected':''))).join('');
+ const plate='<div class="prDineDish"><nav aria-label="食事を選ぶ">'+choices+'</nav>'+prDineFood(d.key,d.dish)+'<div><h3>'+text(dish[0])+'</h3><p>'+text(dish[1])+'</p></div></div>';
+ const room='<div class="prDinePeople"><small>LOCAL NOTES</small><h3>この辺りの話</h3>'+profile.sources.map(([prompt,who,quote],i)=>{
+  const lead=d.leads[i],isOpen=d.talk===i,row=btn('dine.talk.'+i,text(prompt),'prDineBtn'+(isOpen?' selected':''));
+  if(!isOpen)return row;
+  const line=lead?(lead.line||quote).replace('{name}',lead.name):'この街番号だと、今はここから案内できる行き先が見当たらないよ。';
+  return row+'<div class="prDineAnswer" role="status"><b>'+text(who)+'</b><p>'+text(line)+'</p>'+
+   (lead&&!block?btn('dine.guide.'+i,text(lead.name)+'へナビ','prDineBtn guide'):(block?'<small>'+text(block)+'</small>':''))+'</div>'
+ }).join('')+'</div>';
+ const aid=btn('dine.back','‹ 駐車場に戻る','prDineBtn')+'<small>自由な寄り道。時間や所持金、走行性能は変わりません。</small>';
+ const before=overlay.querySelector('.prDining .inner')?.scrollTop||0;
+ sheet('dining','道路沿いの食事処','<div class="prDineGrid" data-theme="'+d.key+'">'+heading+'<div class="prDineColumns">'+plate+room+'</div><footer>'+aid+'</footer></div>','prDining');
+ overlay.querySelector('.prDining .inner').scrollTop=before;
+}
+function prDineAction(action,id){
+ const s=inShop();if(!prDineAllowed(s))return;
+ if(action==='open'){
+  if(panel!=='restArea')return;
+  const key=prDineTheme(s);prDineVisit={key,site:s,world,dish:0,talk:-1,leads:prDineLeads(s,key)};prDineRender(s);return
+ }
+ const d=prDineVisit;if(panel!=='dining'||!d||d.site!==s||d.world!==world)return;
+ const i=Number(id);
+ if(action==='back'){prDineVisit=null;prRestStation(s);return}
+ if(action==='dish'&&[0,1].includes(i)){d.dish=i;prDineRender(s)}
+ if(action==='talk'&&[0,1,2].includes(i)){d.talk=i;prDineRender(s)}
+ if(action==='guide'&&i===d.talk&&!g.prTask){
+  const lead=d.leads[i];if(!lead)return;
+  const departure=prDineExitPose(s);
+  const destinationSite=lead.site?siteById(lead.site):null;
+  const valid=destinationSite?!!siteRoute(departure,destinationSite):!!route(departure,lead.id,lead.h,true).length;
+  if(!valid)return;
+  // Parking exit resets 'via'. Set the validated lead only after the real exit starts.
+  prDineVisit=null;close();
+  if(destinationSite?setSite(g,lead.site):setDestination(g,lead.id,lead.h,lead.name)){
+   hud(true);toast(lead.name+' ・ 出庫後に案内');
+  }
+ }
+}
 function prRestStation(site,speaker=-1){
  if(!site?.prRestArea||!g||inShop()!==site)return;
  const roster=prRestRoster(site),seen=new Set(save.prRestChats);
  const welcome=phCard(site.restName,'無料駐車場・24時間 ／ 駐車区画 A01 ／ トイレ・休憩ベンチ',
-  phBtn('sleep.0','車中泊 ・ 4時間','phGo',!prCanCamp(g))+btn('close','本線へ出る','phBtn'));
+  phBtn('sleep.0','車中泊 ・ 4時間','phGo',!prCanCamp(g))+(prDineAllowed(site)?btn('dine.open','併設の食事処へ','prDineEntry'):'')+btn('close','本線へ出る','phBtn'));
  const people=roster.map((driver,i)=>{
   const chatting=i===speaker&&prCanCamp(g);
   let card=phCard(phTxt(driver.name),phTxt(driver.status),
@@ -23169,6 +23423,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    else phSleep(b==='hotel'?2:b==='motel'?1:0);
    break
   }
+  case 'dine':prDineAction(b,c);break;
   case 'civicStart':if(!g)start('free');prPhone('civic');break;
   case 'civicDesk':civicDesk(civicRaw(b));break;
   case 'civicGarage':civicGarage(civicRaw(b));break;
@@ -23751,11 +24006,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.66';
+  document.title='ポケットラリー WORLD 2.10.67';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.66',button=el('worldUpdate');
+   const here='2.10.67',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

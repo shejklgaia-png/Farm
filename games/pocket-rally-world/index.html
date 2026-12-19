@@ -1565,9 +1565,9 @@ function prGrade(rgb,night){
    const emissive=(r===252&&g===108&&b===108)||(r===84&&g===228&&b===172)||(r===236&&g===140&&b===252)||r>=244&&g>160&&b<148||g>=236&&b>=236&&r<140||r>=244&&b>=156&&g<=100;
    const lum=emissive?.095:r>228&&g<108||r>236&&g>240&&b>224?.61:1;
    let u=n*lum;
-   r=Math.min(255,r*(1-u*.88)+3*u+warm*.11*r);
-   g=Math.min(255,g*(1-u*.83)+5*u);
-   b=Math.min(255,b*(1-u*.74)+12*u-warm*.12*b);
+   r=Math.min(255,r*(1-u*.909)+3*u+warm*.11*r);
+   g=Math.min(255,g*(1-u*.861)+5*u);
+   b=Math.min(255,b*(1-u*.788)+12*u-warm*.12*b);
    prPalette[i]=0xff000000|r|(g<<8)|(b<<16)
   }
   prLutTime=level
@@ -1603,9 +1603,9 @@ function prLights(c,x,y,w,angle,pitch,o){
  const n=prNight(),ca=Math.cos(angle),front=ca<0;
  if(n<.18||w<4||Math.abs(ca)<.48)return;
  const s=Math.sin(angle),z=Math.abs(ca),m=w/(1+.56*Math.abs(s)),brake=!!o.brake;
- const hue=front?'255,245,202':'255,42,20';
+ const hue=front?'255,250,230':'255,59,40';
  const radius=Math.max(2,Math.min(m,pos?.w||m)*(front?.209:brake?.175:.125));
- c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=Math.min(1,n*1.65-.17)*(z-.35)*(front?1.55:1.28);
+ c.save();c.globalCompositeOperation='lighter';c.globalAlpha*=Math.min(1,n*1.65-.17)*(z-.35)*(front?1.78:brake?1.89:1.52);
  for(let i of isBike(o)?[0]:[-1,1]){
   const bulb=pos?.pair?.[i>0?1:0];
   if(!bulb&&(pitch>(front?.74:.58)||z<(front?.73:.87)))continue;
@@ -12105,7 +12105,7 @@ const PRGPU = (() => {
    bool emissive=(r==252.&&g==108.&&b==108.)||(r==84.&&g==228.&&b==172.)||(r==236.&&g==140.&&b==252.)||(r>=244.&&g>160.&&b<148.)||(g>=236.&&b>=236.&&r<140.)||(r>=244.&&b>=156.&&g<=100.);
    float lum=emissive?.095:((r>228.&&g<108.)||(r>236.&&g>240.&&b>224.)?.61:1.);
    float u=night*lum,warm=night*(1.-night)*4.;
-   c=floor(min(vec3(255.),vec3(r*(1.-u*.88)+3.*u+warm*.11*r,g*(1.-u*.83)+5.*u,b*(1.-u*.74)+12.*u-warm*.12*b)))/255.;}
+   c=floor(min(vec3(255.),vec3(r*(1.-u*.909)+3.*u+warm*.11*r,g*(1.-u*.861)+5.*u,b*(1.-u*.788)+12.*u-warm*.12*b)))/255.;}
    if(hazeAmount>0.){float k=sceneK(bitsAt(ivec2(gl_FragCoord.xy))),x=k*hazeFalloff;c=mix(c,hazeTint,clamp(hazeAmount/(1.+x*x),0.,1.));}
    outColor=vec4(c,1.);}
   `);
@@ -16046,14 +16046,14 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     for(const o of list)if(o.type==='lamp'){
      const k=F/o.d,x=half+o.side*k,y=horizon+(eyeY-o.y)*k;
      if(o.d<2||o.d>108*scale)continue;
-     PRGPU.glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,191,0xff9edaff,power);
-     if(o.d<(low?40:54))PRGPU.glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,107,0xff8ed2fe,power)
+     PRGPU.glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff,power);
+     if(o.d<(low?40:54))PRGPU.glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe,power)
     }
    }
    let beam=null;
    if(cam.focus&&focus&&(darkness>.18||cam.inside)){
     const angle=streetBearing(cam.focus.a,cam.skew||0)-cam.a;
-    beam={horizon,eye,F,bend,d:focus.d,x:focus.x,u:sin(angle),v:cos(angle),intensity:cam.inside?.74:min(1,(darkness-.18)*2.45)}
+    beam={horizon,eye,F,bend,d:focus.d,x:focus.x,u:sin(angle),v:cos(angle),intensity:cam.inside?.74:(7/6)*min(1,(darkness-.18)*2.45)}
    }
    PRGPU.lightFinish(beam);
    for(const o of list)if(o.actor){
@@ -16087,14 +16087,14 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    for(const o of list)if(o.type==='lamp'){
     const k=F/o.d,x=half+o.side*k,y=horizon+(eyeY-o.y)*k;
     if(o.d<2||o.d>108*scale)continue;
-    glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,191,0xff9edaff);
-    if(o.d<(low?40:54))glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,107,0xff8ed2fe)
+    glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff);
+    if(o.d<(low?40:54))glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe)
    }
   }
   // Invert the local ground projection per row and transform into vehicle
   // space. The two lamps follow the car, including during a photo orbit.
   if(cam.focus&&focus&&(darkness>.18||cam.inside)){
-   const intensity=cam.inside?.74:min(1,(darkness-.18)*2.45);
+   const intensity=cam.inside?.74:(7/6)*min(1,(darkness-.18)*2.45);
    const angle=streetBearing(cam.focus.a,cam.skew||0)-cam.a,u=sin(angle),v=cos(angle);
    for(let j=max(0,ceil(horizon+eye*F/(focus.d+49)));j<H;j++){
     const k=(j+.5-horizon)/eye,d=F/k,z=d-focus.d;
@@ -21772,11 +21772,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.33';
+  document.title='ポケットラリー WORLD 2.10.34';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.33',button=el('worldUpdate');
+   const here='2.10.34',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

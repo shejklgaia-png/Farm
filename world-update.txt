@@ -1,5 +1,5 @@
-cQP4BLWiPN045PvBv2b8eb8sUKGKnzPxZwJOsGsLeLKUDt9Na+ugaWBH6rpDXtErldZJppzUP0HH/sPkQUIsGf9qOETefkM0lsCeodyBsTdRBMNHrJF9/VZSnVWTyEFzkHOJiu+Df5I7asU1mOOzNMSuvHyQ4AXO0nBKqt5jy7fYXwKsPtEsbgJdB8/RCnXjItJ7j+V9krMJOyN9D0iV7KtMReBUaFPyGHMuk49hfb2ni3uchBDlW5r5kyDtGgoTdClCktntt5XNUeMJ0Kz7u3rp9U2O1uS/PdgJPmO9lXNzZxDTqMG2MgO5XsqJIktkMRJFNG6CZ63/tZmJZK+MPKutXxC4OCln0xWkU6TVRMEdVsAfgbS6GEKF4hvsPwLaCI2Xru/e/UORIp1KNxBu3jOH8zNRa6mpPrJNG98fcFvILU9diyNwjOpXh7UoS2uANa+mJ8iTsZNXR/2+DBzq/u1qc4+DnLL35u4ouzN9nHx1TSefY3pBAGCb2tS1opF6
-WORLD2 2.10.45
+YmXfUWFm38rh0XhvDaIQnC2FHldnwYVjSt+Xp32IXqL/tsxAYK97FNt5IkDzL1KfI077f8gk7VUoMkcDejDY3vmBFuuo4d4AIM7Vi6Ddzb1/4++nibXt5R9BYZL3YRvbHIdflDX4acT5/xBzGwmnBd8yRo8gw9c9CZl043OuovPCdgGtyIBTDO35UAyJh+pu4OsyKYVHPZ9sMkkeH3/S6lfHxHkuUagcrIMV939wEdDHxc7SDEwJOKqyXlbDABt7YzwNnMFseeGv3HkUZyfRlGleQsn1TqybHUiD5Kt5kzmC6R9qrZ7Tgwgmk2hOvFgEjQA/3ei6IAt1jjGyFjEuLwu79PKiZEXgKAjrkREA9A0MGrUHspOReGq0MhBlbZu21hIeHiWgi+oTXTre6atOTblJqHRjB7oxSTWjMqEb3/Rynji/oHtQV0tqRFR+OKrxuLviv7SM5oG5oAS4fN4tv0+0CxsLTR6iVo1WSpZBUkvsy4yp6k/QqxZEd/y/uime
+WORLD2 2.10.46
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -4703,9 +4703,9 @@ function defaults(n){
 }
 function tune(o){
  const f=o.prid!=null?prStats(o):fleet.find(v=>v[0]===o.body);
- const top=(o.prZaDrySump?-3:0)+(o.prKazamiGear?8:0)+f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
- const accel=(o.prZaDrySump?4:0)+(o.prWinterIntake?2:0)+(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
- const brake=(o.prKazamiBrake?3:0)+f[5]+[0,7,15][o.brake]+[0,3,-2][o.wheels];
+ const top=(o.prLibRatio?-4:0)+(o.prZaDrySump?-3:0)+(o.prKazamiGear?8:0)+f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
+ const accel=(o.prLibRatio?3:0)+(o.prZaDrySump?4:0)+(o.prWinterIntake?2:0)+(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
+ const brake=(o.prLibStops?3:0)+(o.prKazamiBrake?3:0)+f[5]+[0,7,15][o.brake]+[0,3,-2][o.wheels];
  const grip=(o.prWinterDampers?6:0)+f[6]+[0,12,-8][o.wheels]+[0,8,-6][o.wing];
  const lo=64+[0,7,-12][o.wheels], hi=146+[0,-13,17][o.wheels]+[0,6,-3][o.wing];
  return {top:top+(o.series===1?16:o.series===2?5:0),accel:accel+(o.series===1?3:o.series===2?5:0),
@@ -4870,6 +4870,8 @@ function prRestoreCarSetup(o,record){
  if(record.prWinterIntake===true)o.prWinterIntake=true;
  if(record.prZaSealedHubs===true)o.prZaSealedHubs=true;
  if(record.prZaDrySump===true)o.prZaDrySump=true;
+ if(record.prLibStops===true)o.prLibStops=true;
+ if(record.prLibRatio===true)o.prLibRatio=true;
  for(const k in parts)if(Number.isInteger(record[k])&&parts[k][1][record[k]])o[k]=record[k];
  for(const k of ['hp','fuel','odo'])if(Number.isFinite(record[k]))o[k]=clamp(record[k],0,k==='odo'?1e10:100);
  return o;
@@ -7728,7 +7730,7 @@ function finish(g,win,reason){
  if(g.done)return;
  const rank=!win?0:g.quality>=90&&g.hurt===0?3:g.quality>=65&&g.hurt<=2?2:1;
  const b=g.s.body,bonus=g.mode==='taxi'&&b==='bus'||g.mode==='delivery'&&b==='truck'?1.5:g.mode==='delivery'&&b==='pickup'?1.25:1;
- const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:g.rolling&&g.duel.winter&&g.duel.fixed==null&&prWinterKing(g.prWallet)?1.15:g.rolling&&g.duel.za&&g.duel.fixed==null&&prZaKing(g.prWallet)?1.18:1;
+ const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:g.rolling&&g.duel.winter&&g.duel.fixed==null&&prWinterKing(g.prWallet)?1.15:g.rolling&&g.duel.za&&g.duel.fixed==null&&prZaKing(g.prWallet)?1.18:g.rolling&&g.duel.lib&&g.duel.fixed==null&&prLibKing(g.prWallet)?1.16:1;
  const reward=win&&(!g.rolling||g.duel.fixed==null)?Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)*districtBonus):0;
  g.earned+=reward;
  const xp=g.rolling&&win?prRaceEarn(g.prWallet,true,45):0;
@@ -7888,6 +7890,60 @@ function prZaResult(g,win){
   handover:first&&r.route==='direct'?r.connector+'：'+r.connector_line:'',promoted:first&&d.fixed===2,districtName:'ドラケンスバーグ山麓'}
 }
 
+const PRlib=[{"region":"US-LIB","district":"メイン街","tier":1,"rival":"メインライン・メイ","voice":"気さくな一人称「あたし」","personality":"聞き上手だが時間には厳しい","skill":"四つの直角を同じブレーキでそろえる","hobby":"純喫茶の厚切りトースト巡り","connector":"デラ・パイク","relationship":"毎朝の席を取ってくれる店主","scene":"前の走りを見たメイが広場の喫茶前で本人から挑戦し、ゴール後にデラが窓側二席を空けておく","route":"direct","connector_line":"メイが負けるか分からないから、窓側の席は最初から二つ空けたの。","first":"デラの店の前、走ってきた？ あの角、並べて比べたい。","challenge":"広場沿いをひとっ走り。角ごとに声が遠くなるの、好きなんだ。","player_win":"最後の角で抜かれた時、悔しくて笑っちゃった。デラ、あたしのトースト焦げてない？","player_lose":"最後の角で顔に出たよ。次は窓の外なんか見なくていい。","rematch":"今日は先に注文しといた。走ったら、ちょうど焼き上がる。","id":"US-LIB/MAIN/01","latin":"Mainline Mae","connector_latin":"Della Pike","ride":294,"setup":{"paint":"#ff861e","brake":1,"gear":1,"wheels":1,"stripe":2},"slot":"brake","key":"prLibStops","prize":"窓際仕様・四角止めライニング","contact":"新聞の余白を読む","enter":"メイの誘いを受ける"},{"region":"US-LIB","district":"メイン街","tier":2,"rival":"ブロック・リード","voice":"ぶっきらぼうで名詞が多い","personality":"数字には細かいが負けの言い訳はしない","skill":"側道から角へ二段階で姿勢を決める","hobby":"新聞のクロスワード","connector":"ネッド・フィンチ","relationship":"パズル面を回し読みする新聞売り","scene":"練習を終えた直後、ネッドが古い新聞の余白に描かれた裏道を見せ、現地でリードと会う","route":"tip","connector_line":"リードが四文字の答えを残して出た。最後の角で勝つ人、と読んだら字が足りないけど。","first":"パズルは保留。広場で先にお前の癖を読む。","challenge":"入口は俺のもの。奪うなら出口でやれ。","player_win":"途中までは埋めた。最後が空欄だ。新聞よこせ、お前の名前を書く。","player_lose":"二つ目だけ早い。速さは一個余ると邪魔だ。","rematch":"余白は全部埋めた。次はコースを読み直す。","id":"US-LIB/MAIN/02","latin":"Block Reed","connector_latin":"Ned Finch","ride":306,"setup":{"paint":"#3455df","engine":1,"brake":2,"gear":1,"wheels":1,"stripe":1},"slot":"gear","key":"prLibRatio","prize":"余白仕様・短段クロスギア","contact":"新聞の余白を受け取る","enter":"リードに申し込む"},{"region":"US-LIB","district":"メイン街","tier":3,"rival":"アベニュー・ノックス","voice":"呼びかけが丁寧で言い切る","personality":"平等を重んじ、相手の準備を待てる","skill":"広場の直角二つと裏の長い抜けを同じ配分でつなぐ","hobby":"自動人形の修理","connector":"ベティ・スローン","relationship":"人形のネジを分けてくれる時計職人","scene":"技巧派撃破後、時計店の閉店片づけ中に完成車の鍵を預ける話を聞く","route":"tip","connector_line":"いつも人形だけ先に直す人が、今日は広場に合わせて時計を巻いてた。","first":"ノックスです。あなたが来るまで、開始の針を止めておきます。","challenge":"広場の裏でもこちらは待ちません。前も後ろも私の区間です。","player_win":"開幕の針は私が指しました。終わりの針を動かしたのは、あなたです。","player_lose":"広場では並びましたね。長い方の道で借りを返しました。","rematch":"今度は時計を巻いたままにします。私が遅れたら、私の落ち度ですから。","id":"US-LIB/MAIN/03","latin":"Avenue Knox","connector_latin":"Betty Sloane","ride":301,"setup":{"paint":"#303955","engine":2,"gear":1,"brake":2,"wheels":1,"intake":1,"wing":1,"stripe":2,"seat":1,"cabin":3,"steering":2},"slot":null,"key":null,"prize":"時計通り仕様・マスタング Boss302","contact":"時計の伝言を聞く","enter":"ノックスの時計を動かす"}];
+const PRlibDone='district:US-LIB/MAIN:completed',PRlibWon='district:US-LIB/MAIN:won';
+const prLibRoad=w=>!!w&&!world.country&&w.road.city===1&&w.road.zone===0&&!w.road.link&&!w.road.tunnel&&!w.road.prOpen&&!w.road.prTaper;
+const prLibKing=s=>s.social[prKazamiWin(PRlib[2])]===1;
+const prLibReady=(s,i)=>!!PRlib[i]&&prWinterCount(s,PRlibDone)>=[1,3,6][i]&&prWinterCount(s,PRlibWon)>=[1,2,4][i]&&prStreetLevel(s)>=[3,7,12][i]&&(!i||s.social[prKazamiWin(PRlib[i-1])]===1);
+const prLibCache=new WeakMap();
+function prLibPlans(){
+ if(world.country)return null;
+ let cache=prLibCache.get(world);if(cache)return cache;
+ const pool=[],byStart=new Map();
+ function walk(h,legs,goals,visited,distance,turns){
+  const w=world.ways[h],metres=distance+w.len;
+  const route={h:legs[0],legs,goals:[...goals,w.to],metres:Math.round(metres),turns};
+  if(legs.length>=2||w.len>=105){
+   const rows=byStart.get(route.h)||[];
+   rows.push(route);byStart.set(route.h,rows);
+   if(legs.length>=2)pool.push(route)
+  }
+  if(legs.length===4)return;
+  for(const q of w.choices){
+   const n=world.ways[q.h];if(!prLibRoad(n)||q.h===(h^1)||visited.includes(n.to))continue;
+   walk(q.h,[...legs,q.h],route.goals,[...visited,n.to],metres,turns+q.angle)
+  }
+ }
+ world.ways.forEach((w,h)=>{if(prLibRoad(w))walk(h,[h],[],[w.from,w.to],0,0)});
+ const fixed=[], physical=x=>x.legs.map(h=>h>>1).sort((a,b)=>a-b).join(':');
+ for(let i=0;i<3;i++){
+  const overlap=x=>Math.max(0,...fixed.map(f=>x.legs.filter(h=>f.legs.some(y=>(y>>1)===(h>>1))).length));
+  const score=x=>i===0?Math.abs(x.metres-600)+Math.abs(x.turns-135)*.65:i===1?Math.abs(x.metres-850)-x.turns:x.metres*-1;
+  const ranked=pool.filter(x=>!fixed.some(y=>x.h===y.h||physical(x)===physical(y))).sort((a,b)=>overlap(a)-overlap(b)||score(a)-score(b)||a.h-b.h);
+  if(ranked.length)fixed.push(ranked[0])
+ }
+ for(const [h,a] of byStart){const local=a.filter(x=>x.legs.length>=2);byStart.set(h,(local.length?local:a).sort((x,y)=>y.legs.length-x.legs.length||x.metres-y.metres||x.h-y.h))}
+ cache={fixed,byStart};prLibCache.set(world,cache);return cache
+}
+const prLibFixed=i=>prLibPlans()?.fixed[i]||null;
+function prLibResult(g,win){
+ const d=g.duel,s=g.prWallet,r=PRlib[d.fixed];
+ if(!d.fixedLib){
+  if(d.lib&&(win||g.passed===g.goals.length)){
+   s.social[PRlibDone]=Math.min(9999,1+prWinterCount(s,PRlibDone));
+   if(win)s.social[PRlibWon]=Math.min(9999,1+prWinterCount(s,PRlibWon))
+  }
+  return null;
+ }
+ if(!r)return null;
+ const first=win&&s.social[prKazamiWin(r)]!==1;
+ if(first){
+  if(!r.slot&&!prGrantGarageReward(s,r.id,r.ride,r.setup)&&!s.cars.some(o=>o.garageId==='reward:'+r.id))return null;
+  s.social[prKazamiWin(r)]=1
+ }
+ return {name:r.rival,line:win?r.player_win:r.player_lose,prize:first?r.prize:'',
+  handover:first&&r.route==='direct'?r.connector+'：'+r.connector_line:'',promoted:first&&d.fixed===2,districtName:'リバティ・メイン街'}
+}
 const PRkazamiDone='district:JP-AOBA/KAZAMI:random';
 const prKazamiWin=r=>'district:win:'+r.id;
 const prKazamiMeet=r=>'district:met:'+r.id;
@@ -7933,6 +7989,7 @@ function prKazamiOnMarker(g,r){return !!r&&g?.mode==='free'&&g.p.h===r.h&&!g.p.a
 function prKazamiResult(g,win){
  if(!g.rolling||g.duel.phase!=='race')return null;
  const d=g.duel,s=g.prWallet,r=PRkazami[d.fixed];
+ if(d.fixedLib||d.lib)return prLibResult(g,win);
  if(d.fixedZa||d.za)return prZaResult(g,win);
  if(d.fixedWinter||d.winter)return prWinterResult(g,win);
  if(!r){
@@ -7982,11 +8039,15 @@ function acceptDuel(g){
  // Do not recreate the game. The car, traffic, daylight, fuel and camera continue.
  d.trip=g.prTask||g.goal||g.via?{prTask:g.prTask,goal:g.goal,via:g.via,finishRoad:g.finishRoad,
   destinationName:g.destinationName,navGas:g.navGas}:null;
- const fixedRoute=d.fixed==null?null:prKazamiRoute(d.fixed,!!d.fixedWinter,!!d.fixedZa);
- if(d.fixed!=null&&(!prKazamiOnMarker(g,fixedRoute)||!(d.fixedZa?prZaReady(g.prWallet,d.fixed)&&prZaTyres(g.car,d.fixed):d.fixedWinter?prWinterReady(g.prWallet,d.fixed)&&prWinterTyres(g.car):prKazamiReady(g.prWallet,d.fixed)))){declineDuel(g);return}
+ const fixedRoute=d.fixed==null?null:d.fixedLib?prLibFixed(d.fixed):prKazamiRoute(d.fixed,!!d.fixedWinter,!!d.fixedZa);
+ if(d.fixed!=null&&(!prKazamiOnMarker(g,fixedRoute)||!(d.fixedLib?prLibReady(g.prWallet,d.fixed):d.fixedZa?prZaReady(g.prWallet,d.fixed)&&prZaTyres(g.car,d.fixed):d.fixedWinter?prWinterReady(g.prWallet,d.fixed)&&prWinterTyres(g.car):prKazamiReady(g.prWallet,d.fixed)))){declineDuel(g);return}
  d.kazami=d.fixed==null&&prKazamiRoad(direction(p));
  d.winter=d.fixed==null&&prWinterRoad(direction(p));
  d.za=d.fixed==null&&prZaRoad(direction(p));
+ const libChoices=d.fixed==null&&prLibRoad(direction(p))?prLibPlans()?.byStart.get(p.h):null;
+ const libPlan=libChoices?.length?libChoices[pick(Math.min(libChoices.length,8))]:null;
+ d.lib=!!libPlan;
+ if(d.lib&&prLibKing(g.prWallet))d.difficulty=Math.min(30,d.difficulty+2);
  if(d.za&&prZaKing(g.prWallet))d.difficulty=Math.min(30,d.difficulty+2);
  if(d.winter&&prWinterKing(g.prWallet))d.difficulty=Math.min(30,d.difficulty+1);
  if(d.kazami&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1)d.difficulty=Math.min(30,d.difficulty+1);
@@ -7996,7 +8057,7 @@ function acceptDuel(g){
   navGas:false,destinationName:'',key:'',go:true,brake:0,gas:2,drifts:0,hurt:0,quality:100,
   earned:0,wait:0,combo:0,override:0,rolling:true});
  let metres;
- if(fixedRoute){g.traffic.length=0;g.goals=fixedRoute.goals.slice();metres=fixedRoute.metres}
+ if(fixedRoute||libPlan){const course=fixedRoute||libPlan;if(fixedRoute)g.traffic.length=0;g.goals=course.goals.slice();metres=course.metres}
  else {const plan=missionSampler(g);plan.target(260,460);plan.target(190,350);plan.target(200,380);plan.target(220,420);metres=plan.total}
  g.goal=g.goals[0];p.queued=0;p.slide=false;p.boost=0;
  d.phase='count';d.sec=3;d.speed=clamp(p.v,40,75);
@@ -20766,7 +20827,8 @@ function garage(reset){
  const limited=PRkazami.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map((r,i)=>btn('kazamiEquip.'+r.tier,phTxt(r.rewards.display)+'　'+(current[r.tier===1?'prKazamiBrake':'prKazamiGear']?'解除':'装着'),'')).join('');
  const winterParts=PRwinter.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map(r=>btn('winterEquip.'+r.id.slice(-1),phTxt(r.rewards.display)+'　'+(current[r.rewards.key]?'解除':'装着'),'')).join('');
  const zaParts=PRza.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map(r=>btn('zaEquip.'+r.id.slice(-1),phTxt(r.rewards.name)+'　'+(current[r.rewards.key]?'解除':'装着'),'')).join('');
- const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+limited+winterParts+zaParts+'</div>';
+ const libParts=PRlib.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.slot===tab).map((r)=>btn('libPart.'+(r.tier-1),phTxt(r.prize)+'　'+(current[r.key]?'解除':'装着'),'')).join('');
+ const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+limited+winterParts+zaParts+libParts+'</div>';
  const active=carTab?save.n===n:kits?prCabinKitMatches(current,choice):current[tab]===choice;
  const note=amountLabel(cost,carTab?'所有 '+save.cars.length+' 台':paint?'塗装は無料':kits?(cost?'未所有の部品のみ購入':'追加費用なし'):'購入品は全車共通');
  const footer='<span role="status">'+note+'</span>'+purchase('apply',active?(carTab?'選択中':'装着中'):cost?'購入・装着':carTab?'乗り換える':paint?'塗装する':'装着する',cost,active);
@@ -21498,6 +21560,32 @@ function raceOverlay(){
  }
 }
 
+function phLibCards(){
+ if(world.country||ph.city!==1||!g)return '';
+ return PRlib.map((r,i)=>{
+  if(!prLibReady(save,i))return '';
+  const plan=prLibFixed(i),at=prKazamiOnMarker(g,plan),met=save.social[prKazamiMeet(r)]===1,won=save.social[prKazamiWin(r)]===1,tip=r.route==='tip'&&!met;
+  const title=tip?r.connector+(i===1?'・新聞の余白':'・時計店からの伝言'):r.rival;
+  const body=tip?r.connector_line:won?r.rematch:r.first;
+  const action=!plan?'':tip&&i===2?phBtn('libRace.'+i,r.contact,'phGo'):!at?phBtn('libNav.'+i,i===0?'喫茶店前の通りへ':i===1?'新聞の目印へ':'時計店の通りへ','phGo'):
+   phBtn('libRace.'+i,tip?r.contact:won?'再挑戦する':r.enter,'phGo');
+  return phCard(phTxt(title),phTxt(body)+(tip?'':'<br>「'+phTxt(r.challenge)+'」')+(plan?'<br>メイン街の既存道路・約'+plan.metres+' m／'+plan.goals.length+'ゲート':'<br>この地図では走れる区間がありません。'),action,'リバティ・メイン街')
+ }).join('')
+}
+function phLibAction(i,nav){
+ if(!phFree()||world.country||ph.city!==1||g.prFreight||prFreightPending(save.social)||!prLibReady(save,i)||g.done)return;
+ const r=PRlib[i],plan=prLibFixed(i);if(!plan)return phNotice('この地図では待ち合わせ区間が取れません。');
+ if(nav){
+  const w=world.ways[plan.h];if(setDestination(g,w.to,plan.h,r.rival+'の集合地点'))navReady(r.rival+'の集合地点');
+ }else if(r.route==='tip'&&save.social[prKazamiMeet(r)]!==1&&(i===2||prKazamiOnMarker(g,plan))){
+  save.social[prKazamiMeet(r)]=1;saveNow();phFeed();
+ }else if(!prKazamiOnMarker(g,plan))phNotice('メイン街の指定地点まで移動してください。');
+ else{
+  close();challenge(g,r.ride);
+  Object.assign(g.duel,{fixed:i,fixedLib:true,label:r.rival,car:prRestoreCarSetup(prCar(r.ride),r.setup),difficulty:[6,10,15][i],phase:'offer',sec:14});
+  dirty=true
+ }
+}
 function phZaCards(){
  if(world.country?.id!=='za'||!g)return '';
  return PRza.map((r,i)=>{
@@ -21633,7 +21721,7 @@ function phFeed(){
    rows+=phCard(cities[c][1]+' オーナーズミート',v.name+'　出展12台',phBtn('meetcity.'+c,'展示を見る')+phBtn('meetgo.'+c,'集合場所へ','phGo'),'個人主催')
   }
   if(!t||t===5){
-   rows+=phKazamiCards()+phWinterCards()+phZaCards()+raceDirectory(true)
+   rows+=phLibCards()+phKazamiCards()+phWinterCards()+phZaCards()+raceDirectory(true)
   }
  }
  if(tasks||sns&&(!t||t===4))for(let i=0;i<3;i++){
@@ -21714,6 +21802,8 @@ overlay.addEventListener('click',e=>{
   case 'resume':phTask(g.prTask);break;
   case 'cancel':if(g.prTask){if(g.goal===g.prTask.id){g.goal=null;g.finishRoad=null;g.destinationName='';if(!g.via)clearNavigation(g)}g.prTask=null}phFeed();break;
   case 'zaNav':phZaAction(n,true);break;
+  case 'libNav':phLibAction(n,true);break;
+  case 'libRace':phLibAction(n,false);break;
   case 'zaRace':phZaAction(n,false);break;
   case 'winterNav':phWinterAction(n,true);break;
   case 'winterRace':phWinterAction(n,false);break;
@@ -21920,6 +22010,9 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    const bay=overlay.querySelector('.bay');
    bay.classList.toggle('cockpit',showCabin);
    bay.querySelector('.cabinSwitch').textContent=showCabin?'外観を見る':'内装を見る';displayCar();break
+  }
+  case 'libPart':{
+   const r=PRlib[+b],o=save.cars[save.n];if(panel==='garage'&&r?.slot===tab&&r.key&&save.social[prKazamiWin(r)]===1){o[r.key]=!o[r.key];if(g)g.s=tune(o);saveNow();garage(false)}break
   }
   case 'zaEquip':{
    const r=PRza[+b-1],o=save.cars[save.n];
@@ -22312,11 +22405,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.45';
+  document.title='ポケットラリー WORLD 2.10.46';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.45',button=el('worldUpdate');
+   const here='2.10.46',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

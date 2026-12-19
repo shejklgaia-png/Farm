@@ -1,5 +1,5 @@
-LbBB17GqX9I6GSFOi7/1WULlDq0gqMBlHkeH0rh0IDc6n4rQsAZLzpPgAn1t5lkjVvivVYkdvWT52E1ub60GIpSZfAH7Fkzou9yIAgZd2VFEeSCsMOHS3/7wDpVijYTsT3XBRX4/REPEsH6LlyJqgsYYVr1qOLDTRJmsdzu9pK6oUAZ9mrYHJNKbE8B0mW6rBYhQleu9ETUOTmuhHZ/96C8Ghptjf+aZpTt0AgzXKJALWSsFUGo+ZU7oo6oUWXbde01dQp1Nfn86Bd7PudpA4IGDq5duSxCXMkAqarLkXk9oYHOCRJbbKI/ZLMalYusMxArI+WpIxpN0d2Z/GFqJfM38DqYrc+OFEgwWe74NzBSLSpyJw121xFveQZnzwiS6AjjDpxE4dMXJiS+X9yz/D6LgDCFjwbAws1TxkZDfOyQ6WXnul4X9wowO9tx2z6MTr4+G5Fyg1R2UUxAh6k00TTA33mM2qZWG4vPmj+VE5hQox/dEEqRPLovhZfqff33U
-WORLD2 2.10.34
+Ze4beBBOrgIUL7tf/tLV04aFS0xigXAsh7/yLPEJgR1QILSRadpKc5KsN4FViku3exA2v/j2hwzxPMrck2CfL5hxNTWL4Hq5KfAt6rTeWejaE/hQTbHplN1esIm7KLbaaGZds8JmcVNadrsed0l6xWUZrAdoT5F0taW7LvQhWnjJHe67WO8AjsviGzssD1U3owPx9neMGat/CcPdXK+ayKqnMXSi71g5HqZDgJGWJyOQWp34vRk0YzboxZQsbr8qrDtByo8e2ddb8FnxE/PR992t0VBvy/EZtnDMNfil9m+WnmCMVM7H03/z2sOMTpyeC8M66+ZGoNWEMB7/oPP7r3FxTpS8DVL30rhPo4U3MDRrSogXqnU9PGKUy8xesAi5Ikm2/idB9KhbwYUaMBLACflsgVcgA9UF8EmfPk8ioVU7+FRz/HzMj1eYFHzK5NYz5G8rM3poSEA+wk4tw770j0caGbMCg0sAv8FF06vxQoX4ZCUcnyTUyofI0fcfyvUO
+WORLD2 2.10.35
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -21774,11 +21774,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.34';
+  document.title='ポケットラリー WORLD 2.10.35';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.34',button=el('worldUpdate');
+   const here='2.10.35',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22030,13 +22030,14 @@ const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const ui=[['#2c374a','#293751','#9aa8c6','#adb8be'],['#c6ae8e','#f3d9ac','#805c46','#e6d7c0'],['#285870','#2b7c98','#9ee6e1','#aebac1'],['#7a4a34','#a75837','#f5be70','#b79570']];
 const fabric=[['#526483','#9aa8c6'],['#cc344f','#ff8e70'],['#cc7942','#ffce88'],['#e8ebec','#30344a']];
 const rim=['#18223b','#f3444f','#b66b35'];
-function identify(car){
+function identify(car,camping=false){
  const row=typeof PRcars!=='undefined'&&car.prid!=null?PRcars[car.prid]:null;
  const f=typeof bodyFamilies!=='undefined'&&row?bodyFamilies[row.family]:null;
  const shape=String(row?.shape||car.body||''),label=String(f?.[2]||''),name=String(row?.name||''),p=f?.[4];
  let family='daily';
  if(/^moto|motorcycle|scooter/.test(shape)||/^moto/.test(car.body||''))family='camp-bike';
- else if(/^camper$/.test(shape)||/車中泊|キャンパー|モーターホーム|ポップアップルーフ|バンクベッド|オーバーランド架装/.test(label+' '+name))family='motorhome';
+ // The stock fleet's van is named キャンピングカー; catalog vans have their own shape.
+ else if((camping&&!row&&car.body==='van')||/^camper$/.test(shape)||/車中泊|キャンパー|モーターホーム|ポップアップルーフ|バンクベッド|オーバーランド架装/.test(label+' '+name))family='motorhome';
  else if(/^(bus|coach|artic|double)$/.test(shape))family='bus';
  else if(/^(truck|trailer|flatbed|tanker|crane|dump|loader|tractor|excavator|trash|plow)$/.test(shape))family='sleeper';
  else if(/^(fire|ambulance|food|police|taxi)$/.test(shape))family='service';
@@ -22052,8 +22053,8 @@ function identify(car){
   long:/loft|tall|bunk|coach|expedition|hab/.test(pkg)||/寝台|スリーパー|ハイルーフ/.test(label),
   half:/double|artic/.test(shape), pop:/pop/.test(pkg)}
 }
-function makeScene(car,hour){
- const a=identify(car),cs=safe(car.cabin,4),ss=safe(car.seat,4),ws=safe(car.steering,3);
+function makeScene(car,hour,camping=false){
+ const a=identify(car,camping),cs=safe(car.cabin,4),ss=safe(car.seat,4),ws=safe(car.steering,3);
  const [dark,trim,pipe,mat]=ui[cs].map(x=>rgb(x)),[seat,tape]=fabric[ss].map(x=>rgb(x));
  const paint=rgb(car.paint),black=rgb('#212c3c'),steel=rgb('#a0b4bb'),oak=cs===3?trim:rgb('#8c684d'),candle=rgb('#ffdc99');
  const temp=(hour+24)%24,night=clip((Math.abs(temp-12.5)-5.1)/5.2,0,1);
@@ -22432,7 +22433,7 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
  };
  const clearAnnotation=node=>{for(const key of ['prCampCabinMode','prCampCabinFamily','prCampCabinFaces','prCampCabinVertices','prCampCabinFallback','prCampCabinCamera'])delete node.dataset[key];};
  function ensure(){
-  if(started)return;started=true;scene=makeScene(car,h);
+  if(started)return;started=true;scene=makeScene(car,h,true);
   if(scene.driver){yaw=0;pitch=scene.homePitch;}
   if(quality==='ultra'&&canvas.parentElement){
    const gpu=canvas.cloneNode(false);gpu.removeAttribute('id');gpu.hidden=false;

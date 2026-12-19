@@ -1,5 +1,5 @@
-BPElD5gjemvAop1LEwriBIrOy6WdO5XCXjNLBYKEhtuX5P0bi8jgmQjOHbAKbrLGbwWF3Ktcs7Bvwx7320SkyctnDWPPIozf5bJqCU/8G4SedxcXFnNPkj2hvHsEZy5ZIC9h1C/atI9d7ZT8Yfx1ykYO4uRwo3TU62b1p5th8RaTh4FbDxBQRCTsy79gS6BSTvAoY9YW2GK+qV8Ornv0KjDgfzMchgWGMSDTv+0A+CV86PH8/DDdQEGlVcqHLFkAHgtFfScOt6GYql9vK1RsN50Vo8OI/LkhHw/+uAxolTDf6jpkfAnUAc4IHqp0CjCZIEV4oTRFajwz8zR+1O5+3KPBGxAb5RTq9kYATFe3WIv6zUYLm8nSYQVLsxAeQzs2iGuJ3KE4bT/iGFoeF3lFGM3KYPx1OdhYTG1lUEAFLEsTaPY0ew8Vdyxr069btf344/o/rC1KJGfzZhAQRlijo3VgIhLdjnCeJGmvDgELQiL+7zgpM1aKsd4Vyhe01U2U
-WORLD2 2.10.63
+fWKfmz3hIPHMZTlqT3v2fR88PVAG3Odk4+psjycLQbLzyHw2ubnujBP2Z7UbyZnjbsT9b/MJnEB4jV0dUNiwHM+XVlM+qRchFfi0Ffo+5v1RW3zsgctS6ydifIOSVOLtky83/XXkqwY4WWRda9rgijNz9CfSjVjPdcfO6cNvvxMeN8QjYtrWkkzk0hRvYYSsYF6EVpdHzrAeLfQiTN8THNgbdG7K9oF7hEcihG5rkMNMD5zRq/8AaaJCOCrMMimg8YIWapkbKLlReyb4Fit0LXRHb7kPQMsVnoxouaJnVo5NFpz9QPGab+oZEN6Vd9uTl2IDXAkxovigL7PTMq144juxGR/LcsaceNvLtVwNnjJ8lTKgJhdaO8jKbhoJZXhLynIHFt1/ZZXbOHBdJTrwcU8oPzYRZSY0pBt4LEGUd8GNL5jne2gPXEUCTR7i+VKjJ/XZSmPGM+2uib/xRGsRpW1Hqa2QGL/11XsXo/DZT5U3dfs7KLgEooVzc5FyeBiU
+WORLD2 2.10.64
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1418,8 +1418,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #overlay .prDeviceStatus .wallet .coin{width:15px;height:15px;font-size:10px}
 #overlay .prDeviceStatus .prFarmBack{text-decoration:underline;text-underline-offset:2px}
 @media (max-height:525px){.prHeldPhone .phHead{display:block;position:relative}.prHeldPhone .phHead .phTime{position:static;margin-top:3px;font-size:12px}.prHeldPhone .phHead b{font-size:14px}.prDeviceStatus{padding-inline:4px}}
-/* Move only the existing driving shortcut. Its header cell and all mode/input guards stay intact. */
-#prDrivePhone{translate:var(--prPhoneX,0px) var(--prPhoneY,0px)}
+/* The shortcut grows upward and inward, without resizing its header cell. */
+#prDrivePhone{translate:var(--prPhoneX,0px) var(--prPhoneY,0px);scale:1.16;transform-origin:var(--prPhoneOrigin,right) bottom}
 /* Dedicated lane buttons reserve both corners. Keep the map separately tappable. */
 #drive.prButtonDrive #buttons{display:none!important}
 #drive.prButtonDrive #gps{top:calc(var(--unit) + 10px);bottom:auto}
@@ -19935,6 +19935,7 @@ function prDockDrivePhone(){
  // phone at their normal height instead of moving it or changing its availability.
  const map=el('gps').getBoundingClientRect(),top=rail.height?rail.top:d.bottom-5-map.height;
  const x=group.width?(left?group.left:group.right-phone.offsetWidth):(left?d.left:d.right-phone.offsetWidth);
+ phone.style.setProperty('--prPhoneOrigin',left?'left':'right');
  phone.style.setProperty('--prPhoneX',Math.round(x-head.left-phone.offsetLeft)+'px');
  phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
 }
@@ -22779,11 +22780,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.63';
+  document.title='ポケットラリー WORLD 2.10.64';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.63',button=el('worldUpdate');
+   const here='2.10.64',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

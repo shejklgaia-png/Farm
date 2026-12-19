@@ -1,5 +1,5 @@
-Tg0BPDfxW0rsCzDnAvVJRLzg88iIApjZaw7ZoPsEuh0h8EQiNwEp3hG35Tald078IBY4mgT7SOEA2nzrmUQhE2+IHWgIiRrhbeNvuLylxARb4T9rfKSeUIJXgMNnj1BL1WgB6bY8BSSWiZRCkbVcz2rF15sxJqlpDSjggRmZN0u1IlXuVVnLqwGEb/KU402QrRe7DQiQHT2J+6Gh/42eeBsbD5SQsWEnYmozCXGYwvoOja0p5pBx0ejPwOCFwiCyTGd9ZeIprJ0Qtb+/iGFSFplt3WIjIDUvZUVz2cjLJvhest8A8FKRfMNzR8+dMa3RKFWiFvkn7KbHiCcjrLhYx+QoSGYC0YbJ/DCqlz8rD2zzcEjGoUh3vUX1lj9n5MRyxZwvZD1TTnYVT2Ih1VFlls3KwI71gvmI9uKvclcFTLHhb29HfwPlStuxHdtJrYaLtCoTsLgXb65HYtIbUJwBj+xpPSFbSudCoXuTair9D6fIK9+xux6q0HKDIUgVcybk
-WORLD2 2.10.42
+G7Yu+lTt5OwL0TcpRArRKt1ovW+np/z18UatN4F1lrsivgH+YLJFBQ9QqtofEYQ5rU63ftBkLADCT2PwoEMAcAa/AEnf5JEz8nIXK0F/ntkZtsRlNV5r2VWkjdlibJVhpy05c0FAGHubVNNlnOeR3pndeOiA+Iipx8gyhRF+Ti/bPVY+q2Qq6ctro2H4enVI5xCeRvzBNEm7HTtjf+IoqrS69BKgwOlW80QrfNaKaWyT7RThuE3sLjbV0c2VEP/Dnd0ADKZDM1qq+BeHv0b0hNzqwQ4snwNfJZsmDOtdWMDiPVNvuewuJK+tO0qiAEVm6zS1C5Bp4kmR2IhOFXhCGvh9Hxa/rVOPBHoSNJ1jFzRHRYDWUPC7IawbDjUNAc31a4ggTzzyn0/o2rr6DNCtCqqOIkOYeLzeyeJ9WMvv9fa66QCFTf4yEkZGUpKryNexN0VOGVqcjhigsCjaak4eC9fAw7zalJKo91p6KxgQG6JOzyd3cWJfc0G7vT962EIA
+WORLD2 2.10.43
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -6272,7 +6272,9 @@ function prFreightReceipt(j){return j?.v===3?'prFreightIntlPaid':j?.v===2?'prFre
 function prFreightLimit(g,road){
  if(!prFreightContract(g))return 55;
  const roadLimit=road.kind==='express'||road.zone===5?55:[1,2,6,7].includes(road.zone)?45:50;
- const q=prWeatherEvent,cap=q?.world===world&&q.city===road.city&&prWeatherLevel(prHours)>.05?
+ // The two halves of a connecting road belong to different climates.
+ const city=prWeatherCity(road,road.link&&g.p?roadAt(g.p):undefined);
+ const q=prWeatherEvent,cap=q?.world===world&&q.city===city&&prWeatherLevel(prHours)>.05?
  ({rain:46,thunder:39,snow:36,blizzard:29,sand:32,fog:35}[q.kind]??55):55;
  return Math.min(roadLimit,cap)
 }
@@ -22088,11 +22090,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.42';
+  document.title='ポケットラリー WORLD 2.10.43';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.42',button=el('worldUpdate');
+   const here='2.10.43',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

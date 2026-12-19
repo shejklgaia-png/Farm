@@ -1,5 +1,5 @@
-Z+H3IfV4Cwg9TIvmoTlgzNIIhxJwE9V4NcTwSwrIvyJUYZfkD8OLW/RTY+rnuxFf9b1+qsPwiEmrc+or4pdGyCmQ/8hB29dQrWD3L+gBfR17cpDsy+u95noYsIQVMS3eB6tC4AWmo9uM/4NUyazs5Y2hu7QKZc+MdGQoJEky6smDXFhOeOsDgh4OKV5T42dDbDo65fnRxFLrvfeSrT94FTO3Ez/+sHWKm4JkvoqW+7RjRrDwH8rHq/MFyxzSJoMPo/BgCzyyFmZjLNAN88hF35O1f3Cu9hUGuPQksKCEsMngw4doBHcIYqIDAZTWYs/5lRdgDhEZCh7PNJRkWLICJLuRTPdtnRSpK0VSwMbnxENsBeYJenttpvASm9mntecXZ2Q7LFB0i2/xnekcQUeScbL4FPiG1fykZk3BLxM3GoZpknsIGXds+4Zkf84ak8JVvXCKNcgAho+PnyPOG7RJHy68o3Mzx0DxLJqpEkBliTqJsjNM5Ly2OIJqMY6Z92j/
-WORLD2 2.10.73
+nsv9jqMbq9y6oaJDXpxWSivmgOc7X8/tNwv4Urv9RPfjzzyAAx5W/Uh4x6ERNvlCdiIazwOS1qy/X1Nm+xPWhPy6Ub4EjlSie5VBHdISsR9JT0Oi3+w5j0qbLWh3Bp1VuPYUGkdhavkG5EQk9nNaM4HGZo7Z6eZVTae94QLnHj6C6DjhYUGt6Uf4KqoQlWckqL6K/SNv72Q8W3ydDCgbrF5xn/QFZKx38uX8fOm8dFY/imXJOlNnM6Rbc9lF4MD7PsSROnDDIXI5br+pLJ2AxU36jHJ9uQjNe+h96gofRALZKfsChMQmEdKEGKpNX4KSwrEQxw2dAsDpnJKf95ILsnCcHSLahg+fCVXzTISvo9qC9p1RHFROsZ8jHUQTJNno1N5NlQrpYDzNvnEYezN8AtTHKrlShbsYwxgZ5EM4HSFS2NeYUwPTT+OPLsP/5RieXRRNdIPc06F3k5zph/zdhAPddDjVbSFusynpv8ak8Sfs+ZPk4gqgSsPKQ0aYPUq9
+WORLD2 2.10.74
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7430,6 +7430,262 @@ const PRDealerArch=(()=>{
  return {find};
 })();
 
+// Visual-only architecture in normalized local x (half-width), z (half-depth), y (legacy height).
+// Roof families are individually art-directed per use. Six independent street-level assemblies
+// differ in bay locations/heights, canopy lengths/supports, access steps or balcony arrangements.
+const PRFacilityArch=(()=>{
+ const specs={
+ // ID, label, shell height, facade material, roof trim, daylight glass, accent, ten envelope profiles.
+ garage:['GA','GARAGE',.72,'#778991','#b6bec7','#577884','#4f90b3', 'gable skillion monitor twin shed hip step lantern butterfly cantilever'],
+ custom:['CT','TUNE',.73,'#594e63','#c3bdc9','#4c7285','#a66bd1', 'saw butterfly arch cantilever twin monitor skillion step shed lantern'],
+ auction:['AU','AUCTION',.72,'#857680','#d8c1b9','#667b8e','#c68cae', 'monitor arch shed twin lantern saw gable step hip cantilever'],
+ repair:['RP','REPAIR',.73,'#886c5d','#dcc2a5','#587581','#d6895a', 'twin saw monitor skillion gable arch shed hip lantern step'],
+ fuel:['GS','FUEL',.64,'#647984','#dae0dc','#517284','#d05b51', 'cantilever butterfly skillion step lantern shed arch hip saw twin'],
+ hotel:['HT','HOTEL',.76,'#a99a88','#e7d9b8','#6b8b9a','#d8a864', 'step hip lantern monitor arch twin gable cantilever saw butterfly'],
+ motel:['MT','MOTEL',.64,'#88736d','#e0c2a6','#6e8791','#e0755c', 'skillion gable twin butterfly shed arch step hip lantern cantilever'],
+ 'rest-link':['RL','SERVICE AREA',.72,'#607681','#cedbe0','#6c9eaa','#539eaa', 'butterfly cantilever lantern skillion arch hip shed step monitor twin'],
+ 'rest-highway':['RH','HIGHWAY PA',.72,'#617c86','#d7e2e4','#679ca7','#5992b9', 'cantilever arch monitor step butterfly skillion lantern shed saw hip'],
+ 'rest-suburb':['RS','REST AREA',.72,'#878579','#e0dfc8','#6e9294','#729682', 'hip twin gable shed skillion lantern step arch monitor butterfly'],
+ 'rest-camp':['RC','CAMP OFFICE',.70,'#806459','#dfccab','#748981','#9fbe81', 'gable twin skillion shed hip monitor butterfly step lantern arch'],
+ government:['GV','CIVIC OFFICE',.76,'#9f9690','#e1d7bf','#758f9c','#8fa7b7', 'hip step gable lantern monitor cantilever arch twin shed skillion']
+ };
+ const profiles={gable:'切妻',skillion:'片流れ',monitor:'越屋根',twin:'双棟',shed:'段違い',hip:'寄棟',step:'セットバック',lantern:'採光棟',butterfly:'谷型',cantilever:'張出し',saw:'ノコギリ',arch:'円弧'};
+ const fronts=['袖壁付き','二連開口','帯窓','三連柱','片袖と段庇','格子と二重庇'];
+ const types=Object.keys(specs),registered=new Map(),picks=new WeakMap(),generated=new Map(),tiles=new WeakMap(),fitted=new Map(),part='garage custom dealer auction repair fuel'.split(' ');
+ const tint=(h,n)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*n))).toString(16).padStart(2,'0')).join('');
+ const clamp=(x,l,h)=>Math.min(h,Math.max(l,x));
+ function kind(s){if(!s)return null;if(s.type==='government')return 'government';if(s.prRestArea)return 'rest-'+s.prRestArea;if(s.type===2)return ['hotel','motel'].includes(s.prRole)?s.prRole:null;return part[s.type]||null}
+ function shape(type,i){
+  const key=type+':'+i,hit=generated.get(key);if(hit)return hit;
+  const [prefix,sign,height,wall,edge,pane,accent,profileList]=specs[type];
+  const profile=profileList.split(' ')[Math.floor(i/6)],detail=i%6,mirror=i%2?-1:1;
+  const faces=[],add=(color,...pts)=>faces.push({color,pts});
+  const deep=tint(wall,.68),pale=tint(edge,1.08),roof=tint(wall,1.2),rim=tint(edge,.82),frame=tint(wall,.78);
+  const rest=type.startsWith('rest-'),inn=type==='hotel'||type==='motel',garage=['garage','custom','repair'].includes(type),civic=type==='government';
+  const h=height,step=detail%3,edgeDepth=garage?-.91:rest?-.90:-.95;
+  const rise=(type==='hotel'?.41:type==='motel'?.24:rest?.29:type==='fuel'?.20:.34)+[.0,.025,.052][step];
+  const a=[.84,.91,.96,.94,.89,.82][detail],u=[-.14,.14,-.025,.19,-.19,.07][detail];
+  function box(l,r,f,b,y,H,col,side=tint(col,.76),top=tint(col,1.12),bottom=side){
+   if(r<=l||b<=f||H<=y)return;
+   add(col,[l,f,y],[r,f,y],[r,f,H],[l,f,H]);
+   add(side,[r,f,y],[r,b,y],[r,b,H],[r,f,H]);
+   add(side,[r,b,y],[l,b,y],[l,b,H],[r,b,H]);
+   add(side,[l,b,y],[l,f,y],[l,f,H],[l,b,H]);
+   add(top,[l,f,H],[r,f,H],[r,b,H],[l,b,H]);
+   if(y>h+.012)add(bottom,[l,b,y],[r,b,y],[r,f,y],[l,f,y]);
+  }
+  const roofPlate=(l,r,f,b,y,col=roof)=>add(col,[l,f,y],[r,f,y],[r,b,y],[l,b,y]);
+  roofPlate(-1,1,-1,1,h);
+  function section(q,f,b,base=h,front=rim){
+   // Strip cross-section: every roof point is volume, not an alpha silhouette.
+   for(let n=1;n<q.length;n++){
+    const [x,y]=q[n-1],[X,Y]=q[n];
+    add(n%3===0?roof:edge,[x,f,y],[X,f,Y],[X,b,Y],[x,b,y]);
+    if(x===X)continue;
+    if(y>base&&Y>base){
+     add(front,[x,f,base],[X,f,base],[X,f,Y],[x,f,y]);add(deep,[X,b,base],[x,b,base],[x,b,y],[X,b,Y]);
+    }else if(y>base){
+     add(front,[x,f,base],[X,f,base],[x,f,y]);add(deep,[X,b,base],[x,b,base],[x,b,y]);
+    }else if(Y>base){
+     add(front,[x,f,base],[X,f,base],[X,f,Y]);add(deep,[X,b,base],[x,b,base],[X,b,Y]);
+    }
+   }
+  }
+  const F=edgeDepth,B=.90;
+  if(profile==='gable'){
+   section([[-a,h],[u,h+rise],[a,h]],F,B);
+   box(-.80,-.55,.30,.58,h+.07,h+rise*.86,deep,rim,rim)
+  }else if(profile==='skillion'){
+   section([[-a,h+rise*(mirror===1?.25:.94)],[a,h+rise*(mirror===1?.94:.25)]],F,.94);
+   box(-a,a,F-.035,F+.06,h,h+.038,accent,rim,edge)
+  }else if(profile==='monitor'){
+   section([[-a,h],[-a*.50,h+rise*.28],[a*.50,h+rise*.28],[a,h]],F,B);
+   box(-a*.53,a*.53,F+.24,.68,h+rise*.27,h+rise*.69,pane,deep,pane);
+   section([[-a*.60,h+rise*.69],[u,h+rise],[a*.60,h+rise*.69]],F+.19,.74,h+rise*.69)
+  }else if(profile==='twin'){
+   section([[-a,h],[-a*.58,h+rise*(.83+.09*step)],[u,h],[a*.59,h+rise],[a,h]],F,B)
+  }else if(profile==='shed'){
+   section([[-a,h],[-.18+u,h+rise*.77],[-.18+u,h+rise*.31],[a,h+rise*.55]],F,.82);
+   box(.29,.69,.24,.66,h+rise*.45,h+rise*.75,pane,deep,pane)
+  }else if(profile==='hip'){
+   const y=h+rise,l=-a,r=a,T=.18+.12*step;
+   const fa=[l,F,h],fb=[r,F,h],ra=[l,B,h],rb=[r,B,h],p=[u-T,-.17,y],q=[u+T,.29,y];
+   add(edge,fa,fb,q,p);add(roof,fb,rb,q);add(rim,rb,ra,p,q);add(roof,ra,fa,p)
+  }else if(profile==='step'){
+   box(-a,a,F,B,h,h+rise*.39,wall,deep,edge);
+   box(u-a*.63,u+a*.63,F+.16,.72,h+rise*.39,h+rise*.75,pane,deep,edge);
+   box(u-a*.36,u+a*.36,F+.33,.57,h+rise*.75,h+rise,wall,rim,edge)
+  }else if(profile==='lantern'){
+   box(-a,a,F+.15,.83,h,h+rise*.29,rim,deep,edge);
+   const C=.42+.12*step;
+   box(u-C,u+C,F+.04,.56,h+rise*.29,h+rise*.76,pane,deep,pane);
+   section([[u-C-.053,h+rise*.76],[u,h+rise],[u+C+.053,h+rise*.76]],F+.012,.62,h+rise*.76)
+  }else if(profile==='butterfly'){
+   section([[-a,h+rise],[u,h+rise*.14],[a,h+rise*(.79+.07*step)]],F,B);
+   box(u-.034,u+.034,F-.013,B+.025,h+.022,h+rise*.14,deep)
+  }else if(profile==='cantilever'){
+   box(u-a*.52,u+a*.52,-.56,.64,h,h+rise*.77,inn?wall:pane,deep,roof);
+   box(-a,a,F-.028,.65,h+rise*.76,h+rise*(.94+.03*step),edge,rim,pale)
+  }else if(profile==='saw'){
+   const m=u-.28,n=u+.30;
+   section([[-a,h],[m-.05,h+rise*.84],[m,h+rise*.23],[n,h+rise],[n+.04,h+rise*.26],[a,h+rise*.69]],F,.90)
+  }else if(profile==='arch'){
+   section([[-a,h],[-a*.82,h+rise*.59],[-a*.48,h+rise*.91],[u,h+rise],[a*.55,h+rise*.88],[a*.82,h+rise*.55],[a,h]],F,B)
+  }
+  // No feature in a vehicle throat. For actual shops the exact gate still belongs
+  // to the legacy lot, so supports stay in the outer third and high trim clears any door.
+  const byBay=[
+   [[-.87,-.59],[-.54,-.34],[.46,.88]],
+   [[-.84,-.21],[.14,.81]],
+   [[-.89,.88]],
+   [[-.88,-.51],[-.30,.27],[.48,.89]],
+   [[-.87,-.48],[-.39,.61],[.71,.87]],
+   [[-.87,-.59],[-.49,-.14],[.04,.34],[.59,.86]]
+  ][detail];
+  const yG=garage? h*.87 : inn&&type==='hotel'?h*.51:h*.52;
+  const lower=garage?h*.71:inn&&type==='hotel'?.23:.16;
+  function glass(l,r,y,Y){
+   box(l-.015,r+.015,-1.019,-.994,y-.015,Y+.015,frame,deep,rim);
+   // Bright night windows use the same projected surface, recessed in the frame.
+   add(pane,[l,-1.021,y],[r,-1.021,y],[r,-1.021,Y],[l,-1.021,Y]);
+   if(r-l>.34){const x=(l+r)*.5;box(x-.012,x+.012,-1.031,-1.007,y,Y,edge,rim,pale)}
+  }
+  for(const [l,r] of byBay)glass(l,r,lower,yG);
+  if(rest||civic||inn){
+   const where=[-.26,0,.27,-.18,.39,.12][detail],D=[.16,.23,.16,.18,.14,.21][detail];
+   glass(where-D,where+D,.014,lower+.09);
+   if(civic||detail===4){
+    box(where-D*1.23,where+D*1.26,-1.102,-.98,.0,.042,rim);
+    if(civic)box(where-D*1.12,where+D*1.14,-1.07,-.98,.042,.068,edge)
+   }
+   if(inn&&type==='hotel'){
+    const deck=h*.64;
+    for(const [l,r] of byBay){
+     glass(l,r,deck+.044,h*.91);
+     if(detail!==2){box(l-.015,r+.015,-1.11,-.99,deck,deck+.034,edge,rim,pale);
+     add(rim,[l,-1.107,deck+.035],[r,-1.107,deck+.035],[r,-1.107,deck+.045],[l,-1.107,deck+.045])}
+    }
+   }
+  }
+  const high=garage? h*.94 :inn&&type==='hotel'?h*.58:h*.64;
+  const awnings=[
+   [[-.91,-.33,-1.080],[.31,.63,-1.057]],
+   [[-.90,.90,-1.100]],
+   [[-.72,.74,-1.057]],
+   [[-.88,-.14,-1.11],[.19,.86,-1.11]],
+   [[-.91,.14,-1.113],[.25,.82,-1.043]],
+   [[-.90,.89,-1.068],[-.33,.59,-1.115]]
+  ][detail];
+  for(const [l,r,z] of awnings)box(l,r,z,-.983,high,high+.047,accent,frame,edge);
+  const supports=[[-.86],[-.91,.91],[],[-.88,.88],[-.87,.78],[-.91,.91]][detail];
+  if(detail!==2)for(const x of supports){
+   const safe=garage?.55:0;
+   box(x-.025,x+.025,-1.063,-.975,safe,high,edge,rim,pale);
+  }
+  if(type==='fuel'){
+   // A distinct full-size canopy over the existing pumps. No new posts below it:
+   // the legacy pump island and two columns still determine the drive clearance.
+   const f0=faces.length,w=[.91,1.00,.86,.91,1.00,.96][detail];
+   const z=[-2.35,-2.16,-2.34,-2.28,-2.20,-2.35][detail],v=-1.05;
+   if(detail===1||detail===4){
+    for(const d of [[-w,-.06],[.06,w]])box(...d,z,v,.90,.962,accent,rim,edge);
+    box(-.075,.075,z+.13,v,.90,.94,accent,rim,edge)
+   }else if(detail===3){
+    section([[-w,.91],[0,.99],[w,.91]],z,v,.91);box(-w,w,z+.015,v,.90,.91,accent,rim,edge)
+   }else{
+    box(-w,w,z,v,.90,.957,accent,rim,edge);
+    if(detail===5)box(-w*.70,w*.70,z+.21,v-.15,.957,.99,edge,rim,pale);
+    if(detail===2)box(-w,w,z-.04,z+.13,.914,.974,edge,rim,pale)
+   }
+   for(let n=f0;n<faces.length;n++)faces[n].pumpCover=true;
+  }
+  // Real fascia plaque, not a geometry variant input. Text is printed onto the original shell tile.
+  const label=`${profiles[profile]}・${fronts[detail]}`;
+  const shape={type,id:type,key:prefix+String(i+1).padStart(2,'0'),idx:i,height,profile,detail,label,faces,wall,edge,pane,accent,sign,service:true};
+  generated.set(key,shape);return shape
+ }
+ // One distinct shape per existing outlet within each map. Distributed orders cycle
+ // through roof profiles before reusing one; no game RNG is consumed or saved.
+ const order=[0,31,13,44,20,55,8,36,25,51, 3,33,16,47,23,58,11,39,28,54];
+ function assignment(m){
+  const by={};for(const s of [...m.sites,...prGovernmentOffice(m)]){
+   const k=kind(s);if(k)(by[k]??=[]).push(s)
+  }
+  const sites=new WeakMap();
+  const salt=((m.seed>>>0)%60+(m.country?.id==='za'?23:m.country?.id==='ru'?41:0));
+  for(const [k,ss] of Object.entries(by)){
+   const ki=types.indexOf(k),offset=(salt+ki*11)%60, rotate=(Math.floor(offset/6)%10), detail=offset%6;
+   for(const [n,s] of ss.sort((a,b)=>String(a.id).localeCompare(String(b.id),'en',{numeric:true})).entries()){
+    // Modular bijection: all 60 combinations are stable, and adjacent IDs
+    // do not look alike. The first 10 cover all 10 roof classes.
+    const x=order[n%10],roof=(Math.floor(x/6)+rotate)%10;
+    const variant=(x%6+Math.floor(n/10)+detail)%6;
+    sites.set(s,shape(k,roof*6+variant))
+   }
+  }return sites;
+ }
+ function find(s,m=world){
+  if(!kind(s)||!m)return null;
+  let map=picks.get(m);if(!map){map=assignment(m);picks.set(m,map)}
+  return map.get(s)||null
+ }
+ function fit(a,o){
+  if(a?.type!=='fuel'||!o.shop)return a;
+  const q=layouts[o.city][o.shop.type],h=o.size||storeHeight(o.city,o.shop.type),d=o.dz||5.6,K=a.key+'|'+o.city+'|'+h+'|'+d;
+  if(fitted.has(K))return fitted.get(K);
+  const reach=(q.wall-q.lane+.85)/d,top=6.55/h;
+  const f={...a,faces:a.faces.map(face=>face.pumpCover?{...face,pts:face.pts.map(p=>[p[0],-1+(p[1]+1)*(reach/1.35),top+(p[2]-.90)*5.5/h])}:face)};
+  fitted.set(K,f);return f
+ }
+ function variants(k){if(!registered.has(k)&&specs[k])registered.set(k,Array.from({length:60},(_,i)=>shape(k,i)));return registered.get(k)||[]}
+ const nightInk=(face,a,night)=>night&&face.color===a.pane?'#e6be7c':prDealerArchInk(face.color,night);
+ function materials(a,o,Tile,night){
+  let map=tiles.get(Tile);if(!map){map=new Map();tiles.set(Tile,map)}
+  const q=o.shop&&layouts[o.city][o.shop.type],tag=o.shop&&prStore(o.shop),label=tag?.sign||a.sign, scale=o.size||1;
+  const key=[a.key,o.city,label,Number(night),q?.box?1:0,q?.door||0,scale.toFixed(2)].join('|');
+  if(map.has(key))return map.get(key);
+  const shade=night?.69:1,wall=tint(a.wall,shade),border=tint(a.edge,shade),deep=tint(a.wall,.53*shade);
+  const accent=tint(a.accent,shade),glass=night?'#d7a975':a.pane;
+  const make=(front,w)=>{
+   const h=80,t=new Tile(w,h,wall);
+   t.b(0,h-7,w,7,deep).b(0,1,w,3,border);
+   if(a.type==='government'||a.type==='hotel'||a.type==='motel'){
+    for(let y=15;y<h-6;y+=13){t.b(0,y,w,1,tint(wall,.87));
+     for(let x=(y%2)*7;x<w;x+=18)t.b(x,y,1,12,tint(wall,.94))
+    }
+   }else if(a.type==='repair'||a.type==='garage'||a.type==='custom'||a.type==='auction'){
+    for(let x=3;x<w;x+=11)t.b(x,7,1,h-14,tint(wall,.91))
+   }
+   if(front){
+    if(q?.box){
+     const half=q.door/(q.half*4),x=Math.round(w*(.5-half)),W=w-2*x;
+     const y=h-Math.min(h-17,Math.round(h*4.47/(scale*a.height)));
+     t.b(x-2,y-2,W+4,h-y+2,border).b(x,y,W,h-y,deep);
+     const slat=tint(wall,.76);for(let j=y+3;j<h-1;j+=4)t.b(x+1,j,W-2,1,slat);
+    }
+    const sw=q?.box?Math.min(w*(.44-q.door/(q.half*4)),38)|0:Math.min(w-20,Math.max(36,label.length*5+10));
+    const left=q?.box?(a.detail%2?w-sw-8:8):a.detail===4?13:Math.floor((w-sw)/2);
+    const at=a.type==='hotel'?25:q?.box?28:11;
+    t.b(left,at,sw,12,deep).b(left,at+10,sw,2,accent);
+    if(typeof t.label==='function')t.label(label,left+2,at+1,sw-4,8,'#f4eedc');
+    else t.print(label.slice(0,13),at+3,'#f4eedc',left+3);
+   }else{
+    const columns=a.detail%3+1;
+    for(let j=0;j<columns;j++){
+     const L=Math.round((j+.18)*w/columns),W=Math.round(w/columns*.58);
+     t.b(L,29,W,12,deep).b(L+2,31,W-4,8,glass).b(L+2,31,W-4,1,border)
+    }
+   }
+   return t.image()
+  };
+  const img=make(true,128);img.flank=make(false,78);img.rear=make(false,128);
+  // Extended catalog doesn't retain every city×night combination in memory.
+  if(map.size>=96)map.delete(map.keys().next().value);map.set(key,img);return img
+ }
+ return {types,find,fit,variants,nightInk,materials,kind};
+})();
+const prFacilityShape=o=>o.shop?(PRDealerArch.find(o.shop)||PRFacilityArch.fit(PRFacilityArch.find(o.shop),o)):o.prGovernment?PRFacilityArch.find(o.prGovernment):null;
+
 const prDealerArchNight=new Map();
 function prDealerArchInk(color,night=prNight()>.36){
  if(!night)return color;
@@ -11100,29 +11356,31 @@ const PRHousingVisual=(()=>{
  const resolved=r=>ink[r.palette]?r.palette:(/snow|winter/.test(r.style||'')?'snow':/sand|desert/.test(r.style||'')?'sand':defaultPal[types.indexOf(r.type)]);
  const modelCache=new Map(),spriteCache=new Map(),spatial=new WeakMap();
  function wall(r){
-  if(!r||!types.includes(r.type)||!r.site)return null;
+  if(!r||(!types.includes(r.type)&&r.type!=='government')||!r.site)return null;
   const s=r.site;
   if(![s.x,s.y,s.z,s.a,s.width,s.depth,s.height].every(Number.isFinite)||s.width<=0||s.depth<=0||s.height<=0)return null;
   const candidate=r.type==='overwater'&&s.visualWater;
   const water=candidate?.shoreAccess&&[candidate.x,candidate.y,candidate.z,candidate.span].every(Number.isFinite)&&candidate.span<=55?candidate:null;
   const p=water||s,front=r.frontage,access=water?s:front;
   const vx=access?p.x-access.x:0,vz=access?p.z-access.z:0,n=Math.hypot(vx,vz);const a=Number.isFinite(n)&&n>.01?Math.atan2(vx,vz):s.a;
-  return {type:'wall',x:p.x,y:p.y,z:p.z,u:Math.cos(a),w:Math.sin(a),dx:s.width*.5,dz:s.depth*.5,size:s.height,prHousing:r,prHomePalette:resolved(r),prDock:water?bound(Math.round(water.span/s.depth*2),1,9):0};
+  const base={type:'wall',x:p.x,y:p.y,z:p.z,u:Math.cos(a),w:Math.sin(a),dx:s.width*.5,dz:s.depth*.5,size:s.height};
+  if(r.type==='government')return {...base,prGovernment:r,n:91,road:1,city:r.city,zone:r.zone,style:r.city};
+  return {...base,prHousing:r,prHomePalette:resolved(r),prDock:water?bound(Math.round(water.span/s.depth*2),1,9):0};
  }
  function attachWall(o,r){const h=wall(r);return !h||!o||o.shop?null:Object.assign(o,h)}
  function nearby(world,x,z,reach){
   if(typeof prHousingCatalog!=='function')return [];
-  const records=prHousingCatalog(world)?.homes;
-  if(!Array.isArray(records)||!records.length)return [];
+  const catalog=prHousingCatalog(world);
+  if(!catalog||(!catalog.homes.length&&!catalog.offices.length))return [];
   let index=spatial.get(world);
-  if(!index||index.records!==records){
+  if(!index||index.catalog!==catalog){
    const bins=new Map(), step=64;
-   for(const r of records){const o=wall(r);if(!o)continue;
+   for(const r of [...catalog.homes,...catalog.offices]){const o=wall(r);if(!o)continue;
     const bed=!o.prDock&&typeof world.ground==='function'?world.ground(o.x,o.z):null;
     if(Number.isFinite(bed))o.y=bed+.06;
     const key=Math.floor(o.x/step)+','+Math.floor(o.z/step);
     if(!bins.has(key))bins.set(key,[]);bins.get(key).push(o);
-   } index={records,bins,step};spatial.set(world,index);
+   } index={catalog,bins,step};spatial.set(world,index);
   }
   const out=[],s=index.step,l=Math.floor((x-reach)/s),h=Math.floor((x+reach)/s);
   for(let i=l;i<=h;i++)for(let j=Math.floor((z-reach)/s),q=Math.floor((z+reach)/s);j<=q;j++){
@@ -12233,6 +12491,8 @@ function streets(res){
  res.streetFixture=n=>PRStreetSet.fixture(n,Tile);
  res.block=o=>{
   const {n,city:c,zone:z,shop}=o;
+  const facility=shop?PRFacilityArch.find(shop):o.prGovernment?PRFacilityArch.find(o.prGovernment):null;
+  if(facility)return PRFacilityArch.materials(facility,o,CityTile,prNight()>.36);
   if(o.streetDress!=null)return PRStreetSet.facade(o,prNight()>.36,CityTile);
   if(shop?.prRestArea){
    if(restBuildings.has(c))return restBuildings.get(c);
@@ -14242,10 +14502,10 @@ const PRGPU = (() => {
 // then submits one cached alpha-cutout image; all face work is bake-only.
 const PRFlatWorld=(()=>{
  const DIRS=8,TAU=Math.PI*2,BAKES_PER_FRAME=12;
- const ceilings={b:380,p:180,y:128,g:24,r:96};
- const entries=new Map(), images=new WeakMap(), fallback=[];
+ const ceilings={b:332,p:180,y:128,g:24,r:96};
+ const entries=new Map(), serviceEntries=new Map(), images=new WeakMap(), fallback=[];
  const bins={b:0,p:0,y:0,g:0,r:0};
- let stats=null,bakes=0;
+ let stats=null,bakes=0,serviceBakes=0;
  const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
  function direction(angle){return (Math.round(angle*DIRS/TAU)%DIRS+DIRS)%DIRS}
  function cameraAngle(o,cx,cz){
@@ -14280,15 +14540,23 @@ const PRFlatWorld=(()=>{
   if(bins[group]>=ceilings[group]||bakes>=budget){stats.fallback++;return null}
   image=make();entries.set(key,image);bins[group]++;bakes++;return image
  }
+ function serviceMemo(key,make,fallbackKey){
+  const hit=serviceEntries.get(key);
+  if(hit){serviceEntries.delete(key);serviceEntries.set(key,hit);return hit}
+  if(serviceBakes>=4&&serviceEntries.has(fallbackKey))return serviceEntries.get(fallbackKey);
+  serviceBakes++;
+  if(serviceEntries.size>=48)serviceEntries.delete(serviceEntries.keys().next().value);
+  const image=make();serviceEntries.set(key,image);return image
+ }
  function start(){
-  bakes=0;
+  bakes=serviceBakes=0;
   stats={drawn:0,buildings:0,fixtures:0,apronSprites:0,apronSurface:0,
    tunnelPanels:0,roofGeometry:0,panoColumn:-1,panoCity:-1,fallback:0,atlasEntries:0,bakes:0};
   return stats
  }
  function finish(){
   if(!stats)return;
-  stats.atlasEntries=entries.size;stats.bakes=bakes;stats.atlasLimit=808;
+  stats.atlasEntries=entries.size+serviceEntries.size;stats.bakes=bakes+serviceBakes;stats.atlasLimit=808;
   window.PR_FLAT_WORLD_STATS=stats
  }
  function projected(points,d,tilt){
@@ -14369,8 +14637,9 @@ const PRFlatWorld=(()=>{
    const layers=arch.faces.map(o=>{
     const p=v.slice(i,i+=o.pts.length),z=p.reduce((r,q)=>r+q[2],0)/p.length;
     return {...o,p,z};
-   });
-   for(const o of layers.sort((a,b)=>b.z-a.z))pnt.polygon(o.p,prDealerArchInk(o.color));
+   }).filter(o=>!arch.service||factor[0]>0||o.pts.some(q=>q[1]>-.97));
+   const night=prNight()>.36;
+   for(const o of layers.sort((a,b)=>b.z-a.z))pnt.polygon(o.p,arch.service?PRFacilityArch.nightInk(o,arch,night):prDealerArchInk(o.color,night));
   }else if(pitch){
    fill(roof[c],4,5,9,8);fill('#415373',7,6,9,8);fill(wall[c],4,7,8);fill(wall[c],5,6,9)
   }else fill(roof[c],4,5,6,7);
@@ -14390,11 +14659,12 @@ const PRFlatWorld=(()=>{
   const shop=o.shop;
   const entry=active&&q.box&&active.door>.18?Math.min(3,Math.ceil(active.door*3)):0;
   const gate=entry?[Math.min(.45,q.door/(4*o.dx)),Math.min(.77,entry*4.35/(3*o.size))]:null;
-  const tag=shop&&prStore(shop),arch=shop&&PRDealerArch.find(shop);
+  const tag=shop&&prStore(shop),arch=prFacilityShape(o);
   const pitch=!arch&&!!(o.church||c===4&&o.zone!==2||[15,16,21,22].includes(o.n)||o.zone===6&&!o.arc);
   const service=shop&&!arch?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
   const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.key||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
-  let image=memo(key,()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch));
+  const bake=()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch);
+  let image=arch?.service?serviceMemo(key,bake,key.replace('b|'+d+'|','b|1|')):memo(key,bake);
   if(image)return {image,sx:1,sy:1};
   const i=d+c*DIRS+entry*48;
   image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null));
@@ -14556,7 +14826,7 @@ const PRFlatWorld=(()=>{
   draws.sort((a,b)=>b.z-a.z);for(const q of draws)pnt.polygon(q.points,q.c);
   const img=pnt.finish();touristSprites.set(key,img);return img
  }
- return {directory:(wall,arch,city,dx,dz)=>houseArt(1,city,dx,dz,null,false,false,wall,null,arch),usTourist,start,finish,direction,house,prop,flag,b1,gantry,bridge,yard,yardTile,cameraAngle};
+ return {directory:(wall,arch,city,dx,dz,d=1)=>houseArt(d,city,dx,dz,null,false,false,wall,null,arch),usTourist,start,finish,direction,house,prop,flag,b1,gantry,bridge,yard,yardTile,cameraAngle};
 })();
 
 // Bounded visual streetscape, with no new roads, blocking geometry or shop actions.
@@ -16986,7 +17256,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   function house(o,fog){
    if(flatStats)flatStats.roofGeometry++;
    const {x,z,dx,dz,n}=o,img=assets.block(o),x0=x-dx,x1=x+dx,z0=z-dz,z1=z+dz;
-   const arch=o.shop&&PRDealerArch.find(o.shop),wallHeight=o.size*(arch?.height||1);
+   const arch=prFacilityShape(o),wallHeight=o.size*(arch?.height||1);
    block=o;
    localX=x+(cx-x)*o.u-(cz-z)*o.w;localZ=z+(cz-z)*o.u+(cx-x)*o.w;
    const dist=[z0-localZ,localX-x1,localZ-z1,x0-localX];
@@ -17018,12 +17288,15 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const road=o.road&(1<<j),back=o.road&(1<<((j+2)%4));
     const tile=road?img:back?img.rear:img.flank;
     const wallGate=j===0?gate:null,shade=j===2||j===3;
-    if(!facadeRelief(o,tile,j,fog,shade,wallGate,wallHeight))face(tile,ps[j],ps[(j+1)%4],wallHeight,fog,shade,wallGate)
+    if(arch?.service||!facadeRelief(o,tile,j,fog,shade,wallGate,wallHeight))face(tile,ps[j],ps[(j+1)%4],wallHeight,fog,shade,wallGate)
    }
    if(!cut){
     if(arch){
      const ink=prNight()>.36;
-     for(const f of arch.faces)roofPanel(prDealerArchInk(f.color,ink),...f.pts.map(p=>roofPoint(x+p[0]*dx,z+p[1]*dz,o.size*p[2])));
+     for(const f of arch.faces){
+      if(arch.service&&(dist[0]<=0||o.d>(low?88:130))&&f.pts.every(p=>p[1]<-.97))continue;
+      roofPanel(arch.service?PRFacilityArch.nightInk(f,arch,ink):prDealerArchInk(f.color,ink),...f.pts.map(p=>roofPoint(x+p[0]*dx,z+p[1]*dz,o.size*p[2])));
+     }
     }else rooftop(o,fog,dist);
    }
    if(!arch&&o.shop&&!o.shop.prRestArea&&o.d<(low?53:80)*scale&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
@@ -20348,11 +20621,13 @@ function civicPhone(){
  const areaChoices='<label class="small" for="civicArea">住宅を探す地区</label><select id="civicArea" aria-label="住宅を探す地区"><option value="all" '+(selection==='all'?'selected':'')+'>この国のすべての地区</option>'+[...groups].map(([id,label])=>'<option value="'+id+'" '+(selection===id?'selected':'')+'>'+phTxt(label)+'</option>').join('')+'</select>';
  const rows=offices.concat(homes.filter(x=>selection==='all'||area(x)===selection)).map(x=>{
   const own=s.homes.some(h=>h.id===x.id),token=civicToken(x.id);
-  return phCard(phTxt(x.name),phTxt(x.address)+'<br>'+(x.kind==='home'?(own?s.primary===x.id?'所有・主住所':'所有済み':x.price.toLocaleString('ja-JP')+' C'):'パスポート申請料 '+CIVIC_FEE+' C'),
-   civicAt(x)?btn('civicDesk.'+token,'窓口を開く','phBtn phGo'):phBtn('civicNav.'+token,'ここへナビ','phGo'))
+  const action=civicAt(x)?btn('civicDesk.'+token,'窓口を開く','phBtn phGo'):phBtn('civicNav.'+token,'ここへナビ','phGo');
+  if(x.kind==='office'&&x.virtual&&x.record?.site)return phDirCard('prDirTravel',phDirPic('office',x.city,x.record.site.id,'行政窓口の外観'),x.name,x.address,'<small>パスポート申請料 '+CIVIC_FEE+' C</small>',action);
+  return phCard(phTxt(x.name),phTxt(x.address)+'<br>'+(x.kind==='home'?(own?s.primary===x.id?'所有・主住所':'所有済み':x.price.toLocaleString('ja-JP')+' C'):'パスポート申請料 '+CIVIC_FEE+' C'),action)
  }).join('');
  phShell(intro+civicHomeBook(s)+(main?phInfo('主住所：'+phTxt([main.nation,main.address].filter(Boolean).join(' '))):'')+(s.due?phInfo('旧セーブとの差額：'+s.due+' C。清算するまで関連する手続きは保留されます。'):'')+
   phInfo((location.nation||'この地域')+'の住宅・行政窓口')+(homes.length?areaChoices:phInfo('訪問できる住宅はありません。'))+'<div class="phDeck">'+rows+'</div>','住宅・住所・パスポート');
+ if(overlay.querySelector('canvas[data-ph-img="office"]'))phDirDraw();
  const areaSelect=overlay.querySelector('#civicArea');
  if(areaSelect)areaSelect.onchange=()=>{ph.civicArea=areaSelect.value;civicPhone()}
 }
@@ -22922,9 +23197,10 @@ function phDirDraw(){
  const night=prNight()>.36;
  function image(kind,city,id){
   const site=kind==='front'||kind==='room'?siteById(id):null;
+  const office=kind==='office'?prGovernmentOffice(world).find(o=>o.site.id===id):null;
   // Stock and room images are location-sensitive; do not recycle identities between regenerated regions.
-  const arch=kind==='front'&&site?PRDealerArch.find(site):null;
-  const key=[world.seed,world.country?.id||'jp',city,kind,site?prStore(site)?.sign||site.prRestArea||site.type:id,site?.zone||0,arch?.key||'',night?1:0].join('/');
+  const arch=office?PRFacilityArch.find(office):kind==='front'&&site?(PRDealerArch.find(site)||PRFacilityArch.find(site)):null;
+  const key=[world.seed,world.country?.id||'jp',city,kind,site?prStore(site)?.sign||site.prRestArea||site.type:id,site?.zone||office?.zone||0,arch?.key||'',night?1:0].join('/');
   let cv=phDirImages.get(key);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=240;cv.height=114;
   if(kind==='room'){
@@ -22933,13 +23209,16 @@ function phDirDraw(){
    const c=cv.getContext('2d'),rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)},poly=(points,color)=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill()};
    const draw=(tile,x,y,w,h)=>{if(tile)c.drawImage(phDirTile(tile),x,y,w,h)};
    c.imageSmoothingEnabled=false;draw(arts.skies[city],0,0,240,86);
-   if(kind==='front'||kind==='church'||kind==='arc'){
-    const wall=arts.block({city,zone:site?.zone??2,n:site?23+site.type:3,shop:site||null,style:city,church:kind==='church',arc:kind==='arc'?1:0,size:kind==='arc'?28:12});
-    rect(0,82,240,32,site?'#99a5a9':'#889092');poly([[0,103],[240,86],[240,114],[0,114]],'#556577');
-    if(kind==='front'){
+   if(kind==='front'||kind==='office'||kind==='church'||kind==='arc'){
+    const shp=office?PRHousingVisual.wall(office):site?{city,zone:site.zone,n:23+site.type,shop:site,style:city,size:storeHeight(city,site.type)}:
+     {city,zone:2,n:3,style:city,church:kind==='church',arc:kind==='arc'?1:0,size:kind==='arc'?28:12};
+    const wall=arts.block(shp);
+    rect(0,82,240,32,site||office?'#99a5a9':'#889092');poly([[0,103],[240,86],[240,114],[0,114]],'#556577');
+    if(kind==='front'||kind==='office'){
      if(arch){
-      const q=layouts[city][site.type],h=storeHeight(city,site.type);
-      const art=PRFlatWorld.directory(wall,arch,city,q.half/h,5.6/h);
+      const q=site?layouts[city][site.type]:null,h=shp.size;
+      const dx=office?office.site.width*.5:site.prRestArea?9.7:q.half,dz=office?office.site.depth*.5:site.prRestArea?3.4:5.6;
+      const art=PRFlatWorld.directory(wall,PRFacilityArch.fit(arch,{...shp,dz}),city,dx/h,dz/h);
       const f=Math.min(221/art.width,96/art.height),W=art.width*f,H=art.height*f;
       poly([[13,91],[75,105],[227,97],[154,85]],'#536878');
       draw(art,120-W/2,104-H,W,H);
@@ -22978,7 +23257,10 @@ function phDirDraw(){
   if(phDirImages.size>=24)phDirImages.delete(phDirImages.keys().next().value);phDirImages.set(key,cv);return cv
  }
  for(const c of overlay.querySelectorAll('canvas[data-ph-img]')){
-  const {phImg,city,id}=c.dataset;c.getContext('2d').drawImage(image(phImg,+city,+id),0,0);c.dataset.ready='yes'
+  const {phImg,city,id}=c.dataset;
+  const place=phImg==='front'?siteById(+id):phImg==='office'?prGovernmentOffice(world).find(o=>o.site.id===+id):null;
+  const arch=place?PRFacilityArch.find(place):null;if(arch)c.dataset.facilityVariant=arch.key;
+  c.getContext('2d').drawImage(image(phImg,+city,+id),0,0);c.dataset.ready='yes'
  }
 }
 
@@ -23063,12 +23345,16 @@ function phResults(){
   for(const s of world.sites.filter(near).filter(s=>s.prRestArea))put(s.restName+' 休憩 駐車場 車中泊',()=>phDirCard('prDirTravel',phDirPic('front',s.city,s.id,'施設外観'),s.restName,phLoc(s)+' ・ 公共駐車場','',nav(s,'駐車場へナビ')));
   for(const r of raceMeets())if(near(r))put(r.title+' '+r.rank+' '+wards[r.city*9+r.zone][0]+(r.street?' 走り屋 集会':' レース 大会'),()=>raceCard(r));
   for(const [i,d] of (world.country?wards.slice(0,9):wards).entries())if(city<0||d[1]===city)put(prLocalWard(i)+prLocalTown(d[1]),()=>phDirTour('district',d[1],i,prLocalWard(i),prLocalTown(d[1]),btn('zone.'+i,'地区へナビ','phBtn phGo'),'地区'));
+  for(const s of world.sites.filter(near).filter(s=>[0,1,4,5].includes(s.type)).sort(byDistance)){
+   const name=prService(s)[0],loc=phLoc(s),arch=PRFacilityArch.find(s);
+   put(name+' '+loc+' '+arch.sign+' 道路沿いの施設',()=>phDirCard('prDirTravel',phDirPic('front',s.city,s.id,'施設外観'),name,loc+' ・ '+metresLabel(distance(ph.origin,s.center)),'<small>'+phTxt(arch.label)+'</small>',nav(s,'ここへナビ')));
+  }
  }else{
   for(const s of world.sites.filter(near).sort(byDistance)){
    const d=prStore(s),loc=phLoc(s),metres=metresLabel(distance(ph.origin,s.center));
    if(isA&&t===3||isA&&t===2&&s.type===3){
     if(s.type!==3)continue;
-    put(phVenue(s),()=>phCard(phVenue(s),t===3?'出品会場 ・ 直線 '+metres:'輸入・委託窓口',phBtn((t===3?'venue.':'vendor.')+s.id,'出品を見る')+nav(s),'オークション'));continue
+    put(phVenue(s)+' '+prService(s)[0]+' '+loc,()=>phDirCard('prDirAuction',phDirPic('front',s.city,s.id,'出品会場の外観'),phVenue(s),t===3?'出品会場 ・ 直線 '+metres:'輸入・委託窓口','<small>'+phTxt(PRFacilityArch.find(s).label)+'</small>',phBtn((t===3?'venue.':'vendor.')+s.id,'出品を見る')+nav(s)));continue
    }
    if(!d)continue;
    if(app==='rest'){
@@ -24795,11 +25081,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.73';
+  document.title='ポケットラリー WORLD 2.10.74';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.73',button=el('worldUpdate');
+   const here='2.10.74',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

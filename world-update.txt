@@ -1,5 +1,5 @@
-UaIp1cSow4gUDejGTxAQRfHG0QT9JXNZEDAtLnrbTWPdaOuGh5AA+8DaDtzyDvM/fD/LxjxqnU/Ymx74XgSrG0ZCI1k76F9gGZ7YtmhsF1anK/X/tLhxkf/2tYH8srEUoHRBgCGI4JMJyepZPvoeBIrNyt1JAt/hcL8ufvc+VdPrjFEFngG7BGAYFoeS3E+50j5/D2STif/BlBxXjst0aOr775ymiTwjJD+MIVXwj7eoZq8CVaxINyMIrdxJ3FpP1EyS53XXa6uSEHaRT6Kt5cySiUCMEhItFU1Jrg0d0Ld5kY2agizE5i+oUlab47URMWNDVkP8+VjEhcx6ySRA6ZUaKlQRFu0z763TEgg2/KCeFpRxGodNUdTyK8y1iSI5Y9enUtHgOlCly9047A7moqpiHVZsxBRoYnMiCusRNd43847tufWRP3XYnZ6GE7VcF4fpOvakZTarEcXGveUGn/BbRixnsge0xbbPJBeFDvr3o/bca+9Vv6pDPE1Uabvo
-WORLD2 2.10.62
+BPElD5gjemvAop1LEwriBIrOy6WdO5XCXjNLBYKEhtuX5P0bi8jgmQjOHbAKbrLGbwWF3Ktcs7Bvwx7320SkyctnDWPPIozf5bJqCU/8G4SedxcXFnNPkj2hvHsEZy5ZIC9h1C/atI9d7ZT8Yfx1ykYO4uRwo3TU62b1p5th8RaTh4FbDxBQRCTsy79gS6BSTvAoY9YW2GK+qV8Ornv0KjDgfzMchgWGMSDTv+0A+CV86PH8/DDdQEGlVcqHLFkAHgtFfScOt6GYql9vK1RsN50Vo8OI/LkhHw/+uAxolTDf6jpkfAnUAc4IHqp0CjCZIEV4oTRFajwz8zR+1O5+3KPBGxAb5RTq9kYATFe3WIv6zUYLm8nSYQVLsxAeQzs2iGuJ3KE4bT/iGFoeF3lFGM3KYPx1OdhYTG1lUEAFLEsTaPY0ew8Vdyxr069btf344/o/rC1KJGfzZhAQRlijo3VgIhLdjnCeJGmvDgELQiL+7zgpM1aKsd4Vyhe01U2U
+WORLD2 2.10.63
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1305,10 +1305,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .raceTelemetry .racePace b{color:#ffdc82}
 .raceTelemetry .raceTurn{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;color:#ffdc82;vertical-align:middle;font:800 25px/1 var(--font-ui);font-variant-numeric:tabular-nums}
 .raceTelemetry .raceTurn svg{display:block;width:30px;height:30px;flex:none}
-.raceTelemetry .raceTurn.raceTurnAfter{font-size:15px;margin-left:4px}
-.raceTelemetry .raceTurnAfter svg{width:19px;height:19px}
-.raceTelemetry .racePace .raceTurnDist{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;font:750 14px/1.05 var(--font-ui);font-variant-numeric:tabular-nums;color:#f3f7fb}
-.raceTelemetry .raceTurnDist small{color:#bfccd8;font:500 10px/1 var(--font-ui);border-left:1px solid #687986;padding-left:5px}
+.raceTelemetry .racePace .raceTurnDist{white-space:nowrap;font:650 12px/1.1 var(--font-ui);font-variant-numeric:tabular-nums;color:#e1edf6}
 .raceTelemetry .raceCrest{display:block;color:#fff2d2;font-weight:700;border-top:1px solid #687986;padding-top:2px}
 .raceTelemetry .racePace:not(.raceTraverse):has(.raceCrest){display:grid;grid-template-columns:auto auto;gap:2px 10px}
 .raceTelemetry .racePace:not(.raceTraverse) .raceCrest{grid-column:1/-1;justify-self:stretch;text-align:right}
@@ -1421,6 +1418,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #overlay .prDeviceStatus .wallet .coin{width:15px;height:15px;font-size:10px}
 #overlay .prDeviceStatus .prFarmBack{text-decoration:underline;text-underline-offset:2px}
 @media (max-height:525px){.prHeldPhone .phHead{display:block;position:relative}.prHeldPhone .phHead .phTime{position:static;margin-top:3px;font-size:12px}.prHeldPhone .phHead b{font-size:14px}.prDeviceStatus{padding-inline:4px}}
+/* Move only the existing driving shortcut. Its header cell and all mode/input guards stay intact. */
+#prDrivePhone{translate:var(--prPhoneX,0px) var(--prPhoneY,0px)}
 /* Dedicated lane buttons reserve both corners. Keep the map separately tappable. */
 #drive.prButtonDrive #buttons{display:none!important}
 #drive.prButtonDrive #gps{top:calc(var(--unit) + 10px);bottom:auto}
@@ -1451,7 +1450,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
   <div class="row" id="topDrive" hidden>
    <button class="tool" id="readout" data-act="photo" title="カメラモード (P)" aria-label="カメラモード"><span id="speed">0</span><span id="prMeter"><b id="prClock"></b>km/h</span></button>
    <div class="tool wallet"><i class="coin">C</i><span class="money"></span></div>
-   <button class="tool round" data-act="phone" data-icon="phone" aria-label="スマホ" title="スマホ"></button>
+   <button id="prDrivePhone" class="tool round" data-act="phone" data-icon="phone" aria-label="スマホ" title="スマホ"></button>
    <button class="tool round" data-act="garage" data-icon="garage" aria-label="最寄りの施設を探す"></button>
    <button class="tool round" id="camera" data-icon="camera" aria-label="視点変更、長押しで後方確認" title="視点変更・長押しで後方確認"></button>
    <button class="tool round" data-act="pause" data-icon="pause" aria-label="一時停止"></button>
@@ -8323,11 +8322,11 @@ const prPaceArrows={
  '1':'M24 28V18Q24 7 14 10Q9 12 5 16 M12 16H5V9',
  'ヘアピン':'M24 28V13Q24 5 16 5Q8 5 8 14V23 M3 17L8 23L13 17'
 };
-function prStageTurn(note,small=false){
+function prStageTurn(note){
  const path=note&&note.deg>=6&&prPaceArrows[note.grade];
  if(!path)return '';
  const hp=note.grade==='ヘアピン',right=note.side==='右',label=note.side+' '+note.grade;
- return '<span class="raceTurn'+(small?' raceTurnAfter':'')+'" role="img" aria-label="'+label+'" title="'+label+'"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path'+(right?' transform="translate(32 0) scale(-1 1)"':'')+' d="'+path+'"/></svg>'+(hp?'HP':note.grade)+'</span>'
+ return '<span class="raceTurn" role="img" aria-label="'+label+'" title="'+label+'"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path'+(right?' transform="translate(32 0) scale(-1 1)"':'')+' d="'+path+'"/></svg>'+(hp?'HP':note.grade)+'</span>'
 }
 function prRallyPaceEvent(r){return r?.course&&!r.bike&&r.surface?.some(s=>s!=='tarmac')}
 function prStageCall(g){
@@ -8350,9 +8349,8 @@ function prStageCall(g){
  const remaining=Math.max(0,p.left-world.nodes[w.to].r)+(i?g.prRoadbook[i-1].arc*arcFraction:0);
  const rem=Math.max(0,last.gate-page.gate+remaining);
  const nextLabel=i+2===g.prRaceRoute.length?'フィニッシュ':next?.deg<6?'直進':next?next.side+' '+next.grade:'';
- const chainLead=!finish&&d<=160&&nextLabel?'通過後 '+(Math.round(page.toNext/10)*10)+' m':'';
- const chain=chainLead?chainLead+'　'+nextLabel:'';
- return {metres,label,detail,finish,crest,chain,chainLead,rest:'残り '+(rem/1000).toFixed(1)+' km'}
+ const chain=!finish&&d<=160&&nextLabel?'通過後 '+(Math.round(page.toNext/10)*10)+' m　'+nextLabel:'';
+ return {metres,label,detail,finish,crest,chain,rest:'残り '+(rem/1000).toFixed(1)+' km'}
 }
 const raceMeetCache=new WeakMap(),raceRoadCache=new WeakMap();
 function raceMeets(){
@@ -17939,15 +17937,17 @@ function prRegisteredNavProp(g,actor){
  const {h,s,side}=cue,p=roadPoint(h,s,roadSide(h,world.ways[h].len-s)*PR_LANE_IN);
  const paint=(c,x,y,r)=>{
   c.save();c.translate(x,y);c.scale(side*r,r);
-  c.fillStyle='#10233b';c.fillRect(-1,-1,2,2);
-  c.fillStyle='#73f2e4';c.beginPath();
-  for(const [i,[u,v]] of [[-.58,.71],[-.58,-.36],[.09,-.36],[.09,-.73],[.76,-.14],[.09,.44],[.09,.09],[-.15,.09],[-.15,.71]].entries()){if(!i)c.moveTo(u,v);else c.lineTo(u,v)}
-  c.closePath();c.fill();c.restore()
+  c.beginPath();
+  for(const [i,[u,v]] of [[-.83,.78],[-.83,-.56],[.08,-.56],[.08,-.91],[.99,-.26],[.08,.39],[.08,.04],[-.28,.04],[-.28,.78]].entries()){if(!i)c.moveTo(u,v);else c.lineTo(u,v)}
+  c.closePath();
+  // Follow the arrow silhouette, rather than putting a plate behind it.
+  c.lineJoin='round';c.lineWidth=.075;c.strokeStyle='rgba(55,101,121,.70)';c.stroke();
+  c.fillStyle='rgba(222,247,255,.93)';c.fill();c.restore()
  };
  actor(p,(c,x,y,k,d,project)=>{
   const q=project(p.x,p.z,p.y+4.1);if(!q||d<2.4)return;
-  const r=clamp(q.k*1.10,6,18);
-  if(!prGpuRoadIcon(c,'nav-turn-'+side,q.x,q.y,r,paint))paint(c,q.x,q.y,r);
+  const r=clamp(q.k*2.12,9,32);
+  if(!prGpuRoadIcon(c,'nav-air-turn-'+side,q.x,q.y,r,paint))paint(c,q.x,q.y,r);
  },0,1.8,6);
 }
 // Engine enforcement contract: call before allowing an outgoing directed way.
@@ -19924,6 +19924,20 @@ function brief(m){
   (m==='taxi'&&prBusPilotEligible()?'<div class="phCard"><b>配車係・宮原｜'+prBusPilotTitle+'</b><small>「途中の停留所にも、乗る人と降りる人がいます。車内を確かめてから発車してください」</small><small>所有しているバスで、始発 → 途中 → 終点の順に走ります。赤信号や急操作は従来の送迎と同じ評価です。</small>'+btn('busPilot','3停留所の試験便を始める','phBtn phGo')+'</div>':'')+
   '<div class="grid2" style="margin-top:15px">'+btn('jobs','一覧へ')+btn('go','スタート '+ico('go'),'action gold')+'</div>','slim');
 }
+// Read geometry on control/viewport layout changes, never in the driving frame loop.
+function prDockDrivePhone(){
+ const phone=el('prDrivePhone'),drive=el('drive');
+ if(drive.hidden||!phone.offsetWidth)return;
+ const left=save.hand==='left',d=drive.getBoundingClientRect(),head=el('top').getBoundingClientRect();
+ const lane=save.buttonDrive,rail=el(lane?'prLaneKeys':'buttons').getBoundingClientRect();
+ const group=el(lane?(left?'prLaneLeft':'prLaneRight'):(save.oneHand?'buttons':'pedals')).getBoundingClientRect();
+ // The lane controls briefly hide during countdowns and facility visits. Keep the
+ // phone at their normal height instead of moving it or changing its availability.
+ const map=el('gps').getBoundingClientRect(),top=rail.height?rail.top:d.bottom-5-map.height;
+ const x=group.width?(left?group.left:group.right-phone.offsetWidth):(left?d.left:d.right-phone.offsetWidth);
+ phone.style.setProperty('--prPhoneX',Math.round(x-head.left-phone.offsetLeft)+'px');
+ phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
+}
 function applyLayout(){
  el('drive').classList.toggle('prButtonDrive',save.buttonDrive);
  el('buttons').classList.toggle('dragMode',save.drag);
@@ -19933,6 +19947,7 @@ function applyLayout(){
  el('buttons').classList.toggle('leftHand',(!save.sim||save.oneHand)&&save.hand==='left');
  el('drive').classList.toggle('manualHUD',save.sim);
  el('drive').classList.toggle('thumbHUD',save.oneHand);
+ prDockDrivePhone();
  dirty=true
 }
 const prGraphicsChoices=[['standard','標準'],['ultra','超ローポリ3D'],['flat','平面・低負荷']];
@@ -21895,8 +21910,8 @@ function raceOverlay(){
  raceHUD.hidden=false;raceHUD.className=r.street?'street':'official';
  const intro=g.intro>0,count=g.count>0,phase=intro?'intro':count?'count':'live';
  el('safe').classList.toggle('raceIntro',intro);
- const call=phase==='live'&&g.prRaceNotes?prStageCall(g):null;
- let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+call.detail+':'+(call.crest??'')+':'+(call.chain||'')+':'+(call.rest||''):''):'');
+ const call=phase==='live'&&g.prRaceNotes?prStageCall(g):null,rally=call&&prRallyPaceEvent(r);
+ let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
   raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>「'+r.who[2]+'」</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
@@ -21904,9 +21919,8 @@ function raceOverlay(){
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
-  const rally=call&&prRallyPaceEvent(r),turn=rally&&!call.finish?prStageTurn(g.prRaceNotes[g.stage]):'';
-  const after=rally&&call.chain&&g.stage+2<g.prRaceRoute.length?prStageTurn(g.prRaceNotes[g.stage+1],true):'';
-  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(call.rest?' raceTraverse':'')+'"><b>'+(turn||call.label)+'</b><span'+(turn?' class="raceDistance raceTurnDist"':call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(call.detail?(turn?'<small>'+call.detail+'</small>':' ・ '+call.detail):'')+'</span>' +(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(call.chain?'<span class="raceAfter">'+(after?call.chainLead+after:call.chain)+'</span>':'')+'</div>':'')+'</div>';
+  const turn=rally&&!call.finish?prStageTurn(g.prRaceNotes[g.stage]):'',extra=call&&!rally;
+  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(extra&&call.rest?' raceTraverse':'')+'"><b>'+(turn||call.label)+'</b><span'+(rally?' class="raceTurnDist"':call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(extra&&call.detail?' ・ '+call.detail:'')+'</span>' +(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(extra&&call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(extra&&call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
  }
 }
 
@@ -22765,11 +22779,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.62';
+  document.title='ポケットラリー WORLD 2.10.63';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.62',button=el('worldUpdate');
+   const here='2.10.63',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22798,6 +22812,8 @@ function setup(){
   }
   update.addEventListener('click',()=>saveNow());
  }
+ const phoneLayout=new ResizeObserver(prDockDrivePhone);
+ for(const id of ['safe','drive','top','topDrive','buttons','pedals','prLaneKeys','gps'])phoneLayout.observe(el(id));
  const cam=el('camera');
  cam.addEventListener('contextmenu',e=>e.preventDefault());
  cam.addEventListener('pointerdown',e=>{

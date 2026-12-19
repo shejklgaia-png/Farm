@@ -7466,8 +7466,9 @@ const PRcircuits=[
  {id:8103,title:'北嶺ロングラリー・林道',city:0,zone:4,rank:'B',minRank:2,n:6,pay:2900,surface:['gravel','field','gravel','tarmac'],bump:[1,4,0,5,2,4,2,1,3,4,2,1],scale:2.8,points:[[0,0],[-40,285],[130,415],[395,392],[540,595],[815,560],[935,325],[860,130],[920,-110],[600,-240],[290,-210],[-70,-140]]},
  {id:8104,title:'ベルリーヴ・クロスロード耐久',city:3,zone:3,rank:'A',minRank:3,n:8,pay:4800,surface:['tarmac','tarmac','gravel','field','gravel'],bump:[1,0,0,4,1,5,0,0,1,2],scale:2.9,points:[[0,0],[-45,305],[140,540],[490,650],[680,480],[890,600],[1110,415],[1040,130],[880,-110],[490,-285],[120,-220],[-132,-110]]},
  {id:8105,title:'石切場モトクロス',city:1,zone:4,rank:'D',minRank:0,n:6,pay:770,bike:true,trail:true,surface:['field','gravel'],bump:[2,6,5,1,5,6,2,1],scale:.69,points:[[0,0],[0,240],[165,325],[390,215],[470,-5],[335,-190],[125,-235],[-120,-110]]},
- {id:8106,title:'ロンドン・クラブバイクGP',city:2,zone:6,rank:'D',minRank:0,n:8,pay:910,bike:true,surface:['tarmac'],bump:[0,0,0,0],scale:1,points:[[0,0],[-5,445],[190,570],[420,620],[620,430],[608,215],[435,-10],[238,-132],[-110,-110]]}
-].map((r,k)=>({...r,k,course:true,level:r.minRank,part:['brake',1],cats:r.bike?[]:r.minRank>=2?[14,15,16,22,28,40]:[2,7,14,15,16,22,28],who:PRdrivers[k]}));
+ {id:8106,title:'ロンドン・クラブバイクGP',city:2,zone:6,rank:'D',minRank:0,n:8,pay:910,bike:true,surface:['tarmac'],bump:[0,0,0,0],scale:1,points:[[0,0],[-5,445],[190,570],[420,620],[620,430],[608,215],[435,-10],[238,-132],[-110,-110]]},
+ {id:8107,title:'青葉・こむぎクラブサーキット',city:0,zone:3,rank:'C',minRank:1,n:4,pay:960,cats:[1,2,7,8,10,11],surface:['tarmac'],bump:[0],scale:1,points:[[0,0],[0,220],[125,340],[340,340],[490,215],[490,-5],[340,-125],[125,-125]]}
+].map((r,k)=>({...r,k,course:true,level:r.minRank,part:['brake',1],cats:r.cats??(r.bike?[]:r.minRank>=2?[14,15,16,22,28,40]:[2,7,14,15,16,22,28]),who:PRdrivers[k%PRdrivers.length]}));
 const countryCircuits={
  ru:{...PRcircuits[2],id:8201,k:0,city:0,country:prCountries.ru,rank:'D',minRank:0,level:0,zone:4,title:'北西部ウインターラリー（架空）',surface:['packed','ice','packed','deepSnow'],scale:1.15,cats:[14,15,16,22,28]},
  za:{...PRcircuits[0],id:8301,k:0,city:0,country:prCountries.za,zone:3,title:'ハイベルト・ラリーレイド（架空）',surface:['gravel','field','sand','gravel'],cats:[14,15,16,22]}
@@ -20790,11 +20791,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.16';
+  document.title='ポケットラリー WORLD 2.10.17';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.16',button=el('worldUpdate');
+   const here='2.10.17',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

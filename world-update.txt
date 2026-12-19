@@ -1,5 +1,5 @@
-UimRzbBvv1vM7gShTmTjEkR3EWgJ+NYsuynl9Bp6kVH/5TZ+RjLIaOOiGNZOj5cJdBVNhyoi3gyln8Y/Gvlgq1WmGQVhI8dTfj7y/Knip3aA45o8TzI3I4zSymQgiPad+/Kf9MDJFkz6f9i6UebbDtVzPRUq3rjKobMYo7XX6L0lOaSwsVeCsxHaSp6xDoZWdnK+baIxTzatZsLkN81ydTv2g+pD2y/SxAGCZkxUS9pr8wchH6E1ZGYj3Z7fr/HKZ5pMhGCMV4S/dTol7UfqyFqYg2zVYupi/HD9btVy0HUqUn3FlF8W0sNA2OC5uxb55pdBi3k5e6zaZ82ygb6GLDWQYE83ltJvBe/BZUvfKEtpf5e6F62DcFaTOp7x+9l7SO+n0rJaZUPchFXKuTKQcwv98q+/9VAIyJ9qdcpqu7cFND+PmXjoBkzgQr5kJwSO27mM2ZS8I0DMlSNkcQGam4EihDPqhG/7S2Nxug5OY2qJomJtUvYh1fPMMfHRD7XO
-WORLD2 2.10.54
+gEvBIgYu24/hyRCsQKY78sqK/QnGVEhWdOGl0XiYVjo5a3vv973nj+wyDUoxeOCVfFu15K8b4wKxd3rkTloDPudJDAdiVuZKeitujM9XMyWGGivAV58E4GS/+Yz/3njW2MbWBtGw3Fq6dzRqMJvKRa1Dleh5MK7UfbDK3zNifWg2TL4hm82RZ/feyFxsJ8FDzVLd3ypgbD+k7gQuAdAzgU4qH8kp9SfAxzpz+9W4eT+b4haB25roM3OPpTBaT6mgkAx/uex88oGjGt2ubLl9YYmkPd2sEkzL0oPp63nAkmQMhb7GECmvO0xptWBwQkYITs/U7GeYCD/Y1mlc2o60ZmJZ8aV84rxQG3pmtSK8QQWz/R6PpqMnXWrsvxG4aS+iFYGtc0ly4+RmFmV+vlkkMUcanNldprH/Yj3fc4d0cOccU3dZRHCZFaywrkuQr00o2MN5Bu125QRbxtCQC6TCwcKj+oKrEMwG65zkJ18gV/ykbSohfye2qyaZ33ZPfJ+j
+WORLD2 2.10.55
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1293,6 +1293,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .raceTelemetry .raceStand span{overflow-wrap:anywhere}
 .raceTelemetry .racePace{border-left-color:#ffcf65}
 .raceTelemetry .racePace b{color:#ffdc82}
+.raceTelemetry .raceCrest{display:block;color:#fff2d2;font-weight:700;border-top:1px solid #687986;padding-top:2px}
+.raceTelemetry .racePace:not(.raceTraverse):has(.raceCrest){display:grid;grid-template-columns:auto auto;gap:2px 10px}
+.raceTelemetry .racePace:not(.raceTraverse) .raceCrest{grid-column:1/-1;justify-self:stretch;text-align:right}
+.raceTelemetry .raceTraverse .raceCrest{grid-column:1/-1;grid-row:2}
+.raceTelemetry .raceTraverse:has(.raceCrest) .raceAfter{grid-row:3}
+.raceTelemetry .raceTraverse:has(.raceCrest) .raceRemaining{grid-row:4}
 .raceTelemetry .raceTraverse{display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center}
 .raceTelemetry .raceTraverse b{grid-column:1;grid-row:1}
 .raceTelemetry .raceTraverse .raceDistance{grid-column:2;grid-row:1;text-align:right;font-family:var(--font-ui);font-size:13px;font-weight:750}
@@ -1516,8 +1522,15 @@ function prWeatherCity(road,station){
  return road?.link&&Number.isFinite(station)?road.link[station<road.len*.5?0:1]:road?.city;
 }
 function prWeatherDesert(road,city=road.city){return city===5&&([3,4,5].includes(road.zone)||road.prOpen==='drylake')||city===1&&road.zone===4}
+// Drakensberg foothills: UKZN Cathedral Peak and Two Streams observations support a
+// localized mist belt. Reassign 0.6 points of the EXISTING rain roll, not new weather.
+// These are gameplay weights per opportunity, not measured climate frequencies.
+function prFoothillMist(road,roll){
+ return road?.prCountry?.id==='za'&&!road.tunnel&&road.zone===4&&roll>=.017&&roll<.023
+}
 function prWeatherChoice(road,roll,station){
  const city=prWeatherCity(road,station),odds=road?.prCountry?.weather??prWeatherClimate[city];if(!odds||road.tunnel||roll<0||roll>=1)return null;
+ if(prFoothillMist(road,roll))return 'fog';
  const desert=prWeatherDesert(road,city),hill=road.zone===4&&!desert,water=[7,8].includes(road.zone);
  for(let i=0;i<odds.length;i++){
   let p=odds[i];
@@ -1534,14 +1547,17 @@ function prWeatherTick(road,hours,rand=prWeatherRandom,station){
  if(prWeatherEvent){
   // Dropping an event when leaving its map/city is not a new random roll.
   if(prWeatherEvent.world!==world||prWeatherEvent.city!==city){prWeatherEvent=null;prWeatherDue=hours+.27;return}
+  // Weather born in the foothill mist belt fades on exit rather than following
+  // the driver across the entire country or popping off at a junction.
+  if(prWeatherEvent.foothillMist&&road.zone!==4)prWeatherEvent.end=Math.min(prWeatherEvent.end,hours+.11);
   if(hours<prWeatherEvent.end)return;
   prWeatherEvent=null;prWeatherDue=hours+1.1;return;
  }
  if(prWeatherDue===0){prWeatherDue=hours+.27;return}
  if(hours<prWeatherDue)return;
  prWeatherDue=hours+.27;
- const kind=prWeatherChoice(road,rand(),station);
- if(kind)prWeatherEvent={kind,city,world,start:hours,end:hours+.46+rand()*.68,seed:rand()}
+ const roll=rand(),kind=prWeatherChoice(road,roll,station);
+ if(kind)prWeatherEvent={kind,city,world,start:hours,end:hours+.46+rand()*.68,seed:rand(),foothillMist:kind==='fog'&&prFoothillMist(road,roll)}
 }
 function prWeatherLevel(hours){
  if(!prWeatherEvent)return 0;
@@ -8209,12 +8225,13 @@ function prBuildCircuit(r,seed){
  const islands=Array.from({length:r.country?1:cities.length},()=>island);
  return {seed,country:r.country??null,prEventOnly:true,nodes,points,roads,ways,lights,islands,coast,links:[],sites:[],stars:[],prSights:[],excursions:[],starts:Array(9).fill(0),ground,area:()=>r.zone,inside:()=>true,wardAt:()=>r.city*9+r.zone};
 }
+// Signed centreline metres relative to the physical crest, negative on approach in either direction.
+function prCrestOffset(p,e){return (roadAt(p)-(e.lo+e.run*.5))*(p.h&1?-1:1)}
 function prJumpBefore(p,g){
  if(p.arc||p.cross||p.lot)return null;
  const e=direction(p).road;
  if(!e.prRaceJump&&!(!g.meeting.course&&g.meeting.street&&g.meeting.city>0&&e.run>=180&&e.bump>2.5&&!e.bridge&&!e.link&&!e.tunnel))return null;
- const at=roadAt(p),crest=e.lo+e.run*.5;
- return {h:p.h,before:(at-crest)*(p.h&1?-1:1)}
+ return {h:p.h,before:prCrestOffset(p,e)}
 }
 function prRaceJumpTick(p,g,before,dt){
  if(p.prJumpTime>0){p.prJumpTime=Math.max(0,p.prJumpTime-dt);const a=p.prJumpTime/p.prJumpLength;p.prAir=4*a*(1-a)*p.prJumpHeight;return}
@@ -8257,9 +8274,11 @@ function prStageCall(g){
  const metres=d<10?Math.ceil(d):Math.round(d/10)*10;
  const finish=i+1===g.prRaceRoute.length;
  const label=finish?'フィニッシュ':note.deg<6?'直進':note.side+' '+note.grade;
- const crest=!finish&&note.jump&&w.len-p.left<w.road.lo+w.road.run*.5;
- const detail=finish?'':note.deg+'°'+(crest?' ／ クレスト':'');
- if(!g.prRoadbook)return {metres,label,detail,finish};
+ // The crest and the turn are distinct landmarks; the corner distance always stays visible.
+ const crestAhead=note.jump?remainingArc-prCrestOffset(p,w.road):Infinity;
+ const crest=crestAhead>0&&crestAhead<=200?(crestAhead<10?Math.ceil(crestAhead):10*Math.round(crestAhead/10)):null;
+ const detail=finish?'':note.deg+'°';
+ if(!g.prRoadbook)return {metres,label,detail,finish,crest};
  const page=g.prRoadbook[i],last=g.prRoadbook.at(-1),next=g.prRaceNotes[i+1];
  // Static course distance uses a neutral centreline, independent of the
  // player's chosen lane. Current-corner distance remains live.
@@ -8268,7 +8287,7 @@ function prStageCall(g){
  const rem=Math.max(0,last.gate-page.gate+remaining);
  const nextLabel=i+2===g.prRaceRoute.length?'フィニッシュ':next?.deg<6?'直進':next?next.side+' '+next.grade:'';
  const chain=!finish&&d<=160&&nextLabel?'通過後 '+(Math.round(page.toNext/10)*10)+' m　'+nextLabel:'';
- return {metres,label,detail,finish,chain,rest:'残り '+(rem/1000).toFixed(1)+' km'}
+ return {metres,label,detail,finish,crest,chain,rest:'残り '+(rem/1000).toFixed(1)+' km'}
 }
 const raceMeetCache=new WeakMap(),raceRoadCache=new WeakMap();
 function raceMeets(){
@@ -18682,6 +18701,9 @@ function civicStateAtDisk(freightTransaction){
  const baseCash=Number.isSafeInteger(raw.cash)?raw.cash:civicBaseCash;
  const localDelta=save.cash-civicBaseCash;
  const mergedSocial={...raw.social,...save.social};
+ // A stale same-save tab cannot make a read or already announced invitation new again.
+ for(const r of prMailCourses())for(const k of [prMailKey(r),prMailCue(r)])
+  if(raw.social?.[k]===2||save.social[k]===2)mergedSocial[k]=2;
  prFreightSerialMerge(raw.social,save.social,mergedSocial,freightTransaction);
  if(raw.social?.prTaxiMasagoDone)mergedSocial.prTaxiMasagoDone=1;
  if(raw.social?.prTaxiStandardWins||save.social?.prTaxiStandardWins)
@@ -21162,14 +21184,18 @@ function openDirectory(app,id,local){
 }
 // Circuit mail uses stable organizer/event ids. Both channels read this save slot's inbox.
 const prMailKey=r=>'prCircuitMail:'+r.id;
+const prMailCue=r=>prMailKey(r)+':arrival';
 const prMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits)];
 function prMailArchive(){
- for(const r of prMailCourses())if(prRaceGate(r,save)&&save.social[prMailKey(r)]!==1)save.social[prMailKey(r)]=2
+ for(const r of prMailCourses())if(prRaceGate(r,save)&&save.social[prMailKey(r)]!==1)save.social[prMailKey(r)]=2;
+ prMailPending=prMailQueued().length>0
 }
 function prMailList(){
  return prMailCourses().filter(r=>save.social[prMailKey(r)]===1||save.social[prMailKey(r)]===2);
 }
 const prMailUnread=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1).length;
+// An unread letter and its one-time arrival cue have separate lifetimes.
+const prMailQueued=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1&&save.social[prMailCue(r)]===1);
 let prMailPending=false,prMailSpot=null,prMailSpotTimer=0;
 function prMailRecord(g){
  const d=g.done;
@@ -21178,7 +21204,7 @@ function prMailRecord(g){
  for(const r of prMailCourses()){
   const key=prMailKey(r);
   if(previous<prRaceRequirement(r)&&prRaceGate(r,save)&&!save.social[key]){
-   save.social[key]=1;prMailPending=true
+   save.social[key]=1;save.social[prMailCue(r)]=1;prMailPending=true
   }
  }
 }
@@ -21196,10 +21222,16 @@ function prMailPositionSpot(){
 }
 window.addEventListener('resize',prMailPositionSpot);
 function prMailShowPending(){
- if(!prMailPending||!g||g.mode!=='free'||panel)return;
+ if(!prMailPending||!g||g.mode!=='free'||panel||document.hidden)return;
+ const p=g.p;
+ if(g.go||g.gas||g.navGas||g.prTask||g.prFreight||g.meeting||g.duel||g.wait||g.count||g.intro||
+    g.launch||g.parked||p.lot||p.cross||p.v>.2)return;
+ const ready=prMailQueued();
+ if(!ready.length){prMailPending=false;return}
  prPhone();const tile=overlay.querySelector('[data-ph="app.mail"]');
  if(!tile)return;
- prMailPending=false;
+ for(const r of ready)save.social[prMailCue(r)]=2;
+ prMailPending=false;saveNow();
  tile.scrollIntoView({block:'nearest',inline:'nearest'});
  tile.focus({preventScroll:true});
  prMailSpot=document.createElement('div');prMailSpot.className='prMailSpot';prMailSpot.setAttribute('aria-hidden','true');overlay.append(prMailSpot);
@@ -21222,7 +21254,9 @@ function prMailRead(id){
  if(ph?.app!=='mail')return;
  const r=prMailList().find(x=>x.id===id);
  if(!r)return;
- save.social[prMailKey(r)]=2;saveNow();
+ save.social[prMailKey(r)]=2;
+ if(save.social[prMailCue(r)]===1){save.social[prMailCue(r)]=2;prMailPending=prMailQueued().length>0}
+ saveNow();
  const abroad=r.country||cities[r.city][0]!==cities[0][0];
  const note=abroad&&!prCivicCanTravel(save)?'<br>出走にはパスポートが必要です。':'';
  const available=prActiveCircuits().some(x=>x.id===id);
@@ -21724,7 +21758,7 @@ function raceOverlay(){
  const intro=g.intro>0,count=g.count>0,phase=intro?'intro':count?'count':'live';
  el('safe').classList.toggle('raceIntro',intro);
  const call=phase==='live'&&g.prRaceNotes?prStageCall(g):null;
- let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+call.detail+':'+(call.chain||'')+':'+(call.rest||''):''):'');
+ let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+call.detail+':'+(call.crest??'')+':'+(call.chain||'')+':'+(call.rest||''):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
   raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>「'+r.who[2]+'」</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
@@ -21732,7 +21766,7 @@ function raceOverlay(){
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
-  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(call.rest?' raceTraverse':'')+'"><b>'+call.label+'</b><span'+(call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(call.detail?' ・ '+call.detail:'')+'</span>'+(call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
+  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(call.rest?' raceTraverse':'')+'"><b>'+call.label+'</b><span'+(call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(call.detail?' ・ '+call.detail:'')+'</span>'+(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
  }
 }
 
@@ -22590,11 +22624,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.54';
+  document.title='ポケットラリー WORLD 2.10.55';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.54',button=el('worldUpdate');
+   const here='2.10.55',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22807,6 +22841,7 @@ function frame(now){
   g.intro=Math.max(0,g.intro-dt);dirty=true;
   if(!g.intro){g.count=3;g.go=true;g.gas=g.buttonDrive?0:2;g.brake=0;event(g,'tick')}
  }
+ prMailShowPending();
  raceOverlay();
  const running=g&&!panel&&!g.prFreight?.faintActive&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
  if(running){

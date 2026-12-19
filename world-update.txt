@@ -1,5 +1,5 @@
-ekrQS2FM+8z1xNlZyrjNodMNkUyjifuvs474yPuBJz4E+g1J+ZkVNl4nG4cAebvmWBJhnjoQweXExxPr9YHu6g/7wj2aERzc41Ex0miYsJZ7lpvrStKkiAZvwd5npCu4cmjB8fqtXEnOTSMKGy3yMcHOG35YXBhwUNSC2ww7Q+Z8M/yz+16ELvkAW7/PuC60MazOo/21fLVLuEbngJf9zGEQKA/TR+jsB9h444QOtQx1y3R+qMdYUz8Q1adUqJR261C9jNka8WUa/Xw2gLgwovvBlFgGxd9xtt+BDjIbliNJ6GD0BhXjl9ow6FkrSPrDw/VHh4lVkRZqy4i9Lgo/jKHqJTv23/hVlHi+xKnBRKGRVEtvwrzsH8h1ARvcEah43jkZ2e3AblrPDOcwx889BzOCa65pgvgUfCzBkUK+dGSYRpFrK0bSqyrtnZdwi4n7H32ZfCPUdLuF05MRGV8MuEoCcTwN6GlKAK2vyIifqweMYdKFkX/hUKRdDfRWxayd
-WORLD2 2.10.60
+P5Lp3ToydDlaiHbOg08NsuabM1yrdl8gm4KIUCb2ub/9dHl6cMn07rEzVbpu6kexx/UkRodnwvlX7UDISsdXv/sM/XiMxcOdwkgqqqrWkOl5wvy8aiDfokEFsbQMjZeVI3+3k7ekaOG2tG9hqmZHC01XnNvH5WFbviRBu4+BDWOi6h5fitNy4GbLd4Wxg7DM8N5dq829V0v47JtAB7F+8HiHEGgzM3+6/F0A5nE1R4eY77VArFAglmPOwNx/v17P/VZIj1GCCvrGl0Gls2/q7EEfyMKyzrXori6iVuyIN31kOvC/jRTUI/7A5ZVujhgtvENAlELG9/0RB9Xwzbn+ii9dI8Zo9LPTKlUMc8nfKoO9rfJ6RTcm8EUsFSKxT8c1MIpgT3UKU7WMkB1WztblieSQh0PMWBw+I08F1e4p1orcF+t09ZlhHt58f0hbHp/13mhshPjabOimC07a+mhu3yY7kENXDGMUcdkdmY6uk3tBw4kngEJx+AuPDvvEdwjb
+WORLD2 2.10.61
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -14037,8 +14037,12 @@ const drawCity = (function () {
     // Do not touch the junction approach or the roadside-object RNG.
     const dashEnd=rp&&s>a+8&&s<b-14?min(b-8,s+rp.dash):end;
     const lane=dashEnd===end?[p,mid,q]:[p,roadPoint(e.id,(s+dashEnd)/2),roadPoint(e.id,dashEnd)];
+    // A lane divider promises space for the outer lane, not just for its paint.
+    // Use the traffic envelope over the dash, also at rest-area slip transitions.
+    const outerDash=prTrialDrawOuter(e,s,dashEnd)&&(!e.prTaper||
+      Math.min(prHalfWidth(e,s),prHalfWidth(e,(s+dashEnd)*.5),prHalfWidth(e,dashEnd))>PR_LANE_OUT+1);
     for(const k of [-1,1]){
-     if((!e.prTaper||prHalfWidth(e,s)>6.8)&&prTrialDrawOuter(e,s,dashEnd))paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
+     if(outerDash)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
      paint(2,strip([p,mid,q],k*w,k*(w+.58)),wards[e.ward][4],90);
      if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,w+3),'post',1.08,0);
      if(d===5){
@@ -22715,11 +22719,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.60';
+  document.title='ポケットラリー WORLD 2.10.61';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.60',button=el('worldUpdate');
+   const here='2.10.61',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

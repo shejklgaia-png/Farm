@@ -17282,17 +17282,28 @@ function prMeetingCourse(g){
   }
   return false
  });
+ const last=steps.at(-1),finalWay=world.ways[last.h],finishAt=finalWay.len-world.nodes[finalWay.to].r;
  for(const m of markers.filter(x=>x.group)){
   const w=world.ways[m.h],e=w.road;
+  // A repeated section may already have a corner crowd. Use one row
+  // per side on the shared approach instead of stacking the two.
+  if(m.label!=='終'&&(m.h&~1)===(last.h&~1)){
+   const s=m.h===last.h?m.s:finalWay.len-m.s;
+   if(s>=finishAt-39&&s<=finishAt+26)continue;
+  }
+  // Finish is the incoming tangent, not the junction centre. Keep this
+  // row in view before the result overlay, without changing any route.
+  const finish=m.label==='終'?w.len-world.nodes[w.to].r:null;
+  const group=finish===null?m.p:roadPoint(m.h,Math.max(0,finish-13));
   for(const side of [-1,1]){
    const people=[],rails=[];
    for(let i=0;i<4;i++){
-    const s=m.s-10+i*3.4;if(s<10||s>w.len-16)continue;
+    const s=(finish===null?m.s-10:finish-18)+i*3.4;if(s<10||s>w.len-16)continue;
     const rail=roadPoint(m.h,s,side*(e.width+1.25)),p=roadPoint(m.h,s,side*(e.width+2.45+(i%2)*.3));
     if(near(rail,e)||near(p,e))continue;
     rails.push(rail);people.push({p,i,look:npcLook(g.meeting.city,(m.h+1)*97+(i+1)*59+side*23,7)});
    }
-   if(people.length)crowds.push({people,rails,p:m.p,side,h:m.h});
+   if(people.length)crowds.push({people,rails,p:group,side,h:m.h});
   }
  }
  return g.prPresentation={owner:world,steps,pts,bounds,markers,crowds,closures,closedArms}
@@ -21796,11 +21807,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.37';
+  document.title='ポケットラリー WORLD 2.10.38';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.37',button=el('worldUpdate');
+   const here='2.10.38',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

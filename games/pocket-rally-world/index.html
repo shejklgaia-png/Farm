@@ -4635,6 +4635,8 @@ const sessionLotSeed=Date.now()>>>0;
 const FOLLOW_DEFAULT=100;
 const drawDistancePercent=n=>Number.isFinite(n)?clamp(Math.round(n),10,500):100;
 const drawDistanceScale=n=>drawDistancePercent(n)/100;
+const prResolutionChoices=[100,75,60,50];
+const prResolutionPercent=n=>prResolutionChoices.includes(n)?n:100;
 const orbitDegrees=percent=>Math.round(percent*90/400*2)/2;
 function profile(data={}){
  const cars=readCollection(data);
@@ -4650,6 +4652,7 @@ function profile(data={}){
   pressTime:data.pressTime===true,response:['soft','fast'].includes(data.response)?data.response:'normal',
   drag:data.drag===true&&!data.sim&&!data.oneHand,racing:false,hand:data.hand==='left'?'left':'right',
   drawDistance:drawDistancePercent(data.drawDistance),
+  resolution:prResolutionPercent(data.resolution),
   renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
   graphics:data.graphics==='ultra'||data.graphics==='flat'?data.graphics:'standard',
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
@@ -17008,7 +17011,8 @@ const prGraphicsScene=()=>!panel||panel==='prPhoto';
 window.prUltra3DActive=()=>save.graphics==='ultra'&&prCanChooseUltra()&&prGraphicsScene();
 window.prFlatActive=()=>save.graphics==='flat'&&!prCalRunning&&prGraphicsScene();
 const prRenderKey=()=>['r2-gpu-specialized',navigator.userAgent,navigator.hardwareConcurrency||0,
-  ...[screen.width,screen.height].sort((a,b)=>a-b),Math.round((window.devicePixelRatio||1)*10),save.drawDistance].join('|');
+  ...[screen.width,screen.height].sort((a,b)=>a-b),Math.round((window.devicePixelRatio||1)*10),save.drawDistance,
+  ...(save.resolution===100?[]:['resolution-'+save.resolution])].join('|');
 function prDecision(samples){
  const cpu=samples.cpu,gpu=samples.direct;
  const valid=s=>s&&s.n>=48&&['frameMs','p95','p99','submit'].every(k=>Number.isFinite(s[k])&&s[k]>0);
@@ -17378,6 +17382,10 @@ function preferences(){
   '<p class="small" id="prRendererStatus">現在：'+prRendererStatus()+'</p>'+
   '<p class="small">自動は端末の実測に基づいて選択します。GPUは直接描画（読戻しなし）。利用できない場合はCPUに戻ります。</p>'+
   btn('renderer.retest','描画性能を再測定','action wide')+
+  '<h3 id="prResolutionTitle">走行画面の解像度</h3>'+
+  '<div class="tabs" role="group" aria-labelledby="prResolutionTitle" aria-describedby="prResolutionHint">'+
+  prResolutionChoices.map(n=>'<button type="button" class="'+(n===save.resolution?'sel':'')+'" data-act="resolution.'+n+'" aria-pressed="'+(n===save.resolution)+'">'+n+'%</button>').join('')+
+  '</div><p id="prResolutionHint" class="small">100%が従来どおりの画質です。下げると走行画面が粗くなりますが、描画の負荷を抑えられます。文字や操作ボタンの大きさは変わりません。</p>'+
   '<h3 id="prGraphicsTitle">グラフィック</h3><div id="prGraphicsChoices" class="tabs driveModes graphicsModes" role="group" aria-labelledby="prGraphicsTitle" aria-describedby="prGraphicsHint">'+
   prGraphicsChoices.map(([key,title])=>tab('graphics.'+key,title,false)).join('')+
   '</div><p id="prGraphicsHint" class="small"></p>'+range('drawDistance','モデル読み込み距離')+
@@ -19225,6 +19233,18 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    }
    break
   }
+  case 'resolution':{
+   const n=Number(b);
+   if(panel!=='prefs'||prCalRunning||!prResolutionChoices.includes(n))break;
+   if(save.resolution!==n){save.resolution=n;slow=0;resize()}
+   saveNow();
+   for(const button of overlay.querySelectorAll('[data-act^="resolution."]')){
+    const on=button.dataset.act==='resolution.'+n;
+    button.classList.toggle('sel',on);button.setAttribute('aria-pressed',String(on))
+   }
+   prRefreshRendererInfo();
+   break
+  }
   case 'graphics':
    if(panel==='prefs'&&prGraphicsChoices.some(([id])=>id===b)&&(b!=='ultra'||prCanChooseUltra())){
     save.graphics=b;dirty=true;saveNow();prRefreshGraphicsInfo()
@@ -19802,7 +19822,9 @@ window.addEventListener('keyup',e=>{if(e.code==='KeyV')rearView(false);if(e.code
 function resize(){
  if(g)reel=null;
  const size=rasterSize(innerWidth,innerHeight,window.devicePixelRatio||1,low);
- W=canvas.width=size.w;H=canvas.height=size.h;
+ // Scale the internal drawing target only. HUD, touch and CSS stay in viewport pixels.
+ const scale=save.resolution/100;
+ W=canvas.width=Math.max(1,Math.round(size.w*scale));H=canvas.height=Math.max(1,Math.round(size.h*scale));
  ctx.imageSmoothingEnabled=false;
  if(overlay.classList.contains('inStore'))displayCar();
  dirty=true;

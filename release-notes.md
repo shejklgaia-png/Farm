@@ -1,6 +1,6 @@
-# Pocket Rally WORLD+ 2.10.68
+# Pocket Rally WORLD+ 2.10.69
 
-- Dealer profiles now have distinct architecture and street-level storefronts, with matching cards in the phone directory.
-- Includes stepped galleries, wide pavilion canopies, double-bay workshops, and brick gables.
-- Existing navigation, parking approaches, stock, addresses, and saved progress are unchanged.
-- CPU, Flat GPU and Ultra Low Polygon GPU tested in desktop Chromium, including showroom lighting and entry/exit. Xperia hardware was not tested.
+- Added two European photo destinations: a fictional curved LED plaza in the London area and a star-circle monument in the French area, inspired by real landmarks.
+- Both include in-game phone photographs, routing and an unobstructed default camera when parked in the photo zone. Existing passport rules are unchanged.
+- Retains the five earlier sights, dining, the redesigned dealerships and existing road/site layouts and saves.
+- Checked action-to-camera flow on two world seeds in desktop Chromium. Xperia hardware has not been tested.

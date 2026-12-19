@@ -4654,8 +4654,8 @@ function defaults(n){
 }
 function tune(o){
  const f=o.prid!=null?prStats(o):fleet.find(v=>v[0]===o.body);
- const top=(o.prKazamiGear?8:0)+f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
- const accel=(o.prWinterIntake?2:0)+(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
+ const top=(o.prZaDrySump?-3:0)+(o.prKazamiGear?8:0)+f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
+ const accel=(o.prZaDrySump?4:0)+(o.prWinterIntake?2:0)+(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
  const brake=(o.prKazamiBrake?3:0)+f[5]+[0,7,15][o.brake]+[0,3,-2][o.wheels];
  const grip=(o.prWinterDampers?6:0)+f[6]+[0,12,-8][o.wheels]+[0,8,-6][o.wing];
  const lo=64+[0,7,-12][o.wheels], hi=146+[0,-13,17][o.wheels]+[0,6,-3][o.wing];
@@ -4819,6 +4819,8 @@ function prRestoreCarSetup(o,record){
  if(record.prKazamiGear===true)o.prKazamiGear=true;
  if(record.prWinterDampers===true)o.prWinterDampers=true;
  if(record.prWinterIntake===true)o.prWinterIntake=true;
+ if(record.prZaSealedHubs===true)o.prZaSealedHubs=true;
+ if(record.prZaDrySump===true)o.prZaDrySump=true;
  for(const k in parts)if(Number.isInteger(record[k])&&parts[k][1][record[k]])o[k]=record[k];
  for(const k of ['hp','fuel','odo'])if(Number.isFinite(record[k]))o[k]=clamp(record[k],0,k==='odo'?1e10:100);
  return o;
@@ -6394,7 +6396,7 @@ function prGrip(e,car){
   const skill=clamp(PRcars[car.prid]?.offroad??car.offroad??({offroad:1,motoTrail:.92,pickup:.81,dump:.55,van:.32,kei:.28,race:.06}[car.body]??.25),0,1);
   const t=prValidTire(car.prTire),i=t==='winter'?1:t==='allterrain'?2:0;
   const base={packed:[.46,.78,.59],ice:[.28,.63,.38],deepSnow:[.22,.52,.41],gravel:[.67,.64,.82],sand:[.43,.40,.63],beach:[.50,.48,.68]}[surface][i];
-  return Math.min(.96,base+skill*({packed:.09,ice:.04,deepSnow:.30,gravel:.11,sand:.24,beach:.20}[surface]))
+  return Math.min(.96,base+(e.prCountry.id==='za'&&surface==='gravel'&&car.prZaSealedHubs ? .04 : 0)+skill*({packed:.09,ice:.04,deepSnow:.30,gravel:.11,sand:.24,beach:.20}[surface]))
  }
  if(!e.prOpen||e.prOpen==='tarmac')return 1;
  const r=typeof PRcars!=='undefined'?PRcars[car.prid]:null;
@@ -7409,7 +7411,7 @@ function finish(g,win,reason){
  if(g.done)return;
  const rank=!win?0:g.quality>=90&&g.hurt===0?3:g.quality>=65&&g.hurt<=2?2:1;
  const b=g.s.body,bonus=g.mode==='taxi'&&b==='bus'||g.mode==='delivery'&&b==='truck'?1.5:g.mode==='delivery'&&b==='pickup'?1.25:1;
- const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:g.rolling&&g.duel.winter&&g.duel.fixed==null&&prWinterKing(g.prWallet)?1.15:1;
+ const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:g.rolling&&g.duel.winter&&g.duel.fixed==null&&prWinterKing(g.prWallet)?1.15:g.rolling&&g.duel.za&&g.duel.fixed==null&&prZaKing(g.prWallet)?1.18:1;
  const reward=win&&(!g.rolling||g.duel.fixed==null)?Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)*districtBonus):0;
  g.earned+=reward;
  const xp=g.rolling&&win?prRaceEarn(g.prWallet,true,45):0;
@@ -7532,6 +7534,30 @@ function prWinterResult(g,win){
   handover:first&&r.route==='direct'?r.connector+'：'+r.connector_line:'',promoted:first&&d.fixed===2,districtName:'北方の雪山'}
 }
 
+const PRza=[{"id":"ZA-DRAK/FOOTHILL/01","rival":"リッジ・ジンレ","latin":"Ridge Zinhle","connector":"ノクワンダ・ドゥベ","style":"結論を先に言う。待ち時間の話だけゆっくり。","hobby":"使い終えたバス切符で山の稜線を作る。","personality":"初対面の人に先に道を譲るが、合図には厳しい。","skill":"小型FFで舗装出口の減速を早く終える。","route":"tip","connector_line":"停留所の折り返し前、黄色い切符を拾った？ あの人、束に一枚足りないとロクに眠らないんだ。","first":"あの切符、一枚だけ角に番号があったろ。出発の合図は私のワイパー一振り。","challenge":"舗装が切れる手前で減速を終わらせる。そこまでに横に並んでみて。","player_win":"一区切り先で私が待つはずだった。今日は先に着いた人の切符だ。","player_lose":"ブレーキは曲がる前の仕事。曲がってから頼むと、全員待つことになるよ。","rematch":"切符はいらない。今度は出発の合図だけ覚えていて。","vehicle":{"name":"フィエスタST","setup":{"engine":2,"gear":1,"brake":1,"wheels":1}},"rewards":{"kind":"exclusivePart","name":"砕石用密閉ハブ","key":"prZaSealedHubs","slot":"wheels","tire":"road"}},{"id":"ZA-DRAK/FOOTHILL/02","rival":"クルーフ・ルアン","latin":"Kloof Ruan","connector":"イマン・ジャコブス","style":"試した順番を逆に話す。合点がいくと口数が減る。","hobby":"木工の端材で小さな橋脚を作る。","personality":"人の車を褒める際にタイヤの汚れを先に見る。","skill":"四駆で砂利と舗装のグリップの変わり目を早く見分ける。","route":"direct","connector_line":"号車じゃなく、底の刻印でお渡しします。これを削った人は坂で止まりませんでした。","first":"出口を見た後で入口の説明をしよう。いちばん小さい石が一番よく転ぶ。","challenge":"私の轍は追うなよ。二本目の砂利は、さっきの一台が少し掘っている。","player_win":"同じところを通ったのに、そっちの車は足跡が浅かった。面白い。","player_lose":"あれはパワーの差じゃない。白線が消えるところで踏み直してる。","rematch":"同じ轍を通らないと言ったままだ。私は今日も違う線を選ぶ。","vehicle":{"name":"フォレスター","setup":{"engine":1,"gear":2,"brake":2,"wheels":1}},"rewards":{"kind":"exclusivePart","name":"斜面用ドライサンプ","key":"prZaDrySump","slot":"engine","tire":"allterrain"}},{"id":"ZA-DRAK/FOOTHILL/03","rival":"フットヒル・ブシ","latin":"Foothill Busi","connector":"カラボ・モコエナ","style":"一人称を避け、遠くの人にも届くような声で区切る。","hobby":"破れたパラグライダー生地を縫い直す。","personality":"相手の帰り道の用意まで済ませてから勝負を始める。","skill":"ラリーピックアップで長い登りを保つが、短い切り返しで余地を残す。","route":"direct","connector_line":"縫い目のある包みが鍵です。あの人、今朝は包みだけ持って車庫を出たんですよ。","first":"稜線より先は風が変わる。帰りの水は助手席。勝つなら持って帰って。","challenge":"踏み固めた砂利は一線だけ。そこに二台は入らない。四つ目で答えを出そう。","player_win":"荷台が軽くなる音がした。先に降りた車が、帰り道も好きに選べる。","player_lose":"終わりの上りは、入口でもう始まっていた。最後の一踏みで返そうとしないこと。","rematch":"縫った布が乾いた。あの時と同じ合図で、今度は位置を入れ替える。","vehicle":{"name":"ハイラックス ダカール","setup":{"engine":1,"gear":1,"brake":2,"wheels":1,"intake":2,"wing":1,"stripe":3,"seat":2,"cabin":2,"steering":1,"roof":0}},"rewards":{"kind":"customCar","name":"稜線仕様・ハイラックス ダカール","tire":"allterrain"}}].map(r=>({...r,vehicle:{...r.vehicle,prid:PRcars.find(c=>c.name===r.vehicle.name).id}}));
+const PRzaCompleted='district:ZA-DRAK/FOOTHILL:completed',PRzaWon='district:ZA-DRAK/FOOTHILL:won';
+const prZaRoad=w=>!!w&&world.country?.id==='za'&&!w.road.link&&!w.road.prOpen&&w.road.city===0&&w.road.zone===4;
+const prZaReady=(s,i)=>!!PRza[i]&&prWinterCount(s,PRzaCompleted)>=[1,3,6][i]&&prWinterCount(s,PRzaWon)>=[1,2,4][i]&&prStreetLevel(s)>=[3,7,12][i]&&(!i||s.social[prKazamiWin(PRza[i-1])]===1);
+const prZaTyres=(o,i)=>i<2||prValidTire(o.prTire)==='allterrain';
+const prZaKing=s=>s.social[prKazamiWin(PRza[2])]===1;
+function prZaResult(g,win){
+ const d=g.duel,s=g.prWallet,r=PRza[d.fixed];
+ if(!d.fixedZa){
+  if(d.za&&(win||g.passed===g.goals.length)){
+   s.social[PRzaCompleted]=Math.min(9999,1+prWinterCount(s,PRzaCompleted));
+   if(win)s.social[PRzaWon]=Math.min(9999,1+prWinterCount(s,PRzaWon))
+  }
+  return null;
+ }
+ const first=win&&s.social[prKazamiWin(r)]!==1;
+ if(first){
+  if(r.rewards.kind==='customCar'&&!prGrantGarageReward(s,r.id,r.vehicle.prid,{...r.vehicle.setup,prTire:'allterrain'})&&!s.cars.some(o=>o.garageId==='reward:'+r.id))return null;
+  s.social[prKazamiWin(r)]=1
+ }
+ return {name:r.rival,line:win?r.player_win:r.player_lose,prize:first?r.rewards.name:'',
+  handover:first&&r.route==='direct'?r.connector+'：'+r.connector_line:'',promoted:first&&d.fixed===2,districtName:'ドラケンスバーグ山麓'}
+}
+
 const PRkazamiDone='district:JP-AOBA/KAZAMI:random';
 const prKazamiWin=r=>'district:win:'+r.id;
 const prKazamiMeet=r=>'district:met:'+r.id;
@@ -7539,9 +7565,9 @@ const prKazamiRoad=w=>!!w&&!world.country&&!w.road.link&&w.road.city===0&&w.road
 const prKazamiCount=s=>clamp(Number(s.social[PRkazamiDone])||0,0,9999);
 const prKazamiReady=(s,i)=>!!PRkazami[i]&&prKazamiCount(s)>=[2,3,5][i]&&prStreetLevel(s)>=[3,6,10][i]&&(!i||s.social[prKazamiWin(PRkazami[i-1])]===1);
 const prKazamiRoutes=new WeakMap();
-function prKazamiRoute(i,winter=false){
- if(winter?world.country?.id!=='ru':!!world.country)return null;
- const local=winter?prWinterRoad:prKazamiRoad;
+function prKazamiRoute(i,winter=false,za=false){
+ if(za?world.country?.id!=='za':winter?world.country?.id!=='ru':!!world.country)return null;
+ const local=za?prZaRoad:winter?prWinterRoad:prKazamiRoad;
  if(!prKazamiRoutes.has(world)){
   const pool=[];
   const legal=(h,q)=>local(world.ways[q.h])&&q.h!==(h^1);
@@ -7560,7 +7586,13 @@ function prKazamiRoute(i,winter=false){
   world.ways.forEach((w,h)=>{if(local(w))walk(h,[h],[w.to],w.road.len,0)});
   const chosen=[];
   for(let i=0;i<3;i++){
-   const ranked=pool.filter(x=>!chosen.some(y=>y.h===x.h)).sort((a,b)=> i===0?b.climb-a.climb||b.turns-a.turns:i===1?a.climb-b.climb||b.turns-a.turns:b.metres-a.metres||b.turns-a.turns);
+   const reuse=(a,b)=>a.legs.filter(h=>b.legs.some(k=>(h>>1)===(k>>1))).length;
+   const gravel=x=>x.legs.filter(h=>world.ways[h].road.prRoadSurface==='gravel').length;
+   const transitions=x=>x.legs.slice(1).filter((h,j)=>world.ways[h].road.prRoadSurface!==world.ways[x.legs[j]].road.prRoadSurface).length;
+   const overlap=x=>Math.max(0,...chosen.map(y=>reuse(x,y)));
+   const ranked=pool.filter(x=>!chosen.some(y=>y.h===x.h||za&&reuse(x,y)===4)).sort((a,b)=>za?
+    overlap(a)-overlap(b)||(i===0?gravel(a)-gravel(b)||a.metres-b.metres:i===1?transitions(b)-transitions(a)||b.turns-a.turns:b.metres-a.metres||b.climb-a.climb):
+    i===0?b.climb-a.climb||b.turns-a.turns:i===1?a.climb-b.climb||b.turns-a.turns:b.metres-a.metres||b.turns-a.turns);
    if(ranked.length)chosen.push(ranked[0])
   }
   prKazamiRoutes.set(world,chosen)
@@ -7571,6 +7603,7 @@ function prKazamiOnMarker(g,r){return !!r&&g?.mode==='free'&&g.p.h===r.h&&!g.p.a
 function prKazamiResult(g,win){
  if(!g.rolling||g.duel.phase!=='race')return null;
  const d=g.duel,s=g.prWallet,r=PRkazami[d.fixed];
+ if(d.fixedZa||d.za)return prZaResult(g,win);
  if(d.fixedWinter||d.winter)return prWinterResult(g,win);
  if(!r){
   if(d.kazami&&(win||g.passed===g.goals.length))s.social[PRkazamiDone]=Math.min(9999,1+prKazamiCount(s));
@@ -7619,10 +7652,12 @@ function acceptDuel(g){
  // Do not recreate the game. The car, traffic, daylight, fuel and camera continue.
  d.trip=g.prTask||g.goal||g.via?{prTask:g.prTask,goal:g.goal,via:g.via,finishRoad:g.finishRoad,
   destinationName:g.destinationName,navGas:g.navGas}:null;
- const fixedRoute=d.fixed==null?null:prKazamiRoute(d.fixed,!!d.fixedWinter);
- if(d.fixed!=null&&(!prKazamiOnMarker(g,fixedRoute)||!(d.fixedWinter?prWinterReady(g.prWallet,d.fixed)&&prWinterTyres(g.car):prKazamiReady(g.prWallet,d.fixed)))){declineDuel(g);return}
+ const fixedRoute=d.fixed==null?null:prKazamiRoute(d.fixed,!!d.fixedWinter,!!d.fixedZa);
+ if(d.fixed!=null&&(!prKazamiOnMarker(g,fixedRoute)||!(d.fixedZa?prZaReady(g.prWallet,d.fixed)&&prZaTyres(g.car,d.fixed):d.fixedWinter?prWinterReady(g.prWallet,d.fixed)&&prWinterTyres(g.car):prKazamiReady(g.prWallet,d.fixed)))){declineDuel(g);return}
  d.kazami=d.fixed==null&&prKazamiRoad(direction(p));
  d.winter=d.fixed==null&&prWinterRoad(direction(p));
+ d.za=d.fixed==null&&prZaRoad(direction(p));
+ if(d.za&&prZaKing(g.prWallet))d.difficulty=Math.min(30,d.difficulty+2);
  if(d.winter&&prWinterKing(g.prWallet))d.difficulty=Math.min(30,d.difficulty+1);
  if(d.kazami&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1)d.difficulty=Math.min(30,d.difficulty+1);
  const meetingRoad=direction(p).road;
@@ -7917,7 +7952,7 @@ function aiStep(g,dt){
  const rivalTune=g.rolling&&g.duel.fixed!=null?tune(g.duel.car):g.s;
  const max=g.rolling?rivalTune.top*clamp(.74+(g.duel.difficulty||1)*.016,.74,.98):race?Math.min(116,g.s.top*.83):Math.min(92,g.s.top*.72);
  const slope=geometry(p),surface=direction(p).road;
- p.v=Math.min(surface.tollS?prPermit(p,surface):Infinity,max*prGrip(surface,g.rolling&&g.duel.fixedWinter?g.duel.car:{offroad:.5})-slope.grade*66,p.v+dt*((g.rolling?rivalTune.accel*.91:race?24:20)-slope.grade*16));
+ p.v=Math.min(surface.tollS?prPermit(p,surface):Infinity,max*prGrip(surface,g.rolling&&(g.duel.fixedWinter||g.duel.fixedZa)?g.duel.car:{offroad:.5})-slope.grade*66,p.v+dt*((g.rolling?rivalTune.accel*.91:race?24:20)-slope.grade*16));
  if(g.rolling&&p.arc?.cap&&p.v>p.arc.cap)p.v=p.arc.cap;
  let ds=p.v*dt/3.6/slope.stretch;
  p.dist+=ds;
@@ -20157,7 +20192,8 @@ function garage(reset){
  const type=carTab?'cars':paint?'paints':'parts';
  const limited=PRkazami.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map((r,i)=>btn('kazamiEquip.'+r.tier,phTxt(r.rewards.display)+'　'+(current[r.tier===1?'prKazamiBrake':'prKazamiGear']?'解除':'装着'),'')).join('');
  const winterParts=PRwinter.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map(r=>btn('winterEquip.'+r.id.slice(-1),phTxt(r.rewards.display)+'　'+(current[r.rewards.key]?'解除':'装着'),'')).join('');
- const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+limited+winterParts+'</div>';
+ const zaParts=PRza.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map(r=>btn('zaEquip.'+r.id.slice(-1),phTxt(r.rewards.name)+'　'+(current[r.rewards.key]?'解除':'装着'),'')).join('');
+ const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+limited+winterParts+zaParts+'</div>';
  const active=carTab?save.n===n:current[tab]===choice;
  const note=amountLabel(cost,carTab?'所有 '+save.cars.length+' 台':paint?'塗装は無料':'購入品は全車共通');
  const footer='<span role="status">'+note+'</span>'+purchase('apply',active?(carTab?'選択中':'装着中'):cost?'購入・装着':carTab?'乗り換える':paint?'塗装する':'装着する',cost,active);
@@ -20825,6 +20861,34 @@ function raceOverlay(){
  }
 }
 
+function phZaCards(){
+ if(world.country?.id!=='za'||!g)return '';
+ return PRza.map((r,i)=>{
+  if(!prZaReady(save,i))return '';
+  const plan=prKazamiRoute(i,false,true),at=prKazamiOnMarker(g,plan),met=save.social[prKazamiMeet(r)]===1,won=save.social[prKazamiWin(r)]===1;
+  const tip=r.route==='tip'&&!met,title=tip?r.connector+'・折り返しの連絡':r.rival;
+  const line=tip?r.connector_line:won?r.rematch:r.first;
+  const action=!plan?'':!at?phBtn('zaNav.'+i,'山麓の集合地点へ','phGo'):tip?phBtn('zaRace.'+i,'切符を返す','phGo'):prZaTyres(g.car,i)?phBtn('zaRace.'+i,won?'再挑戦する':i===0?'ジンレに合図を返す':i===1?'ルアンの申し出を受ける':'ブシと一緒に出る','phGo'):'最終戦はオールテレーンタイヤに交換してください';
+  return phCard(phTxt(title),phTxt(line)+(tip?'':'<br>「'+phTxt(r.challenge)+'」')+(plan?'<br>舗装・砂利区間 約'+plan.metres+' m'+(i===2?'・オールテレーンタイヤ必須':''):'<br>この地図で走れる区間がありません。'),action,'南アフリカ・ドラケンスバーグ山麓')
+ }).join('')
+}
+function phZaAction(i,nav){
+ if(!phFree()||world.country?.id!=='za'||!prZaReady(save,i)||g.done)return;
+ const r=PRza[i],plan=prKazamiRoute(i,false,true);
+ if(!plan)return phNotice('この地図で集まれる区間がありません。');
+ if(nav){
+  const w=world.ways[plan.h];
+  if(setDestination(g,w.to,plan.h,r.rival+'の集合地点'))navReady('ドラケンスバーグ山麓・集合地点');
+ }else if(!prKazamiOnMarker(g,plan))phNotice('指定の集合地点に移動してください。');
+ else if(r.route==='tip'&&save.social[prKazamiMeet(r)]!==1){
+  save.social[prKazamiMeet(r)]=1;saveNow();phFeed()
+ }else if(prZaTyres(g.car,i)){
+  close();challenge(g,r.vehicle.prid);
+  Object.assign(g.duel,{fixed:i,fixedZa:true,label:r.rival,car:prRestoreCarSetup(prCar(r.vehicle.prid),{...r.vehicle.setup,prTire:r.rewards.tire}),difficulty:[6,10,15][i],phase:'offer',sec:14});
+  dirty=true
+ }else phNotice('山麓の最終戦にはオールテレーンタイヤが必要です。');
+}
+
 function phWinterCards(){
  if(world.country?.id!=='ru'||!g)return '';
  return PRwinter.map((r,i)=>{
@@ -20931,7 +20995,7 @@ function phFeed(){
    rows+=phCard(cities[c][1]+' オーナーズミート',v.name+'　出展12台',phBtn('meetcity.'+c,'展示を見る')+phBtn('meetgo.'+c,'集合場所へ','phGo'),'個人主催')
   }
   if(!t||t===5){
-   rows+=phKazamiCards()+phWinterCards()+raceDirectory(true)
+   rows+=phKazamiCards()+phWinterCards()+phZaCards()+raceDirectory(true)
   }
  }
  if(tasks||sns&&(!t||t===4))for(let i=0;i<3;i++){
@@ -21011,6 +21075,8 @@ overlay.addEventListener('click',e=>{
   case 'task':phTask(phTaskData(n));break;
   case 'resume':phTask(g.prTask);break;
   case 'cancel':if(g.prTask){if(g.goal===g.prTask.id){g.goal=null;g.finishRoad=null;g.destinationName='';if(!g.via)clearNavigation(g)}g.prTask=null}phFeed();break;
+  case 'zaNav':phZaAction(n,true);break;
+  case 'zaRace':phZaAction(n,false);break;
   case 'winterNav':phWinterAction(n,true);break;
   case 'winterRace':phWinterAction(n,false);break;
   case 'kazamiNav':phKazamiAction(n,true);break;
@@ -21209,6 +21275,12 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    const bay=overlay.querySelector('.bay');
    bay.classList.toggle('cockpit',showCabin);
    bay.querySelector('.cabinSwitch').textContent=showCabin?'外観を見る':'内装を見る';displayCar();break
+  }
+  case 'zaEquip':{
+   const r=PRza[+b-1],o=save.cars[save.n];
+   if(panel==='garage'&&r&&r.rewards.kind==='exclusivePart'&&r.rewards.slot===tab&&save.social[prKazamiWin(r)]===1){
+    const key=r.rewards.key;o[key]=!o[key];if(g)g.s=tune(o);saveNow();garage(false)
+   }break
   }
   case 'winterEquip':{
    const r=PRwinter[+b-1],o=save.cars[save.n];
@@ -21594,11 +21666,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.29';
+  document.title='ポケットラリー WORLD 2.10.30';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.29',button=el('worldUpdate');
+   const here='2.10.30',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

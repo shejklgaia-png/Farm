@@ -1,5 +1,5 @@
-PWeI8dah4bR+Mx5RhYl0Ljk9LNmTvfVcg/E1zXPUzHA7JzGlw24VYGhnu3TFRpsx1RwkXuUDpEa30nPMMplJNXNuwyuOBxROeVgLBZgJ/ZF6DAW936BZ28FWVWHAZ0VFZwzHEQfgyZplzGXsSqCTT90xntHbwTPPoHnpBWp8WDC2TNBDbYR4H+G6Eh0JYgKHq5fBR0SeW2iOzAbM8PPmS0iM/fzrszLwFgVijTmmu8hlGVmJf2a0fbWL49WA7RXKFoCVsifwPT7q8oYbruye2l7Dxrh2MD5hTuRRyxELXGsQH1ylXpLHHWzENSkAkjruTNPK+uhk10zmVanQ74YUM2xC6rvldWCQLXkpptQtQ0P9TVXfd2R10tG/vy42ZOcogm6u+2YmXUT70PEWoDXr7AqlZ4SNjtIWiyPN652NCxrfirQ3HIzHMiG2j8OlafvUXQQVXgsazVLdiHdHg7JFqhAKzY+q7k6kI53H+91faCwIiaBr1YP+BNeUS3Y5TlFr
-WORLD2 2.10.16
+MyBk7pBzfsslylOTbc9PBO1Cke++qewdi0fDnnKz9VVDshUI7+PJP+9ZFkAF9mS+SfYyWsxbtzmVs8gPwFPBgUAK2QYi+8CkYglxAJ8fdHFbkdzfDsADWj9bsvHacBRYu9CrgW331M5950MtNF1meToWg/92tozLVSh/0+4vKvIGznifEowpKsPzfXPVX/lgHVeGvvkLEoV3oIctIcZrKDxbirWq0F0SUich3DAma36trmoEyEueoIke8vTR+Dn4ODvwPzkwALDNoT5/1lKuw5QCPxki1He4Cesd6GATRa3mzkfqf1MU9sdxkhzNoATW1aoSKFIWCIsTTTFCvDpIVZmtOKFfIXVSVJ5wBbnvhzKqXcCOB0NV9GZ6zvk7Lgp7QoYg+DGNzl50CF886SWG6GW1Frw/wJw1vJWNV/PTeXtCtPRQBFYXC6r/Pq0LetrGVpZM/GL7AquxWzXYwSD/5EKprb+vgbLETBcp6WpC/SJuNTw3MpQmDO+SoFS9tFo6
+WORLD2 2.10.17
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7468,8 +7468,9 @@ const PRcircuits=[
  {id:8103,title:'北嶺ロングラリー・林道',city:0,zone:4,rank:'B',minRank:2,n:6,pay:2900,surface:['gravel','field','gravel','tarmac'],bump:[1,4,0,5,2,4,2,1,3,4,2,1],scale:2.8,points:[[0,0],[-40,285],[130,415],[395,392],[540,595],[815,560],[935,325],[860,130],[920,-110],[600,-240],[290,-210],[-70,-140]]},
  {id:8104,title:'ベルリーヴ・クロスロード耐久',city:3,zone:3,rank:'A',minRank:3,n:8,pay:4800,surface:['tarmac','tarmac','gravel','field','gravel'],bump:[1,0,0,4,1,5,0,0,1,2],scale:2.9,points:[[0,0],[-45,305],[140,540],[490,650],[680,480],[890,600],[1110,415],[1040,130],[880,-110],[490,-285],[120,-220],[-132,-110]]},
  {id:8105,title:'石切場モトクロス',city:1,zone:4,rank:'D',minRank:0,n:6,pay:770,bike:true,trail:true,surface:['field','gravel'],bump:[2,6,5,1,5,6,2,1],scale:.69,points:[[0,0],[0,240],[165,325],[390,215],[470,-5],[335,-190],[125,-235],[-120,-110]]},
- {id:8106,title:'ロンドン・クラブバイクGP',city:2,zone:6,rank:'D',minRank:0,n:8,pay:910,bike:true,surface:['tarmac'],bump:[0,0,0,0],scale:1,points:[[0,0],[-5,445],[190,570],[420,620],[620,430],[608,215],[435,-10],[238,-132],[-110,-110]]}
-].map((r,k)=>({...r,k,course:true,level:r.minRank,part:['brake',1],cats:r.bike?[]:r.minRank>=2?[14,15,16,22,28,40]:[2,7,14,15,16,22,28],who:PRdrivers[k]}));
+ {id:8106,title:'ロンドン・クラブバイクGP',city:2,zone:6,rank:'D',minRank:0,n:8,pay:910,bike:true,surface:['tarmac'],bump:[0,0,0,0],scale:1,points:[[0,0],[-5,445],[190,570],[420,620],[620,430],[608,215],[435,-10],[238,-132],[-110,-110]]},
+ {id:8107,title:'青葉・こむぎクラブサーキット',city:0,zone:3,rank:'C',minRank:1,n:4,pay:960,cats:[1,2,7,8,10,11],surface:['tarmac'],bump:[0],scale:1,points:[[0,0],[0,220],[125,340],[340,340],[490,215],[490,-5],[340,-125],[125,-125]]}
+].map((r,k)=>({...r,k,course:true,level:r.minRank,part:['brake',1],cats:r.cats??(r.bike?[]:r.minRank>=2?[14,15,16,22,28,40]:[2,7,14,15,16,22,28]),who:PRdrivers[k%PRdrivers.length]}));
 const countryCircuits={
  ru:{...PRcircuits[2],id:8201,k:0,city:0,country:prCountries.ru,rank:'D',minRank:0,level:0,zone:4,title:'北西部ウインターラリー（架空）',surface:['packed','ice','packed','deepSnow'],scale:1.15,cats:[14,15,16,22,28]},
  za:{...PRcircuits[0],id:8301,k:0,city:0,country:prCountries.za,zone:3,title:'ハイベルト・ラリーレイド（架空）',surface:['gravel','field','sand','gravel'],cats:[14,15,16,22]}
@@ -20792,11 +20793,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.16';
+  document.title='ポケットラリー WORLD 2.10.17';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.16',button=el('worldUpdate');
+   const here='2.10.17',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

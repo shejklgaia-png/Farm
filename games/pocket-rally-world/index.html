@@ -19464,7 +19464,10 @@ function prMeetingCourse(g){
     if(near(rail,e)||near(p,e))continue;
     rails.push(rail);people.push({p,i,look:npcLook(g.meeting.city,(m.h+1)*97+(i+1)*59+side*23,7)});
    }
-   if(people.length)crowds.push({people,rails,p:group,side,h:m.h});
+   if(people.length){
+    for(const actor of people)actor.prAct=prCrowdAct(actor.p,rails,actor.i,side,((m.h+1)*97+Math.round(m.s)*13));
+    crowds.push({people,rails,p:group,side,h:m.h});
+   }
   }
  }
  return g.prPresentation={owner:world,steps,pts,bounds,markers,crowds,closures,closedArms}
@@ -19540,6 +19543,116 @@ function prMeetingFullMap(c,g){
  for(const [p,color] of [[chart.pts[0],'#a4fbaa'],[chart.pts.at(-1),'#fc9167'],[pose(g.p),'#ffe457']]){circle(c,X(p),Y(p),Math.max(2,W*.026),color,'#0c1428',1)}
  c.restore();return true
 }
+// These are the existing crowd shapes and clothing, with animated joints. No new
+// spectator positions or collisions; all measurements are relative to the old foot anchor.
+function prCrowdAct(p,rails,i,side,key){
+ const seed=((Math.imul(key|0,2654435761)+Math.imul(i+1,161803399)+side*113697)%65521+65521)%65521;
+ let best=null,nearest=Infinity;
+ if(i%4===0||i%4===2&&side<0){
+  for(const rail of rails){
+   const s=Math.sin(rail.a),c=Math.cos(rail.a),fore=clamp((p.x-rail.x)*s+(p.z-rail.z)*c,-1.15,1.15);
+   const a=rail.x+fore*s,b=rail.z+fore*c,dx=p.x-a,dz=p.z-b,dist=Math.hypot(dx,dz);
+   if(dist>=nearest||dist<.40||dist>1.33||Math.abs(rail.y-p.y)>.21)continue;
+   const normal=Math.sign(dx*c-dz*s)||side;
+   nearest=dist;best={x:rail.x+normal*c*.159,z:rail.z-normal*s*.159,y:rail.y+.96,a:rail.a,fore};
+  }
+ }
+ const acts=['wave','hop','pocket'],role=best?'rail':acts[((i+2+key+side)%3+3)%3];
+ const at=best?{x:best.x+Math.sin(best.a)*best.fore,z:best.z+Math.cos(best.a)*best.fore}:null;
+ return {role,seed,side,rail:best,yaw:at?bearing(p,at):p.a-side*Math.PI*.5,reach:best?Math.hypot(at.x-p.x,at.z-p.z):0};
+}
+function prCrowdPose(p,act,t){
+ const {role,seed,yaw,rail}=act,unit=seed/65521;
+ const slow=t*(1.12+unit*.37)+unit*5.9,breath=Math.sin(slow),wave=Math.sin(t*(5.9+unit*2.3)+unit*25);
+ const beat=((t/(2.85+unit*1.21)+unit)%1+1)%1,cheer=beat<.62;
+ const hopT=((t/(2.70+unit*.82)+unit)%1+1)%1,T=hopT/.235;
+ const lift=role==='hop'&&T<1?4*T*(1-T)*(.29+unit*.10):0;
+ const crouch=role==='hop'&&((T>=1&&T<1.25)||T>4.04)?-.09:0;
+ const leans=role==='rail',nose=leans?Math.max(.10,act.reach-.47):0;
+ const E=yaw+(role==='pocket'?breath*.055:0),C=Math.cos(E),S=Math.sin(E);
+ const torso=[0,1.155+crouch+lift+(leans?-.260:0),nose*.87];
+ const hip=[0,.875+lift+crouch*.45,nose*.22];
+ const neck=[0,1.423+crouch+lift+(leans?-.28:0),nose*1.26];
+ const head=[0,neck[1]+.171,neck[2]+.018];
+ const hair=[0,head[1]+.121,head[2]-.01];
+ const hands=[],arms=[],legs=[],handWorld=[];
+ const toWorld=([x,y,z])=>[p.x+x*C+z*S,p.y+y,p.z-x*S+z*C];
+ for(const j of [-1,1]){
+  const shoulder=[j*.206,torso[1]+.136,torso[2]];
+  const pocket=[j*.169,hip[1]+.036,.083+nose*.22];
+  let elbow,hand;
+  if(leans){
+   const u=clamp(rail.fore+j*.222,-1.26,1.26);
+   const x=rail.x+Math.sin(rail.a)*u-p.x,z=rail.z+Math.cos(rail.a)*u-p.z;
+   hand=[x*C-z*S,rail.y-p.y,x*S+z*C];
+   elbow=[j*.242,Math.max(.84,(shoulder[1]+hand[1])*.49)-.065,(shoulder[2]+hand[2])*.50-.023];
+  }else if(role==='wave'&&cheer){
+   const w=Math.sin(t*(5.9+unit*2.3)+unit*25+j*.72);
+   elbow=[j*(.354+w*.037),1.51+w*.035,torso[2]+.06];
+   hand=[j*(.42+w*.133),1.89+w*.089,.064+j*.02];
+  }else if(role==='wave'){
+   elbow=[j*.268,1.118,.041];hand=[j*.288,1.24+wave*.10,.22];
+  }else if(role==='hop'){
+   const climb=Math.min(1,lift*4.2);
+   elbow=[j*(.245+.16*climb),1.06+lift+.27*climb+crouch,.052];
+   hand=[j*(.23+.31*climb),.84+lift+.93*climb+crouch,.19];
+  }else{
+   elbow=[j*.278+breath*.017,1.05,.043];hand=pocket;
+  }
+  const knee=[j*.105,.505+lift+crouch*.65,(leans?.081:.013)+Math.abs(j*breath)*.005];
+  const foot=[j*.106,.071+lift,.036+(j===act.side?.032:0)];
+  legs.push([[j*.106,hip[1],hip[2]],knee,foot]);
+  hands.push(hand);handWorld.push(toWorld(hand));arms.push([shoulder,elbow,hand]);
+ }
+ return {lift,C,S,E,head,parts:{hip,torso,neck,head,hair},arms,legs,hands,handWorld};
+}
+const prCrowdQuiet=matchMedia('(prefers-reduced-motion: reduce)');
+let prCrowdModelBudget=8;
+function prCrowdPerformance(c,p,k,d,project,t,profile,act,city){
+ if(k<.75)return;
+ const u=act.seed/65521;
+ const still=act.role==='hop'?(1.48-u)*(2.70+u*.82):0;
+ const q=prCrowdPose(p,act,prCrowdQuiet.matches?still:t),{C,S,E,parts}=q;
+ const world=([x,y,z])=>[p.x+x*C+z*S,p.y+y,p.z-x*S+z*C];
+ // Don't spend the existing scene mesh budget on distant tiny people. Both paths
+ // still render the exact same projected pose and retain separate hands.
+ const gpu=window.PR_DIRECT_ACTOR,mesh=gpu&&window.prUltra3DActive?.()&&d<45&&k>9&&prCrowdModelBudget>0;
+ const cv=css=>prUltraTint(css);
+ const proj=a=>{const [x,y,z]=world(a);return project(x,z,y)};
+ if(mesh){prCrowdModelBudget--;PRGPU.ultraEntity('spectators')}
+ const volume=(at,w,h,l,col,pitch=0,roll=0)=>{
+  if(mesh){const [x,y,z]=world(at);PRGPU.ultraVolume(x,y,z,w,h,l,E,pitch,roll,cv(col),c.globalAlpha);return}
+  const a=proj(at);if(a)prGpuRect(c,a.x-w*a.k*.5,a.y-h*a.k*.5,w*a.k,h*a.k,col)
+ };
+ const bone=(a,b,width,col)=>{
+  if(mesh){
+   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);
+   const at=[(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5];
+   volume(at,width,len+width*.32,width,col,Math.atan2(dz,dy),-Math.asin(clamp(dx/(len||1),-1,1)));return;
+  }
+  const u=proj(a),v=proj(b);if(!u||!v)return;
+  const w=width*(u.k+v.k)*.5;
+  if(gpu){PRGPU.actorStroke(c,u.x,u.y,v.x,v.y,w,cv(col));return}
+  c.beginPath();c.strokeStyle=col;c.lineWidth=w;c.moveTo(u.x,u.y);c.lineTo(v.x,v.y);c.stroke();
+ };
+ for(const [hip,knee,foot] of q.legs){
+  bone(hip,knee,.128,profile.pants);bone(knee,foot,.111,profile.pants);
+  volume(foot,.123,.096,.223,'#343e47');
+ }
+ volume(parts.hip,.326,.175,.228,profile.pants);
+ const top=[parts.torso[0],parts.torso[1]+.207,parts.torso[2]+(act.role==='rail'?.115:0)];
+ const bot=[parts.torso[0],parts.torso[1]-.204,parts.hip[2]];
+ bone(bot,top,.36,profile.coat);
+ if(profile.outfit===2)volume([0,parts.torso[1]+.032,parts.torso[2]+.09],.31,.11,.15,profile.shirt);
+ volume(parts.neck,.121,.105,.117,profile.skin);volume(parts.head,.237,.259,.215,profile.skin);
+ volume(parts.hair,.258,.102,.229,profile.hair);
+ if(mesh)volume([0,parts.head[1]-.015,parts.head[2]-.092],.235,.194,.055,profile.hair);
+ for(const [a,b,h] of q.arms){
+  bone(a,b,.106,profile.coat);bone(b,h,.083,profile.coat);
+  volume(h,.079,.096,.093,profile.skin);
+ }
+}
+
 function prMeetingProps(g,t,b,actor,cam,scale){
  const course=prMeetingCourse(g);if(!course)return;
  const close=p=>distance(p,b)<Math.min(175*scale,280);
@@ -19559,11 +19672,8 @@ function prMeetingProps(g,t,b,actor,cam,scale){
  }
  for(const {p,people,rails} of course.crowds){if(!close(p))continue;
   for(const q of rails)actor(q,(c,x,y,k,d,project)=>raceBarrier(c,q,k,project,g.meeting.street),0,1.7,1.3);
-  for(const {p:q,i,look} of people)actor(q,(c,x,y,k)=>{
-   // Alternating stable silhouette, wave, cheer-hop and rail lean.
-   const hop=i===2?Math.max(0,Math.sin(t*4+i))*.44*k:0;
-   const lean=i===3?Math.sin(q.a)*.19*k:0;
-   raceSpectator(c,x+lean,y-hop,k,i,g.meeting.street,t,false,look,i);
+  for(const {p:q,look,prAct} of people)actor(q,(c,x,y,k,d,project)=>{
+   prCrowdPerformance(c,q,k,d,project,t,look,prAct,g.meeting.city);
   },0,.65,2.2);
  }
 }
@@ -19671,6 +19781,7 @@ function driveFrame(c,W,H,g,low){
  c.imageSmoothingEnabled=false;
  const p=g.p,t=streetTime(g),{cam,look,portrait,high,side,b}=chaseCamera(W,H,g,low);
  const h=cam.horizon,actors=[],scale=drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
+ prCrowdModelBudget=8;
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
  function addCar(pos,o,tag,source,visibility=1){
   actor(pos,(cc,x,y,k,d,project)=>{
@@ -19773,17 +19884,20 @@ function driveFrame(c,W,H,g,low){
   const e=world.ways[r.h].road,ed=e.width;
   r.crowd ||= Array.from({length:16},(_,i)=>npcLook(r.city,world.seed^Math.imul(r.id+1,9221)^Math.imul(i+1,15539),7));
   const pos=(u,v)=>roadPoint(r.h,r.s+u,v);
-  for(const side of [-1,1]){
-   for(let j=0;j<7;j++){
-    const pp=pos(-16+j*5,side*(ed+1.65+(j%2)*.85));
-    actor(pp,(cc,x,y,k)=>{
-     const profile=r.crowd[(side===1?8:0)+j];
-     if(window.PR_DIRECT_ACTOR&&window.prUltra3DActive?.())prUltraPerson(pp.x,pp.y,pp.z,1,pp.a-side*Math.PI*.5,.12*Math.sin(t*4+j),j,r.city,cc.globalAlpha,false,profile);
-     else raceSpectator(cc,x,y,k,j+side*2,r.street,t,false,profile);
-    },0,.65,2);
-   }
-   for(let j=0;j<5;j++){
-    const pp=pos(-15+j*6,side*(ed+.72));
+  r.prCrowdStage??=[-1,1].map(side=>{
+   const rails=Array.from({length:5},(_,j)=>pos(-15+j*6,side*(ed+.72)));
+   const people=Array.from({length:7},(_,j)=>{
+    const p=pos(-16+j*5,side*(ed+1.65+(j%2)*.85));
+    const act=prCrowdAct(p,rails,j,side,r.id*811+world.seed);
+    return {p,act,profile:r.crowd[(side===1?8:0)+j]}
+   });
+   return {side,rails,people}
+  });
+  for(const {side,rails,people} of r.prCrowdStage){
+   for(const {p:pp,act,profile} of people)actor(pp,(cc,x,y,k,d,project)=>{
+    prCrowdPerformance(cc,pp,k,d,project,t,profile,act,r.city);
+   },0,.65,2);
+   for(const pp of rails){
     actor(pp,(cc,x,y,k,d,project)=>window.prFlatActive?.()?prFlatEventProp(cc,x,y,k,carAspect(cam,pp).angle+Math.PI/2,'barrier',0,+r.street):raceBarrier(cc,pp,k,project,r.street),0,1.8,1.5);
    }
    const pp=pos(-3,side*(ed+1.25));
@@ -25079,11 +25193,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.74';
+  document.title='ポケットラリー WORLD 2.10.75';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.74',button=el('worldUpdate');
+   const here='2.10.75',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

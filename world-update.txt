@@ -1,5 +1,5 @@
-EtDwdRaVsZPsnLtIp2AkOGGPpjbRO5cz2m9VRdy+ytgGR+atgXZhuNsGAtYVKmZAmiuvyOZG5LVn67DOSBD2aEZIFmCYACsTdTgfpi9WwGyoMB1R19U5yf7iN0qkPdLY0CYfdW05oyhQkGWal53vssQKgY1TIYD8gYhAuQfWJiCGy3JWCidF7smY+G9y+OatnudDo1jFh5vRglkeOeP3KmQYDt9KlpK8KHQ+d5s6/ivSX0j0V+TGurjzWJJ3q9xo4dPz9xlRtsyzIQyAhLbUAfhuDseMDgqmfoS97jArmv9+OEEbKadSSwN4nLxqB3cLLwr4Ktqb0MXCRFUqTm4ScSjUsmJWUlfsi0BsbIa7vjOcuKCFHd1G6QVsllrq5Q3uPzIOAcDA89cPr1w9FwFw++1INqWq9+eUrlNcQMXQIHB0FwOhww5btJatSgpZULFAj1R8vvz2dFVug7b9tJNvuUR25RRr5sKv6htrBVJlbqDmDynyxWW25zL+XEGHMKjQ
-WORLD2 2.10.58
+eAHgfbSstxEVEeoHqROzrGcLSvukZ0EOZpaG//C3CiDB2Cd9QPZRQWxMmMn4/8VgYMfja9ecAKCz1Sp9y74NCiyBv6Tf4Nnvznr5DcA6wncte+WY4b7MeLR7TVaW/3SDxZ8jnTz7Z916gOkoerQMKdjaiTMTfmg2eAQl6ciZso1svq06rFs+K4H35/eh7hGkoHdWtNjtwZFJrR2McqCWtlALdjcB3lTtdge8rPSugrR0Bi4xcJv+BAGrivPqu85b8gmcR7K5uiO5mJGXRN61zgYmGCBxlLqal82Rrkc4496qcZKhyYF7KtE+VQalRWb1TeWmAfjEmGKfqMEm4QbBMjC5RYocC7JiYhFUQdqNBtY/EO/OhAsaVZRZCWPYkRmbxJNagNc+z0tUq1llJvNJxlkZEaZFZyfcKFSZ3HnvEP8tNfD1uUBPJgdlP86i1ZhJ03uZJxp8QYhn6v+OSJ5GkTLJeZB0CjAVQYfFEbzCB2GXWrmIw7VVZgjPs3+mQHpq
+WORLD2 2.10.59
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -24,8 +24,14 @@ body[data-pr-drive-fatigue="black"] #prDriveFatigueShade{opacity:1}
 body[data-pr-drive-fatigue]:not([data-pr-fatigue-direct]) #scene{transition:filter .8s linear}
 body[data-pr-drive-fatigue="blur"]:not([data-pr-fatigue-direct]) #scene{filter:blur(1px)}
 body[data-pr-drive-fatigue="heavy"]:not([data-pr-fatigue-direct]) #scene{filter:blur(2px)}
-#prDriveFatigueHelp{position:absolute;top:calc(var(--unit) + 66px);left:6px;z-index:2;padding:.4em .7em;max-width:77vw;background:#201923;color:#fff4df;border:1px solid #dcc39b;border-radius:6px;font-size:clamp(11px,3vmin,15px);font-weight:700;text-align:left}
-#prFreightDueHud{position:absolute;top:calc(var(--unit) + 40px);right:6px;z-index:2;padding:.25em .42em;background:#142130ef;color:#fff4df;border-radius:5px;font-size:clamp(10px,2.5vmin,13px);max-width:46vw;text-align:right}#prFreightDueHud[data-late="yes"]{border:1px solid #efc796}
+/* Keep the delivery clock and endurance together, above the world effects and outside the phone. */
+#prDeliveryCluster{position:absolute;top:calc(var(--unit) + 40px);right:6px;display:grid;justify-items:end;gap:4px;z-index:2;pointer-events:none}
+#prFreightDueHud{padding:.25em .42em;background:#142130ef;color:#fff4df;border-radius:5px;font-size:clamp(10px,2.5vmin,13px);max-width:46vw;text-align:right}#prFreightDueHud[data-late="yes"]{border:1px solid #efc796}
+#prDriveFatigueHelp{--fuel:#83e2c6;display:grid;gap:3px;width:clamp(106px,28vmin,148px);min-height:44px;padding:5px 8px;color:#f5f7f9;background:#142130f7;border:1px solid #8c9eae;border-radius:5px;font-size:clamp(11px,2.5vmin,14px);line-height:1.1;text-align:left;align-content:center;font-variant-numeric:tabular-nums;justify-content:stretch}
+#prDriveFatigueHelp[data-stage="warning"]{--fuel:#fbd373}#prDriveFatigueHelp:is([data-stage="blur"],[data-stage="heavy"],[data-stage="empty"]){--fuel:#ffa074}#prDriveFatigueHelp[data-stage="black"]{--fuel:#ffa5a8}
+body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
+#prStaminaTop{display:flex;align-items:center;justify-content:space-between}#prStaminaPercent{color:var(--fuel)}
+#prStaminaTrack{display:block;overflow:hidden;height:6px;background:#354552;border-radius:2px}#prStaminaFill{display:block;background:var(--fuel);height:100%;transform-origin:left}#prStaminaStage{color:#e4e9ee;white-space:nowrap;font-size:clamp(10px,2.2vmin,12px)}
 @media(prefers-reduced-motion:reduce){#prDriveFatigueShade{transition:none}body:is([data-pr-drive-fatigue="blur"],[data-pr-drive-fatigue="heavy"]) #scene{filter:none;transition:none}}
 #safe{padding:var(--pad);pointer-events:none;inset:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0);width:auto;height:auto}
 #safe button,#safe a,#safe nav,#overlay{pointer-events:auto}
@@ -1424,8 +1430,14 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 <div id="safe">
  <header id="top">
   <a class="tool" href="../../index.html" id="farm" aria-label="Farm ゲームひろばへ戻る">← 広場へ</a>
-  <output id="prFreightDueHud" hidden></output>
-  <button type="button" id="prDriveFatigueHelp" data-act="freight.info" hidden>休息先を確認</button>
+  <div id="prDeliveryCluster">
+   <output id="prFreightDueHud" hidden></output>
+   <button type="button" id="prDriveFatigueHelp" data-act="freight.info" hidden aria-label="配送の運行票を開く">
+    <span id="prStaminaTop"><b>体力</b><strong id="prStaminaPercent"></strong></span>
+    <span id="prStaminaTrack" role="meter" aria-label="配送中の体力" aria-valuemin="0" aria-valuemax="100"><i id="prStaminaFill"></i></span>
+    <span id="prStaminaStage"></span>
+   </button>
+  </div>
   <div class="row" id="topDrive" hidden>
    <button class="tool" id="readout" data-act="photo" title="カメラモード (P)" aria-label="カメラモード"><span id="speed">0</span><span id="prMeter"><b id="prClock"></b>km/h</span></button>
    <div class="tool wallet"><i class="coin">C</i><span class="money"></span></div>
@@ -6314,21 +6326,6 @@ function prFreightTiming(j,now=prClock()){
 }
 function prFreightTimingHTML(j){
  const q=prFreightTiming(j);return q?'<p class="small">締切（ゲーム内時刻）'+(Math.floor(j.deadlineAt/24)+1)+'日目 '+prTime(j.deadlineAt)+' ・ '+q.text+'</p>':'';
-}
-function prFreightRestForecast(j){
- if(!prFreightTracked(j)||j.stage<1)return '';
- const h=Number.isFinite(j.awake)?Math.max(0,j.awake):0;
- const wrap=s=>'<p class="small" data-rest-forecast><b>休息の目安</b>（ゲーム内時間）<br>'+s+'</p>';
- if(j.faintActive)return wrap('気絶で'+prFaintDelay+'時間が経過しました。復帰しても、自動で走り出すことはありません。');
- const remaining=target=>{
-  const minutes=Math.ceil(Math.max(0,(target-h)*60-1e-7)),hh=Math.floor(minutes/60),mm=minutes%60;
-  return (hh?hh+'時間':'')+(mm||!hh?mm+'分':'');
- };
- if(h<prFatigueLimits[1])return wrap('視界がぼやけるまで '+remaining(prFatigueLimits[1])+'。');
- if(h<prFatigueLimits[2])return wrap('視界のぼやけが強まるまで '+remaining(prFatigueLimits[2])+'。');
- const next=Math.max(prFatigueLimits[3],Number.isFinite(j.blackoutAt)?j.blackoutAt+prBlackoutGap:0);
- const risk=prFreightBlackCount(j)%3===2?' 次の暗転で気絶すると、'+prFaintDelay+'時間を失います。':'';
- return wrap((h<next?'次の一時暗転まで '+remaining(next)+'。':'休まず運転すると、一時暗転する時間帯です。')+risk);
 }
 function prFreightDeadlineHours(v,metres,mid=false){
  const rate=v===3?3.2:3.0,min=v===3?104:v===2?41:23,allowance=v===3?22:v===2?14:9;
@@ -19572,7 +19569,7 @@ function prFreightRestOptions(){
 }
 function prFreightRestLinks(){
  const j=g?.prFreight;
- if(j?.faintActive)return btn('freight.faintResume','気絶から復帰 ・ 運転操作を再開','action gold wide');
+ if(j?.faintActive)return btn('freight.faintResume','運転操作を再開','action gold wide');
  if(!prFreightTracked(j)||j.stage<1||prFreightRestOK(j)&&!prFatigueLevel(j))return '';
  const r=prFreightRestOptions();
  return '<p>休息は自分で開始します。 '+(r.length?'途中の駐車場に寄るか、荷受け口で休めます。':'この地点から途中の休憩先は見つかりません。荷受け口で休めます。')+'</p>'+
@@ -19680,9 +19677,9 @@ function prFreightRoutes(p){
 }
 function prFreightBrief(){
  const j=g?.prFreight,done=!!save.social.prFreightFirstPaid,valid=!world.country&&(!g||world.nodes[g.p.i]?.city===0)&&(!g||g.mode==='free'&&!g.launch&&!g.p.lot&&!g.prTask&&!g.duel&&!g.parked);
- if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+prFreightTimingHTML(j)+prFreightRestForecast(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
+ if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  if(j?.v===2){
-  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestForecast(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
+  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
  }
  if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>巡航上限55 km/h。信号と停車位置は運転補助に従います。</p>'+prFreightTimingHTML(j)+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。勤務中は巡航上限55 km/h、赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
@@ -22653,11 +22650,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.58';
+  document.title='ポケットラリー WORLD 2.10.59';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.58',button=el('worldUpdate');
+   const here='2.10.59',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -22834,12 +22831,31 @@ function prFreightFaintResume(){
 let prFatigueShown='',prFatigueOpaqueAt=Infinity;
 function prFreightWorldCovered(now){return prFatigueShown==='black'&&now>=prFatigueOpaqueAt}
 const prFreightReduced=matchMedia('(prefers-reduced-motion: reduce)');
+function prDeliveryStaminaHUD(j,level,show){
+ const b=el('prDriveFatigueHelp');
+ if(!show){if(!b.hidden)b.hidden=true;return}
+ const awake=Number.isFinite(j.awake)?Math.max(0,j.awake):0,emptyAt=prFatigueLimits[3];
+ // A full meter is a rested driver; zero is the first blackout threshold, not automatic fainting.
+ const pct=Math.max(0,100-Math.floor(100*Math.min(awake,emptyAt)/emptyAt));
+ const count=prFreightBlackCount(j)%3;
+ const caption=j.faintActive?'気絶 ＋'+prFaintDelay+'時間':level==='black'?(count?'一時暗転 '+count+'/3':'復帰直後'):!pct?(count===2?'次の暗転で気絶':(count?'暗転域 '+count+'/3':'暗転に注意')):
+    level==='heavy'?'視界低下・強':level==='blur'?'視界低下':level==='warning'?'疲労注意':'良好';
+ const state=level==='black'?'black':!pct?'empty':level||'ok',key=pct+'|'+caption;
+ if(b.dataset.reading!==key){
+  b.dataset.reading=key;b.dataset.stage=state;
+  el('prStaminaPercent').textContent=pct+'%';el('prStaminaFill').style.transform='scaleX('+pct/100+')';
+  const m=el('prStaminaTrack');m.setAttribute('aria-valuenow',pct);m.setAttribute('aria-valuetext',pct+'%、'+caption);
+  b.setAttribute('aria-label','体力 '+pct+'%、'+caption+'。運行票を開く');el('prStaminaStage').textContent=caption;
+ }
+ if(b.hidden)b.hidden=false;
+}
 function prFreightFatigueUI(dt=0){
  const j=g?.prFreight,deadline=g&&!g.done?prFreightTiming(j):null,o=el('prFreightDueHud');
  const text=deadline?.text||'';
  if(o.textContent!==text){o.textContent=text;o.dataset.late=deadline?.late?'yes':'no'}
  o.hidden=!deadline||!!panel;
  const level=g&&!panel&&!g.done?prFatigueLevel(j):'';
+ prDeliveryStaminaHUD(j,level,!!g&&!panel&&!g.done&&prFreightTracked(j)&&j.stage>=1);
  const direct=window.PR_RENDER_MODE==='direct'&&window.PR_GPU_STATS?.mode==='direct';
  const detail=direct&&!prFreightReduced.matches?(level==='heavy'?.48:level==='blur'?.28:0):0;
  const old=window.PR_FREIGHT_SOFT||0,d=Math.max(0,dt);
@@ -22849,8 +22865,7 @@ function prFreightFatigueUI(dt=0){
  if(level===prFatigueShown)return;
  prFatigueShown=level;prFatigueOpaqueAt=level==='black'?performance.now()+(prFreightReduced.matches?0:1450):Infinity;dirty=true;
  if(level)document.body.dataset.prDriveFatigue=level;else delete document.body.dataset.prDriveFatigue;
- const b=el('prDriveFatigueHelp');b.hidden=!level;
- if(level)b.textContent=(j?.faintActive?'気絶：18時間のタイムロス':level==='black'?'一時暗転':level==='warning'?'疲労警告・この先で視界が低下':'疲労で視界低下')+' ・ 休息先を確認';
+
 }
 function frame(now){
  if(prCalRunning){requestAnimationFrame(frame);return}

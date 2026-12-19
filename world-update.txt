@@ -1,5 +1,5 @@
-gOZ4sLa++OHgbrCMOtRqSUx100vUyNvYCI9h0NHUQRBH+PsKS5cP0FEQ3f1yggenYDOg8yMvs+nmU3yZRCBft1RdDwzshcU0Cuu9DvYE79DZ4v3yEgIdWPAiSf6Jku+vqcH/J+m3Zp3FrcTXEW9k5b6Itm810UHYch5wa4RPXFhCBwPO+DdDBFZBAB//7SlRx1QcYGDJIU0R1lVd1N0CiE3MvhnzJtVVjXDedd/3YC9B1E8dKMxHZqg0E4jx1GX5tSauQUkqlP4Z1F1QGAF9Baxd+YsumlKvroxqAU6ne0HKFXzLD7+YO68klwv8oHi0k80Or7efcOJZxks8SEe49Dw6Nl8LptvuEBKDNkly2yPx1DQ1ObWlNpFMKQVGnnExfr7Xt00GP4yHM6/HAPbXjA4UroFu0zfawbJUaFJpqVV59gq2WW72Jj9dbkG3NN7+Magq2Ppw6TIv5MY/LGXBbPgK3x1WEbleBPbyQHYfl4bOrgNUTUeDt4pgUXLm7wBI
-WORLD2 2.10.75
+bYjMsntMWNVknPKgNWWIC3Z7/0oJrl2T+pdnzXZrS3aZl3TUR+gcifYK+WoHVhzLp36q0sUsC33Rf8ztrcSJJZvH0z2clq9POMcU96vE2OyqaPVnMshpOTDA8f9I5lnt5P+yE/plV8ubonptkWhYAJdysAWwKHBr4gr2r3zn5VzPGCdkAJpy6sKeY5+jPauBFICHzYcmdhXQgNLvJvdXUyde+43Qk5p6fxWdyX103aOlQcNM6rWtdV3vI9fSv9iBCSlz8SD5vWOPdwgpKcjButsnFkireJQahIVhwt2g13WJql3KTWtY66lkOpiVHd/9UGfLbGMQ7irvMQd5FxYvTRWtq7qsCpVWMYV1ZFNbHJszDkT2SJ2TxG1L8T262Gum9AUceM+f4DCZ+XIx3FNE6w3nrIbxofQD8Q/3DGtVUrX7v4P7tsGV+vzOygSZ2nS8GcpaLcOX9Ld0iHDZDu85Zh9enNyMKgDkSQbfWcbLSWP0JU1JpPkUyuMqGt+E5H0n
+WORLD2 2.10.76
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -809,6 +809,10 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 .prTalkMast{background:linear-gradient(110deg,#174e50,#26777a);border-bottom:4px solid #bae9c5}.prTalkMast small{color:#b6f3d5}.prTalkMast strong{font-size:23px;font-weight:750}
 .prTalkList,.prTalkThread{background:#e9f0e9;padding:7px;min-height:72px}.prTalkList button{display:flex;align-items:center;width:100%;gap:8px;padding:9px 6px;border:0;border-bottom:1px solid #d1dbd3;text-align:left;color:#263b3a;background:#f9fbf5;box-shadow:none;border-radius:4px}.prTalkList i{background:#247576;font-style:normal}.prTalkList button:nth-child(2n) i{background:#705858}.prTalkList span{min-width:0;flex:1}.prTalkList b,.prTalkList small{display:block}.prTalkList small,.prTalkThread>small{font-size:10px;color:#506561}.prTalkList p{margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.prTalkList em{color:#56746c}
 .prTalkBubble,.prTalkThread .phCard{padding:9px 11px;background:#fff;color:#26413c;border:1px solid #d3ded6;border-radius:2px 13px 13px 13px;margin:8px 18px 8px 0}.prTalkBubble.mine{margin-left:25px;margin-right:0;background:#bfebd2;border-radius:13px 2px 13px 13px}.prTalkThread nav{justify-content:flex-end}.prTalkThread .prSocBtn{background:#e1f5ea;color:#27554b;border-color:#96c9b5}
+#overlay .prHeldPhone[data-app="sns"] .bar{position:relative;z-index:5}
+#overlay .prHeldPhone .bar [data-drive-section-refresh]{position:absolute;inset-inline-end:6px;top:calc(100% + 4px);appearance:none;font:750 11px/1.1 system-ui;min-height:38px;padding:4px 7px;white-space:nowrap;touch-action:manipulation;cursor:pointer;background:#fff0d9;color:#46291d;border:1px solid #e39864;border-radius:8px;box-shadow:0 2px 5px #44302344}
+#overlay .prHeldPhone .bar [data-drive-section-refresh][hidden]{display:none!important}
+#overlay .prHeldPhone .bar [data-drive-section-refresh]:focus-visible{outline:2px solid #bb4b1d;outline-offset:1px}
 #overlay .prDeviceStatus [data-drive-push]{appearance:none;cursor:pointer;flex:0 1 auto;min-width:0;max-width:55%;white-space:normal;overflow-wrap:anywhere;background:#52332b;color:#fff8e9;border:0;border-radius:5px;padding:4px 6px;font:700 10px/1.2 system-ui}
 </style>
 <style id="prDiningUI">
@@ -23051,6 +23055,7 @@ function phShell(html,heading,back='home'){
  const status=shell.querySelector('.prDeviceStatus');
  status.append(shell.querySelector('.bar .wallet'),shell.querySelector('.bar .prFarmBack'));
  shell.insertAdjacentHTML('beforeend','<div class="prPhoneChin" aria-hidden="true"><i></i></div>'+prPhoneGrip(save.hand));
+ if(ph.app==='sns')prDriveBanner();
  if(!wasHeld&&!prMailPending){const a=prOsMotion(shell);if(a)a.onfinish=()=>a.cancel()}
 }
 function phNotice(text){
@@ -24266,10 +24271,30 @@ function prDriveBookmarked(){
  return Object.entries(save.social).filter(([k,p])=>k.startsWith('driveMarkV1:')&&prDriveValid(p)&&k===prDriveMarkKey(p.id)).map(([,p])=>p).sort((a,b)=>b.tick-a.tick||a.id.localeCompare(b.id))
 }
 function prDriveVisible(cursor){const a=[];for(let i=0;i<12&&cursor-i>=0;i++)a.push(prDrivePost(cursor-i));return a}
-const prSocBtn=(action,label,extra='')=>'<button class="prSocBtn '+extra+'" data-ph="soc.'+action+'">'+label+'</button>';
+const prSocBtn=(action,label,extra='',pressed)=>'<button type="button" class="prSocBtn '+extra+'" data-ph="soc.'+action+'"'+(pressed==null?'':' aria-pressed="'+pressed+'"')+'>'+label+'</button>';
 function prDriveBanner(){
- const el=overlay.querySelector('[data-drive-refresh]');if(!el||ph?.app!=='sns')return;
- const n=Math.max(0,prDriveTick()-ph.driveCursor);el.hidden=!n;if(n)el.textContent='新着投稿があります（'+(n>12?'12+':n)+'件）　更新 ↑'
+ if(ph?.app!=='sns'||ph.driveCursor==null)return;
+ const shell=overlay.querySelector('.prHeldPhone');if(!shell)return;
+ const live=shell.querySelector('[data-drive-refresh]');
+ let button=live||shell.querySelector('[data-drive-section-refresh]');
+ if(!button){
+  // Vehicle detail, saved posts and race listings do not have the sticky
+  // timeline button. Put the alternate action outside their scroll surface.
+  button=document.createElement('button');button.type='button';button.hidden=true;
+  button.dataset.driveSectionRefresh='';button.dataset.ph='soc.refresh';
+  button.setAttribute('aria-live','polite');
+  shell.querySelector('.bar .close').before(button);
+ }
+ const n=Math.max(0,prDriveTick()-ph.driveCursor),count=n>12?'12+':n;
+ button.hidden=!n;
+ if(n){
+  const label=live?'新着投稿があります（'+count+'件）　更新 ↑':'新着 '+count;
+  // Avoid repeating unchanged accessibility announcements every timer tick.
+  if(button.textContent!==label){
+   button.textContent=label;
+   button.setAttribute('aria-label','新着投稿があります。タイムラインを更新');
+  }
+ }
 }
 function prDrivePulse(){
  const now=performance.now();
@@ -24300,7 +24325,7 @@ function prDriveDraw(p,saved){
  }else if(['custom','trade','gift'].includes(p.kind)){
   const x=PRcars[p.car];content=phTile(x,p.kind==='custom'?'show':p.kind==='trade'?'social':'gift',p.kind==='custom'?phCustomize(x,randomStream(p.s)):null,p.kind==='custom'?'ガレージ投稿':p.kind==='gift'?'譲ります':'売ります')
  }
- return '<article class="prDrivePost" data-drive-id="'+p.id+'"><header><span class="prDriveAvatar" aria-hidden="true">'+phTxt(p.author.slice(1,2).toUpperCase())+'</span><div><b>'+phTxt(p.author)+'</b><small>'+phTxt(p.place)+' · '+(age===0?'いま':age*.5+'時間前')+'</small></div>'+prSocBtn('mark.'+p.id,saved?'保存済み':'保存',saved?'marked':'')+'</header><h4>'+phTxt(p.title)+'</h4><p>'+phTxt(p.body)+'</p>'+content+'</article>'
+ return '<article class="prDrivePost" data-drive-id="'+p.id+'"><header><span class="prDriveAvatar" aria-hidden="true">'+phTxt(p.author.slice(1,2).toUpperCase())+'</span><div><b>'+phTxt(p.author)+'</b><small>'+phTxt(p.place)+' · '+(age===0?'いま':age*.5+'時間前')+'</small></div>'+prSocBtn('mark.'+p.id,saved?'保存済み':'保存',saved?'marked':'',saved)+'</header><h4>'+phTxt(p.title)+'</h4><p>'+phTxt(p.body)+'</p>'+content+'</article>'
 }
 function prDriveFeed(){
  if(ph.driveCursor==null)ph.driveCursor=prDriveTick();prDriveSeenTick=ph.driveCursor;
@@ -24362,8 +24387,17 @@ function prSocialAction(a,z){
   else return;prTalkPhone();return
  }
  if(ph.app!=='sns')return;
- if(a==='mark'){const p=ph.driveShown.find(x=>x.id===z);if(!p)return;const k=prDriveMarkKey(z);save.social[k]=save.social[k]?null:p;saveNow();
-  const y=phQ('.inner')?.scrollTop||0;prDriveFeed();const inner=phQ('.inner');if(inner)inner.scrollTop=y;return}
+ if(a==='mark'){
+  const p=ph.driveShown.find(x=>x.id===z);if(!p)return;
+  const k=prDriveMarkKey(z),wasSaved=!!save.social[k];save.social[k]=wasSaved?null:p;saveNow();
+  if(ph.driveTab!=='saved'){
+   // Leave the post node, existing previews, reading position and focus alone.
+   const button=overlay.querySelector('[data-ph="soc.mark.'+p.id+'"]');
+   if(button){button.textContent=wasSaved?'保存':'保存済み';button.classList.toggle('marked',!wasSaved);button.setAttribute('aria-pressed',String(!wasSaved))}
+   return
+  }
+  const y=phQ('.inner')?.scrollTop||0;prDriveFeed();const inner=phQ('.inner');if(inner)inner.scrollTop=y;return
+ }
  if(a==='refresh'){ph.driveCursor=prDriveTick();ph.driveTab='live'}else if(a==='tab'&&['live','saved','race'].includes(z)){ph.driveTab=z;ph.drivePage=0}else if(a==='page')ph.drivePage=Math.max(0,Number(z)||0);else return;
  prDriveFeed()
 }
@@ -25195,11 +25229,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.75';
+  document.title='ポケットラリー WORLD 2.10.76';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.75',button=el('worldUpdate');
+   const here='2.10.76',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

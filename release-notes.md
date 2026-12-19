@@ -1,7 +1,6 @@
-# Pocket Rally WORLD 2.10.65
+# Pocket Rally WORLD+ 2.10.66
 
-- スマホのホーム、ウィジェット、取り出し・収納を刷新。
-- 個人連絡は「ことづて」、公式招待は「レース便」。DRIVE LOGへ愛車集合を統合し、新着更新とブックマークを追加。
-- ディーラー・宿・観光・仕事・競技・困り事・オークションの表示を刷新。
-- 既存曲を選べるDRIVE MIXを追加。収録音源は対応Android版、Webは内蔵アレンジ。
-- 既存の観光地に停車中、スマホなしで撮影に入れるアイコンを表示。
+- Added five driveable sightseeing locations to the in-game 「よりみち」 phone app, each with a photograph captured in the game, navigation, and a camera shortcut when safely stopped nearby.
+- Three United States sites (Liberty light crossing, red rock overlook and the orbital museum), Japan's Windveil Falls, and two Dutch drainage windmills.
+- Preserves existing roads, traffic, sites, navigation and passport travel restrictions. Current graphics profiles remain unchanged.
+- Verified in desktop Chromium with mobile layout. Xperia hardware has not been tested.

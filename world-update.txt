@@ -1,5 +1,5 @@
-PpjjZEDmeuTyL6iVHfT2LK12WjxBGjoLTy+GpzzuyinU0xm6DKwXQ7mHicG1P/aYlzd/ftmBHet/19Y2F/Xe/xejEnVdqcH2ngnvy5MFcybqRSdF4lwR337bFFkfyWj1ipPPgNw56jOxzrSxUB3Qlhoi6dQkmjUwHDPCZrFsejTs77Hc50W8PflUhzyRVayS8UQNXMUOsz+2U+NBCEy7CWS2gKm6uLiZ6fc5QeNK4a8Y3EvSftcHir5ZnLq3J3K8GpNKNQwuxxPT3/IF2bO5O03XlDTOBRJbsjoqhDanxTuuFoMpZK8BA6P8gGMBel3SLXgfO8kAwqDyxfMToAsleIgvyqzbxWn2tjZg975pDqObyVGU2OrKWUQPIoCXge0+dSywffXoWrMiEHv8YjQDBlD/4IfetEscjyoQYDmzLhBRN5XlQgSDbuL1hYWSHX5/Y0F9uBp5O3OqnyznxGh1bckxJhjONBB3xog8k2uBLXt/iZas4O/2NSq1AqaiaxFH
-WORLD2 2.10.77
+AYk18JmBRmVedjB7CBVi0VqA2p/y2IvGHTLGWooqumZ5Uqxkt/dHCGMuVWuLwNoZ3sf5Xl2l0kY8mP+ds/4ikmQlOo8GZxvypXABcAPddtdfT54LUfqI7U1mt0en51muqSaDmcJQ0uvnKGvvAv+oOaWv6eoDhF4mXoV/vyFmoPMHxjWe5Rz9motJ86fsjGuNwPwrSuOYe64foIesn7+9t1URguL7uQL//GLEMDqqKvuCN0xyy1MQuq+C/nu6ElWGmcDYtNx4sAhYX1jOvP/i1831aplVoLZ3Up4Sby4rFfqXjzx7iVy62jdaWIgsDnx/BaGp5HJw4dqHeb7pXYuX1S2q7hAZeYZ8KBZPpRlQR8GnCrwFdQcS4ZUaMWApZKPwRjA20zJsGCZnOlWh/pnwytOfbdgIXksMqCy63Fn+uKZquAna3Y2e/5sV1drTTGkPy5g36OXc1i1LVFk48bLtC/rE+1SxMynfyOmGq0u5IX06L9Rd2aaaRAYSeRp06z31
+WORLD2 2.10.78
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7293,22 +7293,7 @@ function prStore(site){
 const PRDealerArch=(()=>{
  const premium=new Set(['ロータス','アストンマーティン','ジャガー','ベントレー','ポルシェ','BMW','マクラーレン','ランボルギーニ','フェラーリ','ブガッティ','キャデラック','メルセデス','アウディ','テスラ','レクサス','スパイカー','ドンカーブート']);
  const utility=new Set(['ジープ','ランドローバー','GMC','ラム','DAF','フォード','三菱','スバル','スズキ','ダチア','ボルボ']);
- const names={
-  gallery:['段状のガラス棟','箱型ショールーム','中央ガラス採光棟'],
-  pavilion:['水平ひさしの販売店','片流れの販売店','中央が上がる双翼屋根'],
-  works:['ノコギリ屋根の工房','円弧屋根の工房','越屋根の工房'],
-  hall:['中央切妻のレンガ館','双切妻のレンガ館','寄棟のレンガ館']
- };
- const decks={gallery:.68,pavilion:.57,works:.68,hall:.68};
- // Each floor plan is visually different before a sign or color is applied.
- const bays={
-  gallery:[[[.044,.339,3.91],[.401,.949,4.15]],[[.047,.288,3.85],[.319,.641,4.07],[.673,.945,3.92]],[[.061,.941,4.12]]],
-  pavilion:[[[.054,.943,3.11]],[[.064,.427,3.11],[.535,.926,2.91]],[[.05,.253,2.69],[.287,.689,3.13],[.727,.944,2.69]]],
-  works:[[[.063,.453,2.24],[.552,.94,2.24]],[[.056,.282,1.93],[.317,.672,2.37],[.714,.943,1.93]],[[.052,.603,2.33],[.663,.931,1.87]]],
-  hall:[[[.088,.374,1.96],[.628,.913,1.96]],[[.059,.258,1.88],[.287,.618,2.18],[.724,.937,1.88]],[[.093,.345,2.22],[.551,.91,1.79]]]
- };
  const prefixes={gallery:'G',pavilion:'P',works:'W',hall:'H'};
- const massSteps=[{span:.78,lift:.04,apron:.06},{span:.98,lift:.10,apron:.20},{span:.59,lift:.18,apron:.34}];
  const known=new WeakMap(), rounds=new WeakSet();
  function family(s){
   const d=prStore(s);
@@ -7323,124 +7308,274 @@ const PRDealerArch=(()=>{
   return s.zone===6||s.city===4&&s.zone===1&&!premium.has(d.make)?'hall':
    premium.has(d.make)?'gallery':utility.has(d.make)?'works':'pavilion'
  }
+ // High contrast shapes, not colourways. Twenty roof/volume sections, ten
+ // street entrance plans. Coordinates remain normalized to each old site.
+ const design={
+  gallery:[.68,'#dae4e1','#8a9495','#3e626d','#75959b','#8b9b8b',['段状のガラス棟','斜め二重の採光棟','曲面展示館','中庭を抱く双棟','V字屋根のショールーム']],
+  pavilion:[.64,'#eae4d3','#a29c85','#536d73','#888c83','#a25b46',['浮き屋根パビリオン','折板の開放展示棟','ずらした片流れ店','寄棟の郊外店','階段状の入口棟']],
+  works:[.68,'#c5bc9e','#687478','#3e5867','#677c7f','#a88047',['二連鋸屋根の工房','中央の越屋根と整備棟','リブを渡すアーチ工場','片翼張り出しの整備棟','塔付き旧倉庫']],
+  hall:[.70,'#dec6aa','#a57968','#426376','#715e61','#9e714c',['レンガ三連切妻','階段破風の運河店','腰折れ屋根の街道館','半円屋根の市場棟','角塔のある石蔵']]
+ };
+ const streetLabels=['額縁ポーチ','双出窓','格子の庇','片持ち入口','斜めガラス玄関','二段キャノピー','三連梁','石柱回廊','高い看板ピア','曲線のひさし'];
+ const streets=[
+  [[.058,.398],[.596,.942]],[[.044,.261],[.308,.681],[.732,.956]],[[.055,.948]],
+  [[.053,.528],[.657,.933]],[[.082,.314],[.484,.961]],[[.061,.448],[.479,.711],[.752,.938]],
+  [[.051,.226],[.275,.469],[.516,.708],[.767,.961]],[[.093,.351],[.445,.567],[.663,.919]],
+  [[.063,.715],[.798,.955]],[[.054,.217],[.337,.698],[.794,.943]]
+ ];
  function shape(id,seq,s){
-  const arch=seq%3,windows=Math.floor(seq/3)%3,stage=Math.floor(seq/9)%3;
-  const {span,lift,apron}=massSteps[stage],height=decks[id]+(.01+.012*windows)*(id==='pavilion'?1:0);
-  const mirror=(s.prSlot??s.id)%2?1:-1,skew=[-.08,.11,-.14][stage]*mirror;
-  const faces=[],surface=(color,...pts)=>faces.push({color,pts});
-  const slab=(l,r,f,b,y,c)=>surface(c,[l,f,y],[r,f,y],[r,b,y],[l,b,y]);
-  const palette=(a,b,c)=>[a,b,b,b,c];
-  const trim=palette('#cad8ce','#96abad','#e7e5d3');
-  const metal=palette('#7c8c87','#597271','#adbdb5');
-  const glass=palette('#567885','#395d68','#acc9cd');
-  const brick=palette('#9b6a56','#79514a','#ad6c59');
-  const dark=palette('#6e5f58','#56454b','#866c60');
-  const box=(l,r,f,b,y,H,col)=>{
-   const p=[[l,f],[r,f],[r,b],[l,b]];
-   for(let i=0;i<4;i++){const a=p[i],q=p[(i+1)%4];surface(col[i],[...a,y],[...q,y],[...q,H],[...a,H]);}
-   slab(l,r,f,b,H,col[4]);
-   if(y<height)slab(l,r,f,b,y,col[3]);
-  };
-  const ridge=(l,r,f,b,o,H,col,Y=height)=>section([[l,Y],[o,H],[r,Y]],f,b,col);
-  const section=(v,f,b,col)=>{
-   // Cross-section is polygonal and extruded front to rear using real faces.
-   const a=v.map(([x,y])=>[x,f,y]),q=v.map(([x,y])=>[x,b,y]);
-   // Front/back strip triangulation also represents stepped and sawtooth roofs.
-   const low=v[0][1],end=v.at(-1)[0],start=v[0][0];
-   for(let i=0;i+1<v.length;i++){
-    const u=a[i],p=a[i+1],r=q[i],s=q[i+1];
-    surface(i%2===0?col[4]:col[1],u,r,s,p);
-    if(u[0]===p[0])continue;
-    const l=[u[0],f,low],R=[p[0],f,low];
-    if(u[2]>low&&p[2]>low){surface(col[0],l,u,p,R);surface(col[2],[u[0],b,low],r,s,[p[0],b,low])}
-    else if(u[2]>low){surface(col[0],l,u,R);surface(col[2],[u[0],b,low],r,[p[0],b,low])}
-    else if(p[2]>low){surface(col[0],l,p,R);surface(col[2],[u[0],b,low],s,[p[0],b,low])}
-   }
-   slab(start,end,f,b,low,col[3])
-  };
-  const skylight=(l,r,f,b,y)=>box(l,r,f,b,y,y+.045,glass);
-  const e=(l,r,z,at,lo,hi,ink)=>surface(ink,[l,z,lo],[r,z,lo],[r,z,hi],[l,z,hi]);
-  const full=()=>slab(-1,1,-1,1,height,id==='hall'?'#805e53':'#899ca0');
-  full();
-  if(id==='gallery'){
-   if(arch===0){
-    box(-.91,.91,-.89,.95,height,.90+lift,glass);
-    const X=span*.51,C=skew-.12;
-    box(C-X,C+X,-.76+apron*.24,.69,.90+lift,1.10+lift,glass);
-    box(C-X-.065,C+X+.065,-.82+apron*.24,.74,1.086+lift,1.12+lift,trim)
-   }else if(arch===1){
-    const L=-span+.03,R=span-.03;
-    box(-.47+skew,.38+skew,-.60,.73,height,.96+lift,glass);
-    box(L,R,-1.07-apron*.30,.61,.87,.995+lift,metal);
-    box(L-.055,R+.055,-1.12-apron*.30,.66,.982+lift,1.032+lift,trim);
-    for(const x of [L+.12,.10,R-.12])e(x-.012,x+.012,-1.073-apron*.30,0,.88,.949+lift,'#c2dbde')
-   }else{
-    const X=span*.66,C=skew*.43;
-    box(C-X,C+X,-.92,.9,height,.91+lift,glass);
-    const ya=.89+lift,Y=1.09+lift;
-    section([[C-X-.04,ya],[C-X*.63,ya+.104],[C, Y],[C+X*.63,ya+.104],[C+X+.04,ya]],-.945-apron*.38,.92,glass);
-    for(const k of [-.56,0,.61])skylight(C+X*k-.03,C+X*k+.03,.10,.73,ya+.025)
-   }
-  }else if(id==='pavilion'){
-   const L=-1+(.88-span)*.54,R=1-(.88-span)*.54,Z=-1-apron;
-   if(arch===0){
-    box(L,R,Z,.47,height-.036,height+.056+lift*.31,trim);
-    skylight(.27+skew,.81,.12,.72,height+.054+lift*.31)
-   }else if(arch===1){
-    const Y=height+.12+lift,mid=height+.045;
-    const f=Z,b=.89;
-    section([[L,mid],[L, Y],[R,mid+.013]],f,b,metal);
-    box(L,R,f,.12,height-.037,mid,trim)
-   }else{
-    const y=height+.09+lift*.42,C=skew*.65;
-    ridge(L,R,Z,.69,C,y+.12+lift,trim,height+.01);
-    box(L,R,Z,.34,height-.037,height+.015,metal);
-    skylight(C-.12,C+.12,.26,.79,y+.035)
-   }
-  }else if(id==='works'){
-   const P=skew*.7,A=(.38+.21*span);
-   if(arch===0){
-    ridge(-1,P,-.99,.96,-A+skew,1.04+lift,metal);
-    ridge(P,1,-.99,.96,.44+.20*span,1.055+lift,metal);
-    for(const [r,p,Y] of [[P,-A+skew,1.04+lift],[1,.44+.20*span,1.055+lift]]){
-     const q=t=>Y+(height-Y)*t;
-     for(const f of [-.57,-.19,.20,.59])surface('#acccc7',[p+(r-p)*.08,f,q(.08)+.003],[p+(r-p)*.08,f+.066,q(.08)+.003],[p+(r-p)*.85,f+.066,q(.85)+.003],[p+(r-p)*.85,f,q(.85)+.003])
+  const profile=seq%5,frontPlan=(Math.floor(seq/5)+profile*3)%10,mass=Math.floor(seq/50);
+  const [height,bone,wall,deep,roofGlass,accent,names]=design[id];
+  const salt=(s.prSlot??s.id)+(s.city||0)*11;
+  const shift=(salt%3-1)*.033,blockH=height,faces=[];
+  const BASE=[bone,wall,wall,deep,bone],METAL=[wall,deep,wall,deep,roofGlass],GLASS=[roofGlass,deep,roofGlass,deep,bone],STONE=[wall,accent,wall,deep,bone],DARK=[deep,deep,wall,deep,wall];
+  function surface(color,near,...pts){
+   if(near&&pts.every(([x,z,y])=>Math.abs(x)<=1&&Math.abs(z)<=1&&y<height))return;
+   if(pts.length<=4)faces.push({color,near,pts});
+   else for(let i=2;i<pts.length;i++)faces.push({color,near,pts:[pts[0],pts[i-1],pts[i]]});
+  }
+  function skin(c,y,l=-1,r=1,f=-1,b=1){surface(c,false,[l,f,y],[r,f,y],[r,b,y],[l,b,y]);}
+  function polyBox(v,Y,H,pal,near=false){
+   const a=v.map(([x,z])=>[x,z,Y]),b=v.map(([x,z])=>[x,z,H]);
+   for(let i=0;i<v.length;i++){const j=(i+1)%v.length;surface(pal[i%4],near,a[i],a[j],b[j],b[i]);}
+   surface(pal[4],near,...b);
+   if(Y>.04)surface(pal[3],near,...a.slice().reverse());
+  }
+  const box=(l,r,f,b,Y,H,pal=BASE,near=false)=>polyBox([[l,f],[r,f],[r,b],[l,b]],Y,H,pal,near);
+  function extrude(q,f,b,y,pal=BASE,near=false){
+   for(let i=0;i<q.length-1;i++){
+    const [x,h]=q[i],[X,H]=q[i+1];if(x===X&&h===H)continue;
+    surface(i%3===0?pal[4]:pal[1],near,[x,f,h],[X,f,H],[X,b,H],[x,b,h]);
+    if(x===X)continue;
+    for(const [z,c] of [[f,pal[0]],[b,pal[2]]]){
+     if(h>y&&H>y)surface(c,near,[x,z,y],[X,z,y],[X,z,H],[x,z,h]);
+     else if(h>y)surface(c,near,[x,z,y],[X,z,y],[x,z,h]);
+     else if(H>y)surface(c,near,[x,z,y],[X,z,y],[X,z,H]);
     }
-   }else if(arch===1){
-    const sec=Array.from({length:7},(_,i)=>{const t=i/6;return [t*2-1,height+(.28+.58*lift)*Math.sin(t*Math.PI)]});
-    section(sec,-1.028,.98,metal);
-    box(-.39*span,.39*span,-.32,.80,height+.24+lift*.58,height+.34+lift*.58,glass)
-   }else{
-    box(-1,1,-1-apron*.25,1,height,height+.05,metal);
-    const L=-span*.58+skew,R=span*.58+skew;
-    box(L,R,-.78,.91,height+.05,height+.29+lift,glass);
-    ridge(L-.12,R+.12,-.89,.98,skew,height+.40+lift,metal,height+.29+lift)
-   }
-  }else{
-   const C=skew*.68;
-   if(arch===0){
-    ridge(C-span*.72,C+span*.72,-1.004,.99,C,1.1+lift,brick);
-    for(const side of [-1,1]){
-     const p=side<0?-1:C+span*.76,q=side<0?C-span*.76:1;
-     box(p,q,-.95,.93,height,height+.032+lift*.54,dark)
-    }
-    e(C-.105,C+.105,-1.008,0,height+.029,height+.132,'#d4b29a');e(C-.077,C+.077,-1.013,0,height+.052,height+.108,'#3c5761')
-   }else if(arch===1){
-    ridge(-1,-.026,-1,.93,-.66+skew,1.035+lift,brick);
-    ridge(.03,1,-.95,.99,.43+.19*span,1.00+lift,brick);
-    box(-.078,.076,-1.015,.99,height,height+.067,dark)
-   }else{
-    const y=height+.32+lift, l=-.93,r=.93,f=-.987,b=.987;
-    const L=skew-span*.51,R=skew+span*.51, F=-.48+apron*.3,B=.52;
-    const p=[l,f,height],q=[r,f,height],s=[r,b,height],t=[l,b,height];
-    const a=[L,F,y],e=[R,F,y],i=[R,B,y],j=[L,B,y];
-    surface(brick[4],p,q,e,a);surface(brick[1],q,s,i,e);surface(brick[4],s,t,j,i);surface(brick[1],t,p,a,j);surface(dark[4],a,e,i,j);
-    box(.48,.68,.10,.40,height+.025,y+.16,dark)
    }
   }
-  // Bounded true positions, and a separate readable façade program.
-  const key=prefixes[id]+String(seq+1).padStart(2,'0');
-  return {id,key,profile:arch,windows,mass:stage,height,label:names[id][arch],faces,open:bays[id][windows]};
+  function ridge(l,r,a,peak,f,b,pal=BASE,y=blockH){
+   extrude([[l,y],[a,peak],[r,y]],f,b,y,pal);
+  }
+  function step(l,r,f,b,y,H,off,one=.79,pal=BASE){
+   const S=(r-l)*(1-one)*.5,A=[l+S+off,f+(b-f)*.14],B=[r-S+off,f+(b-f)*.14],C=[r-S+off,b-(b-f)*.14],D=[l+S+off,b-(b-f)*.14];
+   const lo=[[l,f,y],[r,f,y],[r,b,y],[l,b,y]],hi=[A,B,C,D].map(q=>[...q,H]);
+   for(let i=0;i<4;i++)surface(i%2?pal[1]:pal[0],false,lo[i],lo[(i+1)%4],hi[(i+1)%4],hi[i]);
+   surface(pal[4],false,...hi);
+  }
+  function barrel(l,r,f,b,y,H,k,pal,near=false){extrude(Array.from({length:k+1},(_,i)=>[l+(r-l)*i/k,i===0||i===k?y:y+(H-y)*Math.sin(Math.PI*i/k)]),f,b,y,pal,near);}
+  function rib(l,r,f,b,y,H,k,pal){
+   const pt=j=>[l+(r-l)*j/k,y+(H-y)*Math.sin(Math.PI*j/k)];
+   for(let i=0;i<k;i++){const [x,a]=pt(i),[X,A]=pt(i+1);
+    surface(i%2===0?pal[4]:pal[1],true,[x,f,a],[X,f,A],[X,b,A],[x,b,a]);
+   }
+  }
+  const z0=-1.02,z1=.98,h=blockH;
+  skin(roofGlass,h);
+  if(id==='gallery'){
+   switch(profile){
+    case 0: // metal shelf over a glass ground storey, then offset roof lounge
+     box(-.98,.97,z0,.97,h,.895,METAL);
+     box(-.78+shift,.49+shift,-.74,.79,.895,1.094,GLASS);
+     box(-.83+shift,.57+shift,-.83,.87,1.094,1.132,BASE);
+     box(-.73,.35,-.57,.72,1.132,1.174,DARK);
+     break;
+    case 1:
+     extrude([[-.96,h],[-.94,.96],[-.04,.784],[.08,.91],[.94,1.077],[.97,h]],z0,.84,h,GLASS);
+     box(-.18,.27,.28,.91,.91,1.148,GLASS);
+     box(-.22,.31,.25,.94,1.148,1.18,BASE);
+     break;
+    case 2:
+     box(-.96,.96,z0,.94,h,.82,DARK);
+     barrel(-.91,.92,-.99,.92,.82,1.16,8,GLASS);
+     for(const z of [-.59,.24,.69])rib(-.925,.935,z-.027,z+.027,.824,1.177,8,METAL);
+     break;
+    case 3:
+     // No fictitious floor over the court. Three connected outer volumes.
+     box(-.98,-.30,-1.015,.9,h,1.156,GLASS);
+     box(.36,.98,-.96,.88,h,.947,GLASS);
+     box(-.30,.36,.37,.90,h,1.034,METAL);
+     box(-.98,-.255,-1.04,.93,1.156,1.19,BASE);
+     box(.31,.98,-1.02,.90,.947,.99,BASE);
+     skin(deep,h+.006,-.296,.357,-.94,.37);
+     break;
+    case 4:
+     box(-.98,.98,-1.02,.98,h,.79,METAL);
+     extrude([[-1,.77],[-1,1.10],[-.14,.84],[.08,.84],[1,1.13],[1,.77]],-1.09,.98,.77,GLASS);
+     box(-.13,.07,-.74,.88,.84,.902,DARK);
+     break;
+   }
+  }else if(id==='pavilion'){
+   switch(profile){
+    case 0:
+     box(-.92,.89,-.92,.88,h,.79,GLASS);
+     polyBox([[-1.04,-1.11],[.83,-1.11],[1.06,-.86],[.92,.93],[-.91,.97],[-1.04,.77]],.791,.875,BASE);
+     box(.15,.71,-.42,.53,.875,.928,GLASS);
+     break;
+    case 1:
+     extrude([[-1,h],[-.92,.846],[-.62,.743],[-.39,.941],[-.04,.742],[.36,.969],[.70,.743],[.97,.864],[1,h]],-1.08,.86,h,BASE);
+     break;
+    case 2:
+     extrude([[-1,h],[-1,.958],[-.18,.81],[-.18,h]],-1.04,.84,h,METAL);
+     extrude([[-.20,h],[-.20,.786],[.996,.84],[.996,h]],-1.09,.95,h,BASE);
+     box(-.26,-.14,-.84,.84,.79,.849,GLASS);
+     break;
+    case 3:
+     step(-1.015,1.015,-1.10,.98,h,1.02,0,.54,STONE);
+     step(-.55,.55,-.54,.64,1.02,1.106,0,.78,GLASS);
+     break;
+    case 4:
+     box(-.91,.94,-1.03,.88,h,.832,DARK);
+     box(-.73+shift,.58+shift,-.92,.78,.832,.988,BASE);
+     box(-.47+shift,.34+shift,-.82,.67,.988,1.106,GLASS);
+     box(-.49+shift,.37+shift,-.85,.71,1.106,1.147,BASE);
+     break;
+   }
+  }else if(id==='works'){
+   switch(profile){
+    case 0:
+     for(const [l,r] of [[-.995,-.41],[-.405,.23],[.235,.992]])extrude([[l,h],[l+.04,.864],[r-.11,1.051],[r,h]],-1.012,.975,h,METAL);
+     for(const x of [-.402,.237])box(x-.052,x+.053,-.72,.73,h+.062,h+.122,GLASS);
+     break;
+    case 1:
+     ridge(-1,1,-.07,.935,-1.025,1,METAL);
+     box(-.48,.41,-.71,.88,.858,1.12,GLASS);
+     ridge(-.54,.47,-.034,1.249,-.74,.91,METAL,1.12);
+     break;
+    case 2:
+     barrel(-.991,.989,-1.023,.981,h,1.109,10,METAL);
+     for(const z of [-.67,.31,.76])rib(-1.003,1.003,z-.022,z+.022,h,1.125,10,BASE);
+     box(-.70,-.34,.27,.76,1.015,1.126,GLASS);
+     break;
+    case 3:
+     extrude([[-1,h],[-1,.87],[-.36,1.093],[.17,.83],[.52,.81],[1,.977],[1,h]],-1.055,.965,h,METAL);
+     box(-.28,.33,-1.12,-.37,.845,.9,BASE);
+     box(.44,.84,.45,.87,.84,1.085,DARK);
+     break;
+    case 4:
+     box(-1,.99,-1.04,.97,h,.846,METAL);
+     box(-.88,-.29,.02,.68,.846,1.16,STONE);
+     box(-.92,-.24,-.025,.73,1.16,1.209,BASE);
+     box(.21,.92,.22,.83,.846,.967,GLASS);
+     box(.58,.70,-.36,-.17,.846,1.133,DARK);
+     break;
+   }
+  }else{
+   switch(profile){
+    case 0:
+     for(const [l,r,P,Y] of [[-1,-.38,-.68,.981],[-.38,.38,.01,1.151],[.38,.998,.69,1.011]])ridge(l,r,P,Y,-1.014,.94,STONE);
+     box(-.096,.104,.22,.41,.952,1.213,STONE);
+     break;
+    case 1:
+     ridge(-1,1,.03,1.119,-.90,.98,STONE);
+     for(const [l,r,top] of [[-.87,.88,.82],[-.66,.67,.947],[-.45,.46,1.071],[-.26,.25,1.196],[-.128,.127,1.242]]){
+      const prev=top===.82?h:top===.947?.82:top===1.071?.947:top===1.196?1.071:1.196;
+      box(l,r,-1.05,-.88,prev,top,STONE);
+      box(l-.025,r+.025,-1.068,-.865,top-.014,top+.009,BASE);
+     }
+     break;
+    case 2:
+     step(-1,1,-1.015,1,h,.995,0,.71,STONE);
+     step(-.71,.71,-.737,.726,.995,1.087,0,.85,METAL);
+     for(const x of [-.47,.39])ridge(x-.13,x+.13,x,1.109,-.705,-.10,STONE,.901);
+     break;
+    case 3:
+     barrel(-.98,.98,-1.012,.996,h,1.141,8,STONE);
+     barrel(-.84,.84,-1.038,-.998,h,1.083,8,GLASS);
+     box(-.091,.095,.49,.69,.99,1.222,STONE);
+     break;
+    case 4:
+     ridge(-1,1,.04,1.0,-1.013,.99,STONE);
+     box(.40,.88,-.855,-.02,h,1.125,STONE);
+     box(.36,.92,-.894,.02,1.125,1.165,BASE);
+     ridge(.40,.88,.64,1.308,-.874,-.019,STONE,1.165);
+     break;
+   }
+  }
+  // Coarse faces replace themselves, never become a differently shaped store.
+  // These side/rear elements are real depth, remain inside visible building envelope,
+  // and at street level never project into the old local driveway corridor.
+  // Side reveal bands, boiler/stair court on rear, varied by roof profile.
+  const rearL=-.84+profile*.12;
+  box(rearL,rearL+.57,.999,1.03,.144,h-.034,STONE,true);
+  box(rearL-.024,rearL+.602,1.002,1.045,h-.065,h-.031,BASE,true);
+  const edge=(x,z,Y,H,r)=>box(x<0?x-.019:x,x<0?x:x+.019,z,z+r,Y,H,GLASS,true);
+  for(const side of [-1,1]){
+   const e=side*1.0008;
+   if(id==='hall'){
+    for(const q of [-.46,.12,.61])edge(e,q,.24,.463,.18);
+   }else{
+    edge(e,-.58,.31,.488,.59);
+    if(id==='works'||profile%2===0)edge(e,.27,.16,.619,.31);
+    else edge(e,.35,.36,.49,.41);
+   }
+  }
+  // 4.70m overhead clearance; leave the established approach/gate unchanged.
+  const high=Math.max(.506,4.70/storeHeight(s.city,2)),zFront=-1.013;
+  const canopy=(l,r,z,Y,H,pal=BASE)=>box(l,r,z,zFront,Y,H,pal);
+  const leg=(x,f,Y=h-.035,w=.039,pal=STONE)=>box(x-w,x+w,f,zFront,.014,Y,pal,true);
+  const plank=(l,r,Y,H,front,c=METAL)=>canopy(l,r,front,Y,H,c);
+  switch(frontPlan){
+   case 0:
+    canopy(-.884,.884,-1.198,high+.028,high+.110,BASE);
+    for(const x of [-.814,.814])leg(x,-1.179,high+.032,.049);
+    break;
+   case 1:
+    for(const s of [-1,1]){
+     const C=s*.620;
+     canopy(C-.316,C+.316,-1.169,high+.017,high+.091,GLASS);
+     leg(C+s*.20,-1.163,high+.03,.039,BASE);
+    }
+    break;
+   case 2:
+    // Peregola beams and shadow marks only inside the dedicated entrance space.
+    canopy(-.96,.96,-1.224,high+.016,high+.044,METAL);
+    for(const x of [-.78,-.52,-.26,0,.26,.52,.78])box(x-.019,x+.019,-1.217,zFront,high+.044,high+.100,BASE,true);
+    for(const x of [-.886,.886])leg(x,-1.22,high+.043,.037,METAL);
+    break;
+   case 3:
+    canopy(-.926,.40,-1.211,high+.042,high+.101,BASE);
+    canopy(.45,.911,-1.139,high+.105,high+.129,METAL);
+    leg(-.823,-1.185,high+.052,.063,DARK);
+    break;
+   case 4:
+    polyBox([[.54,-1.021],[.96,-1.021],[.824,-1.21],[.50,-1.167]],high+.023,high+.111,BASE);
+    for(const x of [.84,.94])leg(x,-1.145,high+.048,.030,GLASS);
+    plank(-.95,.45,high+.152,high+.192,-1.112,METAL);
+    break;
+   case 5:
+    canopy(-.90,.90,-1.125,high+.162,high+.215,BASE);
+    canopy(-.53,.54,-1.221,high+.030,high+.085,METAL);
+    for(const x of [-.79,.79])leg(x,-1.111,high+.188,.056,DARK);
+    break;
+   case 6:
+    for(const [x,y] of [[-.641,.075],[0,.135],[.641,.075]]){
+     canopy(x-.275,x+.275,-1.196,high+y,high+y+.062,BASE);
+    }
+    leg(-.854,-1.182,high+.093,.037,METAL);leg(.854,-1.182,high+.093,.037,METAL);
+    break;
+   case 7:
+    for(const [l,r] of [[-.951,-.37],[-.36,.36],[.37,.951]])barrel(l,r,-1.144,zFront,high+.024,high+.139,4,STONE,true);
+    canopy(-.94,.94,-1.143,high-.002,high+.033,STONE);
+    leg(-.878,-1.139,high+.033,.049);leg(.878,-1.139,high+.033,.049);
+    break;
+   case 8:
+    box(.756,.914,-1.167,zFront,.016,h+.225,STONE);
+    box(.73,.942,-1.186,zFront,h+.218,h+.273,BASE);
+    canopy(-.943,.69,-1.125,high+.03,high+.104,DARK);
+    break;
+   case 9: // Six straight parts form a visibly different asymmetric bowed canopy.
+    polyBox([[-.92,-1.014],[.94,-1.014],[.90,-1.091],[.62,-1.177],[.19,-1.213],[-.21,-1.216],[-.63,-1.176],[-.89,-1.104]],high+.035,high+.134,BASE);
+    leg(-.81,-1.125,high+.041,.029,METAL);leg(.81,-1.125,high+.041,.029,METAL);
+    break;
+  }
+  const brand=[-.424,.424,-1.227,high+.109,high+.196];
+  box(-.437,.437,-1.226,-1.161,brand[3]-.013,brand[4]+.010,DARK);
+  for(const x of [-.346,.346])box(x-.022,x+.022,-1.176,zFront,high+.071,brand[4]-.029,METAL,true);
+  const lowAt=[4.00,3.09,2.42,2.85][['gallery','pavilion','works','hall'].indexOf(id)];
+  const open=streets[frontPlan].map(([l,r],i)=>[l,r,Math.min(4.1,lowAt+(i%2===0?.065:-.19)+(profile%3-1)*.09)]);
+  const label=names[profile]+'・'+streetLabels[frontPlan];
+  return {id,key:prefixes[id]+String(seq+1).padStart(2,'0'),height,profile,frontPlan,mass,faces,open,label,brand,model:true};
  }
  function reset(w){
   // One pass per actual map. Use stable generation IDs; sizing does not affect placement or the save.
@@ -7459,7 +7594,7 @@ const PRDealerArch=(()=>{
   let a=known.get(s);if(a)return a;
   if(world?.sites&&!rounds.has(world)){reset(world);a=known.get(s);if(a)return a;}
   const id=family(s);if(!id)return null;
-  a=shape(id,(s.prSlot??s.id)%27,s);known.set(s,a);return a;
+  a=shape(id,(s.prSlot??s.id)%50,s);known.set(s,a);return a;
  }
  return {find};
 })();
@@ -12809,7 +12944,7 @@ function streets(res){
     }else if(id==='works'){
      for(let x=2;x<w;x+=5+arch.profile*2)t.b(x,1,1,70,trim);
     }else if(id==='gallery'){
-     for(let x=3;x<w;x+=arch.profile===2?13:17)t.b(x,14,1,46,trim);
+     for(let x=3;x<w;x+=arch.profile===2?21:29)t.b(x,16,1,42,trim);
      band(19,1,lintel);
     }else band(26-arch.profile*2,3,lintel);
     const walls=[];
@@ -12853,9 +12988,9 @@ function streets(res){
      const W=Math.min(id==='hall'?18:12,sep[1]-sep[0]),x=Math.round((sep[0]+sep[1]-W)/2),y=id==='hall'?28:38;
      t.b(x,y,W,72-y,trim).b(x+2,y+3,W-4,68-y,night?'#b9885c':lintel).p(x+W-3,58,light)
     }
-    const width=Math.min(w-14,Math.max(29,bill.length*4+10)), pos=id==='gallery'?[w-width-6,7,Math.floor((w-width)*.5)][arch.profile]:id==='works'?9+arch.profile*10:Math.floor((w-width)/2);
+    const width=Math.min(w-14,Math.max(29,bill.length*4+10)), pos=id==='gallery'?[w-width-6,7,Math.floor((w-width)*.5)][arch.profile%3]:id==='works'?9+arch.profile*10:Math.floor((w-width)/2);
     const sy=id==='gallery'?3:id==='pavilion'?10:4;
-    t.b(pos,sy,width,11,key).label(bill,pos+3,sy+1,width-6,9,id==='pavilion'&&!night?'#384843':light);
+    if(!arch.model)t.b(pos,sy,width,11,key).label(bill,pos+3,sy+1,width-6,9,id==='pavilion'&&!night?'#384843':light);
    }
    function retail(){
     if(front&&arch){dealerFront(arch,bill);return}
@@ -13022,6 +13157,13 @@ function streets(res){
    return tile
   }
   const img=draw(0);img.flank=draw(1);img.rear=draw(2);
+  if(arch?.brand){
+   const board=new CityTile(100,20,night?'#22303b':'#263845');
+   board.b(0,0,100,2,night?'#d6bd7f':'#a8b7b4');
+   board.b(0,18,100,2,night?'#7b6a4b':'#5d777a');
+   board.label(store.sign,3,2,94,16,night?'#fff4c6':'#f8f5dd');
+   img.prDealerBoard=board.image()
+  }
   if(cache.size>=54)cache.delete(cache.keys().next().value);cache.set(key,img);return img
  }
 
@@ -14544,7 +14686,7 @@ const PRGPU = (() => {
 const PRFlatWorld=(()=>{
  const DIRS=8,TAU=Math.PI*2,BAKES_PER_FRAME=12;
  const ceilings={b:332,p:180,y:128,g:24,r:96};
- const entries=new Map(), serviceEntries=new Map(), images=new WeakMap(), fallback=[];
+ const entries=new Map(), serviceEntries=new Map(), dealerImages=new Map(), images=new WeakMap(), fallback=[];
  const bins={b:0,p:0,y:0,g:0,r:0};
  let stats=null,bakes=0,serviceBakes=0;
  const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -14581,6 +14723,13 @@ const PRFlatWorld=(()=>{
   if(bins[group]>=ceilings[group]||bakes>=budget){stats.fallback++;return null}
   image=make();entries.set(key,image);bins[group]++;bakes++;return image
  }
+ function modelMemo(key,bake){
+  const hit=dealerImages.get(key);
+  if(hit){dealerImages.delete(key);dealerImages.set(key,hit);return hit}
+  const img=bake();bakes++;
+  if(dealerImages.size>=24)dealerImages.delete(dealerImages.keys().next().value);
+  dealerImages.set(key,img);return img
+ }
  function serviceMemo(key,make,fallbackKey){
   const hit=serviceEntries.get(key);
   if(hit){serviceEntries.delete(key);serviceEntries.set(key,hit);return hit}
@@ -14597,7 +14746,7 @@ const PRFlatWorld=(()=>{
  }
  function finish(){
   if(!stats)return;
-  stats.atlasEntries=entries.size+serviceEntries.size;stats.bakes=bakes+serviceBakes;stats.atlasLimit=808;
+  stats.atlasEntries=entries.size+serviceEntries.size+dealerImages.size;stats.bakes=bakes+serviceBakes;stats.atlasLimit=832;
   window.PR_FLAT_WORLD_STATS=stats
  }
  function projected(points,d,tilt){
@@ -14652,7 +14801,11 @@ const PRFlatWorld=(()=>{
   }
   const first=p.length;
   for(const f of arch?.faces||[])for(const q of f.pts)p.push([q[0]*x,q[1]*z,q[2]]);
-  const pnt=painter(p,d,.235,arch?96:64),v=pnt.coords;
+  const boardI=p.length;
+  if(arch?.brand&&img?.prDealerBoard){
+   const [L,R,F,Y,T]=arch.brand;p.push([L*x,F*z,T],[R*x,F*z,T],[L*x,F*z,Y]);
+  }
+  const pnt=painter(p,d,.235,arch?.model?112:arch?96:64),v=pnt.coords;
   const fill=(s,...i)=>pnt.polygon(i.map(j=>v[j]),s);
   const sa=Math.sin(d*TAU/DIRS),ca=Math.cos(d*TAU/DIRS),factor=[ca,-sa,-ca,sa];
   for(let j=0;j<4;j++){
@@ -14678,9 +14831,10 @@ const PRFlatWorld=(()=>{
    const layers=arch.faces.map(o=>{
     const p=v.slice(i,i+=o.pts.length),z=p.reduce((r,q)=>r+q[2],0)/p.length;
     return {...o,p,z};
-   }).filter(o=>!arch.service||factor[0]>0||o.pts.some(q=>q[1]>-.97));
+   }).filter(o=>!(arch.service||arch.model)||factor[0]>0||o.pts.some(q=>q[1]>-.97));
    const night=prNight()>.36;
    for(const o of layers.sort((a,b)=>b.z-a.z))pnt.polygon(o.p,arch.service?PRFacilityArch.nightInk(o,arch,night):prDealerArchInk(o.color,night));
+   if(v.length>boardI&&factor[0]>.001)pnt.texture(img.prDealerBoard,v[boardI],v[boardI+1],v[boardI+2],false,null);
   }else if(pitch){
    fill(roof[c],4,5,9,8);fill('#415373',7,6,9,8);fill(wall[c],4,7,8);fill(wall[c],5,6,9)
   }else fill(roof[c],4,5,6,7);
@@ -14705,7 +14859,7 @@ const PRFlatWorld=(()=>{
   const service=shop&&!arch?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
   const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.key||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
   const bake=()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch);
-  let image=arch?.service?serviceMemo(key,bake,key.replace('b|'+d+'|','b|1|')):memo(key,bake);
+  let image=arch?.model?modelMemo(key,bake):arch?.service?serviceMemo(key,bake,key.replace('b|'+d+'|','b|1|')):memo(key,bake);
   if(image)return {image,sx:1,sy:1};
   const i=d+c*DIRS+entry*48;
   image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null));
@@ -16995,7 +17149,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    return view(block.x+dx*block.u+dz*block.w,block.z-dx*block.w+dz*block.u)
   }
   // Perspective-correct texels. Depth varies across a face but not vertically.
-  function face(img,p,q,height,fog,side,gate,s0=0,s1=1){
+  function face(img,p,q,height,fog,side,gate,s0=0,s1=1,baseY=0){
    if(p.d<.5&&q.d<.5)return;
    const d=q.d-p.d,dx=q.x-p.x;
    const l=p.d<.5?(.5-p.d)/d:0,r=q.d<.5?(.5-p.d)/d:1;
@@ -17005,8 +17159,8 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    if(gpu){
     const strip=(A,B,raise=0)=>{
      if(B<=A)return;
-     const v=(u,top)=>{const k=F/(p.d+u*d);return [half+(p.x+u*dx)*k,horizon+(deck+eye-(top?height:raise))*k,k,s0+u*(s1-s0),top?0:1-raise/height]};
-     PRGPU.poly([v(A,true),v(B,true),v(B,false),v(A,false)],0xffffffff,true,false,false,1.01,img,side?92/256:0,fog);
+     const v=(u,top)=>{const k=F/(p.d+u*d);return [half+(p.x+u*dx)*k,horizon+(deck+eye-(top?height:Math.max(baseY,raise)))*k,k,s0+u*(s1-s0),top?0:baseY?1:1-raise/height]};
+     PRGPU.poly([v(A,true),v(B,true),v(B,false),v(A,false)],0xffffffff,true,false,false,baseY?1.037:1.01,img,side?92/256:0,fog);
     };
     if(gate?.holes){
      let from=l;
@@ -17024,8 +17178,8 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const x=clamp(floor((s0+(l+(r-l)*t*k1/k)*(s1-s0))*tw),0,tw-1);
     const base=horizon+(deck+eye)*k,top=base-height*k;
     const inside=gate&&abs((l+(r-l)*t*k1/k-.5)*gate.width)<gate.span;
-    const start=max(0,ceil(top-.5)),end=min(H,ceil(base-(inside?gate.raise*k:0)-.5));
-    const dy=th/(height*k);
+    const start=max(0,ceil(top-.5)),end=min(H,ceil(base-Math.max(baseY*k,inside?gate.raise*k:0)-.5));
+    const dy=th/((height-baseY)*k);
     let v=(start+.5-top)*dy;
     for(let j=start,idx=j*W+i;j<end;j++,v+=dy,idx+=W){
      if(zBuffer[idx]>k*1.01)continue;
@@ -17355,8 +17509,13 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     if(arch){
      const ink=prNight()>.36;
      for(const f of arch.faces){
+      if(arch.model&&(f.near&&o.d>(low?32:64)||dist[0]<=0&&f.pts.every(p=>p[1]<-1.0001)||dist[2]<=0&&f.pts.every(p=>p[1]>1.0001)))continue;
       if(arch.service&&(dist[0]<=0||o.d>(low?88:130))&&f.pts.every(p=>p[1]<-.97))continue;
       roofPanel(arch.service?PRFacilityArch.nightInk(f,arch,ink):prDealerArchInk(f.color,ink),...f.pts.map(p=>roofPoint(x+p[0]*dx,z+p[1]*dz,o.size*p[2])));
+     }
+     if(arch.brand&&dist[0]>0&&img.prDealerBoard){
+      const [L,R,Q,Y,T]=arch.brand;
+      face(img.prDealerBoard,localView(x+L*dx,z+Q*dz),localView(x+R*dx,z+Q*dz),T*o.size,fog,false,null,0,1,Y*o.size);
      }
     }else rooftop(o,fog,dist);
    }
@@ -25286,11 +25445,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.77';
+  document.title='ポケットラリー WORLD 2.10.78';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.77',button=el('worldUpdate');
+   const here='2.10.78',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

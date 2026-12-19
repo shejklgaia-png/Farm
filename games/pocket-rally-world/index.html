@@ -1276,6 +1276,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .raceTelemetry .raceStand span{overflow-wrap:anywhere}
 .raceTelemetry .racePace{border-left-color:#ffcf65}
 .raceTelemetry .racePace b{color:#ffdc82}
+.raceTelemetry .raceTraverse{display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center}
+.raceTelemetry .raceTraverse b{grid-column:1;grid-row:1}
+.raceTelemetry .raceTraverse .raceDistance{grid-column:2;grid-row:1;text-align:right;font-family:var(--font-ui);font-size:13px;font-weight:750}
+.raceTelemetry .raceTraverse .raceAfter{grid-column:1/-1;grid-row:2;border-top:1px solid #698193;padding-top:3px;font-size:12px;color:#ffeac0}
+.raceTelemetry .raceTraverse .raceRemaining{grid-column:1/-1;grid-row:3;text-align:right;color:#c8d6e0}
 .raceEntries .raceEntry{border-radius:5px;background:#e6ecf0}
 #notice,#toast{border-radius:6px}
 @media(max-aspect-ratio:11/10){#startMenu{width:min(89%,54vh);bottom:3.5%}}
@@ -7737,13 +7742,21 @@ const PRcircuits=[
  {id:8106,title:'ロンドン・クラブバイクGP',city:2,zone:6,rank:'D',minRank:0,n:8,pay:910,bike:true,surface:['tarmac'],bump:[0,0,0,0],scale:1,points:[[0,0],[-5,445],[190,570],[420,620],[620,430],[608,215],[435,-10],[238,-132],[-110,-110]]},
  {id:8107,title:'青葉・こむぎクラブサーキット',city:0,zone:3,rank:'C',minRank:1,n:4,pay:960,cats:[1,2,7,8,10,11],surface:['tarmac'],bump:[0],scale:1,points:[[0,0],[0,220],[125,340],[340,340],[490,215],[490,-5],[340,-125],[125,-125]]}
 ].map((r,k)=>({...r,k,course:true,level:r.minRank,part:['brake',1],cats:r.cats??(r.bike?[]:r.minRank>=2?[14,15,16,22,28,40]:[2,7,14,15,16,22,28]),who:PRdrivers[k%PRdrivers.length]}));
+// The north ridge roadbook uses the existing forest stage's surfaces, geometry
+// and seed; take eleven physical links in reverse without closing the lap.
+PRcircuits.push({...PRcircuits[2],id:8108,k:7,title:'北嶺横断ラリー・見晴台から林業口へ',rank:'C',minRank:1,level:1,pay:1850,
+ courseSource:8103,prTraverse:true,cats:[2,7,14,15,16,22,28]});
+function prCoursePath(m,r){
+ const f=m.roads.map(e=>e.id);
+ return r.prTraverse?f.slice(0,-1).reverse().map(h=>h^1):f
+}
 const countryCircuits={
  ru:{...PRcircuits[2],id:8201,k:0,city:0,country:prCountries.ru,rank:'D',minRank:0,level:0,zone:4,title:'北西部ウインターラリー（架空）',surface:['packed','ice','packed','deepSnow'],scale:1.15,cats:[14,15,16,22,28]},
  za:{...PRcircuits[0],id:8301,k:0,city:0,country:prCountries.za,zone:3,title:'ハイベルト・ラリーレイド（架空）',surface:['gravel','field','sand','gravel'],cats:[14,15,16,22]}
 };
 function prActiveCircuits(){return world.country?[countryCircuits[world.country.id]]:PRcircuits}
 function prBuildCircuit(r,seed){
- const rand=randomStream(seed^r.id),nodes=[null],roads=[],ways=[],lights=[];
+ const rand=randomStream(seed^(r.courseSource??r.id)),nodes=[null],roads=[],ways=[],lights=[];
  const [,, ,ox,oz]=cities[r.city],reach=Math.max(...r.points.map(([x,z])=>Math.hypot(x,z)))*r.scale+900;
  const ground=(x,z)=>4+.7*Math.sin((x-ox)/90)+.65*Math.cos((z-oz)/66);
  for(const [dx,dz] of r.points){
@@ -7806,6 +7819,19 @@ function prCircuitNotes(m,route){
 }
 
 // The simulation scores a gate at the ENTRY tangent, not at the intersection centre.
+// Counts distance on the sampled road centreline and the actual tangent arcs;
+// the turn angle is heading change, not steering-wheel rotation or a FIA grade.
+// The second call is separated from its predecessor by the route distance.
+function prTraverseBook(m,path,grid){
+ let s=0;
+ return path.map((h,i)=>{
+  const w=m.ways[h],a=m.nodes[w.from].r,b=m.nodes[w.to].r,next=path[i+1];
+  const straight=w.len-(i?a:grid)-b;s+=straight;
+  const q=next==null?null:w.choices.find(v=>v.h===next),gate=s;
+  if(q)s+=q.length;
+  return {gate,toNext:0,h,arc:q?.length||0}
+ }).map((v,i,all)=>({...v,toNext:all[i+1]?all[i+1].gate-v.gate-v.arc:0}))
+}
 function prStageCall(g){
  const i=g.stage,p=g.p,h=g.prRaceRoute?.[i],note=g.prRaceNotes?.[i];
  if(!note||g.meeting?.bike||p.h!==h||p.cross)return null;
@@ -7815,7 +7841,17 @@ function prStageCall(g){
  const finish=i+1===g.prRaceRoute.length;
  const label=finish?'フィニッシュ':note.deg<6?'直進':note.side+' '+note.grade;
  const crest=!finish&&note.jump&&w.len-p.left<w.road.lo+w.road.run*.5;
- return {metres,label,detail:finish?'':note.deg+'°'+(crest?' ／ クレスト':''),finish}
+ const detail=finish?'':note.deg+'°'+(crest?' ／ クレスト':'');
+ if(!g.prRoadbook)return {metres,label,detail,finish};
+ const page=g.prRoadbook[i],last=g.prRoadbook.at(-1),next=g.prRaceNotes[i+1];
+ // Static course distance uses a neutral centreline, independent of the
+ // player's chosen lane. Current-corner distance remains live.
+ const arcFraction=p.arc?clamp(1-p.arc.s/p.arc.len,0,1):0;
+ const remaining=Math.max(0,p.left-world.nodes[w.to].r)+(i?g.prRoadbook[i-1].arc*arcFraction:0);
+ const rem=Math.max(0,last.gate-page.gate+remaining);
+ const nextLabel=i+2===g.prRaceRoute.length?'フィニッシュ':next?.deg<6?'直進':next?next.side+' '+next.grade:'';
+ const chain=!finish&&d<=160&&nextLabel?'通過後 '+(Math.round(page.toNext/10)*10)+' m　'+nextLabel:'';
+ return {metres,label,detail,finish,chain,rest:'残り '+(rem/1000).toFixed(1)+' km'}
 }
 const raceMeetCache=new WeakMap(),raceRoadCache=new WeakMap();
 function raceMeets(){
@@ -20832,7 +20868,7 @@ function raceCard(r,venue=false){
  const cats=r.bike?(r.trail?'トレールバイク':'バイク'):prRaceCategories(r).map(i=>PRcats[i]).join(' ／ ');
  const gate=r.street?'走り屋 Lv.'+need+' 以上':'ドライバー '+PRrankName[need]+' 以上';
  const summary=(r.course?r.n+'台 ／ '+loc:loc+'　'+(r.street?'対戦相手 Lv.'+r.level+' '+r.who[0]:r.n+'台・'+r.rank+'クラス'))+
-   '<br>参加条件：'+gate+'<br>参加車種：'+cats+'<br>'+raceRewardText(r)+(claimed?'<br>初優勝賞 済':'');
+   (r.prTraverse?'<br>6台同時発走の片道競技。砂利／土／舗装をつなぐ11区間。手前の距離と向き、連続する次の曲がり方を表示。数字はゲーム独自の難度で、1がきつく6が緩い。':'')+'<br>参加条件：'+gate+'<br>参加車種：'+cats+'<br>'+raceRewardText(r)+(claimed?'<br>初優勝賞 済':'');
  const notice=reasons.length?'<span class="prRaceReason">'+reasons.map(phTxt).join('<br>')+'</span>':'';
  const title=r.course?(prRaceGate(r,save)?'専用コース・運営招待済み':'専用コース・招待待ち'):r.street?'走り屋／開催決定':'公式 RANK '+r.rank+'／開催決定';
  return phCard(phTxt(r.title),summary+notice,r.course||venue?prRaceEnterButton(r,r.course?'エントリーして出走':'出走する',reasons.length):
@@ -20861,7 +20897,7 @@ function launchRace(r,retry=false){
  if(r.course){
   if(!retry){prPriorRaceWorld=world;prPriorRaceGame=g}
   world=prBuildCircuit(r,(prPriorRaceWorld||world).seed);
-  r={...r,h:0,left:world.ways[0].len-80,s:80};
+  const h=prCoursePath(world,r)[0];r={...r,h,left:world.ways[h].len-80,s:80};
  }
  const old=g;saveNow();close();clearInput();
  const origin=raceGrid(r,0);
@@ -20869,9 +20905,10 @@ function launchRace(r,retry=false){
  g.mode='race';g.worldMusic=prWorldSoundtrack.pick(r);g.title=r.title;g.meeting=r;g.goals=[];g.stage=0;g.clock=0;g.count=0;g.goal=null;
  const sampler=missionSampler(g);
  if(r.course){
-  const path=world.roads.map(e=>e.id);
+  const path=prCoursePath(world,r);
   g.goals=path.map(h=>world.ways[h].to);
-  g.prRaceRoute=path;g.prRaceNotes=prCircuitNotes(world,path);g.prLapCourse=true;
+  g.prRaceRoute=path;g.prRaceNotes=prCircuitNotes(world,path);g.prLapCourse=!r.prTraverse;
+  if(r.prTraverse)g.prRoadbook=prTraverseBook(world,path,r.s);
  }else{
   sampler.target(210,390);sampler.target(240,410);sampler.target(280,490);sampler.target(190,380)
  }
@@ -20890,7 +20927,7 @@ function raceOverlay(){
  const intro=g.intro>0,count=g.count>0,phase=intro?'intro':count?'count':'live';
  el('safe').classList.toggle('raceIntro',intro);
  const call=phase==='live'&&g.prRaceNotes?prStageCall(g):null;
- let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+call.detail:''):'');
+ let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+call.detail+':'+(call.chain||'')+':'+(call.rest||''):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
   raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>「'+r.who[2]+'」</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
@@ -20898,7 +20935,7 @@ function raceOverlay(){
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
-  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace"><b>'+call.label+'</b><span>'+call.metres+' m'+(call.detail?' ・ '+call.detail:'')+'</span></div>':'')+'</div>';
+  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(call.rest?' raceTraverse':'')+'"><b>'+call.label+'</b><span'+(call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(call.detail?' ・ '+call.detail:'')+'</span>'+(call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
  }
 }
 
@@ -21707,11 +21744,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.31';
+  document.title='ポケットラリー WORLD 2.10.32';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.31',button=el('worldUpdate');
+   const here='2.10.32',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

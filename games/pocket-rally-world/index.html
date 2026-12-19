@@ -1819,7 +1819,7 @@ const PRbody={kei:1,micro:1,trike:1,microvan:1,compact:1,hatch:1,truck:2,flatbed
 function prLongBody(o){return [18,19,20,21,34,35,36].includes(PRcars[o.prid]?.cat)||o.body==='bus'}
 function prCar(id){
  const x=PRcars[id],car=defaults(PRbody[x.shape]??0);
- car.prid=x.id;
+ car.prid=x.id;car.garageId='catalog:'+id;
  car.paint=colors[({fire:0,ambulance:9,police:9,taxi:2,tractor:3,dump:2,excavator:2})[x.shape]??(x.exige>=0?[1,2,0,5,3,9,11][x.exige]:x.name==='GT-R-R34'?6:x.name==='787B'?1:x.seed%12)];
  car.stripe=2;
  if(['formula','rally','gt3','sport','prototype','raid','touring','racer'].includes(x.shape)||x.name.includes('エキシージ')||x.name==='GT-R-R34')car.wing=1;
@@ -4647,14 +4647,14 @@ const parts={
  roof:['ルーフ',['なし','ネコミミ','アヒル','タクシー灯','赤色灯'],[0,150,180,90,200]]
 };
 function defaults(n){
- return {body:fleet[n][0],paint:fleet[n][2],engine:0,gear:0,brake:0,wheels:0,intake:0,wing:0,
+ return {garageId:'fleet:'+n+':0',body:fleet[n][0],paint:fleet[n][2],engine:0,gear:0,brake:0,wheels:0,intake:0,wing:0,
  seat:0,cabin:0,steering:0,fuel:100,hp:100,odo:0,series:0,stripe:[0,1,5,8,11].includes(n)?0:2,roof:0};
 }
 function tune(o){
  const f=o.prid!=null?prStats(o):fleet.find(v=>v[0]===o.body);
- const top=f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
- const accel=f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
- const brake=f[5]+[0,7,15][o.brake]+[0,3,-2][o.wheels];
+ const top=(o.prKazamiGear?8:0)+f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
+ const accel=(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
+ const brake=(o.prKazamiBrake?3:0)+f[5]+[0,7,15][o.brake]+[0,3,-2][o.wheels];
  const grip=f[6]+[0,12,-8][o.wheels]+[0,8,-6][o.wing];
  const lo=64+[0,7,-12][o.wheels], hi=146+[0,-13,17][o.wheels]+[0,6,-3][o.wing];
  return {top:top+(o.series===1?16:o.series===2?5:0),accel:accel+(o.series===1?3:o.series===2?5:0),
@@ -4677,7 +4677,9 @@ const prCivicBlocked=(p,h)=>{
 function profile(data={}){
  const cars=readCollection(data);
  const chosen=data.cars?.[data.n];
- const n=chosen?.prid!=null||!data.cars?Math.max(0,cars.findIndex(o=>o.prid===(chosen?.prid??PRstarter))):chosen?.series?Math.max(0,cars.findIndex(o=>o.body===chosen.body&&o.series===chosen.series)):
+ const chosenIdentity=prGarageRewardKey(chosen?.garageId)||(chosen?.prid!=null?'catalog:'+chosen.prid:'');
+ const preferred=chosenIdentity?cars.findIndex(o=>o.garageId===chosenIdentity):-1;
+ const n=preferred>=0?preferred:chosen?.prid!=null||!data.cars?Math.max(0,cars.findIndex(o=>o.garageId==='catalog:'+(chosen?.prid??PRstarter))):chosen?.series?Math.max(0,cars.findIndex(o=>o.body===chosen.body&&o.series===chosen.series)):
   Number.isInteger(data.n)&&cars[data.n]?data.n:0;
  const valid=(x,d)=>Number.isSafeInteger(x)&&x>=0?x:d;
  const percent=x=>Number.isFinite(x)?clamp(Math.round(x),0,400):100;
@@ -4732,7 +4734,7 @@ function serviceCar(save,key,amount){
 }
 function edition(n,series){
  const o=defaults(n);
- o.series=series;o.paint=colors[(n*5+(series===1?9:4))%colors.length];
+ o.series=series;o.garageId='fleet:'+n+':'+series;o.paint=colors[(n*5+(series===1?9:4))%colors.length];
  o.stripe=series===1?1:3;o.wing=series===1?1:0;o.intake=series===1?1:2;
  if([3,4,7].includes(n))o.roof=4;
  return o
@@ -4803,23 +4805,46 @@ function bid(save,steps=1){
  if(!purchase(save,lot.car,price))return null;
  nextLot(save);return {won:true,price}
 }
+// Deterministic IDs retain the identity of legacy cars. Fixed-rival prizes are
+// separately owned instances, never duplicate dealership purchases.
+function prGarageRewardKey(key){
+ return typeof key==='string'&&/^reward:[A-Z0-9][A-Z0-9_/-]{0,63}$/.test(key)?key:null;
+}
+function prRestoreCarSetup(o,record){
+ if(colors.includes(record.paint))o.paint=record.paint;
+ if(record.prTire)o.prTire=prValidTire(record.prTire);
+ if(record.prKazamiBrake===true)o.prKazamiBrake=true;
+ if(record.prKazamiGear===true)o.prKazamiGear=true;
+ for(const k in parts)if(Number.isInteger(record[k])&&parts[k][1][record[k]])o[k]=record[k];
+ for(const k of ['hp','fuel','odo'])if(Number.isFinite(record[k]))o[k]=clamp(record[k],0,k==='odo'?1e10:100);
+ return o;
+}
+function prGrantGarageReward(save,rewardId,model,setup={}){
+ if(typeof rewardId!=='string'||!Number.isInteger(model)||!PRcars[model]||!setup||typeof setup!=='object')return false;
+ const key=prGarageRewardKey('reward:'+rewardId);
+ if(!key||save.cars.some(o=>o.garageId===key))return false;
+ const o=prRestoreCarSetup(prCar(model),setup);o.garageId=key;
+ save.cars.push(o);return true;
+}
 function readCollection(data){
- const cars=fleet.map((_,i)=>defaults(i));
+ const cars=fleet.map((_,i)=>defaults(i)), identities=new Set(cars.map(o=>o.garageId));
  if(!Array.isArray(data.cars))return [...cars,prCar(PRstarter)];
- for(const [i,record] of data.cars.slice(0,fleet.length*3+PRcars.length).entries()){
+ for(const [i,record] of data.cars.slice(0,fleet.length*3+PRcars.length+512).entries()){
   if(!record)continue;
   let o=cars[i];
-  if(record.prid!=null){if(!Number.isInteger(record.prid)||!PRcars[record.prid]||prHas({cars},record.prid))continue;o=prCar(record.prid);cars.push(o)}else if(record.series===1||record.series===2||i>=fleet.length){
+  if(record.prid!=null){
+   if(!Number.isInteger(record.prid)||!PRcars[record.prid])continue;
+   const key=prGarageRewardKey(record.garageId)||'catalog:'+record.prid;
+   if(identities.has(key))continue;
+   o=prCar(record.prid);o.garageId=key;cars.push(o);identities.add(key)
+  }else if(record.series===1||record.series===2||i>=fleet.length){
    const k=carId(record);
    if(k<0||![1,2].includes(record.series)||hasEdition({cars},k,record.series))continue;
-   o=edition(k,record.series);cars.push(o)
+   o=edition(k,record.series);cars.push(o);identities.add(o.garageId)
   }
-  if(colors.includes(record.paint))o.paint=record.paint;
-  if(record.prTire)o.prTire=prValidTire(record.prTire);
-  for(const k in parts)if(Number.isInteger(record[k])&&parts[k][1][record[k]])o[k]=record[k];
-  for(const k of ['hp','fuel','odo'])if(Number.isFinite(record[k]))o[k]=clamp(record[k],0,k==='odo'?1e10:100);
+  prRestoreCarSetup(o,record)
  }
- if(!prHas({cars},PRstarter))cars.push(prCar(PRstarter));return cars
+ if(!identities.has('catalog:'+PRstarter))cars.push(prCar(PRstarter));return cars
 }
 
 // World coordinates are metres. Bearings are clockwise from north.
@@ -7272,10 +7297,12 @@ function finish(g,win,reason){
  if(g.done)return;
  const rank=!win?0:g.quality>=90&&g.hurt===0?3:g.quality>=65&&g.hurt<=2?2:1;
  const b=g.s.body,bonus=g.mode==='taxi'&&b==='bus'||g.mode==='delivery'&&b==='truck'?1.5:g.mode==='delivery'&&b==='pickup'?1.25:1;
- const reward=win?Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)):0;
+ const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:1;
+ const reward=win&&(!g.rolling||g.duel.fixed==null)?Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)*districtBonus):0;
  g.earned+=reward;
  const xp=g.rolling&&win?prRaceEarn(g.prWallet,true,45):0;
- g.done={win,reason,reward,rank,xp};event(g,win?'finish':'fail',reason,reward);
+ const fixed=prKazamiResult(g,win);
+ g.done={win,reason,reward,rank,xp,fixed};event(g,win?'finish':'fail',reason,reward);
 }
 function visit(g){
  g.stage++;
@@ -7365,6 +7392,58 @@ function junction(g){
 
 // The challenger shares the player's road frame as it draws alongside.
 // At GO the car switches to its own lane, path search and race physics.
+const PRkazami=[{"id":"JP-AOBA/KAZAMI/01","district":"JP-AOBA/KAZAMI","tier":1,"rival":"杉影シオ","calling_name":"シオ","draft_name_note":"杉影ナギ renamed provisionally because ナギ is already a current rival label/call name.","voice":"柔らかい敬語。動作を織物の比喩で話す。","personality":"待ち合わせが早い。ほかの人の失敗は笑わない。","skill":"上りの二連コーナーを同じ制動で安定して抜ける。折返し後の加速は遅い。","hobby":"織り機で小さなコースターを織る。","connector":"樫村ツバネ","connector_call":"ツバネ","relationship":"峠下の休憩所を切り盛りし、織り糸の端を取っておく常連。","route":"tip","stageType":"常連が出走後の湯飲みに布片を差し、上りの引込へ案内","scene":"地区のランダム戦を完走した帰路、休憩所のツバネから布片を受け取る。指定の上り引込まで自分で走り、シオに直接申し込む。","connector_line":"この杉色の布、シオが織ったの。湯飲みの下に置いていく人なんて、ほかにいないよ。上りの引込で返してあげて。","first":"糸が揃うと、織り目はずっと先まで見えます。上りの二つも、そんなふうに走ります。","challenge":"折り返すまでを一緒に。先に踏んだ方が勝ちとは限りませんよ。","player_win":"あの出口でほどけたのは、こちらの糸でした。見事でした。","player_lose":"入口だけ詰めるより、二つを一枚に織ってみませんか。","rematch":"布はもう受け取りました。今度は先に上りで待っています。","vehicle":{"prid":90,"name":"スズキ スイフトスポーツ","setup":{"gear":1,"brake":1,"wheels":1}},"rewards":{"id":"kazami-sugi-pad","kind":"exclusivePart","display":"杉影の低温パッド","slot":"brake","runtimeStatus":"proposed exclusive item; never grant the existing brake-1 owned key as replacement"}},{"id":"JP-AOBA/KAZAMI/02","district":"JP-AOBA/KAZAMI","tier":2,"rival":"折返しユズ","calling_name":"ユズ","voice":"短い口語と疑問形。ブレーキの話だけ急に細かい。","personality":"観察好きで勝負の前日にコースを何度も歩く。","skill":"下りヘアピンの入口と最終の切り戻しで時間を稼ぐ。開けた直線では速くない。","hobby":"古い橋の塗装見本をノートに集める。","connector":"長瀬ヒスイ","connector_call":"ヒスイ","relationship":"橋の色を一緒に写す同級生。","route":"tip","stageType":"友人が塗り見本で下りの目印を描き、合流側を教える","scene":"下りの試走後、橋の退避スペースでヒスイがスケッチを見せる。最初のヘアピンの合流側に停まってからユズに会う。","connector_line":"裏に茶色が三本あるでしょ。真ん中の塗りが剥げた橋、その先の合流側でユズが靴ひもを結び直してた。","first":"橋の色、どっちから見た？ 下からだと一本だけ違う。車も進入側を変えると違って見えるよ。","challenge":"下りは二度だけ強く踏む。ほかは足を戻す方が忙しいんだ。","player_win":"最後の切り戻し、そっちのペダル音が先に消えた。真似するならそこだね。","player_lose":"直線で追ってこないね。なら、入口を空けたまま曲がってみる？","rematch":"橋の絵は描き直した。次は先に出口の見える側から来て。","vehicle":{"prid":33,"name":"日産 シルビアS15","setup":{"brake":2,"gear":1,"wheels":1}},"rewards":{"id":"kazami-ori-ratio","kind":"exclusivePart","display":"折返しの最終減速セット","slot":"gear","runtimeStatus":"proposed exclusive item; not an existing purchasable ratio"}},{"id":"JP-AOBA/KAZAMI/03","district":"JP-AOBA/KAZAMI","tier":3,"rival":"風見トウマ","calling_name":"トウマ","voice":"低い声で具体的な単語を置き、間を長く取る。","personality":"負けた年の記録も同じ厚みで綴じ、順位より取り切った区間を気にする。","skill":"前半の上りと後半の下りの負荷を揃える。最後のS字の出口速度だけ明確に競り合う。","hobby":"自作の雨量計を観測して古いノートに記録する。","connector":"榎本スグリ","connector_call":"スグリ","relationship":"頂上の観測小屋を管理し、計器を保管する人。","route":"direct","stageType":"本人が頂上を指定し、取り違い防止の鍵は閉幕時に係員から受け取る","scene":"技巧派撃破後、トウマ本人から頂上の旧観測台を指定される。専用イベント後、勝てばスグリから同じ仕様の車の鍵を受け取る。","connector_line":"雨量の線は消さなかった。鍵の札にも今日の日付が入ってるよ。あの人が自分で刻んだもの。","first":"頂上で待つ。雨量計は空だ。今日は上りも下りも一本で測れる。","challenge":"先に頂上へ着くことは忘れろ。最後のS字を出るまでが一本だ。","player_win":"ノートを二冊にする。今までの記録と、今日から先の記録だ。","player_lose":"最後まで一脚ぶん離れたままだった。最初の上りで使い切ったな。","rematch":"古いノートは小屋に置いた。今日は日付だけ書いた。","vehicle":{"prid":81,"name":"スバル インプレッサSTI-GC8","setup":{"engine":2,"gear":1,"brake":2,"wheels":1,"intake":1,"wing":1,"stripe":2,"seat":1,"cabin":3,"steering":1,"roof":0}},"rewards":{"id":"kazami-observation-gc8","kind":"customCar","display":"風見・観測仕様GC8","independentGarageInstance":true,"overwriteExisting":false,"runtimeStatus":"independent garage instance migration required before integration"}}];
+const PRkazamiDone='district:JP-AOBA/KAZAMI:random';
+const prKazamiWin=r=>'district:win:'+r.id;
+const prKazamiMeet=r=>'district:met:'+r.id;
+const prKazamiRoad=w=>!!w&&!world.country&&!w.road.link&&w.road.city===0&&w.road.zone===4;
+const prKazamiCount=s=>clamp(Number(s.social[PRkazamiDone])||0,0,9999);
+const prKazamiReady=(s,i)=>!!PRkazami[i]&&prKazamiCount(s)>=[2,3,5][i]&&prStreetLevel(s)>=[3,6,10][i]&&(!i||s.social[prKazamiWin(PRkazami[i-1])]===1);
+const prKazamiRoutes=new WeakMap();
+function prKazamiRoute(i){
+ if(world.country)return null;
+ if(!prKazamiRoutes.has(world)){
+  const pool=[];
+  const legal=(h,q)=>prKazamiRoad(world.ways[q.h])&&q.h!==(h^1);
+  function walk(h,legs,nodes,metres,turns){
+   const w=world.ways[h];
+   if(legs.length===4){
+    if(metres>=700&&metres<=5400)pool.push({h:legs[0],goals:nodes,legs,metres:Math.round(metres),turns,
+     climb:(world.nodes[w.to].y||0)-(world.nodes[world.ways[legs[0]].from].y||0)});
+    return
+   }
+   for(const q of w.choices)if(legal(h,q)){
+    const n=world.ways[q.h];
+    if(!nodes.includes(n.to)&&n.to!==world.ways[legs[0]].from)walk(q.h,[...legs,q.h],[...nodes,n.to],metres+n.road.len,turns+q.angle)
+   }
+  }
+  world.ways.forEach((w,h)=>{if(prKazamiRoad(w))walk(h,[h],[w.to],w.road.len,0)});
+  const chosen=[];
+  for(let i=0;i<3;i++){
+   const ranked=pool.filter(x=>!chosen.some(y=>y.h===x.h)).sort((a,b)=> i===0?b.climb-a.climb||b.turns-a.turns:i===1?a.climb-b.climb||b.turns-a.turns:b.metres-a.metres||b.turns-a.turns);
+   if(ranked.length)chosen.push(ranked[0])
+  }
+  prKazamiRoutes.set(world,chosen)
+ }
+ return prKazamiRoutes.get(world)[i]||null
+}
+function prKazamiOnMarker(g,r){return !!r&&g?.mode==='free'&&g.p.h===r.h&&!g.p.arc&&!g.p.cross&&!g.p.lot&&!g.launch}
+function prKazamiResult(g,win){
+ if(!g.rolling||g.duel.phase!=='race')return null;
+ const d=g.duel,s=g.prWallet,r=PRkazami[d.fixed];
+ if(!r){
+  if(d.kazami&&(win||g.passed===g.goals.length))s.social[PRkazamiDone]=Math.min(9999,1+prKazamiCount(s));
+  return null
+ }
+ const first=win&&s.social[prKazamiWin(r)]!==1;
+ if(first){
+  if(r.rewards.kind==='customCar'&&!prGrantGarageReward(s,r.id,r.vehicle.prid,{...r.vehicle.setup,prTire:'allterrain'})&&!s.cars.some(o=>o.garageId==='reward:'+r.id))return null;
+  s.social[prKazamiWin(r)]=1
+ }
+ return {name:r.rival,line:win?r.player_win:r.player_lose,prize:first?r.rewards.display:'',
+  handover:first&&r.route==='direct'?r.connector+'：'+r.connector_line:'',promoted:first&&d.fixed===2}
+}
+
 function duelVehicle(id){
  if(typeof prCar==='function'&&typeof PRcars!=='undefined'){
   const list=PRcars.filter(o=>/エキシージ|Exige|GT-R|GR86|NSX|スープラ|Viper|コルベット|RX-7|ケイマン|カマロ|シルビア|BRZ|ランサーエボリューション/i.test(o.name));
@@ -7399,16 +7478,21 @@ function acceptDuel(g){
  // Do not recreate the game. The car, traffic, daylight, fuel and camera continue.
  d.trip=g.prTask||g.goal||g.via?{prTask:g.prTask,goal:g.goal,via:g.via,finishRoad:g.finishRoad,
   destinationName:g.destinationName,navGas:g.navGas}:null;
+ const fixedRoute=d.fixed==null?null:prKazamiRoute(d.fixed);
+ if(d.fixed!=null&&(!prKazamiOnMarker(g,fixedRoute)||!prKazamiReady(g.prWallet,d.fixed))){declineDuel(g);return}
+ d.kazami=d.fixed==null&&prKazamiRoad(direction(p));
+ if(d.kazami&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1)d.difficulty=Math.min(30,d.difficulty+1);
  const meetingRoad=direction(p).road;
  g.worldMusic=prWorldSoundtrack.pick({street:true,city:meetingRoad.city,zone:meetingRoad.zone,id:meetingRoad.id,tunnel:!!meetingRoad.tunnel,level:d.difficulty});
  Object.assign(g,{mode:'race',title:'路上バトル',goals:[],stage:0,passed:0,via:null,finishRoad:null,
   navGas:false,destinationName:'',key:'',go:true,brake:0,gas:2,drifts:0,hurt:0,quality:100,
   earned:0,wait:0,combo:0,override:0,rolling:true});
- const plan=missionSampler(g);
- plan.target(260,460);plan.target(190,350);plan.target(200,380);plan.target(220,420);
+ let metres;
+ if(fixedRoute){g.traffic.length=0;g.goals=fixedRoute.goals.slice();metres=fixedRoute.metres}
+ else {const plan=missionSampler(g);plan.target(260,460);plan.target(190,350);plan.target(200,380);plan.target(220,420);metres=plan.total}
  g.goal=g.goals[0];p.queued=0;p.slide=false;p.boost=0;
  d.phase='count';d.sec=3;d.speed=clamp(p.v,40,75);
- d.length=Math.round(plan.total);event(g,'tick')
+ d.length=Math.round(metres);event(g,'tick')
 }
 function duelStep(g,dt){
  const p=g.p,d=g.duel;
@@ -7687,9 +7771,10 @@ function aiStep(g,dt){
  const p=g.rival;
  if(!p)return;
  const race=g.mode==='race';
- const max=g.rolling?g.s.top*clamp(.74+(g.duel.difficulty||1)*.016,.74,.98):race?Math.min(116,g.s.top*.83):Math.min(92,g.s.top*.72);
+ const rivalTune=g.rolling&&g.duel.fixed!=null?tune(g.duel.car):g.s;
+ const max=g.rolling?rivalTune.top*clamp(.74+(g.duel.difficulty||1)*.016,.74,.98):race?Math.min(116,g.s.top*.83):Math.min(92,g.s.top*.72);
  const slope=geometry(p),surface=direction(p).road;
- p.v=Math.min(surface.tollS?prPermit(p,surface):Infinity,max*prGrip(surface,{offroad:.5})-slope.grade*66,p.v+dt*((g.rolling?g.s.accel*.91:race?24:20)-slope.grade*16));
+ p.v=Math.min(surface.tollS?prPermit(p,surface):Infinity,max*prGrip(surface,{offroad:.5})-slope.grade*66,p.v+dt*((g.rolling?rivalTune.accel*.91:race?24:20)-slope.grade*16));
  if(g.rolling&&p.arc?.cap&&p.v>p.arc.cap)p.v=p.arc.cap;
  let ds=p.v*dt/3.6/slope.stretch;
  p.dist+=ds;
@@ -7708,8 +7793,8 @@ function aiStep(g,dt){
    const t=race?firstTurn(path):choices(p)[pick(choices(p).length)].t;
    const turn=allowed(p,t)?t:defaultTurn(p);
    const q=branch(p,turn);
-   enter(p,turn);if(q.angle>=14)p.v=Math.min(p.v,bendLimit({grip:g.rolling?g.s.grip*.91:race?74:65},q));
-   if(g.rolling&&q.angle>=14)p.arc.cap=bendLimit({grip:g.s.grip*.91},q);
+   enter(p,turn);if(q.angle>=14)p.v=Math.min(p.v,bendLimit({grip:g.rolling?rivalTune.grip*.91:race?74:65},q));
+   if(g.rolling&&q.angle>=14)p.arc.cap=bendLimit({grip:rivalTune.grip*.91},q);
    p.arc.s=extra;
   }
  }
@@ -7962,6 +8047,7 @@ function step(g,dt){
   return;
  }
  if(!g.go){g.fx.manualLead=0;return}
+ if(g.duel?.fixed!=null&&g.duel.phase==='count'){g.p.v=0;duelStep(g,dt);return}
  const p=g.p,s=g.s;
  const beforeJump=g.meeting?prJumpBefore(p,g):null;
  g.time+=dt;
@@ -17742,7 +17828,7 @@ const standalone=typeof location!=='undefined'&&(location.hostname==='pocket-ral
 // Legacy builds rewrite the primary slot and intentionally know nothing about
 // region seeds or tires. Keep only those extensions in a separate local slot.
 const prRegionStorage=storage+'.region-v1';
-const prTireStorageKey=o=>Number.isInteger(o.prid)?'catalog:'+o.prid:'fleet:'+carId(o)+':'+(o.series||0);
+const prTireStorageKey=o=>o.garageId||(Number.isInteger(o.prid)?'catalog:'+o.prid:'fleet:'+carId(o)+':'+(o.series||0));
 let save=profile(),persistent=true;
 // Housing, municipal application and transaction journal. This code lives in the
 // controls closure, reuses normal jobs/races and never changes their payouts.
@@ -18328,7 +18414,9 @@ function results(){
   '<h3>'+(g.meeting?g.meeting.title:g.rolling?'路上バトル':jobs[m][0])+'　'+sec+' 秒</h3><p>走行 '+Math.round(g.rolling?g.p.dist-g.duel.dist:g.p.dist)+' m　ドリフト '+g.drifts+' 回<br>接触 '+g.hurt+' 回　報酬 '+r.reward+' C<br>合計獲得　'+g.earned+' C</p></div>'+
   (r.invites?.length?'<div class="prizeList prCircuitInviteNotice"><b>サーキット運営から招待</b><br>'+r.invites.map(x=>phTxt(x.title)).join(' ／ ')+'<br>街に戻ったらスマホのメールボックスでご確認ください。</div>':'')+
   (r.xp?'<div class="prizeList prRaceResultProgress">+'+r.xp+' XP ・ '+prRaceProgress(!!(g.rolling||g.meeting?.street),save)+'</div>':'')+
-  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+btn('again','もう一度','action gold wide')+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
+  (r.fixed?'<div class="prizeList prKazamiResult"><b>'+phTxt(r.fixed.name)+'</b><br>'+phTxt(r.fixed.line)+(r.fixed.prize?'<br>初勝利報酬：'+phTxt(r.fixed.prize):'')+
+   (r.fixed.handover?'<br>'+phTxt(r.fixed.handover):'')+(r.fixed.promoted?'<br>風見峠の一般ライバルが強化され、勝利報酬が上がりました。':'')+'</div>':'')+
+  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+(r.fixed?btn('continue','街へ戻って再戦を選ぶ','action gold wide'):btn('again','もう一度','action gold wide'))+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
 }
 function jobsPanel(){
  saveNow();
@@ -19563,7 +19651,7 @@ function garage(reset){
  const paintNames=['レッド','オレンジ','イエロー','ライム','ミント','スカイ','ブルー','パープル','ピンク','ホワイト','シルバー','ブラック'];
  const shelf=list.map((v,i)=>{
   const active=(paint?v:i)===choice;
-  const item=carTab?'<canvas class="carIcon" width="96" height="62"></canvas>'+carName(v):
+  const item=carTab?'<canvas class="carIcon" width="96" height="62"></canvas>'+carName(v)+(prGarageRewardKey(v.garageId)?'<small>地区限定仕様</small>':''):
    paint?'<i style="background:'+v+'"></i><small>'+paintNames[i]+'</small>':
    '<b>'+gearLabel(current,tab,i)+'</b><small>'+(price(i)?credit(price(i)):current[tab]===i?'装備中':'所有')+'</small>';
   return btn('pick.'+i,item,active?'sel':'')
@@ -19571,7 +19659,8 @@ function garage(reset){
  const cost=carTab||paint?0:price(choice);
  const scroll=el('options')?.scrollTop||0;
  const type=carTab?'cars':paint?'paints':'parts';
- const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+'</div>';
+ const limited=PRkazami.slice(0,2).filter(r=>save.social[prKazamiWin(r)]===1&&r.rewards.slot===tab).map((r,i)=>btn('kazamiEquip.'+r.tier,phTxt(r.rewards.display)+'　'+(current[r.tier===1?'prKazamiBrake':'prKazamiGear']?'解除':'装着'),'')).join('');
+ const content=tabs+'<div id="options" class="shelf scroll '+type+'">'+shelf+limited+'</div>';
  const active=carTab?save.n===n:current[tab]===choice;
  const note=amountLabel(cost,carTab?'所有 '+save.cars.length+' 台':paint?'塗装は無料':'購入品は全車共通');
  const footer='<span role="status">'+note+'</span>'+purchase('apply',active?(carTab?'選択中':'装着中'):cost?'購入・装着':carTab?'乗り換える':paint?'塗装する':'装着する',cost,active);
@@ -20254,6 +20343,34 @@ function raceOverlay(){
  }
 }
 
+function phKazamiCards(){
+ if(world.country||!g)return '';
+ return PRkazami.map((r,i)=>{
+  if(!prKazamiReady(save,i))return '';
+  const fixedRoute=prKazamiRoute(i),met=save.social[prKazamiMeet(r)]===1,at=prKazamiOnMarker(g,fixedRoute);
+  const win=save.social[prKazamiWin(r)]===1;
+  const title=(met||r.route==='direct')?r.rival:r.connector+'からの情報';
+  const line=r.route==='tip'&&!met?r.connector_line:win?r.rematch:r.first;
+  const action=!fixedRoute?'':at?phBtn('kazamiRace.'+i,win?'再戦する':met||r.route==='direct'?'対戦を申し込む':'会って話す','phGo'):phBtn('kazamiNav.'+i,'待ち合わせ場所へ','phGo');
+  return phCard(phTxt(title),phTxt(line)+(met||r.route==='direct'?'<br>「'+phTxt(r.challenge)+'」':'')+(fixedRoute?'<br>区間 約'+fixedRoute.metres+' m':'<br>この地図で走れる区間がありません。'),action,'青葉・風見峠')
+ }).join('')
+}
+function phKazamiAction(i,nav){
+ if(!phFree()||world.country||!prKazamiReady(save,i)||g.done)return;
+ const r=PRkazami[i],plan=prKazamiRoute(i);
+ if(!plan)return phNotice('この地図で待ち合わせできる区間がありません。');
+ if(nav){
+  const w=world.ways[plan.h];
+  if(setDestination(g,w.to,plan.h,r.rival+'との待ち合わせ'))navReady('風見峠・待ち合わせ');
+ }else if(!prKazamiOnMarker(g,plan))phNotice('風見峠の指定地点に移動してください。');
+ else if(r.route==='tip'&&save.social[prKazamiMeet(r)]!==1){
+  save.social[prKazamiMeet(r)]=1;saveNow();phFeed()
+ }else{
+  close();challenge(g,r.vehicle.prid);
+  Object.assign(g.duel,{fixed:i,label:r.rival,car:prRestoreCarSetup(prCar(r.vehicle.prid),r.vehicle.setup),difficulty:[8,13,19][i],phase:'offer',sec:14});
+  dirty=true
+ }
+}
 function phFeed(){
  ph.posts=[];const sns=ph.app==='sns',tasks=ph.app==='tasks',jobsPage=ph.app==='jobs',t=ph.tab;
  let top=sns?phTabs(['新着','カスタム','車の取引','個人イベント','困り事','走り屋']):'',rows='',end='';
@@ -20301,7 +20418,7 @@ function phFeed(){
    rows+=phCard(cities[c][1]+' オーナーズミート',v.name+'　出展12台',phBtn('meetcity.'+c,'展示を見る')+phBtn('meetgo.'+c,'集合場所へ','phGo'),'個人主催')
   }
   if(!t||t===5){
-   rows+=raceDirectory(true)
+   rows+=phKazamiCards()+raceDirectory(true)
   }
  }
  if(tasks||sns&&(!t||t===4))for(let i=0;i<3;i++){
@@ -20381,6 +20498,8 @@ overlay.addEventListener('click',e=>{
   case 'task':phTask(phTaskData(n));break;
   case 'resume':phTask(g.prTask);break;
   case 'cancel':if(g.prTask){if(g.goal===g.prTask.id){g.goal=null;g.finishRoad=null;g.destinationName='';if(!g.via)clearNavigation(g)}g.prTask=null}phFeed();break;
+  case 'kazamiNav':phKazamiAction(n,true);break;
+  case 'kazamiRace':phKazamiAction(n,false);break;
   case 'duel':if(phFree())inviteRival(n);break;
   case 'back':phBack();break
  }
@@ -20561,6 +20680,14 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    const bay=overlay.querySelector('.bay');
    bay.classList.toggle('cockpit',showCabin);
    bay.querySelector('.cabinSwitch').textContent=showCabin?'外観を見る':'内装を見る';displayCar();break
+  }
+  case 'kazamiEquip':{
+   const r=PRkazami[+b-1],o=save.cars[save.n];
+   if(panel==='garage'&&r&&r.rewards.kind==='exclusivePart'&&r.rewards.slot===tab&&save.social[prKazamiWin(r)]===1){
+    const key=r.tier===1?'prKazamiBrake':'prKazamiGear';
+    o[key]=!o[key];if(g)g.s=tune(o);saveNow();garage(false)
+   }
+   break
   }
   case 'apply':applyChoice();break;
  }
@@ -20927,11 +21054,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.19';
+  document.title='ポケットラリー WORLD 2.10.20';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.19',button=el('worldUpdate');
+   const here='2.10.20',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

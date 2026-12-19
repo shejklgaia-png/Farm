@@ -1,5 +1,5 @@
-E6ZjMrneecPK1567nuhtxi8TnI6MSL95hu41Umih7q+cykJnD1gbgsQW3GdLVQKhv/3wPmfQQ24m7g55BdbNIcLDxEy84QEYQ8fs2nBxl8bgsu5rXNeZ8lkptllRfzwiU+1pDlfOkbnIaWtNPRXsPWmZUCsWkjbqQdWzW/PFqsGrDlVPBdpyVLHTmTqRcdh2JunPIqEvJKjUUSM2McT7J7Jjr03WZx9KrQ6AnYL6IPOm5w4jyMwg6sOZXxlTGMFzY+MmuMzuPjPZN8aKbXgyfEP0uDFF+YNqJSzS9ZDuKYzB77WXn7jvEk9SEwRPJLUPEGxtpz8eZKzVpgvP6gSQ/U9dUeBb3CNvQN28tbun4dNFUVB+hgiT8wKIW40G529EDb+fbGRh/RWSWTa+pY9K1D/zm27KiY2u4R1tPH1Ka9EELKqtmd+wvOG+IYoeMIemRpSu2h9L6jhM/se+W8bAfI0/dHXyqSHSZjzAXniDdPuVFZKniU1y/sacyCjQZAZ7
-WORLD2 2.10.37
+Kfi/1hP5KzSLADao6ay8EKgi2GZfh54JW6soj6YgDW27lD4efQvWYUy7yiq5xN7CX1EnI02DqZPhf9sjPrw8iHP9tMnWW3C7VZj/zvQwVe4ZfvKGezJhiVgGn9uvXJGb4ifbuloeM8ZYBZeZWRbdALnDi1o4R+0CdbkWOVeOQZEaABWw8giKrc7Tfm0gFgFjJmSTd7VoeoKkyiwk7KaL1zzq8OugAfDyL9GHD+fcch9tuoL3wpxcgzLjqZno+SC9pUQGRj5rjS3jbtnuqIwzUOE9ZqThRZWtYS/k4Ya9X7oTI615xkRtT7pzt5y9MBTjZAgYs0gt2w7Er/3CuIjtIlf9MewT1GcXrhKhc2ePmMsj4zdpq7oLj6fY5EOlUO6cHJEMzpCcjtajZLtJhTcak4vVP7J+M+yLjGsKcu3pXMkAfgtmVODUglvNrzvqCE77BsGTcIX/qb8uKTxQBs99rJ0DmSovNSoXgMuGXdwlJxY2i16yJdMjko028RduVLmu
+WORLD2 2.10.38
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -17284,17 +17284,28 @@ function prMeetingCourse(g){
   }
   return false
  });
+ const last=steps.at(-1),finalWay=world.ways[last.h],finishAt=finalWay.len-world.nodes[finalWay.to].r;
  for(const m of markers.filter(x=>x.group)){
   const w=world.ways[m.h],e=w.road;
+  // A repeated section may already have a corner crowd. Use one row
+  // per side on the shared approach instead of stacking the two.
+  if(m.label!=='終'&&(m.h&~1)===(last.h&~1)){
+   const s=m.h===last.h?m.s:finalWay.len-m.s;
+   if(s>=finishAt-39&&s<=finishAt+26)continue;
+  }
+  // Finish is the incoming tangent, not the junction centre. Keep this
+  // row in view before the result overlay, without changing any route.
+  const finish=m.label==='終'?w.len-world.nodes[w.to].r:null;
+  const group=finish===null?m.p:roadPoint(m.h,Math.max(0,finish-13));
   for(const side of [-1,1]){
    const people=[],rails=[];
    for(let i=0;i<4;i++){
-    const s=m.s-10+i*3.4;if(s<10||s>w.len-16)continue;
+    const s=(finish===null?m.s-10:finish-18)+i*3.4;if(s<10||s>w.len-16)continue;
     const rail=roadPoint(m.h,s,side*(e.width+1.25)),p=roadPoint(m.h,s,side*(e.width+2.45+(i%2)*.3));
     if(near(rail,e)||near(p,e))continue;
     rails.push(rail);people.push({p,i,look:npcLook(g.meeting.city,(m.h+1)*97+(i+1)*59+side*23,7)});
    }
-   if(people.length)crowds.push({people,rails,p:m.p,side,h:m.h});
+   if(people.length)crowds.push({people,rails,p:group,side,h:m.h});
   }
  }
  return g.prPresentation={owner:world,steps,pts,bounds,markers,crowds,closures,closedArms}
@@ -21798,11 +21809,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.37';
+  document.title='ポケットラリー WORLD 2.10.38';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.37',button=el('worldUpdate');
+   const here='2.10.38',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

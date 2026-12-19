@@ -1,5 +1,8 @@
 name: Pocket Rally WORLD Next release
 on:
+  push:
+    branches: [pocket-rally-world-next-signer]
+    paths: [rally-world-next/release-2.10.15.trigger]
   workflow_dispatch:
     inputs:
       source_sha:
@@ -17,7 +20,7 @@ env:
   GAME: d930e86a4076a586a0f198a04b5c7cfb562649aa13a658ee491ba87d5949dd71
 jobs:
   sign:
-    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha
+    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == '340d7862d2c9c16c3d236f422bdd7bddba48b301' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pocket-rally-world-next-signing
@@ -31,6 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          printf '%s\n' 'WORLD2 2.10.15' '4a9939e55971199e26616dd9bafe774b82de239c' 'd930e86a4076a586a0f198a04b5c7cfb562649aa13a658ee491ba87d5949dd71' | cmp - "$GITHUB_WORKSPACE/rally-world-next/release-2.10.15.trigger"
           prev="$RUNNER_TEMP/previous"
           mkdir "$prev"
           cd "$prev"

@@ -1,5 +1,5 @@
-JbAvY2W4RSLPkRPXgcnz2xlfta4MFbDHhsIz7FA/NkEX9HbpabXPAK8ySBh4k9jp2rVYLFyFe7sn8/leoSKL+2hrFSFXNzNiflSIn1+DHI//rnp6O9iw1zpoJd6csM68ffilWySc7Z8m3R+2+gRFWF7X6+gbnY92F+ZjslnWFsrqsQyW+37tUwWpgst1TR+o3RZZEajBNfKL4JK/nkDNmb5HznnVwOM8bbW0zIqMM2ZfQpx3FegXYKN1fgKVRikf2YTQsWCchglyhbKtA+VfcQZq6jr70hqKa0pd8kVWnG1qfRblVExToWdETacBlYNIfgqA4pJVsEkBX5xegmG1lsL64z9WijPZu+FGyUzN4HPHo8/A3BUbgUyauXGzKCwom5K/64nhxTmHTu0bB/P6H6osVCzJXH/rNMQIomkbmLSaMVA2iZcGdQtDTSZg04CiS6+z9MVULxnonEYyPvwy4uKmfcuMOG+k1sjNgHtUp6sNVH2FH3PKO9OhW4WJQ4S4
-WORLD2 2.10.50
+F+3KFqoe0Ro5zE4/uqDSjJj9v7Vvn97xqSPFfxOI3GiWgq2LG/osDpPfRm//KixKzq09+cmf2dfcGXoZ9wUNfNwMg8eBxTliHWUPGUP1RvY2zf06iONs9QbYOXQ988OqabdW27VcJ6gc9FNlQx5XEe6iSNOSoL4uausMBotOQh9uKqAOWEpyvqM1ub87V9qmag0dbwZJN+zdz3+pgoXrHyKhpNGkCb+VExZBKrlQ36tyDcDJxdcofpexK91GQsSzSRmAmVYOPxnlur00oWKnr3541AQlF4d18W21+jZLG0MhfjL6VAwMkb6c8BEkddOOsGkJQ+vu+ZFz8TvJIFkBZXp1gAhznBK/XsGQsdKxsdOCO551WM0XSoMKdD5O49WLj2ktT+1CLdFifwSm75jvLBDJGmQLUDd2bi988qJOdJHXrlmeFTB52Xx+CJZLchD4fO8PRy9qrffTOvBTSg5IhP97AwHYtERysTlYNLN00mI3WkAnOk58T3eJPVz1UL3p
+WORLD2 2.10.51
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -13933,6 +13933,22 @@ const drawCity = (function () {
      }
     }
    }
+   // Fremont side streets retain irregular patches from small road repairs.
+   // Static, near-field material only: independent of placement/simulation RNG.
+   if(e.city===5&&d===6&&!e.kind&&!e.site&&!e.link&&!e.bridge&&!e.tunnel&&
+     !e.prTaper&&!e.prRoadSurface&&!prTrialEdge(e)&&b-a>=125&&e.high<.105){
+    const patch=randomStream((world.seed^Math.imul(e.id+631,0x85ebca6b))>>>0);
+    for(let s=a+24+patch()*9,index=0;s<b-17;s+=64+patch()*48,index++){
+     const k=!index||patch()<.50?1:-1,l=2.0+patch()*1.04,h=.57+patch()*.26;
+     const outline=[[-h,-l],[h*.64,-l+.25],[h,-l+.65],[h,l-.39],
+       [h*.36,l],[-h*.72,l-.16],[-h,l-.57]];
+     const sides=outline.map(([u,v])=>prPavedWidth(e,s+v)-2.16+u);
+     if(sides.some(x=>x<6.37))continue; // outside the lane dividing paint
+     const verts=outline.map(([,v],i)=>roadPoint(e.id,s+v,k*sides[i]));
+     const center=roadPoint(e.id,s,k*(prPavedWidth(e,s)-2.16));
+     batch(center,7)(2,verts,patch()<.58?'#44465b':'#4b4c61',88,.011);
+    }
+   }
    if(e.tollS)bridge(e);
    for(let s=a+3;s<b-1;s+=8.6){
     const end=min(b,s+3.75),p=roadPoint(e.id,s),q=roadPoint(e.id,end),mid=roadPoint(e.id,(end+s)/2);
@@ -22527,11 +22543,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.50';
+  document.title='ポケットラリー WORLD 2.10.51';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.50',button=el('worldUpdate');
+   const here='2.10.51',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

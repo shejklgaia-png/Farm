@@ -4630,6 +4630,7 @@ if(N===357){
   }
  }
 
+ const chassis=tris.length;
  const openAxle=heavy||kart||has('buggy','monster','trike')||group==='A'&&[42,43].includes(B);
  const contacts=[];
  for(const a of axles){
@@ -4673,16 +4674,19 @@ if(N===357){
  }
  if(o.brake===true)for(let t of tris)if(t[9]===R)t[9]=0xff7047;
 
- const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);return {id,data,n:tris.length,contacts}
+ const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);return {id,data,n:tris.length,contacts,chassis}
 }
 // Nearest surface wins. Output is a tightly fitted RGBA sprite, not a WebGL scene.
 const carWidths=[1.44,1.82,1.86,2.04,2.5,2.5,1.8];
-function bake(mesh,angle,pitch,size,live){
+function bake(mesh,angle,pitch,size,live,pose){
  if(live?.direct&&prNight()<.18){PRGPU.meshModel(mesh,live);return {direct:true,w:0,h:0,l:0,lo:0,prBulbs:null}}
  let a=cos(angle),b=sin(angle),u=sin(pitch),v=cos(pitch),k=size/carWidths[mesh.id],src=mesh.data;
+ const stance=live?.stance||pose;
  let lo=1e6,hi=-lo,l=lo,r=hi;let q=live?(mesh.screen??=new Float32Array(src.length)):new Float32Array(src.length);
  for(let i=0;i<src.length;i+=10)for(let j=i;j<i+9;j+=3){
- let x=src[j],y=src[j+1],z=src[j+2],f=z*a-x*b,X=(x*a+z*b)*k,Y=-(y*v+f*u)*k;
+ let x=src[j],y=src[j+1],z=src[j+2];
+ if(stance&&i<mesh.chassis*10)y=max(min(y,.025),y+stance[0]*x-stance[1]*z);
+ let f=z*a-x*b,X=(x*a+z*b)*k,Y=-(y*v+f*u)*k;
  if(live){
   const P=live.point(x,y,z);X=P.x;Y=P.y;q[j+2]=1/P.d
  }else q[j+2]=y*u-f*v;
@@ -4740,7 +4744,9 @@ let roadCanvas;
 function pic(o,a,p,size,q,live){
  let x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
  let phase=(o.roof===4&&Math.floor((o.t||0)*4)%2)||0;
+ const roll=live?0:Math.round((o.prVisRoll||0)*30)/30,nose=live?0:Math.round((o.prVisNose||0)*40)/40;
  let mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,q,!!o.brake].join(),key=[mk,size,a,p].join();
+ if(roll||nose)key+=','+roll+','+nose;
  let im=!live&&images.get(key);
  if(im)images.delete(key);else{
   let mesh=meshes.get(mk);
@@ -4764,7 +4770,7 @@ function pic(o,a,p,size,q,live){
    live.shadow(mesh.bounds.width||.85,mesh.bounds.length);
    return bake(mesh,a,p,size,live)
   }
-  im=bake(mesh,a,p,size);
+  im=bake(mesh,a,p,size,null,roll||nose?[roll,nose]:null);
   while(images.size&&(bytes+im.bytes>4194304||images.size>=170)){let k=images.keys().next().value;bytes-=images.get(k).bytes;images.delete(k)}
   bytes+=im.bytes
  }
@@ -4841,7 +4847,8 @@ function road(c,pos,o,a,p,k,project,grade,slip,hero){
  if(!O||!R||!F)return;
  const dx=R.d-O.d,dz=F.d-O.d,rx=(R.x-O.x)*R.d,ry=(R.y-O.y)*R.d,fx=(F.x-O.x)*F.d,fy=(F.y-O.y)*F.d,lens=k*O.d;
  const P={x:0,y:0,d:0};
- const live={W:c.canvas.width,H:c.canvas.height,sx:1,direct:!!window.PR_DIRECT_ACTOR,lens,ctx:c,O,dx,dz,rx,ry,fx,fy,
+ const stance=hero&&(o.prVisRoll||o.prVisNose)?[o.prVisRoll||0,o.prVisNose||0]:null;
+ const live={W:c.canvas.width,H:c.canvas.height,sx:1,direct:!!window.PR_DIRECT_ACTOR,lens,ctx:c,O,dx,dz,rx,ry,fx,fy,stance,
   point(x,y,z){
    x*=live.sx;
    P.d=max(.35,O.d+dx*x+dz*z);
@@ -9748,6 +9755,61 @@ function followCourse(g,dt,heading){
  const next=lag+wrap(target-f.course)*(tau>0?1-Math.exp(-dt/tau):1);
  f.course=heading+clamp(next,-22*DEG,22*DEG)
 }
+// This state is presentation-only. No values modify the car path, controls,
+// contact geometry, driver assistance, tyres, HUD or stored settings.
+function prBrakeVisualStep(g,dt,bend=0,preview=0,raw=0){
+ const p=g.p,f=g.fx;
+ const ok=p&&p.v>.9&&!g.rear&&!g.launch&&!g.intro&&!g.parked&&!g.done&&!p.lot;
+ let q=f.prDriveVisual;
+ if(!q){
+  if(!ok||!g.brake&&!g.dragBrake&&!g.dragOver&&!p.free?.tech&&!p.arc?.slide&&!bend&&!preview&&!raw)return;
+  q=f.prDriveVisual={pedal:0,over:0,kick:0,age:0,role:0,roll:0,side:0,speed:0};
+ }
+ const easeMove=(v,aim,k)=>v+(aim-v)*(1-Math.exp(-dt*k));
+ const load=ok?clamp(g.brake===2?.9:(g.dragBrake||0)>0?g.dragBrake:g.brake===1?.58:0,0,1):0;
+ const slide=ok&&p.v>8&&(p.free?.tech||p.arc?.slide),over=ok&&p.v>20&&!slide&&g.dragOver>.07;
+ const role=slide?2:over?1:0;
+ if(role===1&&q.role===0)q.over=1;
+ if(role===2&&q.role!==2){
+  // Buttons/arcs may reach drift in the same simulation tick. Give that
+  // transition a short initial preload too, without inventing a physics state.
+  if(q.role===0)q.over=Math.max(q.over,.63);
+  q.kick=1;q.age=0;
+ }else q.age+=dt;
+ q.role=role;
+ q.pedal=easeMove(q.pedal,load,load>q.pedal?19:12);
+ q.over=easeMove(q.over,over?.22:0,13);
+ if(q.age>.125||role!==2)q.kick=easeMove(q.kick,0,10.5);
+ const sign=Math.sign(p.free?.rate||p.arc?.delta||p.free?.slip||g.steer||0);
+ const roll=slide?sign*(.114+.054*ease(Math.abs(p.free?.slip||bend)/.49))*ease(p.v/43):0;
+ q.roll=easeMove(q.roll,roll,slide?12:17);
+ // An optical truck: the aim point and position both move along local road
+ // right by the same distance. Yaw, orbit and the headlight position stay put.
+ const enabled=ok&&g.orbit>0&&!isBike(g.car);
+ let need=enabled?(g.sim||g.easyDrag?
+  clamp(bend*.76+raw*.37,-1,1):clamp(bend*.90+(g.ahead?preview*.38:0),-1,1)):0;
+ need=Math.abs(need)>.065?Math.sign(need)*ease((Math.abs(need)-.065)/.73):0;
+ const pos=need*1.22*ease(p.v/43)*Math.min(1.18,g.orbit/100);
+ // Critically damped analytical step; no overshoot or frame-dependent wobble.
+ const w=6.3,x=q.side-pos,y=q.speed+w*x,K=Math.exp(-w*dt);
+ q.side=pos+(x+y*dt)*K;q.speed=(q.speed-y*w*dt)*K;
+ q.side=clamp(q.side,-1.44,1.44);
+ if(!pos&&Math.abs(q.side)<.001&&Math.abs(q.speed)<.008)q.side=q.speed=0;
+ for(const k of ['pedal','over','kick','roll'])if(Math.abs(q[k])<.00015)q[k]=0;
+}
+function prBrakeVisual(g){
+ const q=g.fx.prDriveVisual;
+ if(!q||g.rear||g.launch||g.intro||g.parked||g.done||g.p.lot)return [0,0,0];
+ const stage=q.kick*ease((q.age-.038)/.071);
+ const camera=(.044*q.pedal+.013*q.over+.033*stage)*(g.tilt==null?1:Math.min(1.25,g.tilt/100));
+ const body=(.057*q.pedal+.017*q.over+.043*stage)*(prLongBody(g.car)?.60:1);
+ return [camera,body,isBike(g.car)?0:q.roll*(prLongBody(g.car)?.62:1)];
+}
+function prCornerOffset(g){
+ const q=g.fx.prDriveVisual;
+ return !q||!g.orbit||g.rear||g.launch||g.intro||g.parked||g.done||g.p.lot?0:q.side;
+}
+
 function dynamics(g,dt,before,heading){
  followCourse(g,dt,heading);
  const p=g.p,f=g.fx,arc=p.arc,direct=g.sim||g.easyDrag,turn=direct||arc||p.cross?null:selectedExit(g);
@@ -9802,6 +9864,7 @@ function dynamics(g,dt,before,heading){
  f.dive+=f.diveSpeed*dt;
  mix('zoom',p.boost>0?-.079:acc<-6?.046:0,8);
  mix('pedalZoom',g.gas===2&&g.brake===0&&!g.dragBrake?1:0,4.5);
+ prBrakeVisualStep(g,dt,bend,preview,raw);
  f.hit=Math.max(0,f.hit-dt*4.3);
  f.trail=Math.max(0,f.trail-dt*2.3);
  const slide=(p.free?.tech||arc&&arc.slide)&&p.v>8;
@@ -13731,6 +13794,86 @@ function shopRoom(k,city){
 
 return {makeAssets,sidewalkArt,render,shopRoom,skyGradient:()=>sky(0,true).image(),sh,lit}
 })();
+// These short headwater/drain reaches are visual-only continuations of the
+// existing wet rows. No site/road/route/height-field is moved.
+function prRegionalWaterReach(kind,scene,edge,geom,native,free,sign){
+ const sc=scene.scale,dutch=kind==='poldermills',m=(a,b,u)=>a+(b-a)*u;
+ const outset=dutch?[3.4,7.1,11.4,16.9,21.7]:[3.0,6.8,11.1,15.2,19.4];
+ const drop=dutch?.014:.145;
+ const width=[edge.w,dutch?1.14:1.02,1.02,.94,.87,.78];
+ const rails=[-1,-.57,-.28,.28,.57,1];
+ const best=[];
+ // Try small lateral bends around the neighboring lot; the farthest wholly
+ // protected continuation wins. The first wet section is shared exactly.
+ for(const bend of [dutch?sign*.42:.40,dutch?-sign*.42:-.37,0]){
+  const L=[{t:edge.t,c:edge.u,h:edge.h,w:edge.w,b:edge.w+2.20}];
+  for(let j=0;j<outset.length;j++){
+   const d=outset[j],t=edge.t+sign*d,c=edge.u+bend*d*Math.min(1,.38+d*.034)+Math.sin(d*.2)*.25;
+   const h=edge.h-drop*sc*(d/outset.at(-1)),w=width[j+1],b=w+2.2+Math.sin((j+1)*1.15)*.37;
+   const a=L.at(-1),n=Math.ceil((d-(outset[j-1]||0))*sc/.8);
+   let valid=true;
+   for(let k=0;k<=n&&valid;k++){
+    const s=k/n,x=m(a.t,t,s),u=m(a.c,c,s),r=m(a.b,b,s);
+    for(const f of rails){
+     const q=geom(x,u+f*r,0),land=native(x,u+f*r);
+     if(!free(q,.38*sc)||!Number.isFinite(land)||Math.abs(land-m(a.h,h,s))>(dutch?2.4:2.15)*sc){valid=false;break}
+    }
+   }
+   if(valid)for(const q of [-1,0,1]){
+    if(!free(geom(t+sign*.65,c+q*(w+.45),0),.52*sc)){valid=false;break}
+   }
+   if(!valid)break;
+   L.push({t,c,h,w,b});
+  }
+  if(L.length>best.length){best.splice(0,best.length,...L);if(best.length===outset.length+1)break}
+ }
+ const add=(c,p,blend=0)=>scene.faces.push({c,p,blend});
+ const soil=dutch?['#758d62','#829366','#8ca270']:['#76896a','#899b70','#83966e'];
+ const water=dutch?['#4f8e88','#5b9c91']:['#579f9f','#66b1ab'];
+ const terminal=best.at(-1);
+ if(!terminal)return null;
+ const ribs=best.map((r,i)=>{
+  const u=[r.c-r.b,r.c-r.w-.72,r.c-r.w,r.c+r.w,r.c+r.w+.76,r.c+r.b];
+  const banks=u.map((s,k)=>{
+   const y=native(r.t,s);
+   return geom(r.t,s,i===0?edge.bankAt(s):k===0||k===5?y:k===2||k===3?r.h:Math.max(r.h+.14*sc,Math.min(y,r.h+.74*sc)));
+  });
+  const wet=[geom(r.t,u[2],r.h+.038),geom(r.t,r.c,r.h+.041),geom(r.t,u[3],r.h+.038)];
+  return {r,banks,wet}
+ });
+ for(let i=0;i<ribs.length-1;i++){
+  const a=ribs[i],b=ribs[i+1];
+  for(let k=0;k<5;k++){
+   if(k===2)continue;
+   const color=soil[(i+k)%3],blend=k===0||k===4?1:.16;
+   add(color,[a.banks[k],b.banks[k],b.banks[k+1]],blend);
+   add(color,[a.banks[k],b.banks[k+1],a.banks[k+1]],blend);
+  }
+  for(let j=0;j<2;j++)add(water[j],[a.wet[j],b.wet[j],b.wet[j+1],a.wet[j+1]]);
+  const {r:A}=a,{r:B}=b,q=i%2?.34:-.3;
+  add(dutch?'#7bad9c':'#90cbbb',[geom(m(A.t,B.t,.23),m(A.c,B.c,.23)+q,m(A.h,B.h,.23)+.050),geom(m(A.t,B.t,.62),m(A.c,B.c,.62)+q-.06,m(A.h,B.h,.62)+.050),geom(m(A.t,B.t,.53),m(A.c,B.c,.53)+q+.22,m(A.h,B.h,.53)+.051)]);
+  const quad=[a.banks[0],b.banks[0],b.banks[5],a.banks[5]];
+  const o=quad[0],area=quad.reduce((s,p,j)=>{const q=quad[(j+1)%4];return s+(p.x-o.x)*(q.z-o.z)-(p.z-o.z)*(q.x-o.x)},0);
+  scene.reachCuts.push(area<0?quad.reverse():quad);
+ }
+ // The old closed ends were just a blue point on turf. Give this local
+ // ditch a readable receiving drain (not a claimed world-river connection).
+ // The culvert is set behind the last water row and under a bank-height cap.
+ const {t,c,h,w}=terminal,far=t+sign*(best.length>1?.65:-.06),back=t-sign*.78;
+ const cap=h+(dutch?.78:.57)*sc,base=h-.13*sc,roof=h+(dutch?.38:.27)*sc;
+ const block=dutch?'#776f62':'#596c61',top=dutch?'#9b907a':'#81937a';
+ add('#344e4d',[geom(t,c-w,base),geom(t,c+w,base),geom(t,c+w,roof),geom(t,c-w,roof)]);
+ for(const s of [-1,1]){
+  const L=c+s*w,R=c+s*(w+.42);
+  add(block,[geom(back,L,base),geom(back,R,base),geom(back,R,cap),geom(back,L,cap)]);
+  add(top,[geom(back,L,cap),geom(back,R,cap),geom(far,R,cap),geom(far,L,cap)]);
+  add(block,[geom(back,R,base),geom(far,R,base),geom(far,R,cap),geom(back,R,cap)]);
+ }
+ add(block,[geom(back,c-w-.43,roof),geom(back,c+w+.43,roof),geom(back,c+w+.43,cap),geom(back,c-w-.43,cap)]);
+ add(top,[geom(back,c-w-.43,cap),geom(back,c+w+.43,cap),geom(far,c+w+.43,cap),geom(far,c-w-.43,cap)]);
+ return {sections:best,terminal:'drain'};
+}
+
 // Sculpt only streamed visual terrain. Route elevations, colliders and RNG are not inputs to be rewritten.
 function prRegionalWater(kind,origin,angle,scale,base){
  const dutch=kind==='poldermills',sx=dutch?34:23,za=dutch?-9:-24,zb=dutch?9:31;
@@ -13740,8 +13883,8 @@ function prRegionalWater(kind,origin,angle,scale,base){
  const core=dutch?Math.max(.38,Math.min(...[-24,-12,0,12,24].map(x=>ref(x,-2.7)))-.34):Math.max(.38,ref(0,-6)-.08);
  const rim=dutch?0:core+8.65*scale;
  const rows=dutch?
-  [[-34,-.9,0],[-33,-.9,1.7],[-30,-1.4,3.98],[-27,-2.3,5.1],[-23.5,-3,4.85],[-19,-3.35,3.65],[-16,-3.4,2.05],[-11,-3.15,1.6],[-5,-2.78,1.5],[0,-2.70,1.42],[6,-2.82,1.52],[11,-3.13,1.68],[15,-3.52,2],[19,-3.22,3.05],[23,-2.43,4.35],[26.5,-1.53,4.73],[30,-.38,4.22],[32.6,.30,2.35],[34,.55,0]].map(([t,c,w])=>[t,c,w,core]):
-  [[-24,7.6,0,core-.58],[-23.6,7.6,.83,core-.57],[-21,6.71,1.91,core-.55],[-18.5,5.5,2.42,core-.48],[-16,4.1,1.81,core-.42],[-13.5,3.6,1.24,core-.30],[-10.8,2.2,2.32,core-.18],[-8,.68,6.31,core],[-5.9,-.91,8.1,core],[-3.4,-.38,8.93,core],[-1.85,.13,7.4,core],[-.66,.07,6.33,core+.45],[.31,.29,6.03,rim],[1.45,.78,5.93,rim+.10],[3.56,1.02,5.2,rim+.20],[6.29,1.23,4.53,rim+.38],[9.7,1.0,4.35,rim+.57],[13.6,.36,3.75,rim+.73],[18.0,-.86,2.96,rim+.91],[22.4,-1.6,2.62,rim+.99],[25.2,-1.8,2.03,rim+1.05],[27.8,-1.81,1.54,rim+1.31],[29.4,-1.33,.68,rim+1.75],[30.5,-1.12,0,rim+1.93],[31,-1.10,0,rim+1.96]];
+  [[-34,-.64,1.03],[-33,-.86,1.43],[-30,-1.76,2.57],[-27,-2.58,3.83],[-23.5,-3,4.85],[-19,-3.35,3.65],[-16,-3.4,2.05],[-11,-3.15,1.6],[-5,-2.78,1.5],[0,-2.70,1.42],[6,-2.82,1.52],[11,-3.13,1.68],[15,-3.52,2],[19,-3.22,3.05],[23,-2.43,4.35],[26.5,-1.68,3.93],[30,-.74,3.03],[32.6,.12,1.68],[34,.53,1.08]].map(([t,c,w])=>[t,c,w,core]):
+  [[-24,7.6,1.04,core-.58],[-23.6,7.6,1.06,core-.57],[-21,6.71,1.75,core-.55],[-18.5,5.5,2.42,core-.48],[-16,4.1,1.81,core-.42],[-13.5,3.6,1.24,core-.30],[-10.8,2.2,2.32,core-.18],[-8,.68,6.31,core],[-5.9,-.91,8.1,core],[-3.4,-.38,8.93,core],[-1.85,.13,7.4,core],[-.66,.07,6.33,core+.45],[.36,.29,5.47,rim],[1.45,.78,5.23,rim+.10],[3.56,1.02,4.57,rim+.20],[6.29,1.23,4.53,rim+.38],[9.7,1.0,4.35,rim+.57],[13.6,.36,3.75,rim+.73],[18.0,-.86,2.70,rim+.82],[22.4,-1.83,2.32,rim+.96],[25.2,-2.21,1.76,rim+1.03],[27.8,-2.85,1.31,rim+1.24],[29.4,-3.16,.85,rim+1.46],[30.5,-3.30,.58,rim+1.51],[31,-3.30,0,rim+1.54]];
  const waterColors=dutch?['#3e8585','#4d958e','#4b8d89','#559b91']:['#60b6b7','#68c4bb','#5dadae','#64b7b4'];
  const soil=dutch?['#a4b880','#8cab6b','#91b877','#83a57a','#7a9b6c']:['#a3bd7e','#8ea86e','#8ca666','#7c975f','#86aa70'];
  const dark=dutch?['#627e58','#8da263','#8c975f']:['#626d56','#5a7354','#89906d'];
@@ -13758,9 +13901,10 @@ function prRegionalWater(kind,origin,angle,scale,base){
   // Blend both banks into the original visual triangles; only the wet bed is cut.
   let hp=banks.map((u,j)=>{
    const natural=native(t,u),end=i===0||i===rows.length-1;
-   if(j===0||j===8||end)return natural;
+   if(j===0||j===8)return natural;
    if(j===3||j===5)return y;
    if(j===4)return y-.72*scale;
+   if(end&&!w)return natural;
    const scallop=(.21*Math.sin(i*1.49+j*2.1)+.09*Math.cos(i*2.74))*scale;
    if(j===2||j===6)return Math.max(natural+.02,y+(dutch?.53:.99)*scale+ridge+scallop);
    if(j===1||j===7)return high?m(natural,y,.44)+ridge*.45+scallop:Math.max(natural,m(natural,y+.37,.43))+scallop*.26;
@@ -13769,7 +13913,12 @@ function prRegionalWater(kind,origin,angle,scale,base){
   const pts=banks.map((u,j)=>geom(t,u,hp[j]));
   const wets=[geom(t,l,y+.038),geom(t,c,y+.041),geom(t,r,y+.038)];
   stops.push({t,c,w,y,low:cliff});
-  return {pts,wets,t,u:c,h:y,w};
+  const bankAt=u=>{
+   let j=0;
+   while(j<7&&u>banks[j+1])j++;
+   return m(hp[j],hp[j+1],Math.min(1,Math.max(0,(u-banks[j])/Math.max(.0001,banks[j+1]-banks[j]))));
+  };
+  return {pts,wets,t,u:c,h:y,w,bankAt};
  };
  const v=rows.map(mkRow);
  for(let i=0;i<v.length-1;i++){
@@ -13797,24 +13946,31 @@ function prRegionalWater(kind,origin,angle,scale,base){
      add(dutch?'#75ab9c':'#9bdfcf',x,geom(m(a.t,b.t,.50),m(ua,ub,.5)+.09,m(a.h,b.h,.50)+.056),z)
     }
    }else{
-    // A continuous wet rock face, water veils split by stratified basalt ledges.
-    const L=a.u-a.w,R=a.u+a.w,U=b.u-b.w,V=b.u+b.w;
-    add('#47625f',geom(a.t-.014,L,a.h+.023),geom(a.t-.014,R,a.h+.023),geom(b.t-.014,V,b.h+.022),geom(b.t-.014,U,b.h+.022));
-    for(let j=0;j<14;j++){
-     const u=j/14+(j%3)*.008,ww=j%4===1?.049:.027,low=m(L,R,u),top=m(U,V,u);
-     const k=(j%5)/5;
-     // Carry every strand from lip to pool (piecewise patches rather than an
-     // unfilled triangle). Vary thickness and lateral curl without opacity gaps.
-     const stripe=(t,side)=>{
-      const z=m(a.t,b.t,t)-.091-.023*Math.sin(t*Math.PI+j*.4);
-      const y=m(a.h,b.h,t)+.063;
-      const x=m(low,top,t)+.15*Math.sin(Math.PI*t)*Math.sin(j*1.8);
-      return geom(z,x+side*(m(a.w,b.w,t)*ww*(.68+t*.32))-.035,y);
-     };
-     for(const [A,B] of [[0,.21],[.21,.49],[.49,.75],[.75,1]]){
-      add(['#a5d8cf','#c4e8de','#d6eee3','#90c5bb'][j%4],stripe(A,-1),stripe(A,1),stripe(B,1),stripe(B,-1))
+    // One connected fall polygonal bed, but a staggered lip and shelf
+    // produce distinct overlapping drops instead of a straight curtain.
+    const lip=(q)=>Math.sin(q*Math.PI)*(.58*Math.sin(q*11)+.34*Math.cos(q*19));
+    const wet=(q,k)=>{const A=m(a.u-a.w,a.u+a.w,q),B=m(b.u-b.w,b.u+b.w,q);
+     const rough=lip(q),x=m(A,B,k),t=m(a.t,b.t,k)-.047+rough*Math.sin(Math.PI*k)*.72,
+      h=m(a.h,b.h,k)+.05+rough*scale*(Math.sin(Math.PI*k)*.64);
+     return geom(t,x,h)
+    };
+    const S=[0,.28,.51,.72,1];
+    for(let j=0;j<12;j++)for(let i=0;i<S.length-1;i++)
+     add(['#547977','#58847f','#486b69','#668a80'][j%4],wet(j/12,S[i]),wet((j+1)/12,S[i]),wet((j+1)/12,S[i+1]),wet(j/12,S[i+1]));
+    for(let j=0;j<17;j++){
+     const u=.027+j*.055+(j%3)*.004,w=j%4===1?.018:.010,k=j%6;
+     for(let i=0;i<S.length-1;i++){
+      const A=S[i],B=S[i+1],pt=(q,h)=>{const v=wet(q,h);v.y+=.027*scale;return v;};
+      add(['#adddd1','#d5eee3','#c0e1d5','#92c6b9'][j%4],
+       pt(u-w,A),pt(u+w,A),pt(u+w,B),pt(u-w,B));
      }
-     add('#cfeee4',geom(a.t-.77-k,low-.34,a.h-.045),geom(a.t-.73-k,low+.22,a.h-.045),geom(a.t-.027,low+.49,a.h+.051),geom(a.t-.019,low-.48,a.h+.049))
+     const low=m(a.u-a.w,a.u+a.w,u);
+     add(k<3?'#c1e8dc':'#a6dad0',geom(a.t-1.61-k*.18,low-.22,a.h-.388),geom(a.t-1.58-k*.18,low+.18,a.h-.384),geom(a.t-.17,low+.41,a.h+.009),geom(a.t-.15,low-.39,a.h+.002));
+    }
+    for(const [q,rise,wide] of [[.11,.69,1.03],[.29,.34,.68],[.61,.53,.73],[.82,.79,1.17],[.94,.38,.48]]){
+     const u=m(b.u-b.w,b.u+b.w,q),t=b.t+lip(q)*.7;
+     add('#627368',geom(t-.52,u-wide,b.h-.37),geom(t-.57,u+wide,b.h-.42),geom(t+.10,u+wide*.81,b.h+rise*.58),geom(t+.24,u-wide*.63,b.h+rise*.39));
+     add('#819083',geom(t+.24,u-wide*.63,b.h+rise*.39),geom(t+.10,u+wide*.81,b.h+rise*.58),geom(t+.97,u+wide*.39,b.h+rise*.54),geom(t+.86,u-wide*.59,b.h+rise*.23));
     }
    }
   }
@@ -13830,6 +13986,15 @@ function prRegionalWater(kind,origin,angle,scale,base){
  }
 
  if(!dutch){
+  // Hide the high inlet in a visible spring recess in the outcrop.
+  // Water touches the base and emerges around the two dark rock shoulders.
+  const source=v[23],ts=source.t-.38,cs=source.u,hs=source.h;
+  add('#4c6258',geom(ts,cs-.64,hs-.23),geom(ts,cs+.64,hs-.23),geom(ts,cs+.71,hs+.39),geom(ts,cs-.78,hs+.33));
+  for(const [a,b] of [[-1.62,-.51],[.48,1.72]]){
+   add('#607469',geom(ts-.80,cs+a,hs-.22),geom(ts-.55,cs+b,hs-.13),geom(ts+.17,cs+b,hs+.65),geom(ts+.25,cs+a,hs+.47));
+   add('#778977',geom(ts+.25,cs+a,hs+.47),geom(ts+.17,cs+b,hs+.65),geom(ts+1.12,cs+b,hs+.48),geom(ts+.89,cs+a,hs+.39));
+  }
+  add('#758679',geom(ts-.47,cs-.72,hs+.31),geom(ts-.35,cs+.77,hs+.38),geom(ts+.24,cs+.83,hs+.76),geom(ts+.12,cs-.76,hs+.66));
   // The upstream source disappears into a wooded springhead; the steep
   // middle ledges have their own dark basalt outcrops, not a bare straight weir.
   for(const [i,k] of [[17,2],[19,6],[20,2],[21,6],[22,1],[22,2],[23,6],[23,7]]){
@@ -13843,7 +14008,7 @@ function prRegionalWater(kind,origin,angle,scale,base){
   }
  }
  const hole=[p(-sx,za,0),p(sx,za,0),p(sx,zb,0),p(-sx,zb,0)];
- return {faces,trees,hole,core,rows:stops,scale}
+ return {faces,trees,hole,core,rows:stops,scale,reachCuts:[],reaches:[],ends:dutch?[v[0],v.at(-1)]:[v[0]]}
 }
 // Convex clipping splices one local rectangle into the existing visual hills.
 // Reuse interpolation along triangle edges, avoiding a second ground surface under the water.
@@ -13870,6 +14035,12 @@ function prRegionalWaterContext(kind,origin,axis,scene,base,free){
  const sc=scene.scale,dutch=kind==='poldermills',fac=scene.faces,trees=scene.trees;
  const p=(x,z)=>offset(origin,axis,x*sc,z*sc);
  const sample=(x,z,h)=>{const q=p(x,z);q.y=base(q)+h*sc;return q};
+ const geom=(t,u,y)=>{const a=dutch?p(t,u):p(u,t);a.y=y;return a;};
+ const native=(t,u)=>base(dutch?p(t,u):p(u,t));
+ for(const e of scene.ends){
+  const reach=prRegionalWaterReach(kind,scene,e,geom,native,free,Math.sign(e.t));
+  if(reach)scene.reaches.push(reach)
+ }
  const face=(c,blend,...points)=>fac.push({c,blend,p:points});
  const median=a=>({x:a.reduce((s,p)=>s+p.x,0)/a.length,z:a.reduce((s,p)=>s+p.z,0)/a.length});
  const safe=a=>a.every((q,i)=>{
@@ -14155,17 +14326,19 @@ const PRGPU = (() => {
   modelProgram=makeProgram(`#version 300 es
   precision highp float;
   layout(location=0) in vec3 p;layout(location=1) in vec3 color;
-  uniform vec2 size;uniform float kmax;uniform vec4 origin;uniform vec4 delta;uniform vec2 forward;uniform vec4 tr0;uniform vec2 tr1;uniform vec3 clipAlpha;
+  uniform vec2 size;uniform float kmax;uniform vec4 origin;uniform vec4 delta;uniform vec2 forward;uniform vec4 tr0;uniform vec2 tr1;uniform vec3 clipAlpha;uniform vec3 stance;
   out vec3 vColor;
   void main(){float d=max(.35,origin.z+delta.x*p.x+delta.y*p.z);
-   vec2 pos=origin.xy+vec2(delta.z*p.x+forward.x*p.z,delta.w*p.x+forward.y*p.z-origin.w*p.y)/d;
+   float y=p.y;
+   if(float(gl_VertexID)<stance.z)y=max(min(y,.025),y+stance.x*p.x-stance.y*p.z);
+   vec2 pos=origin.xy+vec2(delta.z*p.x+forward.x*p.z,delta.w*p.x+forward.y*p.z-origin.w*y)/d;
    pos=vec2(tr0.x*pos.x+tr0.z*pos.y+tr1.x,tr0.y*pos.x+tr0.w*pos.y+tr1.y);
    float k=origin.w/d;gl_Position=vec4((2.*pos.x/size.x-1.)*d,(1.-2.*pos.y/size.y)*d,(2.*k/kmax-1.)*d,d);vColor=color;}
   `,`#version 300 es
   precision highp float;uniform sampler2D scenDepth;uniform float kmax;uniform vec3 clipAlpha;in vec3 vColor;out vec4 outColor;${glDepthCode}
   void main(){vec3 b=bitsAt(ivec2(gl_FragCoord.xy));float d=sceneK(b);bool person=b.b>=128.;if((clipAlpha.y<.5&&d>clipAlpha.x*1.12)||(person&&d>clipAlpha.x+.0005))discard;outColor=vec4(vColor,clipAlpha.z);}
   `);
-  modelLoc=locations(modelProgram,['size','kmax','origin','delta','forward','tr0','tr1','clipAlpha','scenDepth']);
+  modelLoc=locations(modelProgram,['size','kmax','origin','delta','forward','tr0','tr1','clipAlpha','stance','scenDepth']);
   postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft']);lightLoc=locations(lightProgram,['size','scenDepth','kmax']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
   postVAO=gl.createVertexArray();lightVAO=gl.createVertexArray();lightVBO=gl.createBuffer();gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);[2,4,2,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,11*4,off*4);return off+n},0);
   actorVAO=gl.createVertexArray();actorVBO=gl.createBuffer();gl.bindVertexArray(actorVAO);gl.bindBuffer(gl.ARRAY_BUFFER,actorVBO);[3,2,4,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,12*4,off*4);return off+n},0);
@@ -14286,7 +14459,7 @@ const PRGPU = (() => {
   }
   modelCache.set(mesh,entry);
   const t=live.ctx.getTransform(),o=live.O;
-  commands.push({kind:4,entry,origin:[o.x,o.y,o.d,live.lens],delta:[live.dx,live.dz,live.rx,live.ry],forward:[live.fx,live.fy],tr0:[t.a,t.b,t.c,t.d],tr1:[t.e,t.f],clip:[actorInfo.k,actorInfo.hero?1:0,live.ctx.globalAlpha]});
+  commands.push({kind:4,entry,origin:[o.x,o.y,o.d,live.lens],delta:[live.dx,live.dz,live.rx,live.ry],forward:[live.fx,live.fy],tr0:[t.a,t.b,t.c,t.d],tr1:[t.e,t.f],clip:[actorInfo.k,actorInfo.hero?1:0,live.ctx.globalAlpha],stance:live.stance?[...live.stance,mesh.chassis*3]:[0,0,0]});
   actorTris+=entry.count/3;actorMeshCount++;
  }
  function actorPoly(points,ink,c){
@@ -14478,7 +14651,7 @@ const PRGPU = (() => {
     if(model){
      if(lastProgram!==1){gl.useProgram(modelProgram);gl.uniform2f(modelLoc.size,W,H);bindDepth(modelLoc);lastProgram=1;}
      if(last!==4){gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.GEQUAL);gl.depthMask(true);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
-     gl.bindVertexArray(cmd.entry.vao);gl.uniform4f(modelLoc.origin,...cmd.origin);gl.uniform4f(modelLoc.delta,...cmd.delta);gl.uniform2f(modelLoc.forward,...cmd.forward);gl.uniform4f(modelLoc.tr0,...cmd.tr0);gl.uniform2f(modelLoc.tr1,...cmd.tr1);gl.uniform3f(modelLoc.clipAlpha,...cmd.clip);gl.drawArrays(gl.TRIANGLES,0,cmd.entry.count);
+     gl.bindVertexArray(cmd.entry.vao);gl.uniform4f(modelLoc.origin,...cmd.origin);gl.uniform4f(modelLoc.delta,...cmd.delta);gl.uniform2f(modelLoc.forward,...cmd.forward);gl.uniform4f(modelLoc.tr0,...cmd.tr0);gl.uniform2f(modelLoc.tr1,...cmd.tr1);gl.uniform3f(modelLoc.clipAlpha,...cmd.clip);gl.uniform3f(modelLoc.stance,...cmd.stance);gl.drawArrays(gl.TRIANGLES,0,cmd.entry.count);
     }else{
      if(lastProgram!==0){gl.useProgram(actorProgram);gl.bindVertexArray(actorVAO);gl.uniform2f(actorLoc.size,W,H);bindDepth(actorLoc);gl.uniform1i(actorLoc.actorTile,0);lastProgram=0;}
      if(cmd.kind!==last){
@@ -16269,10 +16442,15 @@ const drawCity = (function () {
      const near=p=>land.every((a,i)=>edge(a,land[(i+1)%4],p)>.2);
      for(const cell of cells)cell.stuff=cell.stuff.filter(o=>!['plant','rock'].includes(o.type)||!near(o));
      for(const t of scene.trees){const pos=t.p;put(pos,'plant',t.size*scale,t.n,{deck:true})}
-     const x=land.map(p=>p.x),z=land.map(p=>p.z),X=Math.min(...x),Z=Math.min(...z),Y=Math.max(...x),T=Math.max(...z);
+     // Remove only the old terrain triangles underneath fitted channels.
+     // Everything outside the convex local strips is the original terrain.
+     const cuts=[land,...scene.reachCuts].map(p=>({
+      p,X:Math.min(...p.map(q=>q.x)),Z:Math.min(...p.map(q=>q.z)),
+      Y:Math.max(...p.map(q=>q.x)),T:Math.max(...p.map(q=>q.z))
+     }));
      for(const tile of hills){
-      if(tile.x+step*.5<X||tile.x-step*.5>Y||tile.z+step*.5<Z||tile.z-step*.5>T)continue;
-      tile.prRegionalCut=[prRegionalGroundSplice(tile.a,land),prRegionalGroundSplice(tile.b,land)]
+      const cc=cuts.filter(({X,Z,Y,T})=>tile.x+step*.5>=X&&tile.x-step*.5<=Y&&tile.z+step*.5>=Z&&tile.z-step*.5<=T);
+      if(cc.length)tile.prRegionalCut=[tile.a,tile.b].map(p=>cc.reduce((rest,c)=>rest.flatMap(q=>prRegionalGroundSplice(q,c.p)),[p]))
      }
      const photoRange=Math.min(127,Math.max(110,distance(origin,approach)+33)),pin={...spec,...lens,radius:photoRange,h:site.enterH,id:world.ways[site.enterH].to,siteId:site.id,view:site.plot,road:e.id,station:site.s,terrainScale:scale,waterCore:scene.core,waterLength:(dutch?68:55)*scale};
      (world.prSights||(world.prSights={}))[key]=pin;
@@ -19556,6 +19734,17 @@ function chaseCamera(W,H,g,low){
   }
   return {cam,look:0,portrait,high:false,side:false,b}
  }
+ // Apply the shared camera adjustment after excluding live photo, intro,
+ // reverse and lot views above. Drawing, GPU and CPU use this same camera.
+ if(!cam.inside){
+  const brake=prBrakeVisual(g)[0],truck=prCornerOffset(g)*(panorama?.58:high?.75:1);
+  cam.horizon-=Math.min(H*.092,cam.f*Math.tan(brake));
+  if(truck){
+   const x=Math.cos(b.a)*truck,z=-Math.sin(b.a)*truck;
+   cam.x+=x;cam.z+=z;
+   cam.lookTarget={x:b.x+x,z:b.z+z}; // cam.focus remains the true car for lighting.
+  }
+ }
  return {cam,look,portrait,high,side,b};
 }
 function carAspect(cam,pos){
@@ -20288,7 +20477,8 @@ function driveFrame(c,W,H,g,low){
    }
    c.restore()
   }
-  const show={...g.car,lean:isBike(g.car)?Math.round(clamp((p.free?.rate||p.arc?.delta||0)*.17,-.32,.32)*18)/18:0,brake:!!g.brake||g.sidePulse>0,boost:!g.rear&&!!p.boost,t,pitch,suspension:Math.round(clamp(fx.dive,-1,1)*7)*.012};
+  const visual=prPhoto?[0,0,0]:prBrakeVisual(g);
+  const show={...g.car,prVisNose:visual[1],prVisRoll:visual[2],lean:isBike(g.car)?Math.round(clamp((p.free?.rate||p.arc?.delta||0)*.17,-.32,.32)*18)/18:0,brake:!!g.brake||g.sidePulse>0,boost:!g.rear&&!!p.boost,t,pitch,suspension:Math.round(clamp(fx.dive,-1,1)*7)*.012};
   if(g.mode==='chase'||g.mode==='rescue'||g.mode==='fire')show.roof=4;
   if(g.mode==='taxi')show.roof=3;
   const paintPlayer=()=>{
@@ -25443,11 +25633,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.78';
+  document.title='ポケットラリー WORLD 2.10.79';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.78',button=el('worldUpdate');
+   const here='2.10.79',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

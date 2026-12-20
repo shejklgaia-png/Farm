@@ -10233,24 +10233,24 @@ function prStageCall(g){
  return {metres,label,detail,finish,crest,chain,rest:'残り '+(rem/1000).toFixed(1)+' km'}
 }
 const raceMeetCache=new WeakMap(),raceRoadCache=new WeakMap();
-function raceMeets(){
- if(world.country)return [];
- let a=raceMeetCache.get(world);if(a)return a;
- a=[];const rand=randomStream(world.seed^0xa743f0);
+function raceMeets(m=world){
+ if(m.country)return [];
+ let a=raceMeetCache.get(m);if(a)return a;
+ a=[];const rand=randomStream(m.seed^0xa743f0);
  for(let city=0;city<cities.length;city++){
-  const options=world.roads.filter(e=>e.city===city&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.site&&e.width>=7.5&&e.zone!==5&&e.run>=74).map(e=>{
+  const options=m.roads.filter(e=>e.city===city&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.site&&e.width>=7.5&&e.zone!==5&&e.run>=74).map(e=>{
    const mid=e.lo+e.run*.54,b=sampleRoad(e,e.id,mid),q=sampleRoad(e,e.id,mid-20),z=sampleRoad(e,e.id,mid+20);
    return {e,mid,score:Math.min(180,e.run)-Math.abs(wrap(q.a-z.a))*150-Math.abs(q.y-z.y)*12+rand()*18}
   }).sort((a,b)=>b.score-a.score);
   for(let k=0;k<PRraceRanks.length;k++){
    const item=options[k];if(!item)continue;
-   const r=PRraceRanks[k],e=item.e,h=e.id,s=item.mid,center=roadPoint(h,s),left=world.ways[h].len-s;
-   const pool=PRcars.filter(x=>r.cats.includes(x.cat)),prize=pool[(world.seed+city*17+k*53)%pool.length];
+   const r=PRraceRanks[k],e=item.e,h=e.id,s=item.mid,center=sampleRoad(e,h,s),left=m.ways[h].len-s;
+   const pool=PRcars.filter(x=>r.cats.includes(x.cat)),prize=pool[(m.seed+city*17+k*53)%pool.length];
    const id=city*6+k,who=PRdrivers[(city+k)%PRdrivers.length];
    a.push({...r,id,k,city,zone:e.zone,h,s,left,center,prize,who,level:12+city*7+k*3,title:cities[city][1]+' '+r.name});
   }
  }
- raceMeetCache.set(world,a);raceRoadCache.set(world,new Map(a.map(r=>[r.h,r])));return a
+ raceMeetCache.set(m,a);raceRoadCache.set(m,new Map(a.map(r=>[r.h,r])));return a
 }
 function raceMeeting(id){return prActiveCircuits().find(v=>v.id===id)||raceMeets().find(v=>v.id===id)}
 function raceCat(car){
@@ -23135,6 +23135,11 @@ function civicStateAtDisk(freightTransaction){
  const baseCash=Number.isSafeInteger(raw.cash)?raw.cash:civicBaseCash;
  const localDelta=save.cash-civicBaseCash;
  const mergedSocial={...raw.social,...save.social};
+ // A same-save tab keeps the first organizer chosen for that promotion.
+ for(const r of prRoadMailCatalog){
+  const k=prRoadMailRankKey(r.k);
+  if(raw.social?.[k]===r.id)mergedSocial[k]=r.id
+ }
  // A stale same-save tab cannot make a read or already announced invitation new again.
  for(const r of prMailCourses())for(const k of [prMailKey(r),prMailCue(r)])
   if(raw.social?.[k]===2||save.social[k]===2)mergedSocial[k]=2;
@@ -26070,16 +26075,23 @@ function prMusicPhone(){
   if(ev.detail===0)same?.focus({preventScroll:true});inner.scrollTop=scroll;
  });
 }
-// Circuit mail uses stable organizer/event ids. Both channels read this save slot's inbox.
-const prMailKey=r=>'prCircuitMail:'+r.id;
+// Mail keys are stable across seeds. Road organizers send one letter per
+// newly reached licence rank; the always-open D cups and casual tours do not.
+const prRoadMailRankKey=k=>'prRoadMailRank:'+k;
+const prRoadMailCatalog=cities.flatMap((town,city)=>PRraceRanks.flatMap((r,k)=>k&&!r.street?
+ [{...r,roadInvite:true,k,city,id:city*PRraceRanks.length+k,title:town[1]+' '+r.name}]:[]));
+const prMailKey=r=>(r.roadInvite?'prRoadMail:':'prCircuitMail:')+r.id;
 const prMailCue=r=>prMailKey(r)+':arrival';
-const prMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits)];
+const prCircuitMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits)];
+const prMailCourses=()=>[...prCircuitMailCourses(),...prRoadMailCatalog];
 function prMailArchive(){
- for(const r of prMailCourses())if(prRaceGate(r,save)&&save.social[prMailKey(r)]!==1)save.social[prMailKey(r)]=2;
+ // Keep legacy circuit history. Do not manufacture promotion mail for old saves.
+ for(const r of prCircuitMailCourses())if(prRaceGate(r,save)&&save.social[prMailKey(r)]!==1)save.social[prMailKey(r)]=2;
  prMailPending=prMailQueued().length>0
 }
 function prMailList(){
- return prMailCourses().filter(r=>save.social[prMailKey(r)]===1||save.social[prMailKey(r)]===2);
+ return prMailCourses().filter(r=>(!r.roadInvite||save.social[prRoadMailRankKey(r.k)]===r.id)&&
+  (save.social[prMailKey(r)]===1||save.social[prMailKey(r)]===2));
 }
 const prMailUnread=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1).length;
 // An unread letter and its one-time arrival cue have separate lifetimes.
@@ -26088,13 +26100,19 @@ let prMailPending=false,prMailSpot=null,prMailSpotTimer=0;
 function prMailRecord(g){
  const d=g.done;
  if(!g.meeting||g.meeting.street||!d?.xp)return;
- const previous=prRaceRank({prRaceXP:Math.max(0,save.prRaceXP-d.xp)});
- for(const r of prMailCourses()){
-  const key=prMailKey(r);
-  if(previous<prRaceRequirement(r)&&prRaceGate(r,save)&&!save.social[key]){
-   save.social[key]=1;save.social[prMailCue(r)]=1;prMailPending=true
-  }
- }
+ const previous=prRaceRank({prRaceXP:Math.max(0,save.prRaceXP-d.xp)}),rank=prRaceRank(save);
+ function arrival(r){save.social[prMailKey(r)]=1;save.social[prMailCue(r)]=1;prMailPending=true}
+ for(const r of prCircuitMailCourses())if(previous<prRaceRequirement(r)&&prRaceGate(r,save)&&!save.social[prMailKey(r)])arrival(r);
+ const once=prRoadMailRankKey(rank);
+ if(rank<=previous||!rank||save.social[once])return;
+ const base=prPriorRaceWorld||world,m=base.country?prWorlds.world:base;
+ const city=base.country?0:g.meeting.city;
+ const passport=prCivicCanTravel(save);
+ const candidates=m&&!m.country&&!m.prEventOnly?raceMeets(m).filter(r=>!r.street&&r.k===rank&&
+  (passport||cities[r.city][0]===cities[0][0])):[];
+ const meeting=candidates.find(r=>r.city===city)||candidates.find(r=>r.city===0)||candidates[0];
+ const letter=meeting&&prRoadMailCatalog.find(r=>r.id===meeting.id);
+ if(letter){save.social[once]=letter.id;arrival(letter)}
 }
 function prMailStopSpot(){
  if(prMailSpotTimer)clearTimeout(prMailSpotTimer);prMailSpotTimer=0;
@@ -26156,9 +26174,12 @@ function prMailRead(id){
  saveNow();
  const abroad=r.country||cities[r.city][0]!==cities[0][0];
  const note=abroad&&!prCivicCanTravel(save)?'<br>出走にはパスポートが必要です。':'';
- const available=prActiveCircuits().some(x=>x.id===id);
- const body='<article class="prRaceLetter">'+prRaceMailHeading('正式招待状','差出人：'+phTxt(prMailOrganizer(r)))+'<div class="prRaceMailCopy"><h3>'+phTxt(r.title)+'</h3><div class="prRaceMailRule">ドライバー '+phTxt(PRrankName[prRaceRequirement(r)])+' 以上の方を、公式競技にご招待します。'+note+'</div>'+
-  (available?phBtn('app.events','GRIDで開催情報を見る','phGo'):'<small>開催地域の公式イベントからエントリーできます。</small>')+'</div></article>';
+ const available=!r.roadInvite&&prActiveCircuits().some(x=>x.id===id);
+ const road=r.roadInvite&&!world.country&&!world.prEventOnly&&raceMeets().some(x=>x.id===id);
+ const venue=r.roadInvite?'<br>公道開催です。出走受付は現地で行います。':'';
+ const action=road?phBtn('raceInfo.'+id,'GRIDのイベント詳細を見る','phGo'):available?
+  phBtn('app.events','GRIDで開催情報を見る','phGo'):'<small>開催地域の公式イベントからエントリーできます。</small>';
+ const body='<article class="prRaceLetter">'+prRaceMailHeading('正式招待状','差出人：'+phTxt(prMailOrganizer(r)))+'<div class="prRaceMailCopy"><h3>'+phTxt(r.title)+'</h3><div class="prRaceMailRule">ドライバー '+phTxt(PRrankName[prRaceRequirement(r)])+' 以上の方を、公式競技にご招待します。'+venue+note+'</div>'+action+'</div></article>';
  phShell(body,'レース便','mailBack')
 }
 
@@ -28392,11 +28413,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.5';
+  document.title='ポケットラリー WORLD 2.11.6';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.5',button=el('worldUpdate');
+   const here='2.11.6',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -9127,6 +9127,8 @@ const names={delivery:['ベーカリーで集荷','お店へ配達'],taxi:['お�
 function event(g,kind,msg='',value=0){g.events.push({kind,msg,value})}
 const PRbusPilotNames=['始発停留所：2人乗車','途中停留所：1人降車・2人乗車','終点停留所：3人降車'];
 const prBusPilotTitle='予約乗合バス・3停留所の試験便';
+const prBusLeaseTitle='一便だけ残る',prBusLeasePay=540;
+const prBusLeaseModel=()=>PRcars.find(x=>x.id===1117&&x.shape==='bus'&&x.country==='JP');
 const prRegularTaxiTitle='真砂 澪の送迎';
 function prRegularTaxiChoices(g){
  const p=g.p,city=world.nodes[p.i].city;
@@ -9226,7 +9228,8 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  const h=world.starts[zone],w=world.ways[h];
  const left=w.len-world.nodes[w.from].r;
  const p=origin?driver(origin.h,origin.left,origin.lane):driver(h,Math.min(left,Math.max(86,left*.82)));
- const m=jobs[mode],car=save.cars[save.n],s=tune(car);
+ const loan=mode==='taxi'&&busTrial==='lease'?prBusLeaseModel():null;
+ const m=jobs[mode],car=loan?prCar(loan.id):save.cars[save.n],s=tune(car);
  p.prCivicWallet=save;
  if(origin)p.aim=origin.aim;
  if(origin?.free){p.free={...origin.free,rate:0,tech:0,slip:0,contact:0};p.cross=origin.cross}
@@ -9235,7 +9238,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
   wait:0,stage:0,goal:null,goals:[],stars:save.stars,progress:0,combo:0,chain:0,earned:0,done:null,count:0,
   traffic:[],out:0,road:district(p),drifts:0,passed:0,gap:38,track:[],rival:null};
  g.encounter=save.encounter;g.encounterTimer=20;
- if(busTrial&&mode==='taxi'&&s.body==='bus'){g.prBusPilot=true;g.prBusRiders=0}
+ if(busTrial&&mode==='taxi'&&s.body==='bus'){g.prBusPilot=true;g.prBusRiders=0;if(loan)g.prBusLease=true}
  if(regularTaxi&&mode==='taxi'&&s.body!=='bus')g.prRegularTaxi={};
  const sampler=missionSampler(g),target=sampler.target;
  Object.defineProperty(g,'prWallet',{value:save});
@@ -9258,7 +9261,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  if(mode==='escape'){g.clock=32;g.gap=50+Math.max(0,28-s.accel)*1.3}
  g.goal=g.goals[0]||null;
  if(mode==='chase')g.goal=p.i;
- g.title=g.prBusPilot?prBusPilotTitle:g.prRegularTaxi?prRegularTaxiTitle:m[0];
+ g.title=g.prBusLease?prBusLeaseTitle:g.prBusPilot?prBusPilotTitle:g.prRegularTaxi?prRegularTaxiTitle:m[0];
  g.prLaneTrialSession=PR_LANE_PILOT&&!!prTrialWorlds.get(world)?.length;
  const start=pose(p);
  // Separate traffic from gameplay RNG; restarting the same city starts
@@ -9896,6 +9899,7 @@ function finish(g,win,reason){
  const rank=!win?0:g.quality>=90&&g.hurt===0?3:g.quality>=65&&g.hurt<=2?2:1;
  const b=g.s.body,bonus=g.mode==='taxi'&&b==='bus'||g.mode==='delivery'&&b==='truck'?1.5:g.mode==='delivery'&&b==='pickup'?1.25:1;
  const districtBonus=g.rolling&&g.duel.kazami&&g.duel.fixed==null&&g.prWallet.social[prKazamiWin(PRkazami[2])]===1?1.12:g.rolling&&g.duel.winter&&g.duel.fixed==null&&prWinterKing(g.prWallet)?1.15:g.rolling&&g.duel.za&&g.duel.fixed==null&&prZaKing(g.prWallet)?1.18:g.rolling&&g.duel.lib&&g.duel.fixed==null&&prLibKing(g.prWallet)?1.16:g.rolling&&g.duel.show&&g.duel.fixed==null&&prShowKing(g.prWallet)?1.17:g.rolling&&g.duel.fixed==null&&g.duel.atlasLocal?(PRatlas.find(a=>a.key===g.duel.atlasLocal&&prAtlasKing(g.prWallet,a))?.boost||1):1;
+ if(g.prBusLease){g.done={win,reason,reward:0,rank};event(g,win?'finish':'fail',reason);return}
  const reward=win&&(!g.rolling||g.duel.fixed==null)?(g.prRegularTaxi?.choice===1?180:0)+Math.round((jobs[g.mode][2]*bonus+rank*60)*(1+g.quality/100)*.5*(g.rolling?1+.045*(g.duel.difficulty-1):1)*districtBonus):0;
  if(!g.prRegularTaxi)g.earned+=reward;
  const xp=g.rolling&&win?prRaceEarn(g.prWallet,true,45):0;
@@ -9912,7 +9916,7 @@ function visit(g){
  }
  if(g.prBusPilot){
   g.prBusRiders=[2,3,0][g.stage];g.stage++;
-  if(g.stage===g.goals.length){finish(g,true,'試験便の送迎完了');return}
+  if(g.stage===g.goals.length){finish(g,true,g.prBusLease?'終点で最後のお客さんを降ろしました':'試験便の送迎完了');return}
   g.goal=g.goals[g.stage];g.key='';
   event(g,'pickup',g.stage===1?'2人乗車 ・ 次は途中停留所':'1人降車・2人乗車 ・ 車内3人');
   return
@@ -24132,6 +24136,7 @@ function civicStateAtDisk(freightTransaction){
   if(raw.social?.[k]===2||save.social[k]===2)mergedSocial[k]=2;
  prFreightSerialMerge(raw.social,save.social,mergedSocial,freightTransaction);
  if(raw.social?.prTaxiMasagoDone)mergedSocial.prTaxiMasagoDone=1;
+ if(raw.social?.prBusLeasePaid)mergedSocial.prBusLeasePaid=1;
  if(raw.social?.prTaxiStandardWins||save.social?.prTaxiStandardWins)
   mergedSocial.prTaxiStandardWins=Math.min(2,Math.max(Number(raw.social?.prTaxiStandardWins)||0,Number(save.social?.prTaxiStandardWins)||0));
 
@@ -25081,7 +25086,7 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false){
  }
  if(previousWorld!==world){stoppedAt=null;previousWorld=world}
  else if(g)stoppedAt=g.p;
- const resumeTrip=circuitTrip||(mode==='free'&&previousWorld===world&&g?.rolling&&g.duel?.trip);
+ const resumeTrip=circuitTrip||(mode==='free'&&previousWorld===world&&(g?.prBusLeaseOrigin||g?.rolling&&g.duel?.trip));
  g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,stoppedAt?district(stoppedAt):0,stoppedAt,busTrial,regularTaxi)):null;
  if(opening&&g?.launch){g.s=tune(g.car);g.launch.phase='turn';g.launch.t=0;openingPreview=null;cameraView=0}
  if(g&&resumeTrip){
@@ -25191,6 +25196,7 @@ async function prRegularTaxiSettle(game){
 }
 function results(){
  if(panel==='prDialogue'||panel==='result')return;
+ if(g?.prBusLease){prBusLeaseResult(g);return}
  if(g?.prRegularTaxi&&g.done.win&&!g.done.taxiSettled){if(panel!=='regularTaxiSettle')prRegularTaxiSettle(g);return}
  prMailRecord(g);
  const r=g.done,m=g.mode,sec=+(g.rolling?g.time-g.duel.start:g.time).toFixed(2);
@@ -25889,6 +25895,71 @@ function prRegularTaxiChooseMenu(){
   btn('continue','依頼を取りやめる','action wide'),'slim');
 }
 
+function prBusLeaseEligible(){
+ return !!g&&!world.country&&prFreightAobaRoad(world.ways[g.p.h].road)&&g.mode==='free'&&g.p.v<=.2&&
+  !g.prTask&&!g.meeting&&!g.rolling&&!g.prFreight&&!g.done&&!g.parked&&!g.p.lot&&!g.launch&&!g.p.arc&&!g.p.cross&&
+  !prFreightPending(save.social)&&!save.social.prBusLeasePaid&&!!prBusLeaseModel()
+}
+function prBusLeaseBrief(){
+ if(panel!=='brief'||pending!=='taxi'||!prBusLeaseEligible())return;
+ const game=g;
+ prAfterSpeech([['配車係・宮原','「この時間の便、いつもの席を待ってる人がいる。車は用意したから、今日は終点まで頼める？」']],()=>{
+  if(g!==game)return;
+  sheet('busLeaseBrief',prBusLeaseTitle,'<p>小型低床バスを今回だけ無償で貸与します。始発・途中・終点の停留所では停止し、乗り降りが終わってから安全に発進してください。</p>'+
+   '<p>終点まで送迎を終えると <b>'+prBusLeasePay+' C</b>（初回のみ）。終了時は貸与車を返し、元の愛車とナビに戻ります。途中終了・再読み込みでは試験便の進行を保存しません。</p>'+
+   btn('busLeaseStart','貸与バスで出発','action gold wide')+prWorkListBack(),'slim');
+ },{last:'運行条件を見る'})
+}
+function prBusLeaseBegin(debug=false){
+ if(debug?!prDebugDisk:panel!=='busLeaseBrief'||!prBusLeaseEligible()||!prLocksAvailable())return false;
+ const origin={goal:g.goal,via:g.via,finishRoad:g.finishRoad,destinationName:g.destinationName,prPropertyGoal:g.prPropertyGoal||null};
+ start('taxi',false,'lease');
+ if(!g?.prBusLease)return false;
+ g.prBusLeaseOrigin=origin;g.encounter=0;return true
+}
+function prBusLeaseRetry(){
+ if(!g?.prBusLease||g.done?.win)return;
+ const back=g.prBusLeaseOrigin;
+ start('taxi',false,'lease');
+ if(g.prBusLease){g.prBusLeaseOrigin=back;g.encounter=0}
+}
+function prBusLeaseCancel(){
+ if(!g?.prBusLease||panel!=='pause'||g.done)return;
+ sheet('busLeaseCancel','試験便を取りやめますか？','<p>貸与バスを返し、元の愛車とナビに戻ります。今回の報酬は発生しません。</p>'+
+  btn('busLeaseGiveUp','貸与バスを返して終了','action wide')+btn('close','試験便を続ける','action gold wide'),'slim')
+}
+async function prBusLeaseSettle(game){
+ const r=game.done;if(r.leaseSettled||r.leaseSaving||!r.win||game.stage!==game.goals.length)return;
+ r.leaseSaving=true;
+ try{
+  if(!prLocksAvailable())throw Error('no lock');
+  await prLock(civicKey(save.lotSeed),()=>{
+   if(g!==game)return;
+   const next=civicStateAtDisk();if(!next)throw Error('slot changed');
+   const social=next.settled.social,award=social.prBusLeasePaid?0:prBusLeasePay;
+   if(award){
+    social.prBusLeasePaid=1;next.settled.cash+=award;
+    const {prCivic,...main}=save;main.cash=next.settled.cash;main.social=social;
+    prStorage().setItem(storage,JSON.stringify(main));
+   }
+   civicAdopt(next.settled,next.record);civicBound=true;
+   r.reward=award;game.earned+=award;r.leaseSettled=true;if(!award)r.reason='この試験便は精算済みです';
+  });
+  if(g===game&&r.leaseSettled){money();results()}
+ }catch(_){
+  if(g===game)sheet('busLeaseSettle','試験便の精算待ち','<p>報酬を保存できませんでした。</p>'+btn('busLeaseSettle','精算を再試行','action gold wide')+btn('continue','精算せず街へ戻る','action wide'),'slim');
+ }finally{r.leaseSaving=false}
+}
+function prBusLeaseResult(game){
+ const r=game.done;
+ if(r.win&&!r.leaseSettled){if(panel!=='busLeaseSettle')prBusLeaseSettle(game);return}
+ saveNow();
+ prAfterSpeech(r.win&&r.reward?[['配車係・宮原','「最後の停留所まで乗ったのか。運行票はここに置いて。次の人に道が分かるように」']]:[],()=>{
+  sheet('result',r.win?'試験便の運行終了':'試験便を終了', '<h3>'+r.reason+'</h3><p>停留所 '+game.stage+' / '+game.goals.length+' ・ 報酬 <b>'+r.reward+' C</b></p>'+
+   '<p>貸与バスを返し、元の愛車とナビに戻ります。</p>'+btn('continue','貸与バスを返して街へ戻る','action gold wide'),'slim')
+ })
+}
+
 function prBusPilotEligible(){
  return tune(save.cars[save.n]).body==='bus'&&!prFreightPending(save.social)&&
  (!g||g.mode==='free'&&!g.prFreight&&!g.prTask&&!g.meeting&&!g.rolling&&!g.done&&!g.parked&&!g.p.lot)
@@ -25901,6 +25972,7 @@ function brief(m,work=false){
   '<p class="blue">'+carName(car)+'　'+fleet[carId(car)][8]+'</p><div class="small">'+badgeInfo(car)+'</div>'+
   (g&&g.mode!=='free'&&!g.done?'<p>開始すると現在のミッションは終了します。</p>':'')+
   (m==='taxi'&&prRegularTaxiEligible()?'<div class="phCard"><b>常連・真砂 澪｜'+(work?'映画館まで送迎':'看板を届けたい')+'</b><small><span data-pr-say>「前にも駅まで乗せてもらいました。今日は閉館する映画館で、古い看板を送り出すんです。迎えに来てくれませんか」</span></small>'+btn('regularTaxi','真砂さんを迎えに行く','phBtn phGo')+'</div>':'')+
+  (m==='taxi'&&prBusLeaseEligible()&&prLocksAvailable()?'<div class="phCard"><b>青葉の路線バス試験便</b><small>小型低床バスを無償貸与。バスを持っていなくても乗務できます。</small>'+btn('busLease','貸与の試験便を見る','phBtn phGo')+'</div>':'')+
   (m==='taxi'&&prBusPilotEligible()?'<div class="phCard"><b>配車係・宮原｜'+(work?'始発・途中・終点で乗客を運ぶ':prBusPilotTitle)+'</b><small><span data-pr-say>「途中の停留所にも、乗る人と降りる人がいます。車内を確かめてから発車してください」</span></small><small>所有しているバスで、始発 → 途中 → 終点の順に走ります。赤信号や急操作は従来の送迎と同じ評価です。</small>'+btn('busPilot',work?'3停留所を運行する':'3停留所の試験便を始める','phBtn phGo')+'</div>':'')+
   '<div class="grid2" style="margin-top:15px">'+(work?prWorkListBack(''):btn('jobs','一覧へ'))+btn('go','スタート '+ico('go'),'action gold')+'</div>','slim');
 }
@@ -26196,6 +26268,7 @@ function pause(){
  sheet('pause','一時停止','<h3>'+g.title+'　'+areaName(g.p)+'</h3><p>走行距離 '+Math.floor(g.p.dist)+' m　獲得 '+g.earned+' C</p>'+
  btn('close','運転に戻る','action gold wide')+'<div class="grid2">'+btn('phone','スマホ')+btn('jobs','ミッション')+btn('help','運転ガイド')+btn('map','全体地図')+btn('again','リスタート')+btn('home','タイトルへ')+'</div>'+
  (g.prRoadStage?btn('zaStageLeave','棄権して元の道に戻る','action wide'):'')+
+ (g.prBusLease&&!g.done?btn('busLeaseCancel','試験便を取りやめる','action wide'):'')+
  btn('photo','カメラモード','action wide')+btn('prefs','オプション','action wide')+audioButtons()+'<div class="sub">'+(persistent?'車両・装備・コイン・記録は端末に自動保存':'保存できないため、今回のみ有効です')+'</div>','slim');
 }
 const metresLabel=n=>n>=1000?(n/1000).toFixed(2)+' km':Math.ceil(n)+' m';
@@ -29269,6 +29342,7 @@ function prDebugCatalog(){
  for(const [k,c] of Object.entries(prCountries))push({key:'rolling:'+k,title:c.name+'・路上で挑まれる',group:'rolling',country:k,city:0});
  for(const [k,v] of Object.entries(jobs))if(k!=='free')push({key:'job:'+k,title:v[0],group:k==='delivery'?'delivery':'mission',country:'world',city:0,job:k});
  push({key:'job:bus',title:prBusPilotTitle,group:'mission',country:'world',city:0,job:'taxi',bus:true});
+ push({key:'job:busLease',title:'青葉の貸与バス：'+prBusLeaseTitle,group:'mission',country:'world',city:0,job:'taxi',busLease:true});
  push({key:'job:regular',title:prRegularTaxiTitle,group:'mission',country:'world',city:0,job:'taxi',taxi:true});
  [1,2,3,4].forEach((v)=>push({key:'freight:'+v,title:['地区内正規便：最後の部品','国内正規便：'+prFreightThrough,'国際正規便：'+prFreightIntl,'地区内冷蔵便：'+prFreightCold][v-1],group:'delivery',country:'world',city:v===3?3:0,freight:v}));
  const ground=prDebugWorld();
@@ -29296,6 +29370,7 @@ function prDebugVehicleOK(row,o){
  if(!o)return false;
  if(row.freight)return o.prid===prFreightLoanCatalog(row.freight)?.id;
  if(row.r&&['course','official','street'].includes(row.group))return prRaceVehicle(row.r,o);
+ if(row.busLease)return o.prid===prBusLeaseModel()?.id;
  if(row.bus)return tune(o).body==='bus';
  if(row.taxi)return tune(o).body!=='bus';
  if(row.atlas)return prAtlasGear(o,row.atlas,row.i);
@@ -29306,12 +29381,12 @@ function prDebugVehicleOK(row,o){
 function prDebugVehicles(row){
  const id=row.freight?'freight:'+row.freight:row.r&&['course','official','street'].includes(row.group)?
   'race:'+(row.r.bike?(row.r.trail?'trail':'bike'):prRaceCategories(row.r).join(',')):
-  row.bus?'bus':row.taxi?'taxi':row.set==='winter'||row.atlas?.country==='ru'?'winter':
+  row.busLease?'busLease':row.bus?'bus':row.taxi?'taxi':row.set==='winter'||row.atlas?.country==='ru'?'winter':
   (row.set==='za'||row.atlas?.key==='veld')&&row.i===2?'allterrain':'open';
  if(prDebugMakes.has(id))return prDebugMakes.get(id);
- const catalog=row.freight?[prFreightLoanCatalog(row.freight)]:PRcars;
+ const catalog=row.freight?[prFreightLoanCatalog(row.freight)]:row.busLease?[prBusLeaseModel()]:PRcars;
  const profiles=catalog.filter(Boolean).map(x=>({kind:'catalog',id:x.id,key:'c'+x.id,label:row.freight===4?'小型保冷車（冷蔵設定）':x.make+' '+x.name}));
- if(!row.freight)fleet.forEach((x,i)=>profiles.push({kind:'fleet',id:i,key:'f'+i,label:carName(defaults(i))+'（標準車）'}));
+ if(!row.freight&&!row.busLease)fleet.forEach((x,i)=>profiles.push({kind:'fleet',id:i,key:'f'+i,label:carName(defaults(i))+'（標準車）'}));
  const list=profiles.filter(x=>prDebugVehicleOK(row,prDebugCar(x,row)));
  prDebugMakes.set(id,list);return list
 }
@@ -29458,7 +29533,9 @@ async function prDebugStart(row,key){
   }else if(row.job){
    if(row.taxi){save.social.prTaxiStandardWins=2;if(!prRegularTaxiEligible())throw Error('この送迎の開始条件を満たせませんでした。')}
    if(row.bus&&!prBusPilotEligible())throw Error('試験便には路線バスが必要です。');
-   start(row.job,false,!!row.bus,!!row.taxi);g.encounter=0;
+   if(row.busLease){if(!prBusLeaseBegin(true))throw Error('貸与の試験便を開けませんでした。')}
+   else start(row.job,false,!!row.bus,!!row.taxi);
+   g.encounter=0;
   }else if(row.legs){
    prKazamiTourAction(String(row.ridge));
    if(!prKazamiTourState(g))throw Error('峠の案内を開始できませんでした。');
@@ -29623,11 +29700,17 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    close();event(g,'pickup',i?'正面の搬入口へ':'近い裏手へ');hud(true);break
   }
   case 'busPilot':if(panel==='brief'&&pending==='taxi'&&prBusPilotEligible())start('taxi',false,true);break;
+  case 'busLease':prBusLeaseBrief();break;
+  case 'busLeaseStart':prBusLeaseBegin();break;
+  case 'busLeaseCancel':prBusLeaseCancel();break;
+  case 'busLeaseGiveUp':if(panel==='busLeaseCancel'&&g?.prBusLease)start('free');break;
+  case 'busLeaseSettle':if(panel==='busLeaseSettle'&&g?.prBusLease)prBusLeaseSettle(g);break;
   case 'continue':start('free');break;
   case 'zaStageLeave':
    if(g?.prRoadStage&&!g.done&&panel==='pause')start('free');
    break;
   case 'again':
+   if(g.prBusLease){prBusLeaseRetry();break}
    if(g.meeting){launchRace(g.meeting,true);break}
    if(g.rolling){const id=g.duel.car.prid;start('free');inviteRival(id)}
    else start(g.mode,false,!!g.prBusPilot,!!g.prRegularTaxi&&!g.done?.win);
@@ -30217,11 +30300,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.26';
+  document.title='ポケットラリー WORLD 2.11.27';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.26',button=el('worldUpdate');
+   const here='2.11.27',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

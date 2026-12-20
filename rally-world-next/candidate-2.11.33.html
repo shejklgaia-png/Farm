@@ -1878,7 +1878,7 @@ body:has(#overlay:not([hidden])) #prDebugHud,body:has(#prCamera) #prDebugHud,bod
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="prMidUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;text-align:center;max-width:90vw" role="status">GPU利用不可：標準描画に切り替えました<br>平面表示は描画設定から選べます</div>
+<div id="prUltraUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;text-align:center;max-width:90vw" role="status">GPU利用不可：標準描画に切り替えました<br>平面表示は描画設定から選べます</div>
 <div id="prDriveFatigueShade" aria-hidden="true"></div>
 <div id="safe">
  <header id="top">
@@ -5262,7 +5262,7 @@ function bake(mesh,angle,pitch,size,live,pose){
 }
 
 function masterId(x){return x.exige>=0?2:({'ジムニーJA11':0,'GT-R-R34':1,'787B':3,'エルガ初代':4,'プロフィア':5}[x.name]??6)}
-const meshes=new Map(),upperCarMeshes=new Map(),images=new Map();let bytes=0;
+const meshes=new Map(),images=new Map();let bytes=0;
 const old=['GT-R-R34','アルト','エルフ','ポンプ 消防','ハイメディック 救急','ビート','エルガ初代','クラウン 警察','ジムニーJA11','キッチンカー 架装','クラウンコンフォート タクシー','ハイラックス','カムロード','ダンプ 架装','清掃 公共'].map(n=>PRcars.find(x=>x.name===n)||PRcars.find(x=>x.name.includes(n))||PRcars[0]);
 const mob=PRcars.filter(x=>[1,7,8,10,11,12,13,14,15,16,17,18,19,29,30,31,33].includes(x.cat));
 function traffic(m){
@@ -5273,47 +5273,22 @@ function traffic(m){
  const x=mob[(m.id*137+(m.prRoad||0)*53+61)%mob.length];return {prid:x.id,body:fleet[PRbody[x.shape]??0][0],paint:m.paint,stripe:2}
 }
 let roadCanvas;
-function upperAuthoredExige(o,x){
- return x.exige===1&&o.stripe===2&&(o.wing===1||o.wing===2)&&!o.intake&&!o.roof&&[0,1,2].includes(o.wheels||0)
-}
-function upperCarMesh(o,x,phase,compact){
- const authored=upperAuthoredExige(o,x);
- const detail=authored?(compact?2:1):3;
- const key=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,!!o.brake,detail].join();
- let mesh=upperCarMeshes.get(key);
- if(mesh)upperCarMeshes.delete(key);else{
-  mesh=build(masterId(x),2,0,o,x,phase,detail);
-  mesh.assetTier='upper';mesh.upperSource=authored?'sculpted-exige':'procedural-detailed';
-  prAuditRenderAssets('upper-car-mesh-build');
-  if(upperCarMeshes.size>=24)upperCarMeshes.delete(upperCarMeshes.keys().next().value)
- }
- upperCarMeshes.set(key,mesh);
- return mesh
-}
 function pic(o,a,p,size,q,live){
  let x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
  let phase=(o.roof===4&&Math.floor((o.t||0)*4)%2)||0;
  const roll=live?0:Math.round((o.prVisRoll||0)*30)/30,nose=live?0:Math.round((o.prVisNose||0)*40)/40;
- const upper=!!window.prMiddleActive?.();
- const middle=upper&&upperAuthoredExige(o,x);
- const upperFinish=!!(upper&&live?.direct&&x.exige===1);
- const compact=!!(middle&&live&&(live.lens/live.O.d)*(1.72+1.4*Math.abs(Math.sin(a)))<205);
  let mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,q,!!o.brake,false,false].join(),key=[mk,size,a,p].join();
  if(roll||nose)key+=','+roll+','+nose;
- let im=!upper&&!live&&images.get(key);
+ let im=!live&&images.get(key);
  if(im)images.delete(key);else{
-  let mesh;
-  if(upper)mesh=upperCarMesh(o,x,phase,compact);else{
-   prAuditRenderAssets('legacy-car-mesh-read');
-   mesh=meshes.get(mk);
-   if(mesh)meshes.delete(mk);else{
-    mesh=build(masterId(x),q,0,o,x,phase,false);
-    prAuditRenderAssets('legacy-car-mesh-build');
-    if(meshes.size>=38)meshes.delete(meshes.keys().next().value)
-   }
-   meshes.set(mk,mesh);
+  prAuditRenderAssets('legacy-car-mesh-read');
+  let mesh=meshes.get(mk);
+  if(mesh)meshes.delete(mk);else{
+   mesh=build(masterId(x),q,0,o,x,phase,false);
+   prAuditRenderAssets('legacy-car-mesh-build');
+   if(meshes.size>=38)meshes.delete(meshes.keys().next().value)
   }
-  if(middle)window.PR_MIDDLE_CAR_TRIANGLES=mesh.n;
+  meshes.set(mk,mesh);
   if(live){
    if(!mesh.bounds){
     let width=0,length=0;
@@ -5325,60 +5300,21 @@ function pic(o,a,p,size,q,live){
    }
    // World meshes and display vehicles share a metre scale.
    live.sx=1;
-   live.clearcoat=upperFinish;
-   if(upperFinish){live.pitch=p;live.finishNight=prNight();live.paint=(/^#[0-9a-f]{6}$/i.test(o.paint)?parseInt(o.paint.slice(1),16):0x3455df);}
    live.shadow(mesh.bounds.width||.85,mesh.bounds.length);
    return bake(mesh,a,p,size,live)
   }
   im=bake(mesh,a,p,size,null,roll||nose?[roll,nose]:null);
-  // Menu previews render this mesh at the current angle; never load a baked
-  // previous-mode vehicle pose. Catalog photos themselves are presentation UI.
-  if(upper){prAuditRenderAssets('upper-car-projection');return im}
   prAuditRenderAssets('legacy-car-raster-build');
   while(images.size&&(bytes+im.bytes>4194304||images.size>=170)){let k=images.keys().next().value;bytes-=images.get(k).bytes;images.delete(k)}
   bytes+=im.bytes
  }
  images.set(key,im);return im
 }
-const upperMotoMeshes=new Map();
-function upperMotoMesh(paint){
- if(upperMotoMeshes.has(paint))return upperMotoMeshes.get(paint);
- const tris=[],contacts=[[0,-.78,.355,.191],[0,.84,.355,.191]];
- prUltraMoto(0,0,0,0,0,paint,1,(x,y,z,w,h,l,yaw,pitch,roll,c,alpha,kind)=>{
-  const cs=cos(pitch),sn=sin(pitch),cv=cos(yaw),sv=sin(yaw);
-  const v=(X,Y,Z)=>[x+X*cv+(Y*sn+Z*cs)*sv,y+Y*cs-Z*sn,z-X*sv+(Y*sn+Z*cs)*cv];
-  const tri=(a,b,d,s)=>tris.push(...a,...b,...d,tint(c,s));
-  const face=(a,b,d,e,s)=>{tri(a,b,d,s);tri(a,d,e,s)};
-  if(kind===1){
-   for(let i=0;i<20;i++){
-    const pt=(j,W)=>v(W,h*.5*sin(j*TAU/20),l*.5*cos(j*TAU/20)),j=i+1;
-    const A=pt(i,-w*.5),B=pt(i,w*.5),C=pt(j,w*.5),D=pt(j,-w*.5);
-    face(A,B,C,D,.72+.18*sin((i+.5)*TAU/20));tri(v(-w*.5,0,0),D,A,.97);tri(v(w*.5,0,0),B,C,.88)
-   }
-  }else{
-   const bx=w*.416,bz=l*.416,ring=[[-bx,-l*.5],[bx,-l*.5],[w*.5,-bz],[w*.5,bz],[bx,l*.5],[-bx,l*.5],[-w*.5,bz],[-w*.5,-bz]];
-   const a=ring.map(([fx,fz])=>v(fx,-h*.5,fz)),b=ring.map(([fx,fz])=>v(fx,h*.5,fz));
-   for(let j=0;j<8;j++){const n=(j+1)%8;face(a[j],a[n],b[n],b[j],[.82,.87,.74,.87,.86,.91,.78,.90][j]);
-    if(j>0&&j<7){tri(a[0],a[j],a[n],.74);tri(b[0],b[n],b[j],1.06)}}
-  }
- });
- const mesh={id:6,data:new Float32Array(tris),n:tris.length/10,chassis:tris.length/10,contacts};
- if(upperMotoMeshes.size>=12)upperMotoMeshes.delete(upperMotoMeshes.keys().next().value);
- upperMotoMeshes.set(paint,mesh);prAuditRenderAssets('upper-bike-model');
- return mesh
-}
 function preview(canvas,car,a=2.45,p=.28){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
  c.clearRect(0,0,w,h);
- if(window.prUpperSelected?.()&&!window.prMiddleActive?.()){
-  canvas.dataset.upperPreview='unavailable';
-  c.fillStyle='#ecf0f4';c.font='500 12px system-ui';c.textAlign='center';
-  c.fillText('GPUで3D表示できません',w*.5,h*.53);
-  return
- }
- if(canvas.dataset.upperPreview)delete canvas.dataset.upperPreview;
- if(isBike(car)&&!window.prMiddleActive?.()){vehicle(c,w*.5,h*.88,Math.min(w*.67,h*.86),a,{...car,pitch:p});return}
- const s=clamp(Math.round(Math.min(h,w*.64)),36,202),im=isBike(car)?bake(upperMotoMesh(car.paint),a,p,s):pic(car,a,p,s,w<=104?0:w<180?1:2);
+ if(isBike(car)){vehicle(c,w*.5,h*.88,Math.min(w*.67,h*.86),a,{...car,pitch:p});return}
+ const s=clamp(Math.round(Math.min(h,w*.64)),36,202),im=pic(car,a,p,s,w<=104?0:w<180?1:2);
  const k=Math.min(w*.945/im.w,h*.92/im.h),dw=im.w*k,dh=im.h*k;
  c.save();if(canvas.classList?.contains('model'))c.translate(0,Math.max(0,(h-dh)*.5-1));
  // Keep the contact patch under each tyre when turning the preview.
@@ -5485,13 +5421,11 @@ const fronts=new Map();
 function frontContacts(o){
  if(isBike(o))return [[0,.72,.27,.13]];
  const x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
- const upper=!!window.prMiddleActive?.(),frontKey=upper?['upper',x.id,o.wheels,o.wing,o.stripe,o.intake,o.roof].join(','):x.id;
+ const frontKey=x.id;
  if(fronts.has(frontKey))return fronts.get(frontKey);
  let mesh;
- if(upper)mesh=upperCarMesh(o,x,0,false);else{
-  for(const [key,value] of meshes)if(key.startsWith(x.id+',')){mesh=value;break}
-  if(!mesh)mesh=build(masterId(x),0,0,o,x,0);
- }
+ for(const [key,value] of meshes)if(key.startsWith(x.id+',')){mesh=value;break}
+ if(!mesh)mesh=build(masterId(x),0,0,o,x,0);
  const z=mesh.contacts.reduce((v,point)=>max(v,point[1]),-Infinity);
  const front=mesh.contacts.filter(point=>point[1]>=z-.04);
  if(fronts.size>=48)fronts.delete(fronts.keys().next().value);
@@ -5513,11 +5447,8 @@ function curbBody(o){
 function freightEnvelope(o){
  const x=PRcars[o.prid]||old[carId(o)]||PRcars[0],q=2;
  const mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,0,q,false].join();
- let mesh;
- if(window.prMiddleActive?.())mesh=upperCarMesh(o,x,0,false);else{
-  mesh=meshes.get(mk);
-  if(!mesh){mesh=build(masterId(x),q,0,o,x,0);if(meshes.size>=38)meshes.delete(meshes.keys().next().value);meshes.set(mk,mesh);}
- }
+ let mesh=meshes.get(mk);
+ if(!mesh){mesh=build(masterId(x),q,0,o,x,0);if(meshes.size>=38)meshes.delete(meshes.keys().next().value);meshes.set(mk,mesh);}
  const p=mesh.data;
  let radius=0,lo=0,hi=0;
  for(let i=0;i<p.length;i+=10)for(let j=i;j<i+9;j+=3){
@@ -5913,6 +5844,9 @@ const prCivicBlocked=(p,h)=>{
  const link=world.ways[h].road.link;
  return !!(link&&(p.prTravelFree&&!prTransitRoadOpen(world.ways[h].road)||p.prIntlService&&!prFreightIntlEdge(world.ways[h].road)||p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)&&cities[link[0]][0]!==cities[link[1]][0]))
 };
+// Retired render presets are rewritten once; access to the common GPU
+// renderer and to Standard/Flat is unchanged on every other existing save.
+const prFormerUpper=value=>typeof value==='string'&&['middle','upper','mid','midpoly','middlepoly','upper3d','middle3d','uppergraphics','premium','high','highquality'].includes(value.trim().toLowerCase().replace(/[ _-]+/g,''));
 function profile(data={}){
  const cars=readCollection(data);
  const chosen=data.cars?.[data.n];
@@ -5931,8 +5865,8 @@ function profile(data={}){
   drag:data.buttonDrive!==true&&data.drag===true&&!data.sim&&!data.oneHand,racing:false,hand:data.hand==='left'?'left':'right',
   drawDistance:drawDistancePercent(data.drawDistance),
   resolution:prResolutionPercent(data.resolution),
-  renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
-  graphics:['standard','ultra','flat','middle'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
+  renderer:prFormerUpper(data.graphics)?'direct':['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
+  graphics:prFormerUpper(data.graphics)?'ultra':['standard','ultra','flat'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
   prReflections:data.prReflections!==false,prDecorFx:data.prDecorFx!==false,
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
@@ -15134,61 +15068,6 @@ function makeAssets(){
  res.gates=cities.map(v=>new CityTile(56,16,W).b(1,1,54,14,'#057356').print(v[2],3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W).image());
  return res
 }
-function makeUpperAssets(){
- prAuditRenderAssets('upper-materials');
- const res={walls:[]},plates=new Map();
- streets(res,true);
- if(!prFacadeAssets)prFacadeAssets=res;
- const wall=n=>{
-  let a=walls(n).image();a.flank=walls(n,1).image();a.rear=walls(n,2).image();
-  prAuditRenderAssets('upper-wall-material');return a
- };
- for(let n=0;n<=28;n++)Object.defineProperty(res.walls,n,{configurable:true,get(){
-  const value=wall(n);Object.defineProperty(res.walls,n,{value});return value
- }});
- res.upperDecal=(kind,i=0)=>{
-  const key=kind+':'+i;if(plates.has(key))return plates.get(key);
-  let t;
-  switch(kind){
-   case 'road': {
-    const c=['#e93458','#1698cf','#e95926','#714eca'][i%4];
-    t=new CityTile(10,21,W).b(1,1,8,19,c);
-    const label=['BUS','SEA','ICE','CAR'][i%4];for(let j=0;j<3;j++)t.print(label[j],2+j*6,W);
-    break
-   }
-   case 'route':t=new CityTile(16,12,W).b(1,1,14,10,'#168564').print('EXP',3,W);break;
-   case 'etc':t=new CityTile(56,13,'#251450').b(1,1,54,11,'#9f70ea').b(2,2,52,9,'#693ab0').print('ETC',4,W,8).b(24,3,1,7,W).print('20 KM',4,'#ffe757',29);break;
-   case 'gate':t=new CityTile(56,16,W).b(1,1,54,14,'#057356').print(cities[i]?.[2]??'ROUTE',3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W);break;
-   case 'overpass':t=new CityTile(48,16,W).b(1,1,46,14,['#147c52','#166748','#164993','#1266a6','#1f4f99','#176978'][i]||'#22676a').print(wards[i*9+5]?.[3]??'ROUTE',2,W).b(22,9,3,5,W).l(19,12,23,8,W).l(27,12,23,8,W);break;
-   case 'restsign':t=new CityTile(38,29,'#edf7fb').b(3,3,32,23,'#176b98').print('P',6,'#fff6da',17).print('REST',16,'#fff6da',10);break;
-   case 'clock':t=new CityTile(20,20,'#b49d6b');
-    for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++)if(x*x+y*y<=64)t.p(10+x,10+y,x*x+y*y<45?W:I);
-    t.l(10,10,10,4,I).l(10,10,15,12,I);break;
-   case 'vegas':t=new CityTile(64,12,'#ef407d').b(1,1,62,10,I).print('LAS VEGAS',3,'#ffda99');break;
-   default:{
-    const label=kind==='beacon'?(services[i]?.[2]??'SHOP'):kind==='district'?(wards[i]?.[3]??'LOCAL'):'INFO';
-    t=new CityTile(40,14,W).b(1,1,38,12,kind==='beacon'?(services[i]?.[3]??'#496481'):(wards[i]?.[4]??'#416570')).print(label,4,W);
-   }
-  }
-  const tile=t.image();plates.set(key,tile);prAuditRenderAssets('upper-face-decal');return tile
- };
- return res
-}
-function makeDirectoryAssets(){
- // The phone's illustrations are UI content, never used as a scene model.
- prAuditRenderAssets('directory-illustration-bundle');
- const res=makeUpperAssets();
- const slots=(n,make)=>Array.from({length:n},(_,i)=>i).reduce((a,i)=>{
-  Object.defineProperty(a,i,{configurable:true,get(){
-   const tile=make(i);Object.defineProperty(a,i,{value:tile});return tile
-  }});return a
- },[]);
- res.skies=slots(cities.length,i=>sky(i).image());
- res.plants=slots(11,i=>(i<=5?plant(i):extra(i)).image());
- Object.defineProperty(res,'prParking',{get:()=>res.upperDecal('restsign')});
- Object.defineProperty(res,'prEtc',{get:()=>res.upperDecal('etc')});
- return res
-}
 const black='#0e132a',steel='#627494',blue='#223d6f',ice='#96f5fd',cream='#fff7d0',smoke='#282944';
 function materials(o){
  const col=o.paint||'#ff4056',dark=sh(col,.68),lo=sh(col,.35),hi=lit(col,.37),shine=lit(col,.72),line=o.stripe===1?black:o.stripe===2?null:o.stripe===3?black:W;
@@ -15699,7 +15578,7 @@ function shopRoom(k,city){
  return t.image()
 }
 
-return {makeAssets,makeUpperAssets,makeDirectoryAssets,sidewalkArt,render,shopRoom,skyGradient:()=>sky(0,true).image(),sh,lit}
+return {makeAssets,sidewalkArt,render,shopRoom,skyGradient:()=>sky(0,true).image(),sh,lit}
 })();
 // These short headwater/drain reaches are visual-only continuations of the
 // existing wet rows. No site/road/route/height-field is moved.
@@ -16085,7 +15964,7 @@ const PRGPU = (() => {
  const actorSpriteCache=new Map();
  let actorFxGpuPrimitives=0,actorSpriteGpuDraws=0,actorSpriteUploadBytes=0;
  let pages=[],pageIndex=0,pageSize=0,actorData=new Float32Array(65536),actorUsed=0,commands=[],actorTris=0,actorDraws=0,actorUploaded=0,actorMeshCount=0,lightDraws=0,glows=[];
- let modelCache=new Map(),meshUploadBytes=0,opticScene=null,wetProgram,wetLoc;
+ let modelCache=new Map(),meshUploadBytes=0,opticScene=null;
  let directTimer=null,timerExt=null,timerQueue=[],gpuTimes=[],fenceWaits=[];
  let skyProgram,skyLoc,skySpanProgram,skySpanSize,skySpanVAO,skySpanVBO,skyLut,upperBlankPano,upperBlankLut;
  let skyFrames=new WeakMap(),skyLutWidth=0,skyLutData,skySpans=new Float32Array(4096),skyUsed=0;
@@ -16341,26 +16220,6 @@ const PRGPU = (() => {
    }
    outColor=vec4(c,floor(vLight.y*renderA)/256.);}
   `);
-  wetProgram=makeProgram('#version 300 es\n'+`
-   precision highp float;layout(location=0) in vec2 p;layout(location=1) in vec4 ellipse;layout(location=2) in vec2 light;layout(location=3) in vec3 tint;uniform vec2 size;
-   out vec4 vEllipse;out vec2 vLight;out vec3 vTint;
-   void main(){gl_Position=vec4(2.*p.x/size.x-1.,1.-2.*p.y/size.y,0.,1.);vEllipse=ellipse;vLight=light;vTint=tint;}`,`#version 300 es
-   precision highp float;uniform vec2 size;uniform sampler2D scenDepth;uniform float kmax;uniform vec2 optics;uniform sampler2D wetSurfaceColor;
-   in vec4 vEllipse;in vec2 vLight;in vec3 vTint;out vec4 outColor;${glDepthCode}
-   void main(){
-    ivec2 xy=ivec2(gl_FragCoord.xy);
-    vec4 dep=texelFetch(scenDepth,xy,0);if(mod(floor(dep.r*255.+.5),2.)<.5)discard;
-    vec3 paint=texelFetch(wetSurfaceColor,xy,0).rgb;if(max(paint.r,max(paint.g,paint.b))>.65)discard;
-    float k=sceneK(floor(dep.rgb*255.+.5));if(k<vLight.x*.53||k>vLight.x*3.)discard;
-    vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),v=(p-vEllipse.xy)/vEllipse.zw;
-    float waves=sin(p.y*.236+optics.y*7.1)*.10+sin(p.y*.080-optics.y*2.1)*.11;
-    float u=v.x+waves*(.65+abs(v.y)*.8);
-    float r=1.-dot(vec2(u,v.y),vec2(u,v.y));if(r<=0.)discard;
-    float core=exp(-abs(u)*5.)*pow(max(r,0.),2.0),wide=pow(r,2.8)*.18;
-    float grains=.58+.42*pow(.5+.5*sin(p.y*.38+optics.y*6.9),2.);
-    outColor=vec4(vTint,min(.45,(core*.48+wide)*grains*vLight.y*optics.x));
-   }`);
-  wetLoc=locations(wetProgram,['size','scenDepth','kmax','optics','wetSurfaceColor']);
   beamProgram=makeProgram(fullVS,`#version 300 es
   precision highp float;uniform sampler2D scenDepth;uniform float kmax;uniform vec2 size;uniform vec4 camera;uniform vec4 focus;uniform vec2 opts;uniform vec4 lowCone;uniform int conePortal;uniform sampler2D conePortalMask;out vec4 outColor;${glDepthCode}
   // The two lamp axes pitch down by 7 degrees. Perpendicular distance
@@ -16607,33 +16466,6 @@ const PRGPU = (() => {
   glows.push([x,y,spread,height,k,-lum*power,(tint&255)/255,(tint>>>8&255)/255,(tint>>>16&255)/255,rx,ry]);
  }
  function lightFinish(beam,optics=null,coneProjection=null,coneMask=null){
-  if(optics?.reflect&&optics.wet&&optics.lamps.length){
-   const wet=optics.wet,src=optics.lamps,rect=new Float32Array(src.length*66);let n=0,C=0;
-   for(const L of src){
-    const {screen:q,ground:g,color:col,power:v}=L;
-    if(!q||!g||q.d>105||q.d<2)continue;
-    const h=(g.y-q.y),w=Math.max(2,Math.min(25,q.k*(L.power>.7?.72:.57)));
-    const vX=(q.x-W*.5)*.022;
-    const x=q.x-vX,y=g.y+Math.max(.2,h*.55),rx=w+Math.min(12,Math.abs(vX)),ry=Math.max(6,Math.min(H*.35,Math.abs(h)*1.10+q.k*.56));
-    if(x+rx<0||x-rx>W||y+ry<0||y-ry>H)continue;
-    const rgb=[col&255,col>>>8&255,col>>>16&255];
-    for(const [u,w] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
-     rect[n++]=x+u*rx;rect[n++]=y+w*ry;
-     rect[n++]=x;rect[n++]=y;rect[n++]=rx;rect[n++]=ry;rect[n++]=q.k;rect[n++]=v;
-     for(const c of rgb)rect[n++]=c/255;
-    }
-    C++;
-   }
-   if(C){
-    gl.useProgram(wetProgram);gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);gl.bufferData(gl.ARRAY_BUFFER,rect.subarray(0,n),gl.STREAM_DRAW);
-    gl.uniform2f(wetLoc.size,W,H);gl.uniform2f(wetLoc.optics,wet,optics.time||0);bindDepth(wetLoc);
-    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,col);gl.uniform1i(wetLoc.wetSurfaceColor,3);gl.activeTexture(gl.TEXTURE0);
-    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,C*6);
-    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);lightDraws++;
-    const met=window.PR_V5_METRICS;
-    met.wetSources=C;met.reflectionDraws++;met.wetLampBytes=n*4;
-   }
-  }
   if(glows.length){const data=new Float32Array(glows.length*6*11);let n=0;
    for(const g of glows){
     const rx=g[9]??g[2],ry=g[10]??g[3],payload=g.length>9?g.slice(0,9):g;
@@ -17605,8 +17437,8 @@ const PRStreetSet=(()=>{
 
 const drawCity = (function () {
  const {abs, max, min, floor, ceil, sin, cos, PI} = Math, TAU=2*PI;
- let assets,legacyAssets,upperAssets,directoryAssets;
- const resolveSceneAssets=upper=>upper?(upperAssets??=pixels16.makeUpperAssets()):(legacyAssets??=pixels16.makeAssets());
+ let assets,legacyAssets;
+ const resolveSceneAssets=()=>legacyAssets??=pixels16.makeAssets();
  // Cross sections follow the measured driving line. Land, road paint and
  // shoulders are stored once per generated town, independent of the camera.
  let town=null;
@@ -17746,11 +17578,11 @@ const drawCity = (function () {
   if(task)prepare(task.id,false)
  }
  // Read-only bridge to existing scene assets for the eight currently visible offline directory cards.
- phDirectoryArt=()=>window.prUpperSelected?.()?(directoryAssets??=pixels16.makeDirectoryAssets()):resolveSceneAssets(false);
+ phDirectoryArt=resolveSceneAssets;
  // Resolve a landmark's actual generated approach only after the user selects it.
  // A one-off scan never keeps a distant city's geometry in the renderer.
  prSightRoad=(city,kind)=>{
-  assets=resolveSceneAssets(window.prUpperSelected?.());
+  assets=resolveSceneAssets();
   const key=city+'-'+kind;
   if(!world.prSights)world.prSights={};
   if(!world.prSights[key]){
@@ -19367,8 +19199,7 @@ const drawCity = (function () {
  }
 
  return function drawCity(c,W,H,cam,t,actors){
-  const upper=window.prUpperSelected?.()===true;
-  assets=resolveSceneAssets(upper);
+  assets=resolveSceneAssets();
   const flat=typeof window.prFlatActive==='function'&&window.prFlatActive();
   const flatStats=flat?PRFlatWorld.start():null;
   const housingDraw={mesh:0,sprite:0,faces:0,maxFaces:216,models:0,sprites:0,visible:[]};
@@ -19436,7 +19267,7 @@ const drawCity = (function () {
   }
   const ultraRequested=window.PR_RENDER_MODE==='direct'&&!!window.prUltra3DActive?.();
   let kind=0,throughPortal=false,gpu=false,direct=false,ultra=false;
-  const middle=ultraRequested===true&&window.prMiddleActive?.()===true;
+  const middle=false; // The upgraded scene is no longer a selectable renderer.
   const midMeasure=middle?{terrain:0,verge:0,paving:0,plants:0,buildings:0,nearSurfaces:0,audit:{compact:0,detail:0,decals:0,worldBillboards:0,rejections:0,reasons:{},byKind:{},generic:{}}}:null;
   const midPlants=middle?[]:null;
   const meshMode=ultraRequested?{audit:{compact:0,decals:0,reasons:{},byKind:{},generic:{}},billboardDenied:0,houseLow:0,crowdLow:0,volumeRejected:0}:null;
@@ -19644,7 +19475,6 @@ const drawCity = (function () {
    const ultraSkyRequested=!flat&&window.PR_RENDER_MODE==='direct'&&window.PR_DIRECT_TARGET===c.canvas&&window.prUltra3DActive?.()===true;
    const ox=((a/TAU+.125)%1+1)%1*span-half,line=clamp(Math.round(horizon),0,H);
    if(window.PR_RENDER_MODE==='direct'&&window.PR_DIRECT_TARGET===c.canvas){gpu=PRGPU.begin(W,H,F,null,true);direct=gpu&&PRGPU.isDirect();}
-   if(upper&&!direct)throw Error('Upper graphics has no live GPU');
    let pano=null,end=null,fade=0,h=0;
    if(!middle){
     pano=assets.skies[world.country?.sky??index];end=!flat&&e?.link&&assets.skies[e.link[1]];
@@ -23192,17 +23022,13 @@ function cameraRoll(g){
  return base-(window.prCameraPlacementRoll?.(g)||0)*DEG
 }
 let prGpuHealthFrames=0;
-function prUpperUnavailableBackdrop(c,W,H){
- window.PR_GPU_STATS=null;window.PR_UPPER_VEHICLE_STATS=null;
- c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#14263b';c.fillRect(0,0,W,H);c.restore();
-}
 function scene(c,W,H,g,low){
  const f=g.fx,inFreight=prFreightStreetShot?.game===g&&prFreightStreetShot.rendering,
   roll=inFreight?0:cameraRoll(g),shake=inFreight?0:f.hit*f.hit;
  const motion=Math.abs(roll)>.00005||shake>.001;
  const main=c.canvas.id==='scene'||window.PR_NATIVE_TEST;
- if(main&&window.PR_RENDER_MODE==='direct'&&(!window.prUpperSelected?.()||window.prMiddleActive?.())){
-  c.clearRect(0,0,W,H);if(window.prV5Active?.())c.beginPath();window.PR_DIRECT_TARGET=c.canvas;
+ if(main&&window.PR_RENDER_MODE==='direct'){
+  c.clearRect(0,0,W,H);window.PR_DIRECT_TARGET=c.canvas;
   let ok=false,why='GPU unavailable';
   try{driveFrame(c,W,H,g,low);ok=PRGPU.wasDirect();
    if(ok&&!window.PR_NATIVE_TEST&&++prGpuHealthFrames%120===0&&!PRGPU.healthy()){ok=false;why='GPU error'}
@@ -23220,7 +23046,6 @@ function scene(c,W,H,g,low){
 
  }
  if(main)PRGPU.hideDisplay();
- if(window.prUpperSelected?.()){prUpperUnavailableBackdrop(c,W,H);return}
  if(prPhoto||!motion){driveFrame(c,W,H,g,low);return}
  if(!motionLayer)motionLayer=document.createElement('canvas');
  if(motionLayer.width!==W||motionLayer.height!==H){motionLayer.width=W;motionLayer.height=H}
@@ -24141,7 +23966,6 @@ function driveFrame(c,W,H,g,low){
  cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.opening=g.launch&&g.launch.phase!=='merge';cam.lot=p.lot;cam.rail={time:streetTime(g),enabled:prRailEnabled(g),cancelled:g.prRailCheck,freight:!!g.prFreight};cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};
  cam.weather=prWeatherFrame(cam,roadAt(p));
  if(prWeatherWet(cam.weather)&&!p.lot&&!p.cross&&!p.arc)cam.wetStation=roadAt(p);
- cam.motionBlur=window.prCameraWorldBlur?.(g,cam,W,H,t,low)||null;
  const weatherProject=drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;
  if(decor&&cam.weather){
   prPuddleSplash(c,weatherProject,p,b,cam.street,cam.weather);prWeatherParticles(c,W,H,g,low,cam.weather);
@@ -24924,6 +24748,10 @@ try{
  }
  prScopeOldRestChats(save);
  civicBoot(raw);
+ if(prFormerUpper(raw?.graphics)){
+  // Do not serialize, re-normalize or drop any other fields in this one-time migration.
+  try{prStorage().setItem(storage,JSON.stringify({...raw,graphics:save.graphics,renderer:save.renderer}))}catch(_){}
+ }
 }catch(e){persistent=false;save.prCivic=civicStatus(civicFresh(false),{})}
 prHours=save.prHours??15.5;
 const prWorlds={world};
@@ -24948,33 +24776,8 @@ window.PR_RENDER_MODE='cpu';
 // The frame renderer still verifies its own direct WebGL target before using ultra.
 const prCanChooseUltra=()=>!prCalRunning&&save.renderer==='direct'&&window.PR_RENDER_MODE==='direct';
 const prGraphicsScene=()=>!panel||panel==='prPhoto'||panel==='prPlacement';
-window.prUpperSelected=()=>save.graphics==='middle'&&!prCalRunning;
-window.prMiddleActive=()=>window.prUpperSelected()&&prCanChooseUltra();
-const prBlurA11y=matchMedia('(prefers-reduced-motion: reduce)');
-let prBlurLast=null;
-document.addEventListener('visibilitychange',()=>{prBlurLast=null});
-window.prCameraWorldBlur=function(game,cam,W,H,t,low){
- if(!save.motionBlur||game!==g||!window.prMiddleActive?.()||low||panel||document.hidden||prBlurA11y.matches||
-    prPhoto||prPlacement||game.p.lot||game.launch||game.done||game.intro>0||!Number.isFinite(t)||game.p.v<27){
-  prBlurLast=null;return null
- }
- const pitch=cam.grade||0,a=cam.a,f=cam.f;
- const eye=(cam.alt??world.ground(cam.x,cam.z))-pitch*(cam.subjectDepth||0)+cam.eye;
- const now={key:world,game,t,W,H,a,f,x:cam.x,z:cam.z,eye,hor:H-cam.horizon-f*pitch,skew:cam.skew||0,bend:cam.bend||0,inside:cam.inside,
-  view:game.view,rear:game.rear};
- const prior=prBlurLast;prBlurLast=now;
- if(!prior||prior.key!==world||prior.game!==game||prior.W!==W||prior.H!==H||prior.view!==now.view||prior.rear!==now.rear||prior.inside!==now.inside)return null;
- const dt=t-prior.t,x=now.x-prior.x,z=now.z-prior.z,
-  da=Math.atan2(Math.sin(a-prior.a),Math.cos(a-prior.a));
- if(dt<.004||dt>.080||Math.hypot(x,z)>5.5||Math.abs(da)>.12||Math.abs(eye-prior.eye)>.65||
-    Math.abs(now.f/prior.f-1)>.045||Math.abs(now.hor-prior.hor)>H*.042)return null;
- return {gain:Math.min(1.05,.022/dt)*clamp((game.p.v-27)/43,0,1),now:[f,now.hor,eye,Math.cos(a)],
-  prior:[prior.f,prior.hor,prior.eye,Math.sin(a)],travel:[x,z,Math.cos(prior.a),Math.sin(prior.a)],
-  projection:[now.bend,now.skew,prior.skew,prior.bend]}
-}
-window.prV5Active=window.prMiddleActive;
 window.prVisualPreference=key=>save[key]!==false;
-window.prUltra3DActive=()=>window.prMiddleActive()||save.graphics==='ultra'&&prCanChooseUltra()&&prGraphicsScene();
+window.prUltra3DActive=()=>save.graphics==='ultra'&&prCanChooseUltra()&&prGraphicsScene();
 window.prFlatActive=()=>save.graphics==='flat'&&!prCalRunning&&prGraphicsScene();
 const prRenderKey=()=>['r2-gpu-specialized',navigator.userAgent,navigator.hardwareConcurrency||0,
   ...[screen.width,screen.height].sort((a,b)=>a-b),Math.round((window.devicePixelRatio||1)*10),save.drawDistance,
@@ -24999,11 +24802,11 @@ function prRendererStatus(){
 }
 function prRefreshRendererInfo(){
  const e=el('prRendererStatus');if(e)e.textContent='現在：'+prRendererStatus();
- const notice=document.getElementById('prMidUnavailable');
+ const notice=document.getElementById('prUltraUnavailable');
  if(notice){
-  const show=['ultra','middle'].includes(save.graphics)&&!prCanChooseUltra();
+  const show=save.graphics==='ultra'&&!prCanChooseUltra();
   notice.hidden=!show;
-  if(show)notice.firstChild.nodeValue=window.prUpperSelected()?'上位描画にはGPUが必要です。モデルは読み込んでいません。':prRendererError?'GPU利用不可：標準描画に切り替えました':'標準描画で動作中：3DモードにはGPUが必要です';
+  if(show)notice.firstChild.nodeValue=prRendererError?'GPU利用不可：標準描画に切り替えました':'標準描画で動作中：3DモードにはGPUが必要です';
  }
  prRefreshGraphicsInfo()
 }
@@ -25020,7 +24823,7 @@ function prChooseRender(mode){
  else if(mode==='direct'){window.PR_RENDER_MODE='direct';prRendererError=''}
  else{window.PR_RENDER_MODE=prCachedMode()||'cpu';prRendererError=''}
  slow=0;dirty=true;saveNow();
- if(mode==='auto'&&!prCachedMode()&&!window.prUpperSelected?.())setTimeout(()=>{if(save.renderer==='auto'&&!prCachedMode()&&!window.prUpperSelected?.())prCalibration()},0);
+ if(mode==='auto'&&!prCachedMode())setTimeout(()=>{if(save.renderer==='auto'&&!prCachedMode())prCalibration()},0);
 }
 const prMedian=(a,q=.5)=>a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*q)];
 async function prCalibration(){
@@ -25099,7 +24902,6 @@ async function prCalibration(){
 }
 function prInitRenderer(){
  if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;prRefreshRendererInfo();return}
- if(window.prUpperSelected?.()){window.PR_RENDER_MODE='cpu';prRefreshRendererInfo();return}
  const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;prRefreshRendererInfo();return}
  prCalibration()
 }
@@ -26524,22 +26326,20 @@ function applyLayout(){
  prDockDrivePhone();
  dirty=true
 }
-const prGraphicsChoices=[['standard','標準'],['ultra','超ローポリ3D'],['middle','ミドルポリ・高画質'],['flat','平面・低負荷']];
+const prGraphicsChoices=[['standard','標準'],['ultra','超ローポリ3D'],['flat','平面・低負荷']];
 function prRefreshGraphicsInfo(){
  const group=el('prGraphicsChoices');if(!group)return;
- const canUltra=prCanChooseUltra(),blocked=['ultra','middle'].includes(save.graphics)&&!canUltra;
+ const canUltra=prCanChooseUltra(),blocked=save.graphics==='ultra'&&!canUltra;
  for(const button of group.querySelectorAll('button')){
   const choice=button.dataset.act.slice('graphics.'.length);
-  const selected=choice===(blocked&&!window.prUpperSelected()?'standard':save.graphics);
-  button.disabled=['ultra','middle'].includes(choice)&&!canUltra;
+  const selected=choice===(blocked?'standard':save.graphics);
+  button.disabled=choice==='ultra'&&!canUltra;
   button.classList.toggle('sel',selected);
   button.setAttribute('aria-pressed',String(selected));
  }
- const hint=canUltra?(save.graphics==='middle'?'高性能端末向け。車体の映り込み、雨天の路面反射、立体的な建物を描画します。':'平面・低負荷はCPUとGPUのどちらでも使えます。'):save.renderer==='direct'?
+ const hint=canUltra?'平面・低負荷はCPUとGPUのどちらでも使えます。':save.renderer==='direct'?
   'GPUが使えないため、3Dモードは無効です。':'3Dモードは描画設定で「GPU」を選ぶと使えます。';
  set('prGraphicsHint',hint+(blocked?' 3Dの選択は保存されています。':''));
- const fxHint=el('prGfxFxHint');
- if(fxHint)fxHint.textContent=canUltra&&save.graphics==='middle'?'反射は車体と濡れた路面の映り込み。演出エフェクトは雨粒・水しぶき・タイヤ煙・火花・速度線。':'反射は「ミドルポリ・高画質」で適用。演出エフェクトは現在の描画モードで適用。';
 
 }
 let prOptionGroup='controls',prOptionFromPhone=false;
@@ -26577,8 +26377,6 @@ function preferences(){
    '<button data-act="snowTire.'+k+'" class="'+(prValidTire(save.cars[save.n].prTire)===k?'sel':'')+'" '+(g&&g.p.v>.5?'disabled':'')+'>'+n+'</button>').join('')+
    '</div><p class="small">冬用は圧雪・凍結向き。オールテレーンは未舗装向き。深雪や砂地では車の悪路性能も効きます。ゲーム内の挙動です。</p>':'')+
   prRoadLayoutUI()+'</section>'+section('display','描画')+
-  '<div class="rangeLine">モーションブラー<button type="button" class="pill" data-act="motionBlur" role="switch" aria-label="モーションブラー" aria-checked="'+save.motionBlur+'">'+(save.motionBlur?'オン':'オフ')+'</button></div>'+
-  '<p class="small">GPUのミドルポリ・高画質で、走行中の景色だけに適用します。車・ナビ・操作ボタンはそのまま。端末で動きを減らす設定のときは適用されません。</p>'+
   '<h3>描画設定</h3><div class="tabs driveModes">'+tab('renderer.auto','自動',save.renderer==='auto')+tab('renderer.cpu','CPU',save.renderer==='cpu')+tab('renderer.direct','GPU',save.renderer==='direct')+'</div>'+
   '<p class="small" id="prRendererStatus">現在：'+prRendererStatus()+'</p>'+
   '<p class="small">自動は端末の実測に基づいて選択します。GPUは直接描画（読戻しなし）。利用できない場合はCPUに戻ります。</p>'+
@@ -26590,8 +26388,8 @@ function preferences(){
   '<h3 id="prGraphicsTitle">グラフィック</h3><div id="prGraphicsChoices" class="tabs driveModes graphicsModes" role="group" aria-labelledby="prGraphicsTitle" aria-describedby="prGraphicsHint">'+
   prGraphicsChoices.map(([key,title])=>tab('graphics.'+key,title,false)).join('')+
   '</div><p id="prGraphicsHint" class="small"></p>'+
-  '<h3>描画の演出</h3>'+[['prReflections','反射'],['prDecorFx','演出エフェクト']].map(([id,label])=>'<div class="rangeLine prGfxToggle">'+label+'<button type="button" class="pill" role="switch" aria-label="'+label+'" aria-checked="'+save[id]+'" data-act="gfxToggle.'+id+'">'+(save[id]?'オン':'オフ')+'</button></div>').join('')+
-  '<p id="prGfxFxHint" class="small"></p>'+
+  '<h3>描画の演出</h3>'+[['prDecorFx','演出エフェクト']].map(([id,label])=>'<div class="rangeLine prGfxToggle">'+label+'<button type="button" class="pill" role="switch" aria-label="'+label+'" aria-checked="'+save[id]+'" data-act="gfxToggle.'+id+'">'+(save[id]?'オン':'オフ')+'</button></div>').join('')+
+  '<p class="small">演出エフェクトは雨粒・水しぶき・タイヤ煙・火花・速度線などに適用します。</p>'+
   range('drawDistance','モデル読み込み距離')+
   '<p class="small">10〜500%。100%が標準です。道路、建物、車両、人、動植物などの表示距離を調整します。高いほど処理負荷が増えます。</p>'+
   '</section>'+section('camera','視点')+'<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
@@ -30155,19 +29953,12 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    break
   }
   case 'graphics':
-   if(panel==='prefs' &&prGraphicsChoices.some(([id])=>id===b)&&(!['ultra','middle'].includes(b)||prCanChooseUltra())){
+   if(panel==='prefs' &&prGraphicsChoices.some(([id])=>id===b)&&(b!=='ultra'||prCanChooseUltra())){
     save.graphics=b;dirty=true;saveNow();prRefreshRendererInfo()
    }
    break;
-  case 'motionBlur':{
-   if(panel!=='prefs')break;
-   save.motionBlur=!save.motionBlur;prBlurLast=null;dirty=true;saveNow();
-   const blur=overlay.querySelector('[data-act="motionBlur"]');
-   if(blur){blur.textContent=save.motionBlur?'オン':'オフ';blur.setAttribute('aria-checked',String(save.motionBlur));}
-   break;
-  }
   case 'gfxToggle':{
-   if(panel!=='prefs'||!['prReflections','prDecorFx'].includes(b))break;
+   if(panel!=='prefs'||b!=='prDecorFx')break;
    save[b]=!save[b];dirty=true;saveNow();
    const sw=overlay.querySelector('[data-act="gfxToggle.'+b+'"]');
    if(sw){sw.setAttribute('aria-checked',String(save[b]));sw.textContent=save[b]?'オン':'オフ'}
@@ -31150,7 +30941,7 @@ function frame(now){
   if(g){if(panel!=='freightFilm'&&!prFreightWorldCovered(now))scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
    const preview=getOpening();
-   if(preview.launch||window.prUpperSelected?.()){
+   if(preview.launch){
     preview.walkIdle=(preview.walkIdle||0)+(titleAt?Math.min(.12,(now-titleAt)/1000):0);
     scene(ctx,W,H,preview,low);
     const portrait=W/H<=1.1,size=portrait?Math.min(W*.82,H*.42):Math.min(W*.356,H*.68);

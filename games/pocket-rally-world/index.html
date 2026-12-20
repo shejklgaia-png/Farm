@@ -1685,6 +1685,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 }
 .prDir .prDirStay{border-radius:12px}.prDirTravel .prDirCopy>b{font-family:serif}.prDir .phVehicle .prDirLot,.prDirLot{display:block;background:#f8ebcd;color:#593b27;border-left:3px solid #a56a27;padding:4px 5px;font:650 11px/1.38 system-ui,sans-serif}
 .prDirFold{margin:6px 0;background:var(--paper);color:var(--muted);padding:7px 10px;border-radius:6px}.prDirFold summary{cursor:pointer;min-height:28px;padding:4px 0;font-weight:650}.prDirPair canvas{min-height:66px}.prDirHead small{font-size:12px}
+/* Preserve the entire local dealership image at the handset's actual width. */
+.prDir[data-directory="dealers"]{container-type:inline-size}
+.prDir[data-directory="dealers"] .prDirPair canvas{min-height:0;object-fit:contain}
+@container (max-width:185px){
+ .prDir[data-directory="dealers"] .prDirPair{grid-template-columns:minmax(0,1fr)}
+ .prDir[data-directory="dealers"] .prDirPair figcaption{position:static;display:block;border-radius:0;padding:3px 6px}
+}
 </style>
 <style id="prDriveMixStyle">
 .prMix{display:grid;gap:10px;min-height:100%;min-width:0;padding:12px 10px;color:#faece6;background:#211b24;border-radius:9px;font:500 13px/1.4 system-ui,sans-serif}
@@ -2991,6 +2998,23 @@ function prV6Exige(o,paint,compact=false){
  box(0,.455,-1.818,.27,.103,.009,0xd9ddca);
  box(0,.221,-1.825,.175,.071,.03,0x737e7f);box(0,.222,-1.8395,.119,.040,.005,0x1c2529);
  for(let i=-2;i<=2;i++)box(i*.17,.155,-1.684,.017,.084,.276,0x343d40);
+ // Reuse the S2 surface detail, but match the game's deliberately toy-like proportions.
+ // A single smooth remap keeps lamps, seams, wheels and their openings in register.
+ const hinge=(v,c,r)=>v<=c-r?0:v>=c+r?v-c:(v-c+r)**2/(4*r);
+ const slope=(v,c,r)=>clip((v-c+r)/(2*r));
+ const styZ=z=>{const v=Math.abs(z);return Math.sign(z)*(.50*v+.84*hinge(v,.74,.065)-.78*hinge(v,1.56,.065))};
+ const styX=y=>1.17+.085*clip((y-.68)/.48);
+ const styY=y=>1.34*y+.18*hinge(y,.71,.065);
+ for(let at=0,ni=0;at<tris.length;at+=10)for(let k=at;k<at+9;k+=3,ni+=3){
+  const [x,y,z]=[tris[k],tris[k+1],tris[k+2]],v=Math.abs(z),sx=styX(y);
+  const dxy=y>.68&&y<1.16?.085/.48*x:0,sy=1.34+.18*slope(y,.71,.065);
+  const sz=.50+.84*slope(v,.74,.065)-.78*slope(v,1.56,.065);
+  const nx=normals[ni]/sx,ny=(normals[ni+1]-dxy*nx)/sy,nz=normals[ni+2]/sz;
+  const n=Math.hypot(nx,ny,nz)||1;
+  tris[k]=x*sx;tris[k+1]=styY(y);tris[k+2]=styZ(z);
+  normals[ni]=nx/n;normals[ni+1]=ny/n;normals[ni+2]=nz/n;
+ }
+ for(const hub of contacts){hub[0]*=styX(hub[2]);hub[1]=styZ(hub[1]);hub[2]*=1.34;hub[3]*=1.17}
  return {id:2,chassis,data:new Float32Array(tris),normals:new Float32Array(normals),n:tris.length/10,contacts};
 }
 
@@ -15540,17 +15564,17 @@ const PRGPU = (() => {
     float night=studio.w;
     vec3 rim=mix(vec3(.88,.93,.86),vec3(.52,.68,.89),night);
     float lum=dot(c,vec3(.27,.56,.17));vec3 hue=normalize(c+.001),paintHue=normalize(basePaint+.001);
-    bool lamp=(vObject.z< -1.83 && c.r>.67 && c.r>c.g*1.5 && c.g<.62)||
-     (abs(vObject.z)>1.55 && c.r>.83 && c.g>.88&&c.b>.83 && vObject.y>.43&&vObject.y<.80);
-    bool glass=c.b>c.r*1.36 && c.b>c.g*1.08 && vObject.y>.88 && abs(vObject.z)<1.30;
-    bool painted=lum>.15&&dot(hue,paintHue)>.985&&!glass&&!lamp&&vObject.y>.17;
-    
+    // Only the authored S2 supplies smooth model normals. Its stylized
+    // coordinates move the same lamp and glass material boundaries with it.
     bool refined=dot(sampleN,sampleN)>.08;
+    bool lamp=(vObject.z<(refined?-1.620:-1.83)&&c.r>.67&&c.r>c.g*1.5&&c.g<.62)||
+     (abs(vObject.z)>(refined?1.418:1.55)&&c.r>.83&&c.g>.88&&c.b>.83&&vObject.y>(refined?.576:.43)&&vObject.y<(refined?1.088:.80));
+    bool glass=c.b>c.r*1.36&&c.b>c.g*1.08&&vObject.y>(refined?1.210:.88)&&abs(vObject.z)<(refined?1.120:1.30);
     if(refined){
-     glass=glass||(vObject.y>.68&&vObject.z>-.53&&vObject.z<.86&&c.b>c.r*1.4&&c.g>c.r*1.25);
-     lamp=lamp||(vObject.z< -1.70&&c.r>.5&&c.r>c.g*1.7);
-     painted=painted&&!glass&&!lamp;
+     glass=glass||(vObject.y>.913&&vObject.z>-.265&&vObject.z<.531&&c.b>c.r*1.4&&c.g>c.r*1.25);
+     lamp=lamp||(vObject.z< -1.547&&c.r>.5&&c.r>c.g*1.7);
     }
+    bool painted=lum>.15&&dot(hue,paintHue)>.985&&!glass&&!lamp&&vObject.y>(refined?.228:.17);
     if(glass){
      float band=smoothstep(-.11,.25,r.y+.14*sin(r.z*2.2))*weatherBand;
      vec3 lower=vec3(.032,.075,.114),upper=vec3(.235,.409,.485);
@@ -16787,6 +16811,8 @@ const drawCity = (function () {
   }
   return world.prSights[key]
  };
+ // Tint only scenery attached to a real woodland road, never a screen-space filter.
+ function prForestEdge(e){return e?.prScenic==='forest'&&e.zone===4&&!e.prOpen&&!e.tunnel&&!e.bridge&&!world.country?.snow&&!prWeatherDesert(e,e.city)}
  function* layout(id){
   const cells=[],tiles=[],hills=[],tubes=[],walks=[],island=world.islands[id];
   const roads=id===6?world.links:world.roads.filter(e=>e.city===id&&!e.link);
@@ -16829,7 +16855,7 @@ const drawCity = (function () {
     const start=cursor;
     for(const v of points){xyz[cursor++]=v.x;xyz[cursor++]=v.z;xyz[cursor++]=v.y||0}
     const store=layer===3?(t.verge||(t.verge=[])):t.paint[layer];
-    store.push({xyz,start,end:cursor,color,far,lift,flatDecor,midPaving})
+    const mark={xyz,start,end:cursor,color,far,lift,flatDecor,midPaving};store.push(mark);return mark
    }
   }
   // Guard both ends of the natural roaming motion. Check all local roads,
@@ -17054,7 +17080,8 @@ const drawCity = (function () {
     if(rural&&!e.tunnel&&!e.bridge){
      const c=e.city,field=e.prCountry?.dirt??(d===3?['#d7b843','#689a4d','#5c935e','#86a552','#e97870','#eab565'][c]:relief[c][2]);
      for(const k of [-1,1]){
-      paint(3,strip(line,k*(w+side),k*(w+verge)),field,150,-.25);
+      const margin=paint(3,strip(line,k*(w+side),k*(w+verge)),field,150,-.25);
+      if(prForestEdge(e))margin.woodTint=k<0?'#263f33':'#2d4839';
       if(!e.prCountry&&d===3&&(c===0||c>=3))for(let i=0;i<4;i++){
        const row=c===4?['#ed4a67','#ffb836','#d84b8a','#fee175'][i]:c===3?(i%2?'#83784b':'#316342'):'#ecce5a';
        paint(3,strip(line,k*(w+7+3*i),k*(w+9+3*i)),row,114,-.14)
@@ -17080,8 +17107,9 @@ const drawCity = (function () {
     const corridor=prTrialEdge(e)&&prTrialBands(e)&&line.map((p,i)=>prTrialCorridor(e,i===0?lo:i===line.length-1?hi:p.s));
     const actual=(k)=>line.map((p,i)=>at(p,k*(corridor?.[i]?.physical[k<0?0:1]??widths[i])));
     const outerLine=prTrialBaselines.has(e)?line.map((p,i)=>prTrialOriginal(p,e,i===0?lo:i===line.length-1?hi:p.s)):line;
-    paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(actual(-1).reverse()):strip(line,-w-side,-w),pavement,999,0,false,true);
-    paint(0,widths?actual(1).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement,999,0,false,true);
+    const leftWalk=paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(actual(-1).reverse()):strip(line,-w-side,-w),pavement,999,0,false,true);
+    const rightWalk=paint(0,widths?actual(1).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement,999,0,false,true);
+    if(prForestEdge(e)){leftWalk.woodTint='#3a5143';rightWalk.woodTint='#415748'}
     if(hasCanal(e)){
      const u=w+3.2;
      paint(0,strip(line,u-.4,u+7.7),'#dfc5a3',999,.04);
@@ -17593,7 +17621,7 @@ const drawCity = (function () {
       if(streetRail?.e===e.id&&abs(centerAt-streetRail.s)<dx+3.10)continue;
       if(e.site&&e.site.side===side&&abs(s-dx-e.site.s)<dx+(e.site.prRestArea?31:26))continue;
       if(random()>limits[6]||roadConflict(p,Math.hypot(dx,dz)+.65)||collision(p,dx,dz,u,w)){
-       if(!roadConflict(p,1.1))put(p,'plant',range(6,11),d===4?5:d===6?3:2);
+       if(!roadConflict(p,1.1)){const o=put(p,'plant',range(6,11),d===4?5:d===6?3:2);if(o&&o.size<=8.5&&o.n!==3&&prForestEdge(e))o.woodUnder=true}
        continue
       }
       if(e.bridge)p.y=world.ground(p.x,p.z);
@@ -17637,7 +17665,7 @@ const drawCity = (function () {
      if(e.site&&e.site.side===side&&abs(s-e.site.s)<31)continue;
      const plant=(v,h,n,ds=0)=>{
       const q=at(p,side*v,ds);
-      if(!roadConflict(q,.65,e.id))put(q,'plant',h,n)
+      if(!roadConflict(q,.65,e.id)){const o=put(q,'plant',h,n);if(o&&[2,4,5].includes(n)&&h<=8.5&&prForestEdge(e))o.woodUnder=true}
      };
      const kit=wards[e.ward],key=kit[6],height=kit[7];
      const place=(r,y=height,forward=0)=>{
@@ -18745,7 +18773,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    for(const tile of nearby)if(tile.verge){
     const d=tile.d*(cam.panorama?(low?1.4:1):low?2:1.32);
     for(const mark of tile.verge)if(d<mark.far*scale||tile.depth<(cam.subjectDepth||0)+5&&mark.far>=100){
-     if(!(middle&&!low&&direct&&prMidVerge(mark,tile)))plane(mark,shade(mark.color,tile.depth),mark.lift,true);
+     if(!(middle&&!low&&direct&&prMidVerge(mark,tile)))plane(mark,shade(ultra&&mark.woodTint?mark.woodTint:mark.color,tile.depth),mark.lift,true);
     }
    }
    if(middle&&midPlants.length){
@@ -18756,7 +18784,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    for(let phase=0;phase<3;phase++)for(const tile of nearby){
     const d=tile.d*(cam.panorama?(low?1.4:1):low?2:1.32);
     for(const mark of tile.paint[phase])if(!(flat&&mark.flatDecor)&&(d<mark.far*scale||phase===0&&tile.depth<(cam.subjectDepth||0)+8)){
-     const col=mark.usSeq!==undefined&&((mark.usSeq-Math.floor(t*1.6))&7)<2?'#ffedb9':mark.color;
+     const col=mark.usSeq!==undefined&&((mark.usSeq-Math.floor(t*1.6))&7)<2?'#ffedb9':(ultra&&mark.woodTint?mark.woodTint:mark.color);
      kind=mark.usScenery?5:phase<2?phase+2:col==='#88a3bb'||col==='#7588a3'||col==='#8196ab'?5:4;
      if(middle&&!low&&direct&&phase===1&&!cam.street?.tunnel){
       midMaterial=col==='#76e4df'||col==='#24b4c8'||col==='#218abb'?3:
@@ -18824,7 +18852,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
       !/^#(?:81b86c|71a465|d29869|84b866|c16439|78609b|9aaa5a|d5b973|ce8659|d7b843|689a4d|5c935e|86a552|e97870|eab565|88bd65|a3cb5f|eab755|579155|c0c95d|63af84|e2b277)$/.test(mark.color))return false;
    const before=PRGPU.middleTriangleCount(),maxVerge=road.prOpen?3300:10600;
    if(midMeasure.verge>=maxVerge||tile.depth>range*.84)return false;
-   const tone=shade(mark.color,tile.depth),nx=n/2;
+   const tone=shade(mark.woodTint||mark.color,tile.depth),nx=n/2;
    const get=k=>{const i=mark.start+k*3;return {x:mark.xyz[i],z:mark.xyz[i+1],y:mark.xyz[i+2]+mark.lift}};
    const spot=(u,v,a,b,c,d)=>{
     const w=1-u,l=1-v;
@@ -18869,7 +18897,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
       const p=place(u,v),r=seed(p.x,p.z);
       if(r<.055||r>.875)return;
       const snd=road.city===5,snow=!!world.country?.snow;
-      const grass=shade(snow?'#b0baad':snd?'#a1a45b':r<.45?'#67984b':'#568446',tile.depth);
+      const grass=shade(mark.woodTint?(r<.45?'#344c3a':'#293e32'):snow?'#b0baad':snd?'#a1a45b':r<.45?'#67984b':'#568446',tile.depth);
       const spr=(x,h,z)=>({x:p.x+x,y:p.y+h,z:p.z+z});
       if(r>.79){
        const w=.17+r*.248,d=.14+r*.195,h=.1+r*.155;
@@ -19957,7 +19985,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    const q=(x,y,z)=>({x:o.x+x*c0+z*s0,y:y0+y,z:o.z-x*s0+z*c0});
    const tone=(col,side=1)=>{
     const rgba=typeof col==='number'?col:color(col);
-    const src=side===1?rgba:pixels16.sh(col,1-side);
+    const orig=side===1?rgba:pixels16.sh(col,1-side),src=o.woodUnder?blend(orig,0xff202417,106):orig;
     return fog?blend(src,0xfff9e5ad,Math.round(fog*256)):src;
    };
    function poly(col,points){
@@ -20248,7 +20276,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    const tint=['#21696b','#536a8e','#8e5245','#a35a4e','#4b787f','#9f4e80'][o.city??cam.street?.city??0]||'#526980';
    const P=(x,y,z)=>({x:o.x+C*x+S*z,y:(o.y??0)+y,z:o.z-S*x+C*z});
    function face(col,...ps){
-    const rgba=typeof col==='number'?col:color(col);
+    const orig=typeof col==='number'?col:color(col),rgba=o.woodUnder?blend(orig,0xff202417,106):orig;
     plane(ps,fog?blend(rgba,0xfff9e5ad,Math.round(fog*235)):rgba)
    }
    function box(x,y,z,w,H,d,col){
@@ -28779,11 +28807,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.10';
+  document.title='ポケットラリー WORLD 2.11.11';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.10',button=el('worldUpdate');
+   const here='2.11.11',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -791,6 +791,13 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
  .wxApp .wxHead{padding:8px 5px}.wxApp .wxHead span{font-size:9px;letter-spacing:0}.wxApp .wxHead h2{font-size:19px}.wxApp .wxJob{grid-template-columns:minmax(0,1fr);padding:6px;gap:3px}.wxApp .wxJob .wxThumb{width:100%;height:32px;object-fit:cover}.wxApp .wxNote{padding:5px}.wxApp .wxNote figure{grid-template-columns:minmax(0,1fr);gap:2px}.wxApp .wxNote figure .wxThumb{max-height:47px}.wxApp .wxNote footer .wxAction{width:100%}.wxApp .wxNote footer{gap:3px}.wxevents .phRow{display:flex;flex-direction:column}.wxevents .phRow button{width:100%;min-width:0}.wxApp .wxJob .wxAction,.wxApp .wxTour .wxAction{width:100%;padding-inline:3px}.wxApp .wxSect{margin:7px 0}.wxevents .wxPoster svg{width:48%}
 }
 
+
+.prSpeakGrid{display:inline-grid;max-width:100%;vertical-align:top}
+.prSpeakGrid>.prSpeakLayout,.prSpeakGrid>.prSpeakInk{grid-area:1/1;min-width:0;text-align:inherit;overflow-wrap:anywhere}
+.prSpeakGrid>.prSpeakLayout{visibility:hidden}
+.prSpeakGrid>.prSpeakSr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.prSpeakCard{padding:clamp(10px,3vw,24px);max-width:36rem;margin:auto}.prSpeakCard strong{color:#27708b}.prSpeakCard p{font-size:clamp(16px,4vw,22px);line-height:1.6;min-height:2.4em}
+#raceHUD .raceVs [data-pr-say]{pointer-events:auto}
 </style>
 <style id="prSocialPhoneV1">
 .prDriveUI,.prTalkUI{color:#192a32;text-align:left;font:500 13px/1.5 system-ui,sans-serif;}
@@ -21836,7 +21843,64 @@ function clearInput(){
  hold=null;
  document.querySelectorAll('.press').forEach(b=>b.classList.remove('press'));
 }
+// Spoken lines only. The persistent wallet is settled by the original game before any presentation.
+const prSpeechSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'grapheme'}):null;
+let prSpeechFrames=new Map(),prSpeechEnd=null;
+const prSpoken=(s,live=true)=>live?'<span data-pr-say>'+phTxt(s)+'</span>':phTxt(s);
+function prSpeechStop(){for(const [n,state] of prSpeechFrames)cancelAnimationFrame(state.frame);prSpeechFrames.clear();prSpeechEnd=null}
+function prSpeechMount(root){
+ if(!root)return;
+ for(const line of root.querySelectorAll('[data-pr-say]:not([data-pr-mounted])')){
+  const details=line.closest('details:not([open])');
+  if(details)continue;
+  line.dataset.prMounted='1';
+  if(!prSpeechSegmenter||matchMedia('(prefers-reduced-motion: reduce)').matches)continue;
+  const phrase=line.textContent,units=Array.from(prSpeechSegmenter.segment(phrase),o=>o.segment);if(units.length<2)continue;
+  const layout=document.createElement('span'),ink=document.createElement('span'),accessible=document.createElement('span');
+  layout.className='prSpeakLayout';layout.setAttribute('aria-hidden','true');layout.textContent=phrase;
+  ink.className='prSpeakInk';ink.setAttribute('aria-hidden','true');
+  accessible.className='prSpeakSr';accessible.textContent=phrase;
+  line.classList.add('prSpeakGrid');line.replaceChildren(layout,ink,accessible);
+  const state={frame:0,start:performance.now(),idx:0,finish:()=>{cancelAnimationFrame(state.frame);ink.textContent=phrase;prSpeechFrames.delete(line);const next=line.closest('.prSpeakCard')?.querySelector('[data-pr-next]');if(next?.dataset.afterReveal)next.textContent=next.dataset.afterReveal;line.removeAttribute('data-pr-typing')}};
+  // The complete line stays available to assistive tech. Only the decorative ink changes.
+  line.dataset.prTyping='';prSpeechFrames.set(line,state);
+  const tick=now=>{
+   if(!line.isConnected){prSpeechFrames.delete(line);return}
+   const end=Math.min(units.length,1+Math.floor((now-state.start)/23));
+   if(end>=units.length){state.finish();return}
+   if(end>state.idx){ink.textContent+=units.slice(state.idx,end).join('');state.idx=end}
+   state.frame=requestAnimationFrame(tick)
+  };tick(state.start)
+ }
+}
+function prSpeechSkip(root,near){
+ const active=[...prSpeechFrames.keys()].filter(n=>root.contains(n));if(!active.length)return false;
+ const node=active.find(n=>n.contains(near))||active[0];prSpeechFrames.get(node).finish();return true
+}
+const prSpeechMotion=matchMedia('(prefers-reduced-motion: reduce)');
+prSpeechMotion.addEventListener?.('change',e=>{if(e.matches)for(const state of [...prSpeechFrames.values()])state.finish()});
+overlay.addEventListener('keydown',e=>{if(panel==='prDialogue'&&e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation()}},true);
+overlay.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)prSpeechMount(e.target)},true);
+overlay.addEventListener('click',e=>{
+ const control=e.target.closest('button,a,summary');
+ if(control&&(control.closest('.bar,.prDeviceStatus')||control.dataset.ph==='soc.threads'||String(control.dataset.act||'').endsWith('.back')))return;
+ if(!prSpeechSkip(overlay,e.target))return;
+ e.preventDefault();e.stopImmediatePropagation()
+},true);
+function prAfterSpeech(speeches,showResult){
+ const lines=speeches.filter(x=>x&&x[1]);if(!lines.length){showResult();return}
+ let i=0;
+ function show(){
+  const [name,line]=lines[i];sheet('prDialogue','会話','<article class="prSpeakCard">'+(name?'<strong>'+phTxt(name)+'</strong>':'')+'<p>'+prSpoken(line)+'</p><button type="button" data-pr-next class="action gold wide">'+(i+1===lines.length?'リザルトへ':'次へ')+'</button></article>','slim');
+  const done=()=>{if(panel!=='prDialogue'||prSpeechEnd!==done)return;if(++i<lines.length)show();else showResult()};
+  prSpeechEnd=done;const next=overlay.querySelector('[data-pr-next]');next.dataset.afterReveal=next.textContent;if(overlay.querySelector('[data-pr-typing]'))next.textContent='全文を表示';next.onclick=done;next.focus({preventScroll:true});
+  const x=overlay.querySelector('.close');if(x)x.hidden=true;
+ }
+ show()
+}
+
 function sheet(key,name,html,cls=''){
+ prSpeechStop();
  if(panel==='freightBreak'&&key!=='freightBreak')prFreightBreakRun=null;
  if(panel==='civicRest'&&key!=='civicRest')civicRestVisit=null;
  prMailStopSpot();
@@ -21848,13 +21912,14 @@ function sheet(key,name,html,cls=''){
   '<div class="tool wallet">'+coin+'<span class="money"></span></div>'+
   '<a class="prFarmBack" href="../../index.html">広場へ</a>'+btn('close','×','close')+'</div><div class="inner">'+html+'</div></section>';
  overlay.querySelector('.prFarmBack').addEventListener('click',()=>saveNow());
- money();overlay.hidden=false;
+ money();overlay.hidden=false;prSpeechMount(overlay);
  if(key==='catalog'&&inShop()){
   const head=document.createElement('div');head.className='staffCatalog';
   head.append(shopBackdrop(inShop().type,inShop().city));overlay.querySelector('.inner').prepend(head);staffMount(head,venueRole(),true)
  }
 }
 function close(){
+ prSpeechStop();
  if(panel==='freightBreak')prFreightBreakRun=null;
  civicRestVisit=null;prMailStopSpot();
  if(panel==='camp')prDisposeCampCabin();
@@ -22011,6 +22076,7 @@ async function prRegularTaxiSettle(game){
  finally{result.taxiSaving=false}
 }
 function results(){
+ if(panel==='prDialogue'||panel==='result')return;
  if(g?.prRegularTaxi&&g.done.win&&!g.done.taxiSettled){if(panel!=='regularTaxiSettle')prRegularTaxiSettle(g);return}
  prMailRecord(g);
  const r=g.done,m=g.mode,sec=+(g.rolling?g.time-g.duel.start:g.time).toFixed(2);
@@ -22023,14 +22089,16 @@ function results(){
   if(!g.prRegularTaxi)save.records[m]=Math.min(save.records[m]||Infinity,sec);
  }
  saveNow();
- sheet('result',g.meeting?(r.win?'優勝':'レース結果'):r.win?'ミッションクリア':'チャレンジ終了',
+ const dialogue=[];
+ if(r.fixed){dialogue.push([r.fixed.name,r.fixed.line]);if(r.fixed.handover){const v=r.fixed.handover,k=v.indexOf('：');dialogue.push(k<0?['',v]:[v.slice(0,k),v.slice(k+1)])}}
+ prAfterSpeech(dialogue,()=>sheet('result',g.meeting?(r.win?'優勝':'レース結果'):r.win?'ミッションクリア':'チャレンジ終了',
   '<div style="text-align:center"><div class="huge">'+r.reason+'</div><h3 style="color:#e88109;letter-spacing:.2em;font-size:31px">'+starsText(r.rank)+'</h3>'+
   '<h3>'+(g.meeting?g.meeting.title:g.rolling?'路上バトル':g.prBusPilot?prBusPilotTitle:g.prRegularTaxi?prRegularTaxiTitle:jobs[m][0])+'　'+sec+' 秒</h3><p>走行 '+Math.round(g.rolling?g.p.dist-g.duel.dist:g.p.dist)+' m　ドリフト '+g.drifts+' 回<br>接触 '+g.hurt+' 回　報酬 '+r.reward+' C<br>合計獲得　'+g.earned+' C</p></div>'+
   (r.invites?.length?'<div class="prizeList prCircuitInviteNotice"><b>サーキット運営から招待</b><br>'+r.invites.map(x=>phTxt(x.title)).join(' ／ ')+'<br>街に戻ったらスマホのメールボックスでご確認ください。</div>':'')+
   (r.xp?'<div class="prizeList prRaceResultProgress">+'+r.xp+' XP ・ '+prRaceProgress(!!(g.rolling||g.meeting?.street),save)+'</div>':'')+
-  (r.fixed?'<div class="prizeList prKazamiResult"><b>'+phTxt(r.fixed.name)+'</b><br>'+phTxt(r.fixed.line)+(r.fixed.prize?'<br>初勝利報酬：'+phTxt(r.fixed.prize):'')+
-   (r.fixed.handover?'<br>'+phTxt(r.fixed.handover):'')+(r.fixed.promoted?'<br>'+phTxt(r.fixed.districtName||'風見峠')+'の一般ライバルが強化され、勝利報酬が上がりました。':'')+'</div>':'')+
-  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+(g.prRegularTaxi&&r.win?'':r.fixed?btn('continue','街へ戻って再戦を選ぶ','action gold wide'):btn('again','もう一度','action gold wide'))+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim');
+  (r.fixed&&(r.fixed.prize||r.fixed.promoted)?'<div class="prizeList prKazamiResult"><b>'+phTxt(r.fixed.name)+'</b>'+(r.fixed.prize?'<br>初勝利報酬：'+phTxt(r.fixed.prize):'')+
+   (r.fixed.promoted?'<br>'+phTxt(r.fixed.districtName||'風見峠')+'の一般ライバルが強化され、勝利報酬が上がりました。':'')+'</div>':'')+
+  (g.meeting&&r.items?.length?'<div class="prizeList">初優勝賞：'+r.items.map(phTxt).join(' ／ ')+'</div>':'')+(g.prRegularTaxi&&r.win?'':r.fixed?btn('continue','街へ戻って再戦を選ぶ','action gold wide'):btn('again','もう一度','action gold wide'))+'<div class="grid2">'+btn('jobs','ミッション')+btn('continue','街へ戻る')+'</div>','slim'));
 }
 const PRworkDescription={
  local:'整備工場へ部品を一箱届ける',
@@ -22106,7 +22174,7 @@ function prFreightIntlBrief(message='',work=prWorkDetailOpen()){
  const km=q?(q.metres/1000).toFixed(1):'';
  const note=paid?'精算済み。朝の開門に間に合いました。':!s.prFreightThroughPaid?'先に国内正規便'+(work?'':'「'+prFreightThrough+'」')+'を精算してください。':!civicCanTravel(save)?'ゲーム内のパスポートを取得してください。':s.prFreightActive?'進行中の正規便を終えてください。':!eligible?'フランスのベルリーヴに移動し、他の依頼を終えて停車してください。':!q?'この地点から往復経路が見つかりません。ベルリーヴの別の道路で開き直してください。':'';
  sheet('freightIntl',work?PRworkDescription.intl:'国際正規便：'+prFreightIntl,(message?'<p role="alert">'+phTxt(message)+'</p>':'')+
-  '<p>ベルリーヴの工房長 クレール・ヴァラン</p><h3>「明け方に水門を開けないと、朝市の運搬船が入れない」</h3><p>整備ポンプを北の工房へ。会社の箱車と運送状を受け取り、ハーヴェンで受領確認。途中の指定休憩所か工房の宿舎で8時間眠り、修理済みの交換用モーターを積み、会社へ箱車を返します。</p>'+
+  '<p>ベルリーヴの工房長 クレール・ヴァラン</p><h3><span data-pr-say>「明け方に水門を開けないと、朝市の運搬船が入れない」</span></h3><p>整備ポンプを北の工房へ。会社の箱車と運送状を受け取り、ハーヴェンで受領確認。途中の指定休憩所か工房の宿舎で8時間眠り、修理済みの交換用モーターを積み、会社へ箱車を返します。</p>'+
   '<p>フランス → オランダ → フランス。途中国を地図上で圧縮した架空経路です。EU域内輸送を参考にしており、関税イベントはありません。パスポートはゲーム内の渡航条件です。</p>'+
   (q?'<p>距離の目安 '+km+' km。締切は配車の申込みからゲーム内 '+prFreightDeadlineHours(3,q.metres)+' 時間後です。</p>':'')+
   '<p>会社が標準燃料・通行料を負担。集荷までは愛車、運送開始後は巡航55 km/h以下。赤信号で停車。返庫精算 42,000 C（一回限定）。</p>'+
@@ -22163,7 +22231,7 @@ function prFreightThroughBrief(message='',work=prWorkDetailOpen()){
  prFreightQuote=quote;
  const plan=quote?'<p>運行経路：みなと工業区 → こむぎ市 → みなと工業区<br>地図上の目安 '+(quote.metres/1000).toFixed(1)+' km（現在地から）。締切は申込みからゲーム内 '+prFreightDeadlineHours(2,quote.metres)+' 時間後。信号と荷役込みで約 '+Math.ceil(quote.metres/900)+'～'+(Math.ceil(quote.metres/670)+1)+'分。</p>':'';
  sheet('freightThrough',work?PRworkDescription.domestic:'国内正規便：'+prFreightThrough,(message?'<p role="alert">'+phTxt(message)+'</p>':'')+
-  '<p>みなと共同配送所・配車主任 真壁 誠</p><h3>「明朝に試運転。治具が着かなきゃ、始動すらできない」</h3>'+
+  '<p>みなと共同配送所・配車主任 真壁 誠</p><h3><span data-pr-say>「明朝に試運転。治具が着かなきゃ、始動すらできない」</span></h3>'+
   '<p>青葉工機がまとめた穴あけ治具を、こむぎ市の整備組合へ。貸与箱車のエルフで納品し、往路か荷受け後に休憩を済ませ、空の輸送ラックを積み、港へ返します。</p>'+plan+
   '<p>国内・地区間便。集荷までは愛車、運送開始後は巡航55 km/h以下（市街・悪天候ではさらに低下）。赤信号で自動停止。安全な駐車場、または荷受け口で、お好きなタイミングに10秒休憩します。貸与無料、貸与車の標準燃料・通行料は会社負担。返庫後の手取り <b>12,500 C</b>（一回限定）。パスポート不要。</p>'+
   (done?'<p>精算済み。治具は翌朝の試運転に間に合いました。</p>':!unlock?'<p>先に地区内便'+(work?'':'「最後の部品」')+'の精算を済ませてください。</p>':profile.prFreightActive?'<p>先に進行中の運行票を完了または取りやめてください。</p>':!ok?'<p>青葉の道路へ戻り、他の依頼を終えて停車すると受付できます。</p>':!quote?'<p>この地点から往復できる経路が見つかりません。青葉市街の別の道路から開き直してください。</p>':btn('freight.takeThrough','契約して共同配送所へ','action gold wide'))+
@@ -22257,8 +22325,8 @@ function prFreightBreak(start){
  prFreightBreakRun=null;
  j.fuel=g.car.fuel=100;j.hp=g.car.hp=100;
  prFreightTarget();saveNow();dirty=true;hud(true);
- if(j.v===3){sheet('freightHandoff','交換用モーターを積み込みました','<p>ヨーストが返り便の運送状を渡した。「水門は開いたよ。これでこっちの修理も間に合った」</p>'+btn('close','ベルリーヴへ戻る','action gold wide'),'slim');return}
- sheet('freightHandoff','復荷を積み込みました','<p>飯島は空ラックをひとつ積み、戻り用の伝票を挟みました。「次の便のぶん、ラックだけは今夜のうちに港へ」</p>'+btn('close','共同配送所へ戻る','action gold wide'),'slim')
+ if(j.v===3){sheet('freightHandoff','交換用モーターを積み込みました','<p>ヨーストが返り便の運送状を渡した。<span data-pr-say>「水門は開いたよ。これでこっちの修理も間に合った」</span></p>'+btn('close','ベルリーヴへ戻る','action gold wide'),'slim');return}
+ sheet('freightHandoff','復荷を積み込みました','<p>飯島は空ラックをひとつ積み、戻り用の伝票を挟みました。<span data-pr-say>「次の便のぶん、ラックだけは今夜のうちに港へ」</span></p>'+btn('close','共同配送所へ戻る','action gold wide'),'slim')
 }
 async function prFreightSleepConfirm(){
  const visit=prFreightRestHere(),j=visit?.j,hour=prFreightFatigueSleep(j,visit?.ctx!=='receiving');
@@ -22316,7 +22384,7 @@ function prFreightBrief(work=false){
   sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>'+(!j.stage?'集荷までは愛車で走行。会社の速度制限は運送開始後です。':'巡航55 km/h以下。')+'信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
  }
  if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>'+(!j.stage?'集荷までは愛車で走行。会社の速度制限は運送開始後です。':'巡航上限55 km/h。')+'信号と停車位置は運転補助に従います。</p>'+prFreightTimingHTML(j)+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
- sheet('freight',work?PRworkDescription.local:'地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。集荷までは愛車、運送開始後は巡航上限55 km/h。赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
+ sheet('freight',work?PRworkDescription.local:'地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3><span data-pr-say>「あの小箱がないと、工場のシャッターが閉められないの」</span></h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。集荷までは愛車、運送開始後は巡航上限55 km/h。赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
   (done?'<p>納品済み。青葉工機の試作車にドアが付きました。</p>':valid?btn('freight.take','契約して窓口へ','action gold wide'):'<p>青葉で別の仕事・ナビ依頼を終え、フリードライブの道路から受け付けます。</p>')+(work?prWorkListBack():btn('close','閉じる','action wide')),'slim')
 }
 function prFreightRestPos(p){return {h:p.h,left:p.left,lane:p.lane}}
@@ -22365,11 +22433,11 @@ function prFreightDock(){
  const pickup=j.stage===0;j.stage++;j.docked=false;g.prFreightDock=false;g.p.queued=0;g.p.slide=false;
  if(pickup){j.fuel=100;j.hp=100;prFreightLoan(j)}
  prFreightTarget();saveNow();dirty=true;hud(true);
- if(j.v===3){sheet('freightHandoff','ポンプを積み込みました','<p>クレールは運送状を見せ、荷台の固定ベルトを最後に確認した。「受領印が押されるまで、この控えをなくさないで」</p>'+btn('freight.departFilm','ハーヴェンへ運ぶ','action gold wide'),'slim');return}
+ if(j.v===3){sheet('freightHandoff','ポンプを積み込みました','<p>クレールは運送状を見せ、荷台の固定ベルトを最後に確認した。<span data-pr-say>「受領印が押されるまで、この控えをなくさないで」</span></p>'+btn('freight.departFilm','ハーヴェンへ運ぶ','action gold wide'),'slim');return}
  if(j.v===2){
-  sheet('freightHandoff','資材を積み込みました','<p>真壁が貸与箱車の輪止めを抜き、荷室の木箱を指しました。「重いのは右奥。荷受け口で飯島さんに伝票を渡して」</p>'+btn('freight.departFilm','こむぎ市へ運ぶ','action gold wide'),'slim');return
+  sheet('freightHandoff','資材を積み込みました','<p>真壁が貸与箱車の輪止めを抜き、荷室の木箱を指しました。<span data-pr-say>「重いのは右奥。荷受け口で飯島さんに伝票を渡して」</span></p>'+btn('freight.departFilm','こむぎ市へ運ぶ','action gold wide'),'slim');return
  }
- sheet('freightHandoff',pickup?'荷物を積みました' :'受領票を受け取りました',pickup?'<p>舟橋が軽バンの荷室に小箱を留め、助手席に伝票を置きました。「段差で跳ねるから、箱の矢印を上にね」</p>'+btn('freight.departFilm','工場へ運ぶ','action gold wide'):'<p>青葉工機・瀬田「これだ。試作車のドア、今日こそ閉まるぞ」　控えに検品印が押されました。空車を返すと精算です。</p>'+btn('close','窓口に戻る','action gold wide'),'slim')
+ sheet('freightHandoff',pickup?'荷物を積みました' :'受領票を受け取りました',pickup?'<p>舟橋が軽バンの荷室に小箱を留め、助手席に伝票を置きました。<span data-pr-say>「段差で跳ねるから、箱の矢印を上にね」</span></p>'+btn('freight.departFilm','工場へ運ぶ','action gold wide'):'<p>青葉工機・瀬田<span data-pr-say>「これだ。試作車のドア、今日こそ閉まるぞ」</span>　控えに検品印が押されました。空車を返すと精算です。</p>'+btn('close','窓口に戻る','action gold wide'),'slim')
 }
 // UI-only first departure. Reopening a persisted contract cannot replay this cut.
 function prFreightFilmChart(game){
@@ -22517,8 +22585,9 @@ function prFreightSettle(success){
  if(v.via&&siteById(v.via))g.via=v.via;
  if(v.prPropertyGoal?.id){const site=civicFacilities().find(x=>x.id===v.prPropertyGoal.id);if(site)g.prPropertyGoal=site}
  g.key='';saveNow();hud(true);dirty=true;
- sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+(timeResult?'<p>'+(timeResult.late?'遅配 ・ '+timeResult.text:'時間内に完了 ・ '+timeResult.text)+'</p>':'')+
-  (j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':through?'<p>翌朝、飯島から「一発で始動した。錆びそうだった車、やっと動かせる」と写真が届きました。</p>':'<p>瀬田から短い連絡。「ドア、ぴったり閉まったよ」</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim')
+ const deliveryLines=!success||j.v===3?[]:through?[['','翌朝、飯島から「一発で始動した。錆びそうだった車、やっと動かせる」と写真が届きました。']]:[['瀬田から短い連絡。','「ドア、ぴったり閉まったよ」']];
+ prAfterSpeech(deliveryLines,()=>sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+(timeResult?'<p>'+(timeResult.late?'遅配 ・ '+timeResult.text:'時間内に完了 ・ '+timeResult.text)+'</p>':'')+
+  (j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':!through?'<p>仕事検索に、次の国内正規便が入りました。</p>':''):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim'))
 }
 let pending='free';
 function prRegularTaxiEligible(){
@@ -22529,7 +22598,7 @@ function prRegularTaxiEligible(){
 }
 function prRegularTaxiChooseMenu(){
  const t=g.prRegularTaxi;
- sheet('regularTaxiDrop','乗客に行き先を聞く','<p>真砂 澪「上映が終わるまでに、映画館の古い看板を届けたいんです。裏手なら私が少し運びます。正面の搬入口まで回ってくれるなら、遠回り分も払います」</p>'+
+ sheet('regularTaxiDrop','乗客に行き先を聞く','<p>真砂 澪<span data-pr-say>「上映が終わるまでに、映画館の古い看板を届けたいんです。裏手なら私が少し運びます。正面の搬入口まで回ってくれるなら、遠回り分も払います」</span></p>'+
   t.choices.map((x,i)=>'<div class="phCard"><b>'+['近い裏手','正面の搬入口'][i]+'</b><small>案内距離 約 '+x.metres+' m ・ '+['標準報酬','報酬 ＋180 C'][i]+'</small>'+btn('regularTaxiDrop.'+i,['裏手へ向かう','正面まで送る'][i],'phBtn phGo')+'</div>').join('')+
   btn('continue','依頼を取りやめる','action wide'),'slim');
 }
@@ -22545,8 +22614,8 @@ function brief(m,work=false){
  sheet('brief',work?(PRworkDescription[m]||j[0]):j[0],'<p>'+j[1]+'</p><h3>'+(origin?areaName(origin):wards[world.ways[world.starts[0]].road.ward][0])+'　'+(origin?'現在地':'出発地点')+'からスタート</h3>'+
   '<p class="blue">'+carName(car)+'　'+fleet[carId(car)][8]+'</p><div class="small">'+badgeInfo(car)+'</div>'+
   (g&&g.mode!=='free'&&!g.done?'<p>開始すると現在のミッションは終了します。</p>':'')+
-  (m==='taxi'&&prRegularTaxiEligible()?'<div class="phCard"><b>常連・真砂 澪｜'+(work?'映画館まで送迎':'看板を届けたい')+'</b><small>「前にも駅まで乗せてもらいました。今日は閉館する映画館で、古い看板を送り出すんです。迎えに来てくれませんか」</small>'+btn('regularTaxi','真砂さんを迎えに行く','phBtn phGo')+'</div>':'')+
-  (m==='taxi'&&prBusPilotEligible()?'<div class="phCard"><b>配車係・宮原｜'+(work?'始発・途中・終点で乗客を運ぶ':prBusPilotTitle)+'</b><small>「途中の停留所にも、乗る人と降りる人がいます。車内を確かめてから発車してください」</small><small>所有しているバスで、始発 → 途中 → 終点の順に走ります。赤信号や急操作は従来の送迎と同じ評価です。</small>'+btn('busPilot',work?'3停留所を運行する':'3停留所の試験便を始める','phBtn phGo')+'</div>':'')+
+  (m==='taxi'&&prRegularTaxiEligible()?'<div class="phCard"><b>常連・真砂 澪｜'+(work?'映画館まで送迎':'看板を届けたい')+'</b><small><span data-pr-say>「前にも駅まで乗せてもらいました。今日は閉館する映画館で、古い看板を送り出すんです。迎えに来てくれませんか」</span></small>'+btn('regularTaxi','真砂さんを迎えに行く','phBtn phGo')+'</div>':'')+
+  (m==='taxi'&&prBusPilotEligible()?'<div class="phCard"><b>配車係・宮原｜'+(work?'始発・途中・終点で乗客を運ぶ':prBusPilotTitle)+'</b><small><span data-pr-say>「途中の停留所にも、乗る人と降りる人がいます。車内を確かめてから発車してください」</span></small><small>所有しているバスで、始発 → 途中 → 終点の順に走ります。赤信号や急操作は従来の送迎と同じ評価です。</small>'+btn('busPilot',work?'3停留所を運行する':'3停留所の試験便を始める','phBtn phGo')+'</div>':'')+
   '<div class="grid2" style="margin-top:15px">'+(work?prWorkListBack(''):btn('jobs','一覧へ'))+btn('go','スタート '+ico('go'),'action gold')+'</div>','slim');
 }
 // Read geometry on control/viewport layout changes, never in the driving frame loop.
@@ -24746,7 +24815,7 @@ function prDineRender(s,reveal=false){
   const lead=d.leads[i],isOpen=d.talk===i,row=btn('dine.talk.'+i,text(prompt),'prDineBtn'+(isOpen?' selected':''));
   if(!isOpen)return row;
   const line=lead?(lead.line||quote).replace('{name}',lead.name):'この街番号だと、今はここから案内できる行き先が見当たらないよ。';
-  return row+'<div class="prDineAnswer" role="status"><b>'+text(who)+'</b><p>'+text(line)+'</p>'+
+  return row+'<div class="prDineAnswer" role="status"><b>'+text(who)+'</b><p>'+prSpoken(line,reveal)+'</p>'+
    (lead&&!block?btn('dine.guide.'+i,text(lead.name)+'へナビ','prDineBtn guide'):(block?'<small>'+text(block)+'</small>':''))+'</div>'
  }).join('')+'</div>';
  const aid=btn('dine.back','‹ 駐車場に戻る','prDineBtn')+'<small>自由な寄り道。時間や所持金、走行性能は変わりません。</small>';
@@ -24800,8 +24869,8 @@ function prRestStation(site,speaker=-1){
    phBtn('restTalk.'+i,seen.has(prDriverStamp(site,i))?'もう一度話す':'話しかける','phGo'),phTxt(driver.topic));
   if(chatting){
    const [question,answer]=prParkFollowup(site,i);
-   card=card.slice(0,-6)+'<p class="prParkLine" role="status">「'+phTxt(driver.line)+'」</p>'+
-    '<details class="prParkAsk"><summary>'+phTxt(question)+'</summary><p>「'+phTxt(answer)+'」</p></details></div>';
+   card=card.slice(0,-6)+'<p class="prParkLine" role="status">'+prSpoken('「'+driver.line+'」')+'</p>'+
+    '<details class="prParkAsk"><summary>'+phTxt(question)+'</summary><p>'+prSpoken('「'+answer+'」')+'</p></details></div>';
   }
   return card
  }).join('');
@@ -25060,6 +25129,7 @@ function launchRace(r,retry=false){
 }
 const raceHUD=document.createElement('div');raceHUD.id='raceHUD';raceHUD.hidden=true;el('safe').append(raceHUD);
 let raceHudKey='';
+raceHUD.addEventListener('click',e=>{if(prSpeechSkip(raceHUD,e.target)){e.preventDefault();e.stopPropagation()}});
 function raceOverlay(){
  const r=g?.meeting;
  if(!r||panel||g.done){raceHUD.hidden=true;raceHudKey='';el('safe').classList.remove('raceIntro');return}
@@ -25070,8 +25140,8 @@ function raceOverlay(){
  let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
-  raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>「'+r.who[2]+'」</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
-  if(r.street){staffArt(el('rivalFace').getContext('2d'),160,180,2,npcLook(r.city,world.seed^Math.imul(r.id+1,8039),2),0,'idle');prPreview(el('rivalRide'),g.racers[0].car,2.45)}
+  raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>'+prSpoken('「'+r.who[2]+'」')+'</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
+  if(r.street){prSpeechMount(raceHUD);staffArt(el('rivalFace').getContext('2d'),160,180,2,npcLook(r.city,world.seed^Math.imul(r.id+1,8039),2),0,'idle');prPreview(el('rivalRide'),g.racers[0].car,2.45)}
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
@@ -25089,7 +25159,7 @@ function phShowCards(only=-1){
   const read=tip?r.connector_line:won?r.rematch:r.first;
   const action=!plan?'':i===0&&tip?phBtn('showRace.0','空欄に出走名を書く','phGo'):!at?phBtn('showNav.'+i,['看板枠の横へナビ','印刷所の角へナビ','裏の舞台口へナビ'][i],'phGo'):
     phBtn('showRace.'+i,tip?'舞台監督に名を告げる':won?'もう一度並ぶ':['ジューンの出番に並ぶ','エリスに合図を返す','最後の出走者になる'][i],'phGo');
-  return phCard(phTxt(from+' ・ '+stage),phTxt(read)+(tip?'':'<br>「'+phTxt(r.challenge)+'」')+(plan?'<br>劇場街の既存道路 '+plan.metres+' m／'+plan.goals.length+'ゲート':'<br>この地図では区間が取れません。'),action,'リバティ・劇場街')
+  return phCard(phTxt(from+' ・ '+stage),prSpoken(read,only!==-1)+(tip?'':'<br>'+prSpoken('「'+r.challenge+'」',only!==-1))+(plan?'<br>劇場街の既存道路 '+plan.metres+' m／'+plan.goals.length+'ゲート':'<br>この地図では区間が取れません。'),action,'リバティ・劇場街')
  }).join('')
 }
 function phShowAction(i,nav){
@@ -25111,7 +25181,7 @@ function phLibCards(only=-1){
   const body=tip?r.connector_line:won?r.rematch:r.first;
   const action=!plan?'':tip&&i===2?phBtn('libRace.'+i,r.contact,'phGo'):!at?phBtn('libNav.'+i,i===0?'喫茶店前の通りへ':i===1?'新聞の目印へ':'時計店の通りへ','phGo'):
    phBtn('libRace.'+i,tip?r.contact:won?'再挑戦する':r.enter,'phGo');
-  return phCard(phTxt(title),phTxt(body)+(tip?'':'<br>「'+phTxt(r.challenge)+'」')+(plan?'<br>メイン街の既存道路・約'+plan.metres+' m／'+plan.goals.length+'ゲート':'<br>この地図では走れる区間がありません。'),action,'リバティ・メイン街')
+  return phCard(phTxt(title),prSpoken(body,only!==-1)+(tip?'':'<br>'+prSpoken('「'+r.challenge+'」',only!==-1))+(plan?'<br>メイン街の既存道路・約'+plan.metres+' m／'+plan.goals.length+'ゲート':'<br>この地図では走れる区間がありません。'),action,'リバティ・メイン街')
  }).join('')
 }
 function phLibAction(i,nav){
@@ -25136,7 +25206,7 @@ function phZaCards(only=-1){
   const tip=r.route==='tip'&&!met,title=tip?r.connector+'・折り返しの連絡':r.rival;
   const line=tip?r.connector_line:won?r.rematch:r.first;
   const action=!plan?'':!at?phBtn('zaNav.'+i,'山麓の集合地点へ','phGo'):tip?phBtn('zaRace.'+i,'切符を返す','phGo'):prZaTyres(g.car,i)?phBtn('zaRace.'+i,won?'再挑戦する':i===0?'ジンレに合図を返す':i===1?'ルアンの申し出を受ける':'ブシと一緒に出る','phGo'):'最終戦はオールテレーンタイヤに交換してください';
-  return phCard(phTxt(title),phTxt(line)+(tip?'':'<br>「'+phTxt(r.challenge)+'」')+(plan?'<br>舗装・砂利区間 約'+plan.metres+' m'+(i===2?'・オールテレーンタイヤ必須':''):'<br>この地図で走れる区間がありません。'),action,'南アフリカ・ドラケンスバーグ山麓')
+  return phCard(phTxt(title),prSpoken(line,only!==-1)+(tip?'':'<br>'+prSpoken('「'+r.challenge+'」',only!==-1))+(plan?'<br>舗装・砂利区間 約'+plan.metres+' m'+(i===2?'・オールテレーンタイヤ必須':''):'<br>この地図で走れる区間がありません。'),action,'南アフリカ・ドラケンスバーグ山麓')
  }).join('')
 }
 function phZaAction(i,nav){
@@ -25165,7 +25235,7 @@ function phWinterCards(only=-1){
   const title=tip?r.connector+'の手描き地図':r.rival;
   const line=tip?r.connector_line:won?r.rematch:r.first;
   const action=!plan?'':!at?phBtn('winterNav.'+i,'雪山の目印へ','phGo'):tip?phBtn('winterRace.'+i,'手描き地図を受け取る','phGo'):prWinterTyres(g.car)?phBtn('winterRace.'+i,won?'もう一度走る':r.route==='direct'?'申し出を受ける':'カーチャに勝負を申し込む','phGo'):'冬用タイヤに交換してください';
-  return phCard(phTxt(title),phTxt(line)+(tip?'':'<br>「'+phTxt(r.challenge)+'」')+(plan?'<br>圧雪・凍結区間 約'+plan.metres+' m・冬用タイヤ必須':'<br>この地図で走れる区間がありません。'),action,'ロシア・北方の雪山')
+  return phCard(phTxt(title),prSpoken(line,only!==-1)+(tip?'':'<br>'+prSpoken('「'+r.challenge+'」',only!==-1))+(plan?'<br>圧雪・凍結区間 約'+plan.metres+' m・冬用タイヤ必須':'<br>この地図で走れる区間がありません。'),action,'ロシア・北方の雪山')
  }).join('')
 }
 function phWinterAction(i,nav){
@@ -25197,7 +25267,7 @@ function phKazamiCards(only=-1){
   const story=ph.app==='chat'?PRkazamiChat[i]:null;
   const enter=win?'再戦する':met||r.route==='direct'?(story?.enter||'対戦を申し込む'):(story?.meet||'会って話す');
   const action=!fixedRoute?'':at?phBtn('kazamiRace.'+i,enter,'phGo'):phBtn('kazamiNav.'+i,story?.nav||'待ち合わせ場所へ','phGo');
-  return phCard(phTxt(title),phTxt(line)+(met||r.route==='direct'?'<br>「'+phTxt(r.challenge)+'」':'')+(fixedRoute?'<br>区間 約'+fixedRoute.metres+' m':'<br>この地図で走れる区間がありません。'),action,'青葉・風見峠')
+  return phCard(phTxt(title),prSpoken(line,only!==-1)+(met||r.route==='direct'?'<br>'+prSpoken('「'+r.challenge+'」',only!==-1):'')+(fixedRoute?'<br>区間 約'+fixedRoute.metres+' m':'<br>この地図で走れる区間がありません。'),action,'青葉・風見峠')
  }).join('')
 }
 function phKazamiAction(i,nav){
@@ -25346,12 +25416,12 @@ function prTalkRoster(){
 }
 function prTalkPhone(){
  const list=prTalkRoster(),who=list.find(x=>x.id===ph.talkId),reply=who?.friend?(save.social['prTalkChoice:'+who.id]||0):0;
- const balloon=(s,mine=false)=>'<p class="prTalkBubble'+(mine?' mine':'')+'">'+phTxt(s)+'</p>';
+ const balloon=(s,mine=false,live=!mine)=>'<p class="prTalkBubble'+(mine?' mine':'')+'">'+prSpoken(s,live)+'</p>';
  let view='';
  if(who){
   view='<div class="prTalkThread"><small>'+phTxt(who.role)+'</small>';
   if(who.friend){
-   view+=balloon(who.first);
+   view+=balloon(who.first,false,!reply);
    view+=reply&&who.choices[reply-1]?balloon(who.choices[reply-1],true)+balloon(who.last[reply-1]):'<nav>'+who.choices.map((s,i)=>prSocBtn('reply.'+i,phTxt(s))).join('')+'</nav>'
   }else{
    const r=who.r;
@@ -25664,7 +25734,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    if(b==='confirm')prConfirmCamp();
    else if(b==='cancel')prCancelCamp();
    break;
-  case 'close':if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
+  case 'close':if(panel==='prDialogue'){if(!prSpeechSkip(overlay,null))prSpeechEnd?.();break}if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
@@ -26246,11 +26316,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.87';
+  document.title='ポケットラリー WORLD 2.10.88';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.87',button=el('worldUpdate');
+   const here='2.10.88',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -1,5 +1,5 @@
-A7SJeRD57LQsAq++cc1W2HLyaPFgp7IMSM2mbVVTlrXsCUfE+UoXY8GMxZsDkdiDKkr/CvuBkfAoGBUzPEGNxnvBE1fAlEHrleOaKv/XQ0xioCpefq6NURfqsY0li3VRGMT1busdisiTzQSUWDn7I30aM+gKH0oeoTffYE+r9M1gc+m7D9Bmk4RqPSUFwmNtmJ4rDubzmFC+GQ1jLvu3P5SZxv0WumwnNq4t9aTeXTaMHgG+HFZxEsqEjdNFEWZHVOjm+/xRtdPFsV44QVmVEDriLUEjdBe0fUVRMYvFKiTaWrewb4BWwMhDRhQsAVHG17vD20NJ4KSa+0pdx3JZ3KXmFJD6Rck+Y9upWR9tBE0NN0r+dKFTbN/vE+twcL9TOkYz7lFPhlLh8U/JAAQ0+VHKmqYdTPuZZDHORiGlL9TOq1goTP+GeonlOsUGJppRYTPa5dLrvrVadtvSaYrhLdrh1jxK7vfeU9fwGvnwq4SHk2fQ65GxA0biXomGWIuT
-WORLD2 2.11.13
+QkeSoO3zQ1GDV1uEQ2M2WsoO+OBfGZM1pdPvzOAsID4fJ5Dt1nRvUvlQmQL3cfLpoyNtZhAaDja1PQtwE6W1ECMneNC3JGi1Oq2MQT9b6SlMHgtyz6Ish8NrkgctJwdG5M1ae3qIXl776H9wmujkkY/u5j7Kr6fezqedzQbIJ4fnzNbjmwfgYhkQf6j6DXRWmDVR0d7Ee5iR9FZhMPVB7VU3HGTUL5N1d4TIWBmMNuviuXmWlaAXtw1qv89UILomS5N8jxQrr+JyvUxW4bD0g5WOK0KTG5XzhCbhLiQmM4UJIScAeh2mIEAc9S41djBgow2pyph2hZHlg1fy3xJ8wpkRU6FWMbsqXDIUIbOaJUchIy+H5Ixw59LSszL7KHVaCjh2RgeKRWsbyNPeJ9XFIAOMzs2bqhA1EIebFFjVey4ZSW5GfqTamgTCCviE1bfrYdyOpEXLXOvSsQQ61kQSgTaeKilZ9xrsMEJW1zs3zrOU6ySRximbpgJpYaleU6wx
+WORLD2 2.11.14
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -2030,6 +2030,10 @@ function prSleep(hours){
 }
 function prTime(hours){const tick=Math.floor(hours*60)%1440; return String(Math.floor(tick/60)).padStart(2,'0')+':'+String(tick%60).padStart(2,'0')}
 function prLocal(){return prPhoto?.light??prHours%24}
+function prUltraLampGain(metres,reach,fade=.26){
+ const t=Math.min(1,Math.max(0,(reach-metres)/(reach*fade)));
+ return t*t*(3-2*t)
+}
 function prNight(){const t=Math.min(1,Math.max(0,(Math.abs(prLocal()-12)-4.9)/2.8));return t*t*(3-2*t)}
 // Pack five high bits per RGB channel. Recompute only when the sun moves by
 // a visible step. Keep warm bulbs, reflective marker paint and neon legible.
@@ -15515,9 +15519,27 @@ const PRGPU = (() => {
   precision highp float;layout(location=0) in vec2 p;layout(location=1) in vec4 ellipse;layout(location=2) in vec2 light;layout(location=3) in vec3 tint;uniform vec2 size;
   out vec4 vEllipse;out vec2 vLight;out vec3 vTint;void main(){gl_Position=vec4(2.*p.x/size.x-1.,1.-2.*p.y/size.y,0.,1.);vEllipse=ellipse;vLight=light;vTint=tint;}`,`#version 300 es
   precision highp float;uniform vec2 size;uniform sampler2D scenDepth;uniform float kmax;
-  in vec4 vEllipse;in vec2 vLight;in vec3 vTint;uniform float lightPremium;out vec4 outColor;${glDepthCode}
-  void main(){vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),d=(p-vEllipse.xy)/vEllipse.zw;float q=1.-dot(d,d);
-  if(q<=0.||sceneK(bitsAt(ivec2(gl_FragCoord.xy)))>=vLight.x)discard;
+  in vec4 vEllipse;in vec2 vLight;in vec3 vTint;uniform float lightPremium;uniform vec3 coneProjection;out vec4 outColor;${glDepthCode}
+  void main(){
+   vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
+   if(vLight.y<0.){
+    // Ultra only: evaluate the round cone on actual rendered ground.
+    vec3 hit=bitsAt(ivec2(gl_FragCoord.xy));float k=sceneK(hit);
+    if(k<.001||hit.b>=128.)discard;
+    float F=coneProjection.y,d0=F/vLight.x,d=F/k;
+    float yBase=(vEllipse.y-coneProjection.x)/vLight.x;
+    float yHit=(p.y-coneProjection.x)/k;
+    if(abs(yHit-yBase)>.95)discard;
+    float u=(p.x-size.x*.5-coneProjection.z*pow(clamp(d/90.,0.,1.),1.5))/k;
+    float u0=(vEllipse.x-size.x*.5-coneProjection.z*pow(clamp(d0/90.,0.,1.),1.5))/vLight.x;
+    vec2 offset=vec2(u-u0,d-d0);
+    float radius=max(.1,(vEllipse.w+yHit-yBase)*vEllipse.z);
+    float r2=dot(offset,offset)/(radius*radius);if(r2>=1.)discard;
+    float a=1.-smoothstep(.10,1.,r2);
+    outColor=vec4(vTint,floor(-vLight.y*a*a)/256.);return;
+   }
+   vec2 d=(p-vEllipse.xy)/vEllipse.zw;float q=1.-dot(d,d);
+   if(q<=0.||sceneK(bitsAt(ivec2(gl_FragCoord.xy)))>=vLight.x)discard;
    if(lightPremium<=0.){outColor=vec4(vTint,floor(vLight.y*q*q)/256.);return;}
    float renderA=q*q;
    vec3 c=vTint;
@@ -15548,8 +15570,40 @@ const PRGPU = (() => {
    }`);
   wetLoc=locations(wetProgram,['size','scenDepth','kmax','optics','wetSurfaceColor']);
   beamProgram=makeProgram(fullVS,`#version 300 es
-  precision highp float;uniform sampler2D scenDepth;uniform float kmax;uniform vec2 size;uniform vec4 camera;uniform vec4 focus;uniform vec2 opts;out vec4 outColor;${glDepthCode}
-  void main(){float y=size.y-gl_FragCoord.y,k=(y-camera.x)/camera.y;if(k<=0.||y<camera.x+camera.y*camera.z/(focus.x+49.))discard;
+  precision highp float;uniform sampler2D scenDepth;uniform float kmax;uniform vec2 size;uniform vec4 camera;uniform vec4 focus;uniform vec2 opts;uniform vec4 lowCone;uniform int conePortal;uniform sampler2D conePortalMask;out vec4 outColor;${glDepthCode}
+  // The two lamp axes pitch down by 7 degrees. Perpendicular distance
+  // divided by the circular cone radius sets a smooth edge on any surface.
+  float coneLobe(float f,float dy,float x){
+   float axis=f*.99255-dy*.12187,up=f*.12187+dy*.99255;
+   if(axis<=.08)return 0.;
+   float radius=axis*.244;float r2=(x*x+up*up)/(radius*radius);
+   return (1.-smoothstep(.14,1.,r2))*(1.-smoothstep(9.,46.,axis))*smoothstep(.3,3.6,axis);
+  }
+  void main(){float y=size.y-gl_FragCoord.y;
+   if(lowCone.x>.5){
+    // A lamp inside the bore can be seen from outside only through its opening.
+    if(conePortal==2)discard;
+    if(conePortal==1){
+     vec4 mask=floor(texelFetch(conePortalMask,ivec2(0,int(y)),0)*255.+.5);
+     float left=mask.r+mask.g*256.,right=mask.b+mask.a*256.;
+     if(gl_FragCoord.x<left||gl_FragCoord.x>=right)discard;
+    }
+    vec3 hit=bitsAt(ivec2(gl_FragCoord.xy));float k=sceneK(hit);
+    if(k<.001||hit.b>=128.)discard;
+    float d=camera.z/k,z=d-focus.x;if(abs(z)>51.)discard;
+    float sh=camera.w*pow(clamp(d/90.,0.,1.),1.5);
+    float x=(gl_FragCoord.x-size.x*.5-sh)/k-focus.y;
+    float f=x*focus.z+z*focus.w-lowCone.z;
+    if(f<=.1||f>=46.)discard;
+    float dy=lowCone.y-(y-camera.x)/k;
+    if(dy>.52+f*.022||dy< -2.6-f*.055)discard;
+    float across=x*focus.w-z*focus.z;
+    float a=coneLobe(f,dy,across-lowCone.w);
+    float b=lowCone.w>0.?coneLobe(f,dy,across+lowCone.w):0.;
+    float light=max(a,b)+min(a,b)*.21;if(light<.008)discard;
+    outColor=vec4(1.,.875,.745,clamp(floor(154.*opts.x*light)/256.,0.,.78));return;
+   }
+   float k=(y-camera.x)/camera.y;if(k<=0.||y<camera.x+camera.y*camera.z/(focus.x+49.))discard;
    float d=camera.z/k,z=d-focus.x;if(abs(z)>48.)discard;float sh=camera.w*pow(clamp(d/90.,0.,1.),1.5);
    float x=(gl_FragCoord.x-size.x*.5-sh-focus.y*k)/k;float fwd=x*focus.z+z*focus.w;float sk=sceneK(bitsAt(ivec2(gl_FragCoord.xy)));
    if(fwd<1.61||fwd>46.||sk>k*1.6)discard;float ac=abs(x*focus.w-z*focus.z),r=.81+mix(.217,.194,opts.y)*fwd,q=(ac-.63-fwd*.04)/r;if(q*q>=1.)discard;
@@ -15688,7 +15742,7 @@ const PRGPU = (() => {
   }
   `);
   modelLoc=locations(modelProgram,['size','kmax','origin','delta','forward','tr0','tr1','clipAlpha','stance','scenDepth','studio','basePaint','opticsEnv','opticsBody','mirrorEmitters[0]','mirrorTints[0]']);
-  postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft','v5Camera','v5Time','v5Film','v5Reflect','mvNow','mvPrior','mvTR','mvExtra','mvScale']);lightLoc=locations(lightProgram,['size','scenDepth','kmax','lightPremium']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
+  postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft','v5Camera','v5Time','v5Film','v5Reflect','mvNow','mvPrior','mvTR','mvExtra','mvScale']);lightLoc=locations(lightProgram,['size','scenDepth','kmax','lightPremium','coneProjection']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts','lowCone','conePortal','conePortalMask']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
   postVAO=gl.createVertexArray();lightVAO=gl.createVertexArray();lightVBO=gl.createBuffer();gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);[2,4,2,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,11*4,off*4);return off+n},0);
   actorVAO=gl.createVertexArray();actorVBO=gl.createBuffer();gl.bindVertexArray(actorVAO);gl.bindBuffer(gl.ARRAY_BUFFER,actorVBO);[3,2,4,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,12*4,off*4);return off+n},0);
   if(window.PR_NATIVE_TEST){directFb=gl.createFramebuffer();directTex=gl.createTexture();directDepth=gl.createRenderbuffer()}
@@ -15754,7 +15808,13 @@ const PRGPU = (() => {
   glows.push([x,y,rx,ry,k,lum*power,(tint&255)/255,(tint>>>8&255)/255,(tint>>>16&255)/255]);
  }
  function bindDepth(loc){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,depOut);gl.uniform1i(loc.scenDepth,1);gl.uniform1f(loc.kmax,K);}
- function lightFinish(beam,optics=null){
+ function glowCone(x,y,rx,ry,k,height,spread,lum,tint,power){
+  if(rx<.5||ry<.5||x+rx<0||x-rx>W||y+ry<0||y-ry>H)return;
+  // Reuse the existing light batch/vertex layout. Negative intensity is the
+  // footprint marker; only this item needs a different world-space payload.
+  glows.push([x,y,spread,height,k,-lum*power,(tint&255)/255,(tint>>>8&255)/255,(tint>>>16&255)/255,rx,ry]);
+ }
+ function lightFinish(beam,optics=null,coneProjection=null,coneMask=null){
   if(optics?.reflect&&optics.wet&&optics.lamps.length){
    const wet=optics.wet,src=optics.lamps,rect=new Float32Array(src.length*66);let n=0,C=0;
    for(const L of src){
@@ -15783,10 +15843,22 @@ const PRGPU = (() => {
    }
   }
   if(glows.length){const data=new Float32Array(glows.length*6*11);let n=0;
-   for(const g of glows){const [x,y,rx,ry]=g;for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){data[n++]=x+u*rx;data[n++]=y+v*ry;data.set(g,n);n+=9}}
-   gl.useProgram(lightProgram);gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);gl.uniform2f(lightLoc.size,W,H);gl.uniform1f(lightLoc.lightPremium,opticScene?1:0);bindDepth(lightLoc);gl.drawArrays(gl.TRIANGLES,0,glows.length*6);lightDraws++;
+   for(const g of glows){
+    const rx=g[9]??g[2],ry=g[10]??g[3],payload=g.length>9?g.slice(0,9):g;
+    for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){data[n++]=g[0]+u*rx;data[n++]=g[1]+v*ry;data.set(payload,n);n+=9}
+   }
+   gl.useProgram(lightProgram);gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STREAM_DRAW);gl.uniform2f(lightLoc.size,W,H);gl.uniform1f(lightLoc.lightPremium,opticScene?1:0);
+   gl.uniform3f(lightLoc.coneProjection,coneProjection?.horizon||0,coneProjection?.F||1,coneProjection?.bend||0);
+   bindDepth(lightLoc);gl.drawArrays(gl.TRIANGLES,0,glows.length*6);lightDraws++;
   }
-  if(beam){gl.useProgram(beamProgram);gl.bindVertexArray(postVAO);bindDepth(beamLoc);gl.uniform2f(beamLoc.size,W,H);gl.uniform4f(beamLoc.camera,beam.horizon,beam.eye,beam.F,beam.bend);gl.uniform4f(beamLoc.focus,beam.d,beam.x,beam.u,beam.v);gl.uniform2f(beamLoc.opts,beam.intensity,window.prMiddleActive?.()?1:0);gl.drawArrays(gl.TRIANGLES,0,3);lightDraws++}
+  if(beam){
+   const aperture=beam.cone?.portal||0;
+   if(aperture===1)portal(coneMask[0],coneMask[1]);
+   gl.useProgram(beamProgram);gl.bindVertexArray(postVAO);bindDepth(beamLoc);
+   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,maskTex);gl.uniform1i(beamLoc.conePortalMask,2);
+   gl.uniform1i(beamLoc.conePortal,aperture);
+   gl.activeTexture(gl.TEXTURE0);gl.uniform2f(beamLoc.size,W,H);gl.uniform4f(beamLoc.camera,beam.horizon,beam.eye,beam.F,beam.bend);gl.uniform4f(beamLoc.focus,beam.d,beam.x,beam.u,beam.v);gl.uniform2f(beamLoc.opts,beam.intensity,window.prMiddleActive?.()?1:0);
+   gl.uniform4f(beamLoc.lowCone,beam.cone?1:0,beam.cone?.drop||0,beam.cone?.nose||0,beam.cone?.track||0);gl.drawArrays(gl.TRIANGLES,0,3);lightDraws++}
  }
  function alloc(w,h){
   let p=pages[pageIndex];if(p&&p.x+w>pageSize){p.x=0;p.y+=p.row;p.row=0}
@@ -16283,7 +16355,7 @@ const PRGPU = (() => {
   readMs=performance.now()-t;
   window.PR_GPU_STATS={mode:'gpu',readbackCalls:2,triangles:tris,drawCalls:draws,textureUploadBytes:uploaded,submitMs:rasterMs,readbackMs:readMs,atlasPages:atlas.length};
  }
- return {begin,end,path,poly,quad,portal,presentBase,skyBase,skySpan,skyFinish,worldStats,middleSurfaces,glow,lightFinish,actor,actorEnd,meshActor,meshModel,actorPoly,actorGlow,actorRect,actorDisc,actorStroke,actorSprite,isActorCtx:c=>c===actorProxy,ultraCamera,ultraVolume,ultraEntity,ultraScreenParticle,directEnd,displayFor,hideDisplay,snapshot,collectTimers,fence,pollFence,nativeCapture,software,healthy,middleTriangleCount:()=>tris,isDirect:()=>direct,wasDirect:()=>directUsed,show:()=>cv,finish:()=>gl.finish?.()}
+ return {begin,end,path,poly,quad,portal,presentBase,skyBase,skySpan,skyFinish,worldStats,middleSurfaces,glow,glowCone,lightFinish,actor,actorEnd,meshActor,meshModel,actorPoly,actorGlow,actorRect,actorDisc,actorStroke,actorSprite,isActorCtx:c=>c===actorProxy,ultraCamera,ultraVolume,ultraEntity,ultraScreenParticle,directEnd,displayFor,hideDisplay,snapshot,collectTimers,fence,pollFence,nativeCapture,software,healthy,middleTriangleCount:()=>tris,isDirect:()=>direct,wasDirect:()=>directUsed,show:()=>cv,finish:()=>gl.finish?.()}
 })();
 
 // Optional world impostors. A frame projects the origin of each object,
@@ -19844,7 +19916,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
   }
 
-  let photoHeroBehindBore=false;
+  let heroBehindBore=false,beamBoreMask=null;
   // Put opaque geometry in the depth map before any transparent sprite.
   for(const part of built.values())for(const tube of part.tubes){
    // A forward-axis test alone mistakes a flank or flyover camera for one
@@ -19858,8 +19930,9 @@ function prV6Architecture(o,dist,gate,img,fog){
     const lateral=Math.hypot(cx-p.x-t*x,cz-p.z-t*z),y=p.y+t*(q.y-p.y);
     if(lateral<tube.half+.16&&eyeY>=y-.60&&eyeY<y+tube.roof+.035){inside=true;break}
    }
-   // Keep normal chase readability; a photo taken outside a bore must respect its solid cover.
-   if(prPhoto&&cam.inside&&cam.street?.id===tube.roadId&&!inside)photoHeroBehindBore=true;
+   // Keep chase visibility inside the bore. Photos and direct GPU chase cameras outside it use the real depth, including the aperture.
+   const behindBore=(prPhoto||direct)&&cam.inside&&cam.street?.id===tube.roadId&&!inside;
+   if(behindBore)heroBehindBore=true;
    if(!inside)for(const v of tube.ends){
     const dx=cx-v.x,dz=cz-v.z,d=dx*dx+dz*dz;
     if(d<dist&&(dx*sin(v.a)+dz*cos(v.a))*v.sign<-.10&&visible(view(v.x,v.z),22)){
@@ -19868,7 +19941,9 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
    if(entry){
     openingL.fill(W);openingR.fill(0);kind=6;
-    plane(entry.opening,0);if(gpu)PRGPU.portal(openingL,openingR)
+    plane(entry.opening,0);if(gpu)PRGPU.portal(openingL,openingR);
+    // Keep the subject aperture; another visible bore can reuse the scratch rows.
+    if(behindBore&&direct&&ultraWorldEnabled()&&!middle)beamBoreMask=[openingL.slice(),openingR.slice()];
    }
    for(const o of tube.panels){
     if(!visible(view(o.x,o.z),tube.half+10))continue;
@@ -20840,27 +20915,46 @@ function prV6Architecture(o,dist,gate,img,fog){
   }
     const darkness=prNight();
   if(direct){
+   const trueCones=ultraWorldEnabled()&&!middle&&!cam.opening&&!cam.freightOrbit;
    const reflect=window.prVisualPreference?.('prReflections')!==false;
    const optics=v5active?{...(reflect?prV5OpticsList(list,cam,project,darkness,scale):{lamps:[],near:[]}),reflect}:null;
    PRGPU.presentBase(darkness,cam.weather,optics?{...optics,wet:v5wet,lens:F,horizon,eye,time:t}:null,middle?cam.motionBlur:null);
    if(darkness>.18){const power=min(1,(darkness-.18)*2.45);
     for(const o of list)if(o.type==='lamp'){
      const k=F/o.d,x=half+o.side*k,y=horizon+(eyeY-o.y)*k;
-     if(o.d<2||o.d>108*scale)continue;
-     PRGPU.glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff,power);
-     if(o.d<(low?40:54))PRGPU.glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe,power)
+     if(o.d<2||!trueCones&&o.d>108*scale)continue;
+     if(trueCones){
+      const anchor=cam.focus||cam,dd=Math.hypot(o.x-anchor.x,o.z-anchor.z);
+      // Keep the old nominal reach for the bulb. The ground pool stays
+      // shorter; its useful radius matches the old near-car footprint.
+      const source=power*prUltraLampGain(dd,108*scale,.16),pool=power*prUltraLampGain(dd,46*scale);
+      if(source>.003)PRGPU.glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff,source);
+      if(pool>.003&&!cam.inside){
+       const p=project(o.x,o.z,o.y),height=o.size*.83,spread=.92,radius=height*spread;
+       if(p){
+        const extent=radius+.90,kn=F/Math.max(1.25,p.d-extent);
+        const rx=Math.ceil((extent+Math.abs(o.side)*extent/p.d)*kn+Math.abs(bend)*Math.min(1,extent/38))+2;
+        const ry=Math.ceil((Math.abs(eyeY-o.y)*extent/p.d+.95)*kn)+2;
+        PRGPU.glowCone(p.x,p.y,rx,ry,p.k,height,spread,135,0xff8ed2fe,pool)
+       }
+      }
+     }else{
+      PRGPU.glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff,power);
+      if(o.d<(low?40:54))PRGPU.glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe,power)
+     }
     }
     dealerGlow((x,y,rx,ry,k,lum,tint)=>PRGPU.glow(x,y,rx,ry,k,lum,tint,power))
    }
    let beam=null;
    if(cam.focus&&focus&&(darkness>.18||cam.inside)){
     const angle=streetBearing(cam.focus.a,cam.skew||0)-cam.a;
-    beam={horizon,eye,F,bend,d:focus.d,x:focus.x,u:sin(angle),v:cos(angle),intensity:cam.inside?.74:(7/6)*min(1,(darkness-.18)*2.45)}
+    beam={horizon,eye,F,bend,d:focus.d,x:focus.x,u:sin(angle),v:cos(angle),intensity:cam.inside?.74:(7/6)*min(1,(darkness-.18)*2.45)};
+    if(trueCones){const [track,nose,height]=cam.coneLamps||[.63,1.61,.54];beam.cone={drop:eyeY-(cam.focus.y??datum)-height,nose,track,portal:heroBehindBore?(beamBoreMask?1:2):0}}
    }
-   PRGPU.lightFinish(beam,optics&&v5wet?{...optics,wet:v5wet,time:t}:null);
+   PRGPU.lightFinish(beam,optics&&v5wet?{...optics,wet:v5wet,time:t}:null,trueCones?{horizon,F,bend}:null,beamBoreMask);
    for(const o of list)if(o.actor){
     const k=F/o.d,x=half+o.side*k,y=horizon+(eye+datum-(o.y??0))*k;
-    const car=o.actor,ac=PRGPU.actor(x,y,k,car.hero&&!photoHeroBehindBore,car.radius||2.9,car.height||5);
+    const car=o.actor,ac=PRGPU.actor(x,y,k,car.hero&&!heroBehindBore,car.radius||2.9,car.height||5);
     if(!ac)continue;
     window.PR_DIRECT_ACTOR=true;
     try{car.draw(ac,x,y,k,o.d,project)}finally{window.PR_DIRECT_ACTOR=false;PRGPU.actorEnd()}
@@ -20924,7 +21018,7 @@ c.putImageData(frame,0,0);
   for(const o of list)if(o.actor){
    const k=F/o.d,x=half+o.side*k,y=horizon+(eye+datum-(o.y??0))*k;
    const car=o.actor,r=car.radius||2.9,h=car.height||5;
-   const frontHero=car.hero&&!photoHeroBehindBore;
+   const frontHero=car.hero&&!heroBehindBore;
    const test=frontHero?0:clipActor(x-r*k-1,x+r*k+1,y-h*k-1,y+k*.25,k);
    if(test<0)continue;
    const masked=clipPeople(x,y,Math.fround(k),frontHero);
@@ -22000,7 +22094,7 @@ function chaseCamera(W,H,g,low){
  const light=h=>[0,.89,0,0,0,.08,0,0,0][world.ways[h].road.zone];
  const fade=p.arc?.5-.5*Math.cos(Math.PI*p.arc.s/p.arc.len):1;
  const tint=p.arc?light(p.arc.prev)*(1-fade)+light(p.h)*fade:light(p.h);
- const cam={focus:b,lofty:high,tint,panorama,subjectDepth:depth,x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
+ const cam={focus:b,coneLamps:isBike(g.car)?[0,.77,.79]:longCar?[.79,2.42,.72]:[.63,1.61,.54],lofty:high,tint,panorama,subjectDepth:depth,x:b.x-dist*(Math.sin(bearing)-geo.skew*Math.cos(bearing)),z:b.z-dist*Math.cos(bearing),
   a,horizon:h,eye,f,low,skew:geo.skew,bend:geo.bend*W*(rear?-1:1),
   grade:geo.pitch*Math.cos(bearing-b.a)*(panorama?.25+.48*shelter:.73),alt:geo.alt,inside:geo.tunnel,
   tracks:g.fx.tracks,elev:geo.elev};
@@ -29010,11 +29104,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.13';
+  document.title='ポケットラリー WORLD 2.11.14';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.13',button=el('worldUpdate');
+   const here='2.11.14',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

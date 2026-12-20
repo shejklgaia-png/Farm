@@ -1,5 +1,3 @@
-# Pocket Rally WORLD+ 2.10.84
-
-- 風見峠の固定ライバル3人の手がかり・紹介・招待を個別化。対戦条件と報酬は維持。
-- 停車したのに重要招待の通知が出ない問題を修正。運転中や重要画面では割り込まない。
-- オークションの一覧と詳細に、実際の装着品から注目装備を一つ表示。
+# Pocket Rally WORLD+ 2.10.85
+Food conversation scrolls to the relevant reply and navigation action at Aoba PA; work details show the same clear job descriptions as the list instead of quest titles, with return-to-list scroll restoration.
+Verified on desktop Chromium with portrait and landscape touch, actual PA and job navigation, old saves, and unchanged routes and delivery cinematics. No Xperia hardware verification.

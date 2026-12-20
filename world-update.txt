@@ -1,5 +1,5 @@
-Ea4GKmzmKVSICRBmYwcOpJCLN9LoGHNS4mlb49XPMDl6s/BNQqF7tWOG7AiRIAAQ8CWdo1nuUi6Umj4fjoFzrrRXj3VCUpwhgUUgkrLkc8qVmCjEQsTUygTJKEcvQ5zj7QgS86kLdtZp0S3Po72F8gORiQpRhXTM77+RSi5NlpN+WmyGXgqjjkE59dgADd3TxQqEiMXWpXRFUf5ahuRr2dzRXYxAjlb/qwTmU4oLXj3znGWPNDzOLG57x1UWJuVbR9HufVsOWAvs/ogJTDe0Ms+T4z1rLdZo6JVCuuBMdj81pWSrOz0Gl/XTov+CjmwL8TYt3/ywNVZcUOvw6Cw5NEDpUany9nbj2fRwoQOdEZNK7Z2/5tCyihdSC1X9jRIz0wFc0rLoByq9qSV3DRLk0SqsDcwJCbMZS06ZI5go+Kt5wzR7K+Vkai3OHTsaNh04bQ+jHK16wJHmmLNaPHk191XDQ4A4G7OWYuTm9Mqxln1gTF9uGR5KQf6LvJLKhIVP
-WORLD2 2.10.93
+GbWe0iESePyJFF2f8QBHtwWJi/QQ49G0RpEapx2XH1zYo3UWl5GMMryp6iq+dSdW3tA+e6/dqTzSZXMqfLYlPpyZy9ewlZhORavrP9IWzCtQiUumV/TsNWFAH4Yd97+4fl0A7tXpEr8tFHeFYt/XuWfWfu0gZAv7QmqZOSXlWa6IBn+gAP7pTj6qVyV5CYPVHDkCcRfCihhAWvrjgpoN3u3ULEl9uBgxlGE2YAweT06H0ftIO9mAINHJgPKLvDRJbvWITVb+2pIyqQIR3f1cBVwevm8qzlP3tD8GIRDPPDCWESINLmHS8bsMF5p520/+78NyAoOnE2UolK3q5AqT/elcG7gyVvtuiPF8d7atkD/Kicb+k8wzb0TLD/XqwsUUP3lhzkAmfoTYmMUrlsTnal0p9Va/lNP1HZmgnNwxo8s+xtEjUnqd9LLbKFocfV+7Q+a8rcENZt9HK69xxyI3tBcHy284Fwb7b8DQYM+Og8ZXq72FEZG+hN7+YCF1MuoY
+WORLD2 2.10.94
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1692,25 +1692,25 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
 #prFreightFilm{position:relative;width:100%;height:100%;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:none;--fg-pad:clamp(12px,3.2vmin,34px);--left:max(var(--fg-pad),env(safe-area-inset-left));--right:max(var(--fg-pad),env(safe-area-inset-right));--bottom:max(8px,env(safe-area-inset-bottom))}
 #prFreightFilm .ff-deck{position:absolute;inset:0;display:block;padding:0;background:none}
 #prFreightFilm .ff-road-car{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-#prFreightFilm .ff-sheet{position:absolute;left:var(--left);bottom:calc(var(--bottom) + 63px);width:clamp(160px,79vw,370px);max-width:calc(100% - var(--left) - var(--right));max-height:35%;grid-template-rows:auto auto minmax(0,1fr) auto;box-shadow:0 3px 5px #0003,0 10px 24px #06131c8c;transform:translate3d(var(--ff-map-shift,-116%),0,0)}
+#prFreightFilm .ff-sheet{position:absolute;left:var(--left);top:53dvh;width:clamp(160px,59vw,380px);max-width:calc(100% - var(--left) - var(--right));max-height:39%;grid-template-rows:auto auto minmax(0,1fr) auto;box-shadow:0 3px 5px #0003,0 10px 24px #06131c8c;transform:translate3d(var(--ff-map-shift,-116%),0,0)}
 #prFreightFilm .ff-caption{padding:5px 9px;display:flex;justify-content:space-between;align-items:baseline;gap:3px 10px;font-size:11px;line-height:1.24;color:var(--ink)}
 #prFreightFilm .ff-caption span{text-align:right;font-size:10px;color:var(--soft)}
-#prFreightFilm .ff-svg{height:clamp(82px,16dvh,174px);min-height:0}
+#prFreightFilm .ff-svg{height:clamp(70px,14dvh,162px);min-height:0}
 #prFreightFilm .ff-maphead,#prFreightFilm .ff-roadpoints{padding:5px 9px}
 #prFreightFilm .ff-roadpoints small{margin-bottom:1px}
 #prFreightFilm .ff-foot{position:absolute;bottom:0;right:0;min-height:0;justify-content:flex-end;padding:2px var(--right) var(--bottom) 0;background:none}
 #prFreightFilm .ff-skip{min-height:44px;min-width:66px;background:#101b22e8}
 #prFreightFilm[data-form="tablet"] .ff-sheet{box-shadow:inset 0 0 0 1px #0c1b17,0 9px 22px #060e17a8}
 @media(orientation:landscape){
- #prFreightFilm .ff-sheet{bottom:calc(var(--bottom) + 37px);width:clamp(164px,29vw,365px);max-height:calc(100% - 70px)}
- #prFreightFilm .ff-svg{height:clamp(78px,24dvh,163px)}
+ #prFreightFilm .ff-sheet{top:55dvh;width:clamp(152px,39vw,410px);max-height:calc(45dvh - 9px)}
+ #prFreightFilm .ff-svg{height:clamp(51px,20dvh,163px)}
 }
 @media(orientation:portrait) and (max-height:680px){
- #prFreightFilm .ff-sheet{bottom:calc(var(--bottom) + 54px);width:min(73vw,315px)}
- #prFreightFilm .ff-svg{height:clamp(62px,12dvh,90px)}
+ #prFreightFilm .ff-sheet{top:52dvh;width:min(61vw,328px)}
+ #prFreightFilm .ff-svg{height:clamp(60px,12dvh,90px)}
 }
 @media(max-height:340px) and (orientation:landscape){
- #prFreightFilm .ff-sheet{bottom:calc(var(--bottom) + 22px);width:28vw}
+ #prFreightFilm .ff-sheet{top:50dvh;width:39vw;max-height:calc(50dvh - 8px)}
  #prFreightFilm .ff-svg{height:18dvh}
 }
 </style>
@@ -4998,7 +4998,21 @@ function curbBody(o){
  for(let i=0;i<p.length;i+=10)for(let j=i;j<i+9;j+=3){w=max(w,abs(p[j]));l=max(l,abs(p[j+2]));}
  const value={key,w,l};curbBodies.set(o,value);return value
 }
-return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody}
+// The close-up is framed around the real rendered mesh, including mirrors,
+ // cargo body and wheels. A swept radius bounds every rotation of that mesh.
+function freightEnvelope(o){
+ const x=PRcars[o.prid]||old[carId(o)]||PRcars[0],q=2;
+ const mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,0,q,false].join();
+ let mesh=meshes.get(mk);
+ if(!mesh){mesh=build(masterId(x),q,0,o,x,0);if(meshes.size>=38)meshes.delete(meshes.keys().next().value);meshes.set(mk,mesh);}
+ const p=mesh.data;
+ let radius=0,lo=0,hi=0;
+ for(let i=0;i<p.length;i+=10)for(let j=i;j<i+9;j+=3){
+  radius=max(radius,Math.hypot(p[j],p[j+2]));lo=min(lo,p[j+1]);hi=max(hi,p[j+1]);
+ }
+ return {radius:radius+.05,lo:lo-.035,hi:hi+.035};
+}
+return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody,freightEnvelope}
 })();
 function prPreview(...args){PRmodel.preview(...args)}
 
@@ -8054,10 +8068,10 @@ function prRestRoad(e){
 function prCanCamp(g){
  if(!g||g.mode!=='free'||g.p.v>.2||g.p.cross||g.p.arc)return false;
  const e=direction(g.p).road,p=g.p,parked=g.parked&&siteById(g.parked);
- if(parked?.prRestArea)return !!p.lot&&!p.lot.path.out&&p.lot.path.plan.site===parked&&p.lot.t>=p.lot.path.time-.001;
+ // A saved parking ID is not overnight permission. Only a docked public rest site allows sleeping in its lot.
+ if(g.parked||p.lot)return !!(parked?.prRestArea&&p.lot&&!p.lot.path.out&&p.lot.path.plan.site===parked&&p.lot.t>=p.lot.path.time-.001);
  if(e.site?.prRestArea&&Math.abs(p.left-siteLeft(e.site,p.h))<66)return false;
- return !!g.parked||!p.lot&&((e.prOpen==='tarmac'||e.prOpen==='field')||
-  prRestRoad(e))
+ return e.prOpen==='tarmac'||e.prOpen==='field'||prRestRoad(e)
 }
 
 function assignSites(m){
@@ -17390,7 +17404,7 @@ const drawCity = (function () {
   const horizon=cam.horizon+F*pitch,half=W*.5,slope=half/F;
   const datum=(cam.alt??world.ground(cx,cz))-pitch*(cam.subjectDepth||0);
   const eyeY=datum+eye;
-  const scale=drawDistanceScale(cam.drawDistance),baseRange=cam.panorama?(low?170:248):low?118:181;
+  const scale=cam.freightOrbit?Math.min(.68,drawDistanceScale(cam.drawDistance)):drawDistanceScale(cam.drawDistance),baseRange=cam.panorama?(low?170:248):low?118:181;
   const near=max(.3,F*eye/(H-cam.horizon)-.25);
   // Retain the hero's road/ground even in the lowest setting and high
   // camera modes. Other model thresholds scale from their original value.
@@ -20139,15 +20153,26 @@ function chaseCamera(W,H,g,low){
   a,horizon:h,eye,f,low,skew:geo.skew,bend:geo.bend*W*(rear?-1:1),
   grade:geo.pitch*Math.cos(bearing-b.a)*(panorama?.25+.48*shelter:.73),alt:geo.alt,inside:geo.tunnel,
   tracks:g.fx.tracks,elev:geo.elev};
- if(prFreightStreetShot?.game===g){
+ if(prFreightStreetShot?.game===g&&prFreightStreetShot.rendering){
   // This is the live world at the exact pickup-road pose, not a turntable
   // superimposed on a fake set. Both the tyre contact coordinates and the
-  // shipping vehicle's yaw are projected by the normal road renderer.
-  const az=b.a+.12,lens=Math.min(W*1.43,H*1.48);
-  const ppm=Math.min(W*(portrait?.135:.105),H*(portrait?.15:.198));
-  const eye=2.25,depth=lens/ppm;
-  Object.assign(cam,{freightYaw:prFreightStreetShot.yaw,x:b.x-depth*Math.sin(az),z:b.z-depth*Math.cos(az),a:az,
-   f:lens,eye,horizon:H*(portrait?.558:.675)-ppm*eye,alt:b.y,grade:0,bend:0,skew:0,subjectDepth:depth,panorama:false,lofty:false,tint:0});
+  // stationary vehicle are projected together from the orbiting camera.
+  const shot=prFreightStreetShot,az=b.a-shot.yaw,lens=Math.min(W*1.60,H*1.48);
+  const {radius,lo,hi}=shot.envelope,gradePad=Math.abs(geo.grade||0)*radius;
+  const eye=Math.max(2.30,hi+.38)+gradePad;
+  // Tightest camera range fitting the whole rotating envelope. Keep a
+  // narrow deliberate margin at both edges, not the old large empty apron.
+  let depth=Math.hypot(radius,lens*radius/(W*.466));
+  const top=d=>lens*(eye-hi-gradePad)/(d+radius);
+  const foot=d=>lens*(eye-lo+gradePad)/(d-radius);
+  let far=depth+H+radius;
+  for(let i=0;i<18;i++){
+   const d=(depth+far)*.5;
+   if(foot(d)-top(d)>H*.84)depth=d;else far=d;
+  }
+  depth=far;
+  Object.assign(cam,{freightOrbit:true,x:b.x-depth*Math.sin(az),z:b.z-depth*Math.cos(az),a:az,
+   f:lens,eye,horizon:H*.492-(top(depth)+foot(depth))*.5,alt:b.y,grade:0,bend:0,skew:0,subjectDepth:depth,panorama:false,lofty:false,tint:0});
   return {cam,look:0,portrait,high:false,side:false,b};
  }
  if(g.launch&&(g.launch.phase==='title'||g.launch.phase==='turn'&&g.launch.t<g.launch.duration)){
@@ -20239,7 +20264,7 @@ function cameraRoll(g){
 }
 let prGpuHealthFrames=0;
 function scene(c,W,H,g,low){
- const f=g.fx,inFreight=prFreightStreetShot?.game===g,
+ const f=g.fx,inFreight=prFreightStreetShot?.game===g&&prFreightStreetShot.rendering,
   roll=inFreight?0:cameraRoll(g),shake=inFreight?0:f.hit*f.hit;
  const motion=Math.abs(roll)>.00005||shake>.001;
  const main=c.canvas.id==='scene'||window.PR_NATIVE_TEST;
@@ -20669,7 +20694,7 @@ function prPuddleSplash(c,project,p,b,road,q){
 function driveFrame(c,W,H,g,low){
  c.imageSmoothingEnabled=false;
  const p=g.p,t=streetTime(g),{cam,look,portrait,high,side,b}=chaseCamera(W,H,g,low);
- const h=cam.horizon,actors=[],scale=drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
+ const h=cam.horizon,actors=[],scale=cam.freightOrbit?Math.min(.68,drawDistanceScale(g.drawDistance)):drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
  prCrowdModelBudget=8;
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
  function addCar(pos,o,tag,source,visibility=1){
@@ -20896,7 +20921,7 @@ function driveFrame(c,W,H,g,low){
  const hit=g.fx.hit>.05;
  actor(b,(c,px,py,ppm,depth,project)=>{
   const slide=p.free?.tech||p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
-  if(prFreightStreetShot?.game===g)return;
+  if(cam.freightOrbit)return PRmodel.road(c,b,g.car,angle,pitch,ppm,project,geometry(p,false).grade||0,0,true);
   const yaw=angle+(p.free?.slip??(bodySlip(p.arc)+(p.arc?0:p.yaw)));
   const x=px,y=py+Math.sin(t*21)*H*.0016*(p.v/120);
   const scale=(portrait?Math.min(W*.32,H*.209):H*.28)*(cam.panorama?.39+.14*clamp((32-cam.eye)/28.26,0,1):high?.53:side?.81:1)*(1+g.fx.zoom);
@@ -20999,13 +21024,6 @@ function driveFrame(c,W,H,g,low){
   if(prWeatherWet(cam.weather)&&!p.lot&&!p.cross&&!p.arc)cam.wetStation=roadAt(p)
  }
  const weatherProject=drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;
- // Bake the live street once, then keep its actual projector to turn only
- // the borrowed vehicle at the same road-space contact patch. This avoids
- // re-rasterizing the entire city on each 2.63-second cinematic frame.
- if(prFreightStreetShot?.game===g){
-  const centre=weatherProject(b.x,b.z,b.y),{angle,pitch}=carAspect(cam,b);
-  prFreightStreetShot.projection=centre?{b,angle,pitch,k:centre.k,project:weatherProject,grade:geometry(p,false).grade||0,w:W,h:H}:null;
- }
  if(cam.weather){prPuddleSplash(c,weatherProject,p,b,cam.street,cam.weather);prWeatherParticles(c,W,H,g,low,cam.weather)}
  if(prPhoto)return;
  if(p.v>126||p.boost){
@@ -22643,7 +22661,7 @@ function prFreightFilmStart(){
   dest.toggleAttribute('data-lit',amount>=.999);
   cut.dataset.progress=amount.toFixed(3);
  };
- const shot=prFreightStreetShot={game:g,yaw:2.45};
+ const shot=prFreightStreetShot={game:g,yaw:2.45,envelope:PRmodel.freightEnvelope(loan)};
  const teardown=()=>{
   finished=true;cancelAnimationFrame(raf);window.removeEventListener('resize',onResize);
   if(prFreightStreetShot===shot){prFreightStreetShot=null;dirty=true}
@@ -22653,13 +22671,19 @@ function prFreightFilmStart(){
   teardown();
   if(panel==='freightFilm'&&cut.isConnected)close();
  };
- const onResize=()=>{if(cut.isConnected&&!finished){shot.projection=null;dirty=true}};
+ const onResize=()=>{if(cut.isConnected&&!finished)shot.refresh=true};
  window.addEventListener('resize',onResize);
  const paint=()=>{
-  const q=shot.projection;if(!q)return false;
-  if(car.width!==q.w||car.height!==q.h){car.width=q.w;car.height=q.h}
-  const c=car.getContext('2d');c.clearRect(0,0,q.w,q.h);
-  PRmodel.road(c,q.b,loan,shot.yaw,q.pitch,q.k,q.project,q.grade,shot.yaw-q.angle,true);
+  // Render the nearby true world at a bounded internal resolution. This
+  // only affects the short cinematic, not the player's graphics settings.
+  const d=Math.min(1,(shot.lite?440:565)/Math.max(W,H));
+  const w=Math.max(1,Math.round(W*d)),h=Math.max(1,Math.round(H*d));
+  if(car.width!==w||car.height!==h){car.width=w;car.height=h}
+  const c=car.getContext('2d',{alpha:false});const t=performance.now();
+  shot.rendering=true;
+  try{scene(c,w,h,g,true)}finally{shot.rendering=false}
+  if(performance.now()-t>52&&shot.painted)shot.lite=true;
+  shot.painted=true;shot.refresh=false;
   return true;
  };
  const phase=(name,slide,amount)=>{
@@ -22680,13 +22704,13 @@ function prFreightFilmStart(){
   const now=performance.now();
   elapsed+=Math.min(84,Math.max(0,now-first));first=now;
   const time=elapsed;
-  if(staticMotion){phase('route',0,1);if(lastPaint!==shot.projection&&paint())lastPaint=shot.projection;}
+  if(staticMotion){phase('route',0,1);if(shot.refresh)paint();}
   else{
    // Vehicle first; then only the map moves. Reach the green finish before
    // that same sheet returns off the left edge while the truck still turns.
    const slide=time<770?1-ease(clamp((time-400)/370,0,1)):ease(clamp((time-2150)/365,0,1));
    phase(time<400?'truck':time<770?'enter':time<2150?'route':time<2515?'exit':'truck-end',slide,clamp((time-770)/1200,0,1));
-   if(time-lastPaint>=33){shot.yaw=2.45+time*.00145;if(paint())lastPaint=time;}
+   if(shot.refresh||time-lastPaint>=42){shot.yaw=2.45+time*.00145;if(paint())lastPaint=time;}
   }
   if(time>=duration)stop();else raf=requestAnimationFrame(frame);
  };
@@ -23838,10 +23862,6 @@ function shopPanel(key,o,content,foot,options={}){
  const dock='<div class="checkout"'+(garage?' id="garagefoot"':'')+'>'+exitKey+foot+'</div>';
  sheet(key,label,stage+'<div class="counter">'+content+dock+'</div>','venue store'+k+' '+key+'Pane'+(save.hand==='left'?' mirror':''));
  const shell=overlay.querySelector('.venue');
- if(site&&g.mode==='free'&&![2,3].includes(k)){
-  const camp=document.createElement('button');camp.className='lotNap';camp.textContent='車中泊';
-  camp.onclick=()=>phSleep(0);shell.querySelector('.bar .wallet').before(camp)
- }
  shell.style.setProperty('--shop',shopTints[k]);
  shell.querySelector('.bay').prepend(shopBackdrop(k,city));staffMount(shell.querySelector('.bay'),venueRole());
  const exit=shell.querySelector('.close');exit.setAttribute('aria-label','店を出る');exit.innerHTML='×';
@@ -24251,7 +24271,7 @@ function prAtStore(s,message=''){
   row('stock','在庫車を見る　'+prStock(s).length+'台')+(d.kind==='dealer'?row('legacy','旧型RS在庫'):'');
  const content='<div class="scroll serviceList">'+
   '<p class="report" role="status">'+phTxt(message||(auction?'オークション受付':inn?'フロント　'+prTime(prClock()):d.desc))+'</p>'+
-  actions+(g.mode==='free'?row('camp','駐車場で車中泊 ・ 4時間'):'')+'</div>';
+  actions+'</div>';
  shopPanel('service',g.car,content,exitShop(),{tag:'愛車',detail:badgeInfo(g.car)})
 }
 function prPhone(app='home',id=null){if(g)prDriveArm();openDirectory(app,id,false)}
@@ -24582,8 +24602,8 @@ function phSearch(){
  const d=prStore(ph.from);
  let top=a?phTabs(['出品車','お手頃車','取扱店','会場']):dealer?phTabs(['メーカー店','都心の専門店','全車種','ブランド別']):'';
  if(lod&&prFreightBlocksRest())top=phInfo('正規便の運行中です。通常の宿泊・車中泊は返庫・精算後、または契約取りやめ後に利用できます。配送中の休憩は運行手順に従ってください。')+top;
- if(d)top+=phCard(d.name,d.desc+' ・ '+phLoc(ph.from),ph.from===inShop()?phBtn('sleep.0','駐車場で車中泊')+btn('close','出庫','phBtn')+(d.kind==='dealer'?phBtn('legacy','旧型RS在庫'):''):phBtn('go.'+ph.from.id,'この店へナビ','phGo'));
- if(a&&inShop()?.type===3)top+=phCard(phVenue(inShop()),'この会場から全会場へ入札できます。',phBtn('rx','特別競り RX')+phBtn('sleep.0','車中泊')+btn('close','出庫','phBtn'));
+ if(d)top+=phCard(d.name,d.desc+' ・ '+phLoc(ph.from),ph.from===inShop()?btn('close','出庫','phBtn')+(d.kind==='dealer'?phBtn('legacy','旧型RS在庫'):''):phBtn('go.'+ph.from.id,'この店へナビ','phGo'));
+ if(a&&inShop()?.type===3)top+=phCard(phVenue(inShop()),'この会場から全会場へ入札できます。',phBtn('rx','特別競り RX')+btn('close','出庫','phBtn'));
  if(a&&ph.tab===1)top+=phInfo('走行距離の長い整備前の車両です。落札後は修理屋で耐久を回復できます。');
  const recommended=nav?prRoadTrialNavCard(g)+prKazamiTourCard(g):'';
  if(nav)top=phRow(phBtn('app.map','全体マップ','phGo')+btn('map.zone','地区を指定','phBtn')+btn('map.site','最寄りの施設','phBtn'))+(recommended?'<details class="prDirFold"><summary>おすすめのドライブルート</summary>'+recommended+'</details>':'');
@@ -24633,9 +24653,6 @@ function phResults(){
   if(t===1||t===2)for(const s of world.sites.filter(near).filter(s=>s.prRestArea).sort(byDistance)){
    const kind=s.prRestArea==='link'?'国を結ぶ連絡道':s.prRestArea==='highway'?'高速道路':s.prRestArea==='camp'?'森林・キャンプ':'郊外';
    put(phLoc(s)+' '+s.restName+' '+kind,()=>phDirCard('prDirStay',phDirPic('front',s.city,s.id,'休憩施設の外観'),s.restName,kind+' ・ 22区画 ・ '+metresLabel(distance(ph.origin,s.center)),phDirCampFacts('駐車後・ドライバー交流あり'),nav(s,'駐車場へナビ')))
-  }
-  if(t===1)for(const s of world.sites.filter(near).filter(s=>s.type===0||s.type===3).sort(byDistance)){
-   const n=prService(s)[0]+'駐車場';put(phLoc(s)+n,()=>phDirCard('prDirStay',phDirPic('front',s.city,s.id,'併設施設の外観'),n,phLoc(s)+' ・ 直線 '+metresLabel(distance(ph.origin,s.center)),phDirCampFacts('駐車後にYADOから'),nav(s)))
   }
   if(t===2)for(const [i,v] of world.excursions.entries()){
    if(near(v)&&['field','tarmac'].includes(v.kind))put(v.name+cities[v.city][1],()=>phDirCard('prDirStay',phDirPic(v.kind,v.city,i,'広場のイラスト'),v.name,prLocalTown(v.city)+' ・ 休憩広場',phDirCampFacts('広場で停車後にYADOから'),phBtn('tour.'+i,'広場へナビ','phGo')))
@@ -25064,7 +25081,7 @@ function prRestTalk(i){
 }
 function phRest(){
  const d=prStore(inShop()),h=d?.kind==='hotel',inn=h||d?.kind==='motel',pay=h?100:45;
- const html=phCard('現在 '+prTime(prClock())+' ・ '+(g.prRest?'休息効果 残り'+Math.ceil(g.prRest)+'秒':'休憩場所を探す'),'車中泊は駐車場、草地、舗装広場、または幅が広く人通りの少ない郊外・峠の道で停車すると使えます。睡眠後は操舵の反応速度と車線変更速度が20%上がります。',phBtn('sleep.0','車中泊 4時間 ・ 無料','phGo',!prCanCamp(g))+(inn?phBtn('sleep.'+(h?2:1),d.name+' '+credit(pay),'phGold',save.cash<pay):''));
+ const html=phCard('現在 '+prTime(prClock())+' ・ '+(g.prRest?'休息効果 残り'+Math.ceil(g.prRest)+'秒':'休憩場所を探す'),'店舗の駐車場では車中泊できません。公共の休憩駐車場、草地・広場、一部の郊外や峠で停車して利用できます。睡眠後は操舵の反応速度と車線変更速度が20%上がります。',((inShop()&&!inShop().prRestArea)?'':phBtn('sleep.0','車中泊 4時間 ・ 無料','phGo',!prCanCamp(g)))+(inn?phBtn('sleep.'+(h?2:1),d.name+' '+credit(pay),'phGold',save.cash<pay):''));
  return html+phInfo('効果時間は走行中の時間で、車中泊 3分、モーテル 5分、ホテル 7分です。連泊時は長い方を適用します。')
 }
 function phSleep(type){
@@ -26520,11 +26537,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.93';
+  document.title='ポケットラリー WORLD 2.10.94';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.93',button=el('worldUpdate');
+   const here='2.10.94',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -26813,7 +26830,7 @@ function frame(now){
  if(!title)titleAt=0;
  if(dirty||running&&now-drawAt>=(low?31:15)||title&&now-titleAt>=(low?65:40)){
   const t=performance.now();drawAt=now;dirty=false;
-  if(g){if(!prFreightWorldCovered(now))scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
+  if(g){if(panel!=='freightFilm'&&!prFreightWorldCovered(now))scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
    const preview=getOpening();
    if(preview.launch){

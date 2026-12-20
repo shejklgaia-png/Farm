@@ -16983,7 +16983,7 @@ const PRFlatWorld=(()=>{
  }
  const roof=['#617997','#596a7b','#975b49','#79799e','#9c684d','#57799a'];
  const wall=['#a4b9be','#aa9a79','#c79b74','#e0c6a4','#b87368','#7777a5'];
- function houseArt(d,c,x,z,service,pitch,spire,img,gate,arch,substitute){
+ function houseArt(d,c,x,z,service,pitch,spire,img,gate,arch,substitute,night=prNight()>.36){
   const height=arch?.height||1,dep=pitch?.22:0;
   const p=[[-x,-z,0],[x,-z,0],[x,z,0],[-x,z,0],[-x,-z,height],[x,-z,height],[x,z,height],[-x,z,height],
    [-x*.51,0,height+dep],[x*.51,0,height+dep]];
@@ -17020,7 +17020,7 @@ const PRFlatWorld=(()=>{
     fill(substitute||wall[c],j,k,k+4,j+4);
     for(let u=1;u<5;u++){
      const at=(x,y)=>v[j].map((a,i)=>a+(v[k][i]-a)*x+(v[j+4][i]-a)*y);
-     for(const y of [.17,.56])pnt.polygon([at(u*.161,y),at(u*.161+.105,y),at(u*.161+.105,y+.19),at(u*.161,y+.19)],'#60849c')
+     for(const y of [.17,.56])pnt.polygon([at(u*.161,y),at(u*.161+.105,y),at(u*.161+.105,y+.19),at(u*.161,y+.19)],night?'#ffbe56':'#60849c')
     }
    }
   }
@@ -17030,7 +17030,6 @@ const PRFlatWorld=(()=>{
     const p=v.slice(i,i+=o.pts.length),z=p.reduce((r,q)=>r+q[2],0)/p.length;
     return {...o,p,z};
    }).filter(o=>!(arch.service||arch.model)||factor[0]>0||o.pts.some(q=>q[1]>-.97));
-   const night=prNight()>.36;
    for(const o of layers.sort((a,b)=>b.z-a.z))pnt.polygon(o.p,arch.service?PRFacilityArch.nightInk(o,arch,night):prDealerArchInk(o.color,night));
    if(v.length>boardI&&factor[0]>.001)pnt.texture(img.prDealerBoard,v[boardI],v[boardI+1],v[boardI+2],false,null);
   }else if(pitch){
@@ -17060,16 +17059,16 @@ const PRFlatWorld=(()=>{
   const bake=()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch);
   let image=arch?.model?modelMemo(key,bake):arch?.service?serviceMemo(key,bake,key.replace('b|'+d+'|','b|1|')):memo(key,bake);
   if(image)return {image,sx:1,sy:1};
-  const i=d+c*DIRS+entry*48;
+  const night=prNight()>.36,i=d+c*DIRS+entry*48+(night?192:0);
   if(o.prExteriorPaint){
    const k=i+'|'+o.prExteriorPaint;
    image=paintFallback.get(k);
    if(!image){
-    image=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null,null,o.prExteriorPaint);
+    image=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null,null,o.prExteriorPaint,night);
     if(paintFallback.size>=160)paintFallback.delete(paintFallback.keys().next().value);
     paintFallback.set(k,image)
    }
-  }else image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null));
+  }else image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null,null,undefined,night));
   return {image,sx:Math.max(.55,dx*.7+dz*.3),sy:1}
  }
  function propArt(img,d,slab){
@@ -19272,7 +19271,7 @@ const drawCity = (function () {
    const w=tile.w*k*unit*sx,h=tile.h*k*unit*sy;
    if(x+dx>=W||x+dx+w<=0||y+dy>=H||y+dy+h<=0)return;
    billboard(tile.src||tile,x+dx,y+dy,w,h,k,fog);
-   flatStats.drawn++;
+   flatStats.drawn++;return true;
   }
   function solid(x,y,w,h,k,col){
    if(gpu){PRGPU.quad(x,y,w,h,k,col,null,1,false,0,true,1.03);return}
@@ -19677,7 +19676,13 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
   }
   // A shop's local +Z points away from its street. All four walls and
   // the roof rotate together, including the window and service-side textures.
-  let block,localX,localZ;
+  let block,localX,localZ,dealerOwner=null;
+  const visibleDealerOwners=new Set();
+  function markDealerFace(p){
+   if(!dealerOwner||visibleDealerOwners.has(dealerOwner))return;
+   if(p.some(v=>v[0]>0)&&p.some(v=>v[0]<W)&&p.some(v=>v[1]>0)&&p.some(v=>v[1]<H))
+    visibleDealerOwners.add(dealerOwner);
+  }
   function localView(x,z){
    const dx=x-block.x,dz=z-block.z;
    return view(block.x+dx*block.u+dz*block.w,block.z-dx*block.w+dz*block.u)
@@ -19694,7 +19699,9 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const strip=(A,B,raise=0)=>{
      if(B<=A)return;
      const v=(u,top)=>{const k=F/(p.d+u*d);return [half+(p.x+u*dx)*k,horizon+(deck+eye-(top?height:Math.max(baseY,raise)))*k,k,s0+u*(s1-s0),top?0:baseY?1:1-raise/height]};
-     PRGPU.poly([v(A,true),v(B,true),v(B,false),v(A,false)],0xffffffff,true,false,false,baseY?1.037:1.01,img,side?92/256:0,fog);
+     const quad=[v(A,true),v(B,true),v(B,false),v(A,false)];
+     PRGPU.poly(quad,0xffffffff,true,false,false,baseY?1.037:1.01,img,side?92/256:0,fog);
+     if(dealerOwner)markDealerFace(quad);
     };
     if(gate?.holes){
      let from=l;
@@ -19720,7 +19727,8 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      let n=src[x+min(th-1,floor(v))*tw];
      if(side)n=blend(n,0xff772f20,92);
      rgb[idx]=alpha?blend(n,skyTint,alpha):n;
-     zBuffer[idx]=k
+     zBuffer[idx]=k;
+     if(dealerOwner)visibleDealerOwners.add(dealerOwner)
     }
    }
   }
@@ -19751,7 +19759,11 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     if(q.d>=.5)push(q);
     prev=q
    }
-   depthPlane(n,top,bottom,fill,1.025)
+   depthPlane(n,top,bottom,fill,1.025);
+   if(dealerOwner&&!visibleDealerOwners.has(dealerOwner)&&n>=6&&top<H&&bottom>0){
+    if(pathXY.subarray(0,n).some((v,i)=>!(i&1)&&v>0)&&pathXY.subarray(0,n).some((v,i)=>!(i&1)&&v<W))
+     visibleDealerOwners.add(dealerOwner);
+   }
   }
   function seam(col,w,a,b){
    if(a.d<.5&&b.d<.5)return;
@@ -19980,7 +19992,9 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const l=p.d<.5?(.5-p.d)/d:0,r=q.d<.5?(.5-p.d)/d:1;
     const v=(t,y)=>{const k=F/(p.d+t*d);return[half+(p.x+t*dx)*k,horizon+(deck+eye-h*(1-y))*k,k,u0+t*(u1-u0),y]};
     const pa=v(l,v0),pb=v(r,v0);if(pb[0]<=pa[0]||pb[0]<=0||pa[0]>=W)return;
-    PRGPU.poly([pa,pb,v(r,v1),v(l,v1)],0xffffffff,true,false,false,1.01,img,shade?92/256:0,fog);
+    const patch=[pa,pb,v(r,v1),v(l,v1)];
+    PRGPU.poly(patch,0xffffffff,true,false,false,1.01,img,shade?92/256:0,fog);
+    if(dealerOwner)markDealerFace(patch);
     ultraReliefFaces++;
    }
    function reveal(col,...pts){roofPanel(col,...pts.map(p=>roofPoint(...p)));ultraReliefFaces++}
@@ -20094,7 +20108,9 @@ function prV6Architecture(o,dist,gate,img,fog){
     const vertex=(u,v)=>{const k=F/(p.d+u*dz);return [half+(p.x+u*dx)*k,horizon+(deck+eye-h*(1-v))*k,k,l+u*(r-l),v]};
     const A=vertex(lo,t),B=vertex(hi,t);
     if(B[0]<=A[0]||B[0]<=0||A[0]>=W)return;
-    PRGPU.poly([A,B,vertex(hi,b),vertex(lo,b)],0xffffffff,true,false,false,1.025,tile,([1,.85,.64,.74][f]===1?0:1-[1,.85,.64,.74][f]),fog);
+    const patch=[A,B,vertex(hi,b),vertex(lo,b)];
+    PRGPU.poly(patch,0xffffffff,true,false,false,1.025,tile,([1,.85,.64,.74][f]===1?0:1-[1,.85,.64,.74][f]),fog);
+    if(dealerOwner)markDealerFace(patch);
    };
    // Tile UVs are the original wall's paint/brick, lettering and glazing. Put those
    // regions on separate actual faces at their physical depths rather than replacing
@@ -20164,7 +20180,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    // Cut away the nearest lintel as the chase camera crosses it. Keep the
    // jambs, back of the room and its equipment in the same depth buffer.
    const cut=q?.box&&cam.lofty?ease((active.sample.y-q.wall+4.4)/3.5):0;
-   const museum=ultraWorldEnabled()&&o.d<(low?31:48)&&ultraShowroomSite(o.shop)&&!o.arc;
+   const museum=showroomOwners.has(o);
    const glazing=arch?.open;
    const gate=q?.box?{width:dx*2,span:q.door*.5+cut*(dx-q.door*.5),
     raise:active.door*4.35+cut*o.size}:museum?(glazing?{holes:glazing}:{width:dx*2,span:dx*.83,raise:4.00}):null;
@@ -20438,7 +20454,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     }
    }
   }
-  const flatLots=flat?[]:null;
+  const flatLots=flat?[]:null,showroomOwners=new Set();
   // Parcels are streamed and released with their street. Only the apron and
   // sidewalk are needed at a distance. Cut the grade before drawing objects.
   for(const o of list)if(o.shop&&(o.d<(low?51:78)*scale||cam.lot?.path.plan.site===o.shop)){
@@ -20454,7 +20470,10 @@ function prV6Architecture(o,dist,gate,img,fog){
     kind=item.kind===8&&!active?5:item.kind;
     plane(item.p,item.col);if(flat)flatStats.apronSurface++
    }
-   if(near&&!flat)ultraShowroomFaces+=ultraShowroom(o.shop,layouts[o.shop.city][o.shop.type]);
+   if(near&&!flat&&!o.arc){
+    const faces=ultraShowroom(o.shop,layouts[o.shop.city][o.shop.type]);
+    if(faces){ultraShowroomFaces+=faces;showroomOwners.add(o)}
+   }
    if(!active)continue;
    const l=cam.lot,q=l.path.plan;
    if(!flat&&q.city===4&&q.k===0){
@@ -20585,9 +20604,15 @@ function prV6Architecture(o,dist,gate,img,fog){
       const coverage=max(0,min(W,x+w)-max(0,x))*max(0,min(H,y+h)-max(0,y));
       if(hero&&hero.x>x-12&&hero.x<x+w+12&&hero.y>y-12&&hero.y<y+h+12&&coverage>W*H*.31)continue
      }
-     flatStamp(shape.image,p.x,p.y,p.k,o.size,fog,shape.sx,shape.sy);flatStats.buildings++
+     const submitted=flatStamp(shape.image,p.x,p.y,p.k,o.size,fog,shape.sx,shape.sy);
+     if(submitted&&cam.prDealerSpotFor&&o.shop?.type===2)visibleDealerOwners.add(o.shop);
+     flatStats.buildings++
     }
-   }else house(o,fog)
+   }else{
+    dealerOwner=cam.prDealerSpotFor&&o.shop?.type===2?o.shop:null;
+    house(o,fog);
+    dealerOwner=null;
+   }
   }
   function drawStreetRail(){
    const found=world.prRailCrossing?.values();if(!found)return;
@@ -21509,9 +21534,11 @@ function prV6Architecture(o,dist,gate,img,fog){
   // A dealer-owned apron light reuses the local depth-tested light pool.
   // It is limited to the selected outdoor stock spot, not the road or moving lights.
   function dealerGlow(draw){
-   for(const q of cam.prDealerSpots||[]){
+   if(!cam.prDealerSpotFor)return;
+   for(const owner of visibleDealerOwners){
+    const q=cam.prDealerSpotFor(owner);if(!q)continue;
     const p=project(q.x,q.z,q.y+.06);
-    if(p&&p.d>=2&&p.d<=64){
+    if(p){
       const rx=2.45*p.k,ry=rx*clamp(eye/p.d,.16,.50);
       draw(p.x,p.y,rx,ry,p.k*1.18,175,0xffd9f3ff);
     }
@@ -23464,6 +23491,17 @@ function driveFrame(c,W,H,g,low){
  }
  {
  const localSite=p.lot?.path.plan.site||direction(p).road.site,displayLight=prNight()>.18;
+ const planFor=site=>p.lot?.path.plan.site===site?p.lot.path.plan:
+  site===localSite?accessPlan(g,site):accessPlan({p:{h:site.h,left:siteLeft(site,site.h),lane:0},car:g.car},site);
+ function displaySpot(site,q){
+  if(!displayLight||site.type!==2)return false;
+  const kind=prStore(site)?.kind;
+  return (kind==='dealer'||kind==='special')&&q.bay<q.wall;
+ }
+ if(displayLight)cam.prDealerSpotFor=site=>{
+  const q=planFor(site);
+  return displaySpot(site,q)?lotPoint(site,q.flow*4.35,q.bay):null;
+ };
  // Parked display vehicles are model content as well. Discover nearby
  // lots independently of the player's current street, without entering
  // or modifying any of them.
@@ -23508,18 +23546,11 @@ function driveFrame(c,W,H,g,low){
    addCar(pt,{body:'kei',paint:'#f5d42f',stripe:2},'APK')
   }
   if(site.type===2||site.type===3){
-   const q=p.lot?.path.plan.site===site?p.lot.path.plan:
-    site===localSite?accessPlan(g,site):accessPlan({p:{h:site.h,left:siteLeft(site,site.h),lane:0},car:g.car},site);
+   const q=planFor(site);
    const parked=(x,car,label='')=>{
     const pt=lotPoint(site,x,q.bay);pt.a=site.center.a-site.side*Math.PI*.5;
     if(!label&&site.type===2&&site.city===0)pt.a+=Math.PI;
-    if(displayLight&&!label&&site.type===2&&q.bay<q.wall){
-     const kind=prStore(site)?.kind;
-     if(kind==='dealer'||kind==='special'){
-      pt.prDealerSpot=true;
-      (cam.prDealerSpots??=[]).push(pt)
-     }
-    }
+    if(!label&&displaySpot(site,q))pt.prDealerSpot=true;
     addCar(pt,car,label)
    };
    if(!site.prDemo){
@@ -30445,11 +30476,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.31';
+  document.title='ポケットラリー WORLD 2.11.32';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.31',button=el('worldUpdate');
+   const here='2.11.32',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

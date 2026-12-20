@@ -25156,7 +25156,9 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city){
    '<span>'+name+'<small>'+(item?metresLabel(item.metres)+'　›':'自由走行中のみ')+'</small></span></button>'
  }).join('');
  const active=g.via?prService(siteById(g.via))[0]:g.goal?g.destinationName||'目的地':'';
- sheet('map','シティマップ','<div class="mapbox"><div><canvas id="big" width="720" height="720"></canvas>'+
+ sheet('map','シティマップ','<div class="mapbox"><div>'+
+ '<p class="sub" id="prMapVehicleService">燃料 '+prTankLabel(g.car)+'　耐久 '+Math.round(g.car.hp)+'%</p>'+
+ '<canvas id="big" width="720" height="720"></canvas>'+
  '<div class="chartTools"><button id="chartMinus" aria-label="縮小">−</button><button id="chartPlus" aria-label="拡大">＋</button><output id="chartLevel"></output><button id="chartHere">現在地</button><button id="chartAll">全域</button></div>'+
  '<div class="sub" id="cityStats">'+(free?btn('lookup','街番号 '+world.seed+' ›','codeLink'):'街番号 '+world.seed)+'　道路 '+km+' km　★ '+found()+' / '+world.stars.length+'</div>'+
  '<div class="small legend">ドラッグで移動、ピンチで拡縮。白い矢印が現在地、水色がナビ、黄色が高架、オレンジが急坂、点線がトンネルです。</div></div><div>'+
@@ -27596,6 +27598,17 @@ let prDrivePulseTimer=0,prDrivePulseLast=0,prDrivePhoneMs=0,prDriveSeenTick=-1;
 const prDriveKey=p=>p.country+'-'+p.seed+'-'+p.city+'-'+p.tick;
 const prDriveCountry=()=>world.country?.id||'world';
 const prDriveTick=()=>Math.floor(Math.max(0,prClock())*2)+(Number.isSafeInteger(save.social.prDrivePhoneTicks)?Math.max(0,save.social.prDrivePhoneTicks):0);
+// Keep the read position when navigating between phone apps. This is not
+// save data: bookmarks retain their unchanged persistent format.
+const prDriveReadByArea=new Map();
+function prDriveReadCursor(city,receive=false){
+ const now=prDriveTick(),key=save.lotSeed+':'+prDriveCountry()+':'+world.seed+':'+city;
+ const last=prDriveReadByArea.get(key);
+ const cursor=receive||last==null||last>now?now:last;
+ prDriveReadByArea.delete(key);prDriveReadByArea.set(key,cursor);
+ if(prDriveReadByArea.size>32)prDriveReadByArea.delete(prDriveReadByArea.keys().next().value);
+ return cursor
+}
 const prDriveMarkKey=id=>'driveMarkV1:'+id;
 function prDrivePost(tick){
  const city=ph.city,country=prDriveCountry(),seed=world.seed>>>0;
@@ -27665,7 +27678,7 @@ function prDrivePulse(){
 }
 function prDriveArm(){
  if(prDrivePulseTimer)return;
- prDriveSeenTick=prDriveTick();prDrivePulseLast=performance.now();prDrivePulseTimer=setInterval(prDrivePulse,900)
+ prDriveSeenTick=prDriveReadCursor(phCity());prDrivePulseLast=performance.now();prDrivePulseTimer=setInterval(prDrivePulse,900)
 }
 function prDriveDraw(p,saved){
  const validLocal=p.seed===(world.seed>>>0)&&p.country===prDriveCountry(),age=Math.max(0,prDriveTick()-p.tick),old=age>=12;
@@ -27679,7 +27692,7 @@ function prDriveDraw(p,saved){
  return '<article class="prDrivePost" data-drive-id="'+p.id+'"><header><span class="prDriveAvatar" aria-hidden="true">'+phTxt(p.author.slice(1,2).toUpperCase())+'</span><div><b>'+phTxt(p.author)+'</b><small>'+phTxt(p.place)+' · '+(age===0?'いま':age*.5+'時間前')+'</small></div>'+prSocBtn('mark.'+p.id,saved?'保存済み':'保存',saved?'marked':'',saved)+'</header><h4>'+phTxt(p.title)+'</h4><p>'+phTxt(p.body)+'</p>'+content+'</article>'
 }
 function prDriveFeed(){
- if(ph.driveCursor==null)ph.driveCursor=prDriveTick();prDriveSeenTick=ph.driveCursor;
+ if(ph.driveCursor==null)ph.driveCursor=prDriveReadCursor(ph.city);prDriveSeenTick=ph.driveCursor;
  const t=ph.driveTab||'live',live=prDriveVisible(ph.driveCursor),marks=t==='saved'?prDriveBookmarked():[],all=t==='saved'?marks:live,pg=t==='saved'?Math.max(0,Math.min(ph.drivePage||0,Math.ceil(marks.length/8)-1)):0;
  ph.driveShown=t==='saved'?all.slice(pg*8,pg*8+8):live;ph.posts=[];
  const bar='<nav class="prSocTabs" aria-label="投稿の表示">'+[['live','タイムライン'],['saved','保存'],['race','走行募集']].map(([key,l])=>prSocBtn('tab.'+key,l,t===key?'on':'')).join('')+'</nav>';
@@ -27757,7 +27770,7 @@ function prTalkPhone(){
 }
 function prSocialPhone(){if(ph.app==='sns'){prDriveFeed();return true}if(ph.app==='chat'){prTalkPhone();return true}return false}
 function prSocialAction(a,z){
- if(a==='fresh'){prPhone('sns');return}
+ if(a==='fresh'){prDriveReadCursor(phCity(),true);prPhone('sns');return}
  if(ph.app==='chat'){
   if(a==='threads'){ph.talkId='';ph.talkDetails=false}
   else if(a==='talk'){ph.talkId=String(z);ph.talkDetails=false}
@@ -27782,7 +27795,7 @@ function prSocialAction(a,z){
   }
   const y=phQ('.inner')?.scrollTop||0;prDriveFeed();const inner=phQ('.inner');if(inner)inner.scrollTop=y;return
  }
- if(a==='refresh'){ph.driveCursor=prDriveTick();ph.driveTab='live'}else if(a==='tab'&&['live','saved','race'].includes(z)){ph.driveTab=z;ph.drivePage=0}else if(a==='page')ph.drivePage=Math.max(0,Number(z)||0);else return;
+ if(a==='refresh'){ph.driveCursor=prDriveReadCursor(ph.city,true);ph.driveTab='live'}else if(a==='tab'&&['live','saved','race'].includes(z)){ph.driveTab=z;ph.drivePage=0}else if(a==='page')ph.drivePage=Math.max(0,Number(z)||0);else return;
  prDriveFeed()
 }
 // Real game-car art and staff renderer, painted once per time the jobs list opens.
@@ -28766,11 +28779,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.9';
+  document.title='ポケットラリー WORLD 2.11.10';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.9',button=el('worldUpdate');
+   const here='2.11.10',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

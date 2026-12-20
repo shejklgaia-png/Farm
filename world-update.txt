@@ -1,5 +1,5 @@
-p/m1zWqI7CmlX/03AMY1lct96AuKFbGhAU1N6BVK2ijbYU7eYSsljFVjl+/jfbXUXoJl658+McYAReqIe5i/cqwtUdcD2RBydLvPrOceizQac9D6jaB7a4bZR11tKGMOY69qZT0kbt/jNzXtICETRsvatU3kTwBggO5oda4GH9qkJHPpeGt5hZf/tFVpmDsCzFTfyfEQTwk7X4pPE42BNc3Yi2zuAaouLykSzuc6D/2regzwVirnzhp63iXYPBRgojlvgl8JiSMRLBg1UycO3m7NTrT9nRYmzVuopGbuP8XtjueW1rDuwwkJWGjcVFSGk2cwC87HRTR/LR3976ZbMJyfOC8koHFVJpDBQ/XXP4KY1C49ij9BmtjxVXVCYA+DmDbI7+84zSfT0zb4lo6wO+hLPjnEy3uhett0Y3AIu8bTYZE+kVXMCksF8zvvvgxjIjvclr5chdqzM5pie0J/I/+a2xmudByTfahzW3BDSEkN2LcQvZF3mkqVBTvmrg22
-WORLD2 2.11.33
+YqCJIvHz5xLpPj9fb4w5qBJlXfS5VZPnx4tFZT/c7qFixFf3C82kOrIeoX4m/dqtK6lHSHk6IPzwW0Y8F8e++r7Njd0pj7eYf7OCYcx5NFmJeOO/lWdws8gBQ9RL3LLBD3kGMVGbI6EMnf7EtCIFduwwk+qmPTLGvGSN5sPYdQAp2kbu0Gtz5sCG6gNM3xGVBKDeK2NNLFWanC/aPZgr5M/zc8jUKnGz66YySh8FruIui2+/Lk5YQGlnYbCNQG0tSZigDPpw0sBW7P84+GThgtyeBsNbULOeEfrxtJ6h2uBcGhZx6wsleU3wpl5mJBFGaMhALi29EZ2qHoPXXaW0OMI4pWqCdgGvgWWxvQ9a2nNld5pgxZtb58ohtjxRD5FyqBVtQfidN20/57Y2wcYD/l0NT53zsUWzU09yDEjQYEEqqa9U9BoyxZoVCgfhttPBZLoyv1oC8N0WeqRRRiI7vfB1Z7wAZzbS9FVrLjdCvINqDCQBURb5QWv6qObN5KNM
+WORLD2 2.11.34
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5341,9 +5341,9 @@ function preview(canvas,car,a=2.45,p=.28){
 }
 function draw(c,x,y,w,a,o,hero){
  if(w<2||x+2*w<0||x-w*2>c.canvas.width||y-w*3>c.canvas.height)return;
- let q=hero?40:w>38?16:8,step=hero?24:8,p=clamp(round((o.pitch??.23)*step)/step,.05,.95);
- let unit=w/(1+.62*abs(sin(a))),size=hero?(unit>105?96:unit>55?72:52):q===16?32:22;
- let im=pic(o,round(a*q/Math.PI)*Math.PI/q,p,size,+hero),k=min(unit/size,w*1.76/im.w,w*1.73/im.h);
+ const q=40,step=24,p=clamp(round((o.pitch??.23)*step)/step,.05,.95);
+ let unit=w/(1+.62*abs(sin(a))),size=96;
+ let im=pic(o,round(a*q/Math.PI)*Math.PI/q,p,size,1),k=min(unit/size,w*1.76/im.w,w*1.73/im.h);
  if(hero)k=min(k,c.canvas.width*.92/im.w,c.canvas.height*.57/im.h);
  let dw=max(1,round(im.w*k)),dh=max(1,round(im.h*k));
  c.fillStyle='#10162870';c.beginPath();c.ellipse(x,y-2,dw*.46,max(.6,w*.053),0,0,TAU);c.fill();
@@ -5354,11 +5354,11 @@ function draw(c,x,y,w,a,o,hero){
 const prFlatVehicleArt=new WeakMap();
 function flatRoad(c,x,y,w,a,o,hero){
  if(w<1.5||x+2*w<0||x-2*w>c.canvas.width||y-3*w>c.canvas.height)return;
- const az=hero?24:12,tw=2*Math.PI,normalized=((a%tw)+tw)%tw;
+ const az=24,tw=2*Math.PI,normalized=((a%tw)+tw)%tw;
  const angle=(Math.round(normalized*az/tw)%az)*tw/az;
  const pitch=clamp(Math.round((o.pitch??.23)*4)/4,.06,.8);
- const unit=w/(1+.62*abs(sin(a))),size=hero?46:24;
- const im=pic(o,angle,pitch,size,+hero),k=min(unit/size,w*1.76/im.w,w*1.73/im.h);
+ const unit=w/(1+.62*abs(sin(a))),size=46;
+ const im=pic(o,angle,pitch,size,1),k=min(unit/size,w*1.76/im.w,w*1.73/im.h);
  const dw=max(1,round(im.w*k)),dh=max(1,round(im.h*k)),X=round(x-dw*.5),Y=round(y-dh+1);
  let art=prFlatVehicleArt.get(im.canvas);
  if(!art){
@@ -5412,7 +5412,7 @@ function road(c,pos,o,a,p,k,project,grade,slip,hero){
    }
    c.closePath();c.fill()
   }};
- const im=pic(o,a,p,64,hero||k>23?2:k>8?1:0,live);
+ const im=pic(o,a,p,64,2,live);
  if(!im)return;
  if(!im.direct)c.drawImage(im.canvas,0,0,im.w,im.h,im.l,im.lo,im.w,im.h);
  if(im.prBulbs)prBulbSize={pair:im.prBulbs,w:im.w,h:im.h,x:im.l+im.w/2,y:im.lo+im.h}
@@ -15955,7 +15955,7 @@ function prRegionalSprite(kind,angle){
 let prSightRoad,prMeetCars,phDirectoryArt;
 // Pocket Rally GPU raster experiment: the original world, camera and textures remain intact.
 const PRGPU = (() => {
- let gl,cv,program,vao,vbo,fb,col,depOut,depth,maskTex,whiteTex,dimW=0,dimH=0,atlas=[],cache=new WeakMap(),batch=new Float32Array(65536),used=0,state=null,flip,read,readDepth,maskData,failed=false;
+ let gl,cv,program,vao,vbo,fb,col,depOut,depth,maskTex,whiteTex,dimW=0,dimH=0,atlas=[],atlasFrame=0,cache=new WeakMap(),batch=new Float32Array(65536),used=0,state=null,flip,read,readDepth,maskData,failed=false;
  let batchBytes=new Uint8Array(batch.buffer);
  let uSize,uK,uPortal,uDirect,uMiddleWorld,uMiddleLens,uV5RoadMask,indexVbo,indexBatch=new Uint16Array(4096),indicesUsed=0,worldVertexBytes=0,worldIndexBytes=0;
  let W,H,K,draws=0,tris=0,uploaded=0,rasterMs=0,readMs=0,start=0;
@@ -16541,7 +16541,6 @@ const PRGPU = (() => {
    const vao=gl.createVertexArray(),vbo=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
    gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,stride*4,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,stride*4,12);if(smooth){gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,3,gl.FLOAT,false,stride*4,24)}
    entry={vao,vbo,count:n/stride};meshUploadBytes+=data.byteLength;
-   if(modelCache.size>=72){const key=modelCache.keys().next().value,v=modelCache.get(key);if(gl.deleteBuffer)gl.deleteBuffer(v.vbo);if(gl.deleteVertexArray)gl.deleteVertexArray(v.vao);modelCache.delete(key)}
   }
   modelCache.set(mesh,entry);
   const t=live.ctx.getTransform(),o=live.O;
@@ -16643,11 +16642,6 @@ const PRGPU = (() => {
  }
  function ultraVolume(x,y,z,w,h,l,yaw,pitch,roll,rgb,alpha=1,shape=0){
   if(!ultraState.cam||alpha<.012||w<=0||h<=0||l<=0)return;
-  if(ultraState.boxes>=(window.prMiddleActive?.()?4096:1024)){
-   if(window.PR_MODEL_ONLY_METRICS)window.PR_MODEL_ONLY_METRICS.volumeRejected++;
-   if(window.PR_MID_V2_METRICS?.audit){window.PR_MID_V2_METRICS.audit.rejections++;if(window.PR_MID_V4_FINISH)window.PR_MID_V4_FINISH.sceneBudgetHidden++;}
-   return;
-  }
   let a=ultraState.groups[shape],i=ultraState.used[shape];
   if(i+16>a.length){const n=new Float32Array(a.length*2);n.set(a);a=ultraState.groups[shape]=n}
   a[i++]=x;a[i++]=y;a[i++]=z;a[i++]=w;a[i++]=h;a[i++]=l;
@@ -16805,6 +16799,12 @@ const PRGPU = (() => {
   ultraFinish();ultraState.cam=null;
   gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   if(directTimer){gl.endQuery(timerExt.TIME_ELAPSED_EXT);timerQueue.push(directTimer);directTimer=null}
+  // Trim after GPU submission. The current frame may use more than 72
+  // distinct models and none of their buffers/VAOs may be removed mid-queue.
+  while(modelCache.size>72){
+   const key=modelCache.keys().next().value,v=modelCache.get(key);
+   gl.deleteBuffer(v.vbo);gl.deleteVertexArray(v.vao);modelCache.delete(key)
+  }
   // Do not evict a texture while its draw is queued for this frame.
   while(actorSpriteCache.size>64){
    const key=actorSpriteCache.keys().next().value;
@@ -16902,6 +16902,14 @@ const PRGPU = (() => {
   if(failed)return false;
   try{
    if(!gl)create();if(gl.isContextLost())return false;
+   // Reclaim old atlas pages between frames only. A retired tile will upload
+   // the same art when needed again (never a generic replacement).
+   atlasFrame++;
+   for(let i=0;atlas.length>6&&i<atlas.length;){
+    const a=atlas[i];
+    if(atlasFrame-a.last>=2){a.live=false;gl.deleteTexture(a.t);atlas.splice(i,1)}
+    else i++;
+   }
    setup(w,h);W=w;H=h;K=F*4+10;direct=wantDirect;directUsed=false;if(direct){directSetup(w,h);beginDirectFrame();if(timerExt&&window.PR_GPU_TIMING){directTimer=gl.createQuery();gl.beginQuery(timerExt.TIME_ELAPSED_EXT,directTimer)}}used=indicesUsed=worldVertexBytes=worldIndexBytes=0;state=null;draws=tris=uploaded=0;backgroundUploadBytes=skyParameterBytes=skyTextureUploadBytes=skyUsed=skyDrawCalls=0;start=performance.now();
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,W,H);gl.useProgram(program);gl.bindVertexArray(vao);
    gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform2f(uSize,W,H);gl.uniform1f(uK,K);gl.uniform1i(uDirect,direct?1:0);gl.uniform1f(uV5RoadMask,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskTex);gl.activeTexture(gl.TEXTURE0);
@@ -16928,17 +16936,17 @@ const PRGPU = (() => {
  }
  function page(img){
   if(!img)return null;
-  if(cache.has(img))return cache.get(img);
+  const hit=cache.get(img);if(hit?.page.live){hit.page.last=atlasFrame;return hit}
   const w=img.width,h=img.height;
   if(w>S||h>S)throw Error('oversize tile');
   let a=atlas[atlas.length-1];
   if(a&&a.x+w>S){a.x=0;a.y+=a.row;a.row=0}
   if(!a||a.y+h>S){
-   flush();const t=gl.createTexture();texConfig(t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,null);a={t,x:0,y:0,row:0};atlas.push(a);state=null
+   flush();const t=gl.createTexture();texConfig(t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,null);a={t,x:0,y:0,row:0,live:true,last:atlasFrame};atlas.push(a);state=null
   }
   flush();gl.bindTexture(gl.TEXTURE_2D,a.t);
   gl.texSubImage2D(gl.TEXTURE_2D,0,a.x,a.y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(img.rgba.buffer,img.rgba.byteOffset,w*h*4));uploaded+=w*h*4;
-  const rect={t:a.t,x:a.x,y:a.y,w,h};a.x+=w;a.row=Math.max(a.row,h);cache.set(img,rect);state=null;return rect
+  const rect={t:a.t,x:a.x,y:a.y,w,h,page:a};a.last=atlasFrame;a.x+=w;a.row=Math.max(a.row,h);cache.set(img,rect);state=null;return rect
  }
  function set(rect,write,always,portal){
   const t=rect?.t||state?.t||atlas[0]?.t||whiteTex;
@@ -17017,11 +17025,11 @@ const PRGPU = (() => {
 // Optional world impostors. A frame projects the origin of each object,
 // then submits one cached alpha-cutout image; all face work is bake-only.
 const PRFlatWorld=(()=>{
- const DIRS=8,TAU=Math.PI*2,BAKES_PER_FRAME=12;
+ const DIRS=8,TAU=Math.PI*2;
  const ceilings={b:332,p:180,y:128,g:24,r:96};
- const entries=new Map(), serviceEntries=new Map(), dealerImages=new Map(), images=new WeakMap(), fallback=[];
+ const entries=new Map(), serviceEntries=new Map(), dealerImages=new Map(), images=new WeakMap();
  const bins={b:0,p:0,y:0,g:0,r:0};
- let stats=null,bakes=0,serviceBakes=0;
+ let stats=null,bakes=0,serviceBakes=0,evicted=0;
  const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
  function direction(angle){return (Math.round(angle*DIRS/TAU)%DIRS+DIRS)%DIRS}
  function cameraAngle(o,cx,cz){
@@ -17050,11 +17058,13 @@ const PRFlatWorld=(()=>{
   return {width,height,rgba,left,top,w,h}
  }
  function memo(key,make){
-  let image=entries.get(key);
-  if(image)return image;
-  const group=key[0],budget=group==='y'?BAKES_PER_FRAME:BAKES_PER_FRAME-4;
-  if(bins[group]>=ceilings[group]||bakes>=budget){stats.fallback++;return null}
-  image=make();entries.set(key,image);bins[group]++;bakes++;return image
+  const hit=entries.get(key);
+  if(hit){entries.delete(key);entries.set(key,hit);return hit}
+  const group=key[0];
+  if(bins[group]>=ceilings[group]){
+   for(const old of entries.keys())if(old[0]===group){entries.delete(old);bins[group]--;evicted++;break}
+  }
+  const image=make();entries.set(key,image);bins[group]++;bakes++;return image
  }
  function modelMemo(key,bake){
   const hit=dealerImages.get(key);
@@ -17063,23 +17073,22 @@ const PRFlatWorld=(()=>{
   if(dealerImages.size>=24)dealerImages.delete(dealerImages.keys().next().value);
   dealerImages.set(key,img);return img
  }
- function serviceMemo(key,make,fallbackKey){
+ function serviceMemo(key,make){
   const hit=serviceEntries.get(key);
   if(hit){serviceEntries.delete(key);serviceEntries.set(key,hit);return hit}
-  if(serviceBakes>=4&&serviceEntries.has(fallbackKey))return serviceEntries.get(fallbackKey);
   serviceBakes++;
   if(serviceEntries.size>=48)serviceEntries.delete(serviceEntries.keys().next().value);
   const image=make();serviceEntries.set(key,image);return image
  }
  function start(){
-  bakes=serviceBakes=0;
+  bakes=serviceBakes=evicted=0;
   stats={drawn:0,buildings:0,fixtures:0,apronSprites:0,apronSurface:0,
    tunnelPanels:0,roofGeometry:0,panoColumn:-1,panoCity:-1,fallback:0,atlasEntries:0,bakes:0};
   return stats
  }
  function finish(){
   if(!stats)return;
-  stats.atlasEntries=entries.size+serviceEntries.size+dealerImages.size;stats.bakes=bakes+serviceBakes;stats.atlasLimit=832;
+  stats.atlasEntries=entries.size+serviceEntries.size+dealerImages.size;stats.bakes=bakes+serviceBakes;stats.evicted=evicted;stats.atlasLimit=832;
   window.PR_FLAT_WORLD_STATS=stats
  }
  function projected(points,d,tilt){
@@ -17177,7 +17186,6 @@ const PRFlatWorld=(()=>{
   if(service){const jump=spire?19:10;fill('#405170',jump,jump+1,jump+3,jump+2);fill('#bbd0d2',jump+2,jump+3,jump+5,jump+4)}
   return pnt.finish()
  }
- const paintFallback=new Map();
  function house(o,assets,cx,cz,q,active){
   const d=direction(cameraAngle(o,cx,cz)),c=o.city||0;
   // If the camera/player already crossed the live gate, use the apron/
@@ -17192,20 +17200,10 @@ const PRFlatWorld=(()=>{
   const service=shop&&!arch?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
   const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.key||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36),o.prExteriorPaint||''].join('|');
   const bake=()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch);
-  let image=arch?.model?modelMemo(key,bake):arch?.service?serviceMemo(key,bake,key.replace('b|'+d+'|','b|1|')):memo(key,bake);
-  if(image)return {image,sx:1,sy:1};
-  const night=prNight()>.36,i=d+c*DIRS+entry*48+(night?192:0);
-  if(o.prExteriorPaint){
-   const k=i+'|'+o.prExteriorPaint;
-   image=paintFallback.get(k);
-   if(!image){
-    image=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null,null,o.prExteriorPaint,night);
-    if(paintFallback.size>=160)paintFallback.delete(paintFallback.keys().next().value);
-    paintFallback.set(k,image)
-   }
-  }else image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null,null,undefined,night));
-  return {image,sx:Math.max(.55,dx*.7+dz*.3),sy:1}
+  const image=arch?.model?modelMemo(key,bake):arch?.service?serviceMemo(key,bake):memo(key,bake);
+  return {image,sx:1,sy:1}
  }
+
  function propArt(img,d,slab){
   const ratio=img.width/img.height,a=d*TAU/DIRS;
   const tileW=slab?ratio*(.51+.49*Math.abs(Math.cos(a))):ratio*(.87+.13*Math.abs(Math.cos(a)));
@@ -17221,10 +17219,7 @@ const PRFlatWorld=(()=>{
   const slab=['beacon','sign','lamp','post','pump','local','icon','gantry','flag','restsign'].includes(o.type)||o.type==='streetFixture'&&o.n===2;
   const d=direction(a),tag=o.prSite&&prStore(o.prSite);
   const key=['p',o.type,o.n,o.city,tag&&tag.sign,d,variant].join('|');
-  const image=memo(key,()=>propArt(img,d,slab));
-  if(image)return image;
-  const w=img.width/img.height;
-  return {src:img,left:-w/2,top:-1,w,h:1}
+  return memo(key,()=>propArt(img,d,slab));
  }
  const flags=[];
  function flag(n){
@@ -17268,9 +17263,7 @@ const PRFlatWorld=(()=>{
    }
    return tile(ctx,-span*u/2,-9.3,span*u,9.3)
   });
-  if(img)return img;
-  const h=2.9,w=h*board.width/board.height;
-  return {src:board,left:-w/2,top:-9.3,w,h}
+  return img;
  }
  const bridgeColors=['#ff566d','#ff974f','#fcd758','#77d78f','#72dafa','#9989ff','#ed8bff'];
  function bridge(o,d){
@@ -17297,10 +17290,7 @@ const PRFlatWorld=(()=>{
    return tile(cv,-w/2,wire?-31:-28,w,wire?31:28)
   };
   const wire=o.type==='flatWire',key='r|'+d+'|'+(wire?[Math.round(o.h0),Math.round(o.h1),Math.round(o.length)].join(','):'tower');
-  const image=memo(key,()=>silhouette(wire));
-  if(image)return image;
-  const i=240+d+(wire?DIRS:0);
-  return fallback[i]||(fallback[i]=silhouette(wire))
+  return memo(key,()=>silhouette(wire));
  }
  // Divide a yard into small groups so a car can pass in front of one bank
  // of equipment without also making the far side disappear behind it.
@@ -17343,16 +17333,7 @@ const PRFlatWorld=(()=>{
    for(const p of quads)paint.polygon(p.points,p.ink);
    return paint.finish()
   });
-  if(art)return art;
-  // A finite atlas must not leave an active parcel empty after long drives.
-  // Reuse a single silhouette after the ceiling; transparent margins preserve
-  // traffic visibility and the provisional image is replaced on a later bake.
-  const points=group.p.flatMap(p=>p.vertices);
-  const height=Math.max(.5,Math.min(3.65,Math.max(...points.map(v=>v[2]))));
-  const width=Math.max(.65,Math.min(3.4,Math.max(...points.map(v=>v[0]))-Math.min(...points.map(v=>v[0]))));
-  const i=192+(o.shop.type??0)*DIRS+d;
-  const image=fallback[i]||(fallback[i]=houseArt(d,o.shop.city,.61,.34,null,false,false,null,null));
-  return {src:image,left:image.left*width,top:image.top*height,w:image.w*width,h:image.h*height}
+  return art;
  }
  const touristSprites=new Map();
  function usTourist(o,d){
@@ -19945,7 +19926,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      const k=(j+1)%4;
      if((j===0?Z-localZ:j===1?localX-X:j===2?localZ-Z:X-localX)>r){
       roofPanel(j%2?sand:hue,bottom[j],bottom[k],rim[k],rim[j]);
-      if(o.d<75){
+      {
        const a=join(bottom[j],bottom[k],.5),b=join(rim[j],rim[k],.5);
        seam(ink,max(1,F*r*.54/max(2,o.d)),join(a,b,.18),join(a,b,.79));
        seam(paper,1.3,rim[j],rim[k])
@@ -19979,10 +19960,10 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     }
     return
    }
-   if(o.city===2&&!o.shop&&[0,3,6].includes(o.zone)&&o.d<90){
+   if(o.city===2&&!o.shop&&[0,3,6].includes(o.zone)){
     for(const sign of [-1,1])turret(x+dx*.72*sign,z-.52*dz,.49,h-.1,h+2.9,0,'#914c35',slate)
    }
-   if(o.city===5&&(o.zone===6||o.zone===1||o.zone===0||o.shop)&&o.d<90){
+   if(o.city===5&&(o.zone===6||o.zone===1||o.zone===0||o.shop)){
     const trim=o.style%2?'#ff62a1':'#4ef4f8',top=h+(o.shop?1.6:2.9);
     for(let i=0;i<3;i++){
      const w=dx*(.73-.20*i);
@@ -19997,7 +19978,6 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
    if(!pitched&&eye+deck<=h)return;
    const p=outline(x,z,h,dx,dz);
    if(p.every(q=>q.d<.5)||p.every(q=>q.d>=.5)&&(p.every(q=>q.x<-4)||p.every(q=>q.x>W+4)))return;
-   const detailed=o.d<(low?32:54);
    const stroke=min(1.6,max(.6,F*.07/max(o.d,1)));
    if(pitched){
     if(canal){
@@ -20033,7 +20013,7 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      if((eye+deck-h)*run+dist[j]*raise<=0)continue;
      const k=(j+1)%4,u=p[j],v=p[k],l=r[j],m=r[k];
      roofPanel(palette[j],u,v,m,l);
-     if(detailed){
+     {
       for(let t of [.2,.4,.6,.8]){
        const left=join(u,l,t),right=join(v,m,t);
        seam('rgba(255,255,245,.31)',stroke,left,right)
@@ -20042,18 +20022,16 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
      }
      if(fog)roofPanel('rgba(173,229,249,'+fog+')',u,v,m,l)
     }
-    if(detailed)seam('#fff6dc',stroke*1.25,a,b);
+    seam('#fff6dc',stroke*1.25,a,b);
     return
    }
    const port=n>=12&&n<=14;
    roofPanel(o.shop?services[o.shop.type][3]:port?'#92b7c7':'#abc2d3',...p);
-   if(detailed){
-    const parapet=!low&&o.d<55;
-    if(!parapet)for(let j=0;j<4;j++)seam('#fff7e5',stroke*2,p[j],p[(j+1)%4]);
+   {
     if(port){
      for(let t=.1;t<1;t+=.1)seam('#69869e',stroke,join(p[0],p[1],t),join(p[3],p[2],t))
     }
-    const ht=min(.95,eye+deck-h);
+    const ht=.95;
     // Raised stairwell, louvred air handler and skylight, positioned per lot.
     function unit(X,Z,u,v,height,vent){
      const base=outline(X,Z,h,u,v),cap=outline(X,Z,h+height,u,v);
@@ -20073,10 +20051,9 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     const s=o.style%2?1:-1;
     const ac=()=>unit(x+2.55*s,z+2.4,1.67,1.65,ht,true);
     const light=()=>unit(x-1.9*s,z-2,2.45,1.16,ht*.4,false);
-    if(low)ac();
-    else if(4.45*s*(sa*block.u-ca*block.w)+4.4*(ca*block.u+sa*block.w)>=0){ac();light()}
+    if(4.45*s*(sa*block.u-ca*block.w)+4.4*(ca*block.u+sa*block.w)>=0){ac();light()}
     else{light();ac()}
-    if(parapet){
+    {
      const upper=h+min(.21,ht*.36),outer=outline(x,z,upper,dx,dz),
       inner=outline(x,z,upper,dx-.21,dz-.21),foot=outline(x,z,h,dx-.21,dz-.21);
      for(let j=0;j<4;j++){
@@ -20125,11 +20102,9 @@ const angle=Math.atan2(520*CITY_STRETCH-cx,2400*CITY_STRETCH-cz)-a;
     seam('#ffddaa',1.6,roofPoint(x+u-.8,z,size+3.3),roofPoint(x+u+.8,z,size+3.3))
    }
   }
-  // The original facade texture remains registered to the shell. Only a
-  // near face receives a small real recess and shallow upper band.
+  // Real relief stays registered to its own facade and existing surface texture.
   function facadeRelief(o,img,side,fog,shade,gate,wallHeight=o.size){
-   if(!ultraWorldEnabled()||gate||o.arc||o.church||o.d>(low?27:42)||o.d<.9||
-      o.size<4||ultraReliefFaces>(low?76:156))return false;
+   if(!ultraWorldEnabled()||gate||o.arc||o.church||o.size<4)return false;
    const {x,z,dx,dz,}=o,h=wallHeight;
    const X=[x-dx,x+dx,x+dx,x-dx],Z=[z-dz,z-dz,z+dz,z+dz],i=(side+1)%4;
    const A=X[side],B=Z[side],D=X[i]-A,E=Z[i]-B,len=Math.hypot(D,E);
@@ -20346,13 +20321,13 @@ function prV6Architecture(o,dist,gate,img,fog){
    for(let j=0;j<4;j++){
     if(j===0&&o.arc){
      // Tangent strips of one curved surface, not a warped billboard.
-     const count=o.d>(low?45:72)?3:6;
+     const count=6;
      let a=ps[0],r=roofPoint(x0,z0,o.size);
      for(let i=1;i<=count;i++){
       const t=i/count,X=x0+(x1-x0)*t,Z=z0-o.arc*4*t*(1-t),b=i===count?ps[1]:localView(X,Z),s=roofPoint(X,Z,o.size);
       face(img,a,b,o.size,fog,false,null,(i-1)/count,t);
       if(eye+deck>o.size)roofPanel('#75b4c1',roofPoint(x,z,o.size),r,s);
-      if(o.d<60)seam(o.city===5?'#ff62a1':'#e9faf9',1.7,r,s);
+      seam(o.city===5?'#ff62a1':'#e9faf9',1.7,r,s);
       a=b;r=s
      }
      continue
@@ -20367,8 +20342,8 @@ function prV6Architecture(o,dist,gate,img,fog){
     if(arch){
      const ink=prNight()>.36;
      for(const f of arch.faces){
-      if(arch.model&&(f.near&&o.d>(low?32:64)||dist[0]<=0&&f.pts.every(p=>p[1]<-1.0001)||dist[2]<=0&&f.pts.every(p=>p[1]>1.0001)))continue;
-      if(arch.service&&(dist[0]<=0||o.d>(low?88:130))&&f.pts.every(p=>p[1]<-.97))continue;
+      if(arch.model&&(dist[0]<=0&&f.pts.every(p=>p[1]<-1.0001)||dist[2]<=0&&f.pts.every(p=>p[1]>1.0001)))continue;
+      if(arch.service&&dist[0]<=0&&f.pts.every(p=>p[1]<-.97))continue;
       roofPanel(arch.service?PRFacilityArch.nightInk(f,arch,ink):prDealerArchInk(f.color,ink),...f.pts.map(p=>roofPoint(x+p[0]*dx,z+p[1]*dz,o.size*p[2])));
      }
      if(arch.brand&&dist[0]>0&&img.prDealerBoard){
@@ -20378,7 +20353,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     }else rooftop(o,fog,dist);
    }
    if(middle&&!low&&!o.shop&&!o.arc&&!o.church&&o.d>3&&o.d<88&&o.size>4)prMidOrdinaryBuilding(o,dist);
-   if(!arch&&o.shop&&!o.shop.prRestArea&&o.d<(low?53:80)*scale&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
+   if(!arch&&o.shop&&!o.shop.prRestArea&&dist[0]>-4&&!cut&&(!q?.box||active.sample.y<q.lane-.85)&&(!active||!cam.lofty||active.sample.y<0))awning(o)
   }
   function prMidOrdinaryBuilding(o,dist){
    const first=PRGPU.middleTriangleCount(),{x,z,dx,dz,size:h}=o;
@@ -20415,38 +20390,6 @@ function prV6Architecture(o,dist,gate,img,fog){
     }
    }
    midMeasure.buildings+=PRGPU.middleTriangleCount()-first
-  }
-  function prMidFarResidence(o,fog){
-   const savedKind=kind,start=PRGPU.middleTriangleCount();
-   kind=5;block=o;
-   const {x,z,dx,dz,size:h}=o,t=o.prHousing.type;
-   const edges=[[-dx,-dz],[dx,-dz],[dx,dz],[-dx,dz]],corners=edges.map(([u,v])=>roofPoint(x+u,z+v,h));
-   const foot=edges.map(([u,v])=>roofPoint(x+u,z+v,0));
-   const vs=edges.map(([u,v])=>localView(x+u,z+v));
-   const tile=PRHousingVisual.geometry(o,false);
-   if(tile&&t!=='mansion'&&o.d<118){
-    for(const f of tile)roofPanel(f.col,...f.p.map(([x,y,z])=>roofPoint(o.x+x*o.dx,o.z+z*o.dz,y*o.size)));
-   }else{
-    const palette={traditional:'#ceac82',shack:'#986f5c',detached:'#e2c9ab',apartment:'#aeb3b9',tower:'#869aac',factory:'#a58571',mansion:'#e3d5be',underground:'#999b90'};
-    const shade=palette[t]||'#dbc5a9';
-    const roof=t==='mansion'?'#745d64':t==='traditional'?'#67585a':'#6b7585';
-    const top=roofPoint(x,z,h+(t==='mansion'||t==='traditional'?Math.min(3.8,h*.28):.32));
-    for(let k=0;k<4;k++){
-     const l=(k+1)%4;
-     roofPanel(k%2?pixels16.sh(shade,.12):shade,foot[k],foot[l],corners[l],corners[k]);
-     roofPanel(k%2?roof:pixels16.lit(roof,.14),corners[k],corners[l],top);
-     for(let i=0;i<(t==='tower'?4:2);i++){
-      const a=(i+.26)/(t==='tower'?4:2),b=a+.19;
-      roofPanel('#526a7e',join(corners[k],foot[k],a),join(corners[l],foot[l],a),join(corners[l],foot[l],b),join(corners[k],foot[k],b));
-     }
-    }
-   }
-   const added=PRGPU.middleTriangleCount()-start;
-   if(added){
-    meshMode.houseLow++;
-    if(middle){midFinish.detailedReplacedByMesh++;midMeasure.audit.compact++;midMeasure.audit.reasons.residence=(midMeasure.audit.reasons.residence||0)+1;midMeasure.audit.byKind['housing-'+t]=(midMeasure.audit.byKind['housing-'+t]||0)+1;midMeasure.buildings+=added}
-   }
-   kind=savedKind;
   }
   function prV5OpticsList(list,cam,project,night,scale){
    const lights=[],near=[],focus=cam.focus,power=Math.min(1,Math.max(0,(night-.18)*2.0));
@@ -20610,22 +20553,21 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
   }
   const flatLots=flat?[]:null,showroomOwners=new Set();
-  // Parcels are streamed and released with their street. Only the apron and
-  // sidewalk are needed at a distance. Cut the grade before drawing objects.
-  for(const o of list)if(o.shop&&(o.d<(low?51:78)*scale||cam.lot?.path.plan.site===o.shop)){
+  // Admitted buildings and their attached aprons use the same visibility.
+  // Clip each detail normally; do not independently substitute the model.
+  for(const o of list)if(o.shop){
    const active=cam.lot?.path.plan.site===o.shop;
    const yard=o.yard||(o.yard=buildYard(o.shop));
-   const near=active||o.d<(low?31:48);
    const flatYard=flat?PRFlatWorld.yard(o,yard,active):null;
-   if(flatYard&&near)flatLots.push([o,flatYard.bins,active]);
+   if(flatYard)flatLots.push([o,flatYard.bins,active]);
    for(const item of flatYard?flatYard.surfaces:yard){
     if(flat&&item.detail===3&&!item.flatShell)continue;
     if(item.detail===3&&(cam.lofty||eyeY>o.y+4.48))continue;
-    if(item.detail>0&&!near||item.detail>1&&!active)continue;
+    if(item.detail>1&&!active)continue;
     kind=item.kind===8&&!active?5:item.kind;
     plane(item.p,item.col);if(flat)flatStats.apronSurface++
    }
-   if(near&&!flat&&!o.arc){
+   if(!flat&&!o.arc){
     const faces=ultraShowroom(o.shop,layouts[o.shop.city][o.shop.type]);
     if(faces){ultraShowroomFaces+=faces;showroomOwners.add(o)}
    }
@@ -20702,35 +20644,18 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
    throughPortal=false
   }
-  if(flat){
-   let priority=0;
-   for(let i=list.length-1;i>=0&&priority<3;i--){
-    const o=list[i];
-    if(o.type==='wall'&&o.streetDress!=null&&o.d<69){PRFlatWorld.house(o,assets,cx,cz,null,null);priority++}
-   }
-  }
   for(const o of list)if(o.type==='wall'){
    deck=datum-o.y;
    const fog=min(.87,max(0,(o.d-29*scale)/max(1,range-16*scale)));
    if(o.prHousing){
     const p=project(o.x,o.z,o.y);
-    const dist=visualHousingDistance(o,cx,cz);
-    const high=dist<(low?28:42);
-    const faces=middle?PRHousingVisual.geometry(o,true,true):ultraWorldEnabled()&&dist<(low?57:82)?PRHousingVisual.geometry(o,high):null;
-    if(faces&&(middle||housingDraw.faces+faces.length<=housingDraw.maxFaces)){
+    if(ultra){
+     const faces=PRHousingVisual.geometry(o,true);
      block=o;
      const savedKind=kind;kind=5;
      for(const face of faces)roofPanel(face.col,...face.p.map(([x,y,z])=>roofPoint(o.x+x*o.dx,o.z+z*o.dz,y*o.size)));
      kind=savedKind;housingDraw.mesh++;housingDraw.faces+=faces.length;
-     housingDraw.visible.push({id:o.prHousing.id,type:o.prHousing.type,mode:middle?'mesh-upper':'mesh',faces:faces.length});
-    }else if(middle){
-     throw Error('Upper home mesh unavailable: '+o.prHousing.type)
-    }else if(p&&ultra){
-     // The same purchased home footprint is still a 3D
-     // shell and an approximate model roof at lower LOD. Never drop the home.
-     prMidFarResidence(o,fog);
-     housingDraw.mesh++;
-     housingDraw.visible.push({id:o.prHousing.id,type:o.prHousing.type,mode:'mesh-low'});
+     housingDraw.visible.push({id:o.prHousing.id,type:o.prHousing.type,mode:'mesh',faces:faces.length});
     }else if(p){
      const tile=PRHousingVisual.sprite(o,PRFlatWorld.direction(PRFlatWorld.cameraAngle(o,cx,cz)));
      const s=p.k*o.size,x=p.x+tile.left*s,y=p.y+tile.top*s,w=tile.w*s,h=tile.h*s;
@@ -20771,12 +20696,12 @@ function prV6Architecture(o,dist,gate,img,fog){
   }
   function drawStreetRail(){
    const found=world.prRailCrossing?.values();if(!found)return;
-   let spec=null,depth=Infinity;
-   for(const q of found){
-    const p=view(q.p.x,q.p.z);
-    if(visible(p,q.w+19)&&p.d<72&&p.d>-(q.w+17)&&Math.abs(p.d)<depth){depth=Math.abs(p.d);spec=q}
+   for(const spec of found){
+    const v=view(spec.p.x,spec.p.z);
+    if(visible(v,spec.w+19)&&v.d<72&&v.d>-(spec.w+17))drawCrossing(spec);
    }
-   if(!spec)return;
+  }
+  function drawCrossing(spec){
    const {p,w}=spec,A=world.ways[spec.e].road;
    const phase=cam.rail?.enabled&&!(spec.rural&&cam.rail.freight)?prRailPhase(spec,cam.rail.time):null;
    const clock=phase&&cam.rail.cancelled?.[spec.e]!==phase.epoch?phase.phase:-1;
@@ -20848,11 +20773,9 @@ function prV6Architecture(o,dist,gate,img,fog){
   function flatPropImage(o){
    return o.type==='streetFixture'?assets.streetFixture(o.n):o.type==='restsign'?assets.prParking:o.type==='local'?assets.district[o.n]:o.type==='beacon'?assets.beacon(o.city,o.n,o.prSite):o.type==='pump'?assets.pump:o.type==='icon'?assets.icons[o.n]:o.type==='rock'?assets.bluffs[o.city][o.n-19]:o.type==='lamp'?(prNight()>.23?assets.lamp:assets.lampOff):o.type==='sign'?assets.signs[o.n]:assets.plants[o.n];
   }
-  // Optional GPU scenery: bounded, projected opaque solids; existing road/roof
-  // depth, fog and near-plane behavior remain shared with the regular scene.
+  // Per-mode opaque meshes. Road/roof depth, fog, near plane and normal culling are shared.
   function ultraWorldEnabled(){return !flat&&direct&&window.prUltra3DActive?.()===true;}
   function ultraWorld(o,fog,shape){
-   if(ultraWorldObjects>= (low?28:58)||ultraWorldFaces> (low?1300:2400))return false;
    const y0=o.y??0,h=o.size,s=(o.bearing??0);
    let c0=cos(s),s0=sin(s),painted=0;
    const oldKind=kind;kind=5;
@@ -21063,7 +20986,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     diamond(h*.44,h*.34,h*.10,h*.41,h*.36,h*.28,h*.25,'#71b461',5);
    }else if(shape==='tree'||shape==='sakura'){
     prism(0,0,0,h*.072,h*.066,h*.64,h*.033,h*.036,5,'#79534d');
-    const blossom=shape==='sakura',full=!low&&o.d<68,near=o.d<108;
+    const blossom=shape==='sakura';
     const offset=(Math.sin(o.x*12.9898+o.z*78.233)*43758.5453)%1;
     const leaf=blossom?['#cb779b','#df8bab','#f0a5bf']:['#458f52','#59a964','#77b977'];
     function tuft(cx,cy,cz,rx,rz,dy,c,n,phase){
@@ -21081,7 +21004,7 @@ function prV6Architecture(o,dist,gate,img,fog){
       poly(tone(pixels16.lit(c,.16)),[ramp[i],ramp[j],peak])
      }
     }
-    if(near){
+    {
      yaw(s+offset*.56);
      if(middle&&o.d<65){
       prism(-h*.081,h*.35,0,h*.025,h*.022,h*.239,h*.013,h*.015,4,'#815e56');
@@ -21104,8 +21027,8 @@ function prV6Architecture(o,dist,gate,img,fog){
      }
      tuft(.025,.69,-.015,.313,.26,.30,leaf[1],5,.23+offset);
      tuft(-.209,.615,.112,.214,.199,.235,leaf[0],4,.64+offset);
-     if(full)tuft(.202,.66,.104,.228,.184,.247,leaf[2],4,.26-offset);
-    }else diamond(h*.024,h*.66,0,h*.37,h*.295,h*.31,h*.22,leaf[1],5);
+     tuft(.202,.66,.104,.228,.184,.247,leaf[2],4,.26-offset);
+    }
    }else if(shape==='post'){
     box(0,0,0,.32,1.15,.30,'#645262');box(0,.58,0,.35,.48,.33,'#ffc568');
    }
@@ -21146,8 +21069,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    if(o.type==='streetFixture')return ['balloon','bare-tree','rail-cross'][o.n]||'rail-cross';
    return o.type;
   }
-  // The depth of every model is retained when budgets change. Never use
-  // an object image in this dispatch; only lettering is read as a decal.
+  // Native fixture types with a fixed part list; only lettering uses a surface decal.
   function prMidCompact(o,shape,fog,why){
    const book=midMeasure?.audit??meshMode.audit,old=kind,first=PRGPU.middleTriangleCount();
    const h=Math.max(.20,o.size||1.2),s=o.prSite?.center.a??o.bearing??cam.street?.points?.[0]?.a??0,C=cos(s),S=sin(s);
@@ -21224,7 +21146,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     else{
      box(0,0,0,h*.10,h*.59,h*.098,'#79574e');
      gem(h*.65,h*.385,h*.30,h*.34,h*.31,color);
-     if(o.d<100)gem(h*.69,h*.275,h*.291,h*.21,h*.22,pixels16.lit(color,.10));
+     gem(h*.69,h*.275,h*.291,h*.21,h*.22,pixels16.lit(color,.10));
     }
    }else if(shape==='rock'){
     gem(h*.32,h*.46,h*.36,h*.69,h*.33,o.city===5?'#af786a':'#82929e');
@@ -21371,7 +21293,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
    kind=old;
    const added=PRGPU.middleTriangleCount()-first;
-   if(added){if(why==='budget'&&midFinish)midFinish.detailedReplacedByMesh++;book.compact++;book.reasons[why]=(book.reasons[why]||0)+1;book.byKind[shape]=(book.byKind[shape]||0)+1;if(midMeasure)midMeasure.plants+=added}
+   if(added){book.compact++;book.reasons[why]=(book.reasons[why]||0)+1;book.byKind[shape]=(book.byKind[shape]||0)+1;if(midMeasure)midMeasure.plants+=added}
   }
   function ultraWorldBackdrop(){
    if(!ultraWorldEnabled())return 0;
@@ -21423,7 +21345,7 @@ function prV6Architecture(o,dist,gate,img,fog){
      const y=floorLevel+54+sample(ax,bz,8)*56,sz=29+sample(ax,bz,9)*58;
      const tint=middle?(prNight()>.72?'#788fa9':'#e1e9e2'):prNight()>.72?'#9fafd2':'#d7edf7';
      mass(wx,z,y,sz,sz*.63,8+sz*.14,tint,true);
-     if(!low&&d<960)mass(wx+sz*.53,z+sz*.21,y+4,sz*.46,sz*.48,7+sz*.06,tint,true);
+     mass(wx+sz*.53,z+sz*.21,y+4,sz*.46,sz*.48,7+sz*.06,tint,true);
     }
    }
    // Ferris wheel: a rotating ring with both rails, depth-separated
@@ -21438,7 +21360,7 @@ function prV6Architecture(o,dist,gate,img,fog){
      for(const u of [-1,1])
       wpFace('#8899b0',[wp(u*35,0,d-1.45),wp(u*35,0,d+1.45),wp(0,62,d+1.48),wp(0,62,d-1.48)]);
     }
-    const n=low?10:14;
+    const n=14;
     for(let i=0;i<n;i++){
      const a=angle+i*TAU/n,b=angle+(i+1)*TAU/n;
      const pos=(r,s,d)=>wp(r*cos(s),62+r*sin(s),d);
@@ -21446,7 +21368,7 @@ function prV6Architecture(o,dist,gate,img,fog){
       wpFace(i%2?'#dbaec5':'#a797c4',[pos(wheelR,a,d),pos(wheelR,b,d),pos(wheelR-3.9,b,d),pos(wheelR-3.9,a,d)]);
      wpFace('#899abf',[pos(wheelR,a,-3.7),pos(wheelR,b,-3.7),pos(wheelR,b,3.7),pos(wheelR,a,3.7)]);
      const u=wheelR*cos(a),y=62+wheelR*sin(a);
-     if(i%2===0&&!low){
+     if(i%2===0){
       wpFace('#c77fa1',[wp(u-3.4,y,-4.1),wp(u+3.4,y,-4.1),wp(u+3.4,y-6,-4.1),wp(u-3.4,y-6,-4.1)]);
       wpFace('#9b769d',[wp(u+3.4,y,-4.1),wp(u+3.4,y,4.1),wp(u+3.4,y-6,4.1),wp(u+3.4,y-6,-4.1)]);
      }
@@ -21536,21 +21458,12 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
    kind=oldKind;return faces;
   }
-  // Reserve the existing static-scenery mesh budget for nearby objects first.
-  // The far-to-near draw list still drives decals, actors and sprite fallback.
-  // No new models, and both existing object/face limits remain in ultraWorld.
-  const ultraNearMeshes=ultra?new Map():null;
   function ultraSceneryFog(o){return min(.87,max(0,(o.d-38*scale)/max(1,range-16*scale)))}
   function drawFlat(o,x,y,k){
    if(ultra&&o.type!=='fauna'){
-    const shape=ultraWorldShape(o),chosen=ultraNearMeshes?.get(o);
-    if(chosen===true)return;
-    const distanceLimit=middle?(low?43:93):(low?48:78);
-    if(chosen===undefined&&o.d<distanceLimit&&shape&&ultraWorld(o,ultraSceneryFog(o),shape))return;
-    // Existing compact meshes retain the depth and type of every visible prop.
-    // A detail or distance limit never switches this renderer to a cutout.
-    const compact=shape||prMidWorldShape(o);
-    prMidCompact(o,compact,ultraSceneryFog(o),!shape?'fixture':o.d>=distanceLimit?'distance':'budget');
+    const shape=ultraWorldShape(o),fog=ultraSceneryFog(o);
+    if(shape)ultraWorld(o,fog,shape);
+    else prMidCompact(o,prMidWorldShape(o),fog,'authored-fixture');
     return;
    }
    if(o.type==='fauna'){
@@ -21642,18 +21555,6 @@ function prV6Architecture(o,dist,gate,img,fog){
    kind=oldKind;travelDraw.facilities++;travelDraw.parts.push([t.id,t.mode,mesh.parts.join('/')])
   }
   window.PR_TRANSIT_FACILITY_STATS=travelDraw;
-  if(ultraNearMeshes){
-   const nearItems=[];
-   for(const o of list){
-    if(o.actor||!Number.isFinite(o.x)||!Number.isFinite(o.z)||o.d>55)continue;
-    const d2=(o.x-cx)**2+(o.z-cz)**2;
-    if(d2>55*55)continue;
-    const shape=ultraWorldShape(o);
-    if(shape)nearItems.push({o,d2,shape});
-   }
-   nearItems.sort((a,b)=>a.d2-b.d2);
-   for(const {o,shape} of nearItems)ultraNearMeshes.set(o,ultraWorld(o,ultraSceneryFog(o),shape));
-  }
   for(const o of list){
    if(o.actor||o.type==='wall')continue;
    const k=F/o.d;
@@ -22295,12 +22196,12 @@ function sprite(c,x,y,w,a,o,hero){
  if(!isBike(o))return PRmodel.draw(c,x,y,w,a,o,hero);
  if(w<2||x+w<0||x-w>c.canvas.width||y-w*1.85>c.canvas.height)return;
  const cache=hero?sprites:trafficSprites;
- const res=hero?40:w>38?16:8,angle=Math.round(a*res/Math.PI);
- const steps=hero?24:8,pitch=clamp(Math.round((o.pitch??.17)*steps)/steps,.05,.95);
+ const res=40,angle=Math.round(a*res/Math.PI);
+ const steps=24,pitch=clamp(Math.round((o.pitch??.17)*steps)/steps,.05,.95);
  const phase=(o.roof===4||['fire','police','ambulance'].includes(o.body))?Math.floor((o.t||0)*4)%2:0;
  const key=[o.body,o.paint,o.wheels,o.wing,o.intake,o.roof,o.stripe,+!!o.brake,+!!o.boost,angle,res,pitch,phase,o.suspension||0,o.lean||0,o.seat||0,o.cabin||0,o.steering||0].join();
  let img=cache.get(key);
- const top=tallBody(o)?1.85:1.55,side=1.16,size=hero?36:res===16?28:20;
+ const top=tallBody(o)?1.85:1.55,side=1.16,size=36;
  if(!img){
   img=document.createElement('canvas');img.width=Math.ceil(side*size);img.height=Math.ceil((top+.25)*size);
   // The racer uses textured boxes. Keep every distinct work vehicle's
@@ -23427,26 +23328,16 @@ function prCrowdPose(p,act,t){
  return {lift,C,S,E,head,parts:{hip,torso,neck,head,hair},arms,legs,hands,handWorld};
 }
 const prCrowdQuiet=matchMedia('(prefers-reduced-motion: reduce)');
-let prCrowdModelBudget=8;
 function prCrowdPerformance(c,p,k,d,project,t,profile,act,city){
  if(k<.75)return;
  const u=act.seed/65521;
  const still=act.role==='hop'?(1.48-u)*(2.70+u*.82):0;
  const q=prCrowdPose(p,act,prCrowdQuiet.matches?still:t),{C,S,E,parts}=q;
  const world=([x,y,z])=>[p.x+x*C+z*S,p.y+y,p.z-x*S+z*C];
- const gpu=window.PR_DIRECT_ACTOR,model=gpu&&window.prUltra3DActive?.(),mesh=model&&d<45&&k>9&&prCrowdModelBudget>0;
- if(model&&!mesh){
-  // Reuse the reduced 3D person skeleton (trunk, limbs, head and hair).
-  // Distant gestures remain real volumes rather than flat strokes in this mode.
-  const gesture=act.role==='wave'?1:act.role==='hop'?2:act.role==='rail'?3:0;
-  const lift=act.role==='hop'?Math.max(0,parts.hip[1]-.875):0;
-  if(window.PR_MODEL_ONLY_METRICS)window.PR_MODEL_ONLY_METRICS.crowdLow++;
-  prUltraPerson(p.x,p.y+lift,p.z,1,E,0,profile.style??0,city,c.globalAlpha,false,{...profile,middleGesture:gesture,middleTime:t});
-  return;
- }
+ const gpu=window.PR_DIRECT_ACTOR,mesh=gpu&&window.prUltra3DActive?.();
  const cv=css=>prUltraTint(css);
  const proj=a=>{const [x,y,z]=world(a);return project(x,z,y)};
- if(mesh){prCrowdModelBudget--;PRGPU.ultraEntity('spectators')}
+ if(mesh)PRGPU.ultraEntity('spectators');
  const volume=(at,w,h,l,col,pitch=0,roll=0)=>{
   if(mesh){const [x,y,z]=world(at);PRGPU.ultraVolume(x,y,z,w,h,l,E,pitch,roll,cv(col),c.globalAlpha);return}
   const a=proj(at);if(a)prGpuRect(c,a.x-w*a.k*.5,a.y-h*a.k*.5,w*a.k,h*a.k,col)
@@ -23625,7 +23516,6 @@ function driveFrame(c,W,H,g,low){
  const decor=window.prVisualPreference?.('prDecorFx')!==false;
  const p=g.p,t=streetTime(g),{cam,look,portrait,high,side,b}=chaseCamera(W,H,g,low);
  const h=cam.horizon,actors=[],scale=cam.freightOrbit?Math.min(.68,drawDistanceScale(g.drawDistance)):drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
- prCrowdModelBudget=8;
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
  function addCar(pos,o,tag,source,visibility=1,offerCar=null){
   actor(pos,(cc,x,y,k,d,project)=>{
@@ -23866,7 +23756,17 @@ function driveFrame(c,W,H,g,low){
  const hit=g.fx.hit>.05;
  actor(b,(c,px,py,ppm,depth,project)=>{
   const slide=p.free?.tech||p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
-  if(cam.freightOrbit)return PRmodel.road(c,b,g.car,angle,pitch,ppm,project,geometry(p,false).grade||0,0,true);
+  if(cam.freightOrbit){
+   if(window.prFlatActive?.()){
+    const width=ppm*(2.22+(tallBody(g.car)?1.68:1.21)*Math.abs(Math.sin(angle)));
+    return prRoadFlatSprite(c,px,py,width,angle,{...g.car,pitch,t},true);
+   }
+   if(isBike(g.car)){
+    if(window.PR_DIRECT_ACTOR&&window.prUltra3DActive?.())return prUltraMoto(b.x,b.y,b.z,b.a,0,g.car.paint,c.globalAlpha);
+    return sprite(c,px,py,ppm*2.22,angle,{...g.car,pitch,t},true);
+   }
+   return PRmodel.road(c,b,g.car,angle,pitch,ppm,project,geometry(p,false).grade||0,0,true);
+  }
   const yaw=angle+(p.free?.slip??(bodySlip(p.arc)+(p.arc?0:p.yaw)));
   const x=px,y=py+Math.sin(t*21)*H*.0016*(p.v/120);
   const scale=(portrait?Math.min(W*.32,H*.209):H*.28)*(cam.panorama?.39+.14*clamp((32-cam.eye)/28.26,0,1):high?.53:side?.81:1)*(1+g.fx.zoom);
@@ -30618,11 +30518,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.33';
+  document.title='ポケットラリー WORLD 2.11.34';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.33',button=el('worldUpdate');
+   const here='2.11.34',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

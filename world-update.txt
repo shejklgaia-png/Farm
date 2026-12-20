@@ -1,5 +1,5 @@
-hqpFYg3bHIszL6wVhUGJrmCvt5yeZwcB/XKD8mbI5EyRyr2SVmahhj9qydg3otrNjTNcYrmppbeHmmCB3ILoW48ndxCxOHyNU5j/pMI7tXA9b58uaYeqBSYoB7Fz/DaVKCTE5BzLvLy7xdHkw+AYFcKNCoILCI9Q4kApGcP9tnbCxh6tkiM740rUtGMjpoqb1v9eS+vFWJOeLmxDy3IW2k6RdObFQ5LKAGwGnZ2QmU0N7z0lbyLq7k8LIsgcGyzZC5BXwEkqm81r7X8uwoPdmkjo23wTCyDC4i1XIcHozePaJ8G6F4LDJf4oP+SW71RtODrZAzPc0PwcR/XOYkjIZ2lOXDsMwt0d54krqEszzdNlt7/4GzkzrAARTs589qgosuM5AIePMUK1pqKauCK/MJ0r0LDL36DIo+FSnzMXCYhpa1RhxkXILtdIU9LUGIPuHf1+57VLWjk82gJKnmaOcFx/fBDYm6626e+CJhpLDdIPKXDUi9CYlKmJ8yWVP71g
-WORLD2 2.10.80
+ikymVLEPbvBjtwLoUqrKlEnBCVj6I7p+yJNvFJ9yP432wSN/naO/7m560kvoW0AE2smffWRrJKGbU3R8pA7wNjWduH2l1f2ByttLhLE8ibNarmsTW3HKBHG/+qG0j7SoR5Ms8tj7OWsIu8Cgx57VxvMWJ3DFY08ETgx+6U1ncVPlvsPtK/TcbZillfPGbKyjuUv6CGmgXhHGotyk6tao0S9Pg18OC0Q+dkqqG6ahKY6D7Iwgwh++xofUqBL7sd4sYlzXP83ruLdlyWMmqZMGg+HQ9HVlMcx1+15ui2SOJu9r/hUMqSTqASJVdXCOm3A860BGHPmEcl/0XDcmDx8Pvq6ZNKUNfuOPWOT+TOHJf0Pr0E1zL95P8dK/PDztwIPwhwM8KDqUGcdsPASgJPDLV2qPUl5tdKHUDLg53TK1ZCRhZPn4Tklsuq2+bOlKKuif9Ye29mBEBKtzq7tZfUbZ9QXcCOdKLp16uqjC2GJRbaA49G+L7O5DyvbyQVJJFXXM
+WORLD2 2.10.81
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -20948,14 +20948,40 @@ function prFreightSerialMerge(raw,local,merged,transaction){
  if(raw?.prFreightIntlPaid)merged.prFreightIntlPaid=1;
  if(!n&&!q)return;
  merged.prFreightThroughSerial=Math.max(n,q);
- if(transaction==='claim'||transaction==='close')return;
+ if(transaction==='claim'||transaction==='close'){
+  prFreightMergeFaintAcknowledgement(a,b,merged.prFreightActive);return
+ }
  if(prFreightTracked(merged.prFreightActive)&&prFreightPaid(merged,merged.prFreightActive))merged.prFreightActive=null;
  // Ordinary autosaves cannot undo a cancellation or steal a new signed dispatch.
  if(n>q||prFreightTracked(a)&&(a.v!==b?.v||a.serial!==b.serial||a.stage>b.stage||
    a.stage===b.stage&&(+!!a.unloaded>+!!b.unloaded||a.rest>b.rest||a.elapsed>b.elapsed||Number(a.sleepAt)>Number(b.sleepAt||0)||a.sleepAt===b.sleepAt&&(Number(a.awake)>Number(b.awake||0)||prFreightBlackCount(a)>prFreightBlackCount(b))))){
-  merged.prFreightActive=a||null;return
- }
- if(n===q&&prFreightTracked(b)&&!prFreightTracked(a))merged.prFreightActive=null;
+  merged.prFreightActive=a||null
+ }else if(n===q&&prFreightTracked(b)&&!prFreightTracked(a))merged.prFreightActive=null;
+ prFreightMergeFaintAcknowledgement(a,b,merged.prFreightActive)
+}
+function prFreightSameDispatch(a,b){
+ return prFreightTracked(a)&&a.v===b?.v&&a.serial===b.serial&&a.seed===b.seed
+}
+function prFreightFaintOrdinal(j){
+ if(Number.isSafeInteger(j?.faints)&&j.faints>0)return j.faints;
+ return Math.floor(prFreightBlackCount(j)/3)
+}
+function prFreightAcknowledgedFaint(j){
+ const n=prFreightFaintOrdinal(j);
+ if(j?.faintActive===false)return n;
+ return Math.min(n,Number.isSafeInteger(j?.faintAck)&&j.faintAck>0?j.faintAck:0)
+}
+function prFreightApplyFaintAcknowledgement(j,ack){
+ const n=prFreightFaintOrdinal(j);
+ if(!n||!ack)return;
+ j.faintAck=Math.min(n,ack);
+ if(j.faintAck===n)j.faintActive=false;
+}
+function prFreightMergeFaintAcknowledgement(a,b,out){
+ if(!prFreightSameDispatch(a,b)||!prFreightSameDispatch(a,out))return;
+ // For the same signed dispatch, recovery wins over an older autosave for
+ // that faint only. A later faint still has to be acknowledged on its own.
+ prFreightApplyFaintAcknowledgement(out,Math.max(prFreightAcknowledgedFaint(a),prFreightAcknowledgedFaint(b)))
 }
 function civicStateAtDisk(freightTransaction){
  const live=civicJSON(storage),slot=civicSlot(live);
@@ -20989,6 +21015,8 @@ function civicAdopt(settled,record){
  const before=civicCanTravel(save);
  save.cash=settled.cash;save.social=settled.social;civicBaseCash=settled.cash;civicRecord=record;
  const active=settled.social.prFreightActive;
+ const current=g?.prFreight;
+ if(prFreightSameDispatch(current,active))prFreightApplyFaintAcknowledgement(current,Math.max(prFreightAcknowledgedFaint(current),prFreightAcknowledgedFaint(active)));
  const shiftFloor=Math.max(Number(active?.sleepAt)||0,Number(active?.clockFloor)||0);
  if(shiftFloor>prHours){prHours=shiftFloor;save.prHours=shiftFloor}
  save.prCivic=civicStatus(record,settled.social);
@@ -21885,7 +21913,7 @@ async function prFreightSleepConfirm(){
   const raw=civicJSON(storage),live=raw?.social?.prFreightActive;
   if(civicSlot(raw)!==save.lotSeed||live?.v!==j.v||live.serial!==j.serial||live.stage!==j.stage)return;
   if(!prFreightFatigueSleep(live,visit.ctx!=='receiving')||Number(live.sleepAt||0)>Number(j.sleepAt||0)){
-   if(Number.isFinite(live.sleepAt)){for(const k of ["sleepAt","awake","blackouts","blackoutAt","faintActive","faints","clockFloor"])j[k]=live[k];prHours=Math.max(prHours,live.sleepAt,Number(live.clockFloor)||0);g.prNextWakeSave=0}
+   if(Number.isFinite(live.sleepAt)){for(const k of ["sleepAt","awake","blackouts","blackoutAt","faintActive","faints","faintAck","clockFloor"])j[k]=live[k];prHours=Math.max(prHours,live.sleepAt,Number(live.clockFloor)||0);g.prNextWakeSave=0}
    prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx);return
   }
   const old=[prHours,prWeatherEvent,prWeatherDue,save.prHours,j.sleepAt,j.awake,j.blackouts,j.blackoutAt,j.faintActive];
@@ -25788,11 +25816,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.80';
+  document.title='ポケットラリー WORLD 2.10.81';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.80',button=el('worldUpdate');
+   const here='2.10.81',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -25950,23 +25978,43 @@ async function prFreightBlackout(){
   const raw=civicJSON(storage),v=raw?.social?.prFreightActive;
   if(civicSlot(raw)!==save.lotSeed||v?.serial!==j.serial||v.v!==j.v)return;
   if(v.sleepAt!==j.sleepAt||prFreightBlackCount(v)>seen){
-   for(const k of ['awake','blackouts','blackoutAt','faintActive','faints','clockFloor','sleepAt'])j[k]=v[k];
+   for(const k of ['awake','blackouts','blackoutAt','faintActive','faints','faintAck','clockFloor','sleepAt'])j[k]=v[k];
    prHours=Math.max(prHours,Number(v.clockFloor)||0,Number(v.sleepAt)||0);if(j.faintActive){g.go=false;g.gas=0;g.p.v=0}
    return
   }
   if(j.awake<prFatigueLimits[3]||Number.isFinite(j.blackoutAt)&&j.awake<j.blackoutAt+prBlackoutGap)return;
   const keys=['blackouts','blackoutAt','faintActive','faints','clockFloor'],old=keys.map(k=>j[k]),clock=prHours;
+  const previousFaints=prFreightFaintOrdinal(j);
   j.blackouts=seen+1;j.blackoutAt=j.awake;
-  if(j.blackouts%3===0){j.faintActive=true;j.faints=(j.faints||0)+1;prHours+=prFaintDelay;j.clockFloor=prHours}
+  if(j.blackouts%3===0){j.faintActive=true;j.faints=previousFaints+1;prHours+=prFaintDelay;j.clockFloor=prHours}
   save.prHours=prHours;
   try{prFreightWrite('close')}catch(_){keys.forEach((k,i)=>{j[k]=old[i]});prHours=save.prHours=clock;return}
   if(j.faintActive){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput()}
   dirty=true
  })}finally{prFaintBusy=false}
 }
-function prFreightFaintResume(){
- const j=g?.prFreight;if(panel!=='freight'||!j?.faintActive)return;
- j.faintActive=false;g.go=false;g.gas=0;g.p.v=0;saveNow();prFreightBrief()
+let prFreightFaintResuming=false;
+async function prFreightFaintResume(){
+ const game=g,j=game?.prFreight,ordinal=prFreightFaintOrdinal(j);
+ if(panel!=='freight'||!j?.faintActive||!ordinal||prFreightFaintResuming)return;
+ const write=()=>{
+  if(g!==game||g.prFreight!==j||panel!=='freight')return;
+  const raw=civicJSON(storage),live=raw?.social?.prFreightActive;
+  if(civicSlot(raw)!==save.lotSeed||!prFreightSameDispatch(j,live)||live.stage!==j.stage)return;
+  if(prFreightFaintOrdinal(live)!==ordinal){
+   // A click on an older sheet cannot acknowledge a new blackout.
+   for(const k of ['awake','blackouts','blackoutAt','faintActive','faints','faintAck','clockFloor','sleepAt'])j[k]=live[k];
+   prHours=Math.max(prHours,Number(live.clockFloor)||0,Number(live.sleepAt)||0);prFreightBrief();return;
+  }
+  const was=j.faintAck;
+  j.faintAck=ordinal;j.faintActive=false;
+  try{prFreightWrite('ack')}catch(_){j.faintAck=was;j.faintActive=true;throw Error('resume not saved')}
+  g.go=false;g.gas=0;g.p.v=0;prFreightBrief()
+ };
+ prFreightFaintResuming=true;
+ try{if(navigator.locks?.request)await navigator.locks.request(civicKey(save.lotSeed),write);else write()}
+ catch(_){if(g===game&&j.faintActive&&panel==='freight'){prFreightBrief();overlay.querySelector('.inner').insertAdjacentHTML('afterbegin','<p role="alert">運転再開を保存できませんでした。もう一度お試しください。</p>')}}
+ finally{prFreightFaintResuming=false}
 }
 let prFatigueShown='',prFatigueOpaqueAt=Infinity;
 function prFreightWorldCovered(now){return prFatigueShown==='black'&&now>=prFatigueOpaqueAt}

@@ -1602,6 +1602,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .prDirPic figcaption{position:absolute;left:4px;bottom:3px;padding:1px 5px;border-radius:3px;background:#172a30d9;color:#fff;font:650 10px/1.4 system-ui,sans-serif}
 .prDirFeature{border-top:1px solid #79979266;margin:4px 0;padding:3px 0;color:#215549;font-weight:750}.prDirFeature em{letter-spacing:.04em}
 .prDirRates{display:flex;gap:12px;padding:5px 0;color:#4a516c}.prDir .prDirRates b{display:inline;font-size:13px;color:#26344c}
+@media(orientation:landscape) and (max-height:525px){
+ .prDir[data-directory="rest"] .prDirRates{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:6px;padding:5px 0;font-size:11px}
+ .prDir[data-directory="rest"] .prDirRates>span{min-width:0;padding:4px;line-height:1.25;background:#e8eaf2;border-radius:4px}
+ .prDir[data-directory="rest"] .prDirRates b{display:block;white-space:nowrap;font-size:13px;line-height:1.25;margin-top:2px}
+}
 .prDir .prDirStay{border-radius:12px}.prDirTravel .prDirCopy>b{font-family:serif}.prDir .phVehicle .prDirLot,.prDirLot{display:block;background:#f8ebcd;color:#593b27;border-left:3px solid #a56a27;padding:4px 5px;font:650 11px/1.38 system-ui,sans-serif}
 .prDirFold{margin:6px 0;background:var(--paper);color:var(--muted);padding:7px 10px;border-radius:6px}.prDirFold summary{cursor:pointer;min-height:28px;padding:4px 0;font-weight:650}.prDirPair canvas{min-height:66px}.prDirHead small{font-size:12px}
 </style>
@@ -6570,7 +6575,10 @@ function startLot(g,site,out=false){
  p.lot={path,sample,t:0,at:swap?target:prev,origin:swap?null:prev,first:target,
   action:sample.action,door:out?1:0,stopped:false,grade:0};
  p.free=null;p.yaw=0;p.cross=false;p.queued=0;p.slide=false;p.boost=0;p.v=0;
- g.override=false;g.sidePulse=0;g.gas=g.brake=0;g.navGas=false;g.via=null;
+ // A free-drive PA is a detour, not arrival at a different location.
+ // Keep the destination selected by the player, but never resume throttle in the lot.
+ const keepVia=site.prRestArea&&g.mode==='free'&&!g.prFreight&&!g.prTask&&!g.prRegularTaxi&&!g.duel&&!g.meeting&&!g.rolling&&g.via!==site.id&&siteById(g.via);
+ g.override=false;g.sidePulse=0;g.gas=g.brake=0;g.navGas=false;g.via=keepVia?g.via:null;
  g.parked=null;g.go=true;g.steer=0;g.padTech=null;g.key='';
  if(g.fx.course==null)g.fx.course=prev.a;
  if(!out)event(g,'pickup');return true
@@ -24242,6 +24250,11 @@ function phTourPhoto(v){
  const pic='<figure class="prDirPic"><img loading="lazy" decoding="async" width="360" height="210" alt="'+phTxt(v.name)+'のゲーム内風景" src="'+prTourPhotos[v.kind]+'"><figcaption>ゲーム内の参考写真</figcaption></figure>';
  return phDirCard('prDirTravel prTourPhoto',pic,v.name,prLocalTown(v.city)+' ・ '+(v.siteId?'駐車場のある名所':'沿道の名所'),'<small>'+phTxt(v.description||v.desc)+'</small>',phBtn('scenic.'+v.kind,'ナビ登録','phGo'))
 }
+function phDirCampFacts(access){
+ // Ordinary rest uses the existing vehicle-sleep choice (free, 4 h, 180 s).
+ // This card changes only the presentation, never the rest action or fee.
+ return '<div class="prDirRates"><span>料金 <b>無料</b></span><span>車中泊 <b>4時間</b></span></div><small>'+phTxt(access)+' ・ 効果は走行中3分</small>'
+}
 function phDirTour(s,city,id,title,desc,actions,tag){
  return phDirCard('prDirTravel',phDirPic(s,city,id,tag+'のイラスト'),title,desc,'',actions)
 }
@@ -24332,6 +24345,7 @@ function phSearch(){
  const k=ph.app,a=k==='auction',shop=k==='stock',lod=k==='rest',dealer=k==='dealers',nav=k==='nav';
  const d=prStore(ph.from);
  let top=a?phTabs(['出品車','お手頃車','取扱店','会場']):dealer?phTabs(['メーカー店','都心の専門店','全車種','ブランド別']):'';
+ if(lod&&prFreightBlocksRest())top=phInfo('正規便の運行中です。通常の宿泊・車中泊は返庫・精算後、または契約取りやめ後に利用できます。配送中の休憩は運行手順に従ってください。')+top;
  if(d)top+=phCard(d.name,d.desc+' ・ '+phLoc(ph.from),ph.from===inShop()?phBtn('sleep.0','駐車場で車中泊')+btn('close','出庫','phBtn')+(d.kind==='dealer'?phBtn('legacy','旧型RS在庫'):''):phBtn('go.'+ph.from.id,'この店へナビ','phGo'));
  if(a&&inShop()?.type===3)top+=phCard(phVenue(inShop()),'この会場から全会場へ入札できます。',phBtn('rx','特別競り RX')+phBtn('sleep.0','車中泊')+btn('close','出庫','phBtn'));
  if(a&&ph.tab===1)top+=phInfo('走行距離の長い整備前の車両です。落札後は修理屋で耐久を回復できます。');
@@ -24382,18 +24396,18 @@ function phResults(){
  }else if(app==='rest'&&t){
   if(t===1||t===2)for(const s of world.sites.filter(near).filter(s=>s.prRestArea).sort(byDistance)){
    const kind=s.prRestArea==='link'?'国を結ぶ連絡道':s.prRestArea==='highway'?'高速道路':s.prRestArea==='camp'?'森林・キャンプ':'郊外';
-   put(phLoc(s)+' '+s.restName+' '+kind,()=>phDirCard('prDirStay',phDirPic('front',s.city,s.id,'休憩施設の外観'),s.restName,kind+' ・ 22区画 ・ '+metresLabel(distance(ph.origin,s.center)),'<small>車中泊無料 ・ ドライバー交流</small>',nav(s,'駐車場へナビ')))
+   put(phLoc(s)+' '+s.restName+' '+kind,()=>phDirCard('prDirStay',phDirPic('front',s.city,s.id,'休憩施設の外観'),s.restName,kind+' ・ 22区画 ・ '+metresLabel(distance(ph.origin,s.center)),phDirCampFacts('駐車後・ドライバー交流あり'),nav(s,'駐車場へナビ')))
   }
   if(t===1)for(const s of world.sites.filter(near).filter(s=>s.type===0||s.type===3).sort(byDistance)){
-   const n=prService(s)[0]+'駐車場';put(phLoc(s)+n,()=>phDirCard('prDirStay',phDirPic('front',s.city,s.id,'併設施設の外観'),n,phLoc(s)+' ・ 直線 '+metresLabel(distance(ph.origin,s.center)),'<small>車中泊無料 ・ 4時間</small>',nav(s)))
+   const n=prService(s)[0]+'駐車場';put(phLoc(s)+n,()=>phDirCard('prDirStay',phDirPic('front',s.city,s.id,'併設施設の外観'),n,phLoc(s)+' ・ 直線 '+metresLabel(distance(ph.origin,s.center)),phDirCampFacts('駐車後にYADOから'),nav(s)))
   }
   if(t===2)for(const [i,v] of world.excursions.entries()){
-   if(near(v)&&['field','tarmac'].includes(v.kind))put(v.name+cities[v.city][1],()=>phDirTour(v.kind,v.city,i,v.name,prLocalTown(v.city)+' ・ 車中泊無料',phBtn('tour.'+i,'広場へナビ','phGo'),'広場'))
+   if(near(v)&&['field','tarmac'].includes(v.kind))put(v.name+cities[v.city][1],()=>phDirCard('prDirStay',phDirPic(v.kind,v.city,i,'広場のイラスト'),v.name,prLocalTown(v.city)+' ・ 休憩広場',phDirCampFacts('広場で停車後にYADOから'),phBtn('tour.'+i,'広場へナビ','phGo')))
   }
   if(t===2)for(const [i] of cities.entries())if(city<0||city===i){
    for(const zone of [3,4]){
     const e=world.roads.filter(r=>r.city===i&&r.zone===zone&&prRestRoad(r)&&!r.prOpen).sort((a,b)=>b.run-a.run)[0];
-    if(e)put(cities[i][1]+wards[e.ward][0]+'郊外',()=>phDirTour(zone===4?'forest':'field',i,e.id,prLocalWard(e.ward)+' ・ 休憩区間',prLocalTown(i)+' ／ 区間長 '+Math.round(e.run)+' m ・ 無料',phBtn('road.'+e.id,'休憩区間へ','phGo'),'休憩区間'))
+    if(e)put(cities[i][1]+wards[e.ward][0]+'郊外',()=>phDirCard('prDirStay',phDirPic(zone===4?'forest':'field',i,e.id,'休憩区間のイラスト'),prLocalWard(e.ward)+' ・ 休憩区間',prLocalTown(i)+' ／ 区間長 '+Math.round(e.run)+' m',phDirCampFacts('対象区間で停車後にYADOから'),phBtn('road.'+e.id,'休憩区間へ','phGo')))
    }
   }
  }else if(app==='nav'){
@@ -26218,11 +26232,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.85';
+  document.title='ポケットラリー WORLD 2.10.86';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.85',button=el('worldUpdate');
+   const here='2.10.86',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

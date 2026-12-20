@@ -1,5 +1,5 @@
-Lcv5frnaXmxX19bUR7OLvz/oHZlwims12PD5rO8EP1h97/24CiR6q/uPDSB47Z8s2Ftx8yug4JymQLqQPdZ+lXJPX+H2xUowSewkVtyRFKM982VatrN04QBGBWsL+R9H+jJTJcEa6H0/Vc5e2DjXURMGq5stkKEnYUHWDR+Kg2b/njxeKNyrgjeINcfhTPiCFmHZu8+MpYiYRAzmgy5Np+vCXKYjRYXpuBqyfQqO6i8l3X5wK3HtMN9Tv6sp3LV9k0GntBbTlTRTeClda+uqt8guXZxWtdn7U7PSS5BQgpVEh3hnfrl+/BaHaU58MBnWV3jDV5pfdbuFbATkDlngGcwCf5JGrqW2zgcZMUjiW75F4z7klyNGqlT+qVm+A0IT/gOP5fiw9mNMGBlI5M0iqdWxyjSdLQL1nYjQ+6ZJv5varJypSRcH+TxeV2YGli+R6BSQIfx8RG7lgA/d3/JXb2mO3pOz9ZA+sStXjq0JWspkBsth/zuGoLSmxZC9dGc3
-WORLD2 2.11.22
+RPh81dLvpDjBsk0SqOrL8Rf3ZZz21YRoM+7b0piqBFBK7b0h/+f7lnl/j3dfKH6WBS3nWOPmm8pCX/H8ouLM1Qd+bX8bGh3gJ78CCOs/ON+iCjFN5tDRFl12xSMFPw4WyXvShcOhbWzkwEUYvCK+dPAVzEAe2mgr/V9Ah9bNaGLOUL34WGFmchpspQyPVEQqaOA3BC1x1dwEgozEe5lkpmzX4Y7YkvDK4CNGr3aKZK7td8iDdrAkMAA6sOBXT2oTsq1x6k6a5ygBmQah8dsZGinlqhCVb9OlsWVp6TvS7qC+Vh0frTTQGtZV0EXC7MxHZgNaLFKuipn952Fk/TjxthjT3iJAKNeLFgQ112+1pvxUYBqwe1eTM20/RPGrFcnWzGA1GCNcwnHQD5plo4BxLCRsoVARerbXKeL9LVlnkjnz234YfwUchNJzADySlKqi9Vk51jaPGIPJbUDohdz77jMZuX2D+R+U64i84qZ21mhKhGn1sCxMl1asi//5ye9d
+WORLD2 2.11.23
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1427,6 +1427,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #nav.prNavSimple #arrow,#nav.prNavSimple #bend{display:none}
 #nav.prNavSimple #next{font-weight:800}
 #nav.prNavSimple #goal{color:#bcf0ff}
+#nav.prSharedGuide{background:transparent;border:0;box-shadow:none;text-shadow:0 1px 3px #061520}
+#nav .prNavGlyph{color:#84dcff;width:1.3em;height:1.3em;filter:drop-shadow(0 1px 2px #14364d)}
+#nav #arrow:empty{display:none}
 
 #enterSite{border:1px solid #f9e6bc;background:#ffcf6f;color:#1e2631}
 #buttons button{border:1px solid #adbcc9;background:#172638f0;color:#fff;box-shadow:0 2px 0 #0f1726}
@@ -1463,9 +1466,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .raceTelemetry .raceStand{position:static;max-width:100%;padding:4px 9px;background:#131f2ff2;border:1px solid #8195a5;border-left:3px solid #dd5261;border-radius:4px;line-height:1.15}
 .raceTelemetry .raceStand b{font-size:26px;white-space:nowrap}
 .raceTelemetry .raceStand span{overflow-wrap:anywhere}
-.raceTelemetry .racePace{border-left-color:#ffcf65}
-.raceTelemetry .racePace b{color:#ffdc82}
-.raceTelemetry .raceTurn{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;color:#ffdc82;vertical-align:middle;font:800 25px/1 var(--font-ui);font-variant-numeric:tabular-nums}
+.raceTelemetry .raceStand.racePace{background:transparent;border:0;box-shadow:none;text-shadow:0 1px 3px #061520}
+.raceTelemetry .racePace b{color:#edfaff}
+.raceTelemetry .raceTurn{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;color:#84dcff;vertical-align:middle;font:800 25px/1 var(--font-ui);font-variant-numeric:tabular-nums}
 .raceTelemetry .raceTurn svg{display:block;width:30px;height:30px;flex:none}
 .raceTelemetry .racePace .raceTurnDist{white-space:nowrap;font:650 12px/1.1 var(--font-ui);font-variant-numeric:tabular-nums;color:#e1edf6}
 .raceTelemetry .raceCrest{display:block;color:#fff2d2;font-weight:700;border-top:1px solid #687986;padding-top:2px}
@@ -1855,6 +1858,7 @@ body[data-pr-placement] #safe{visibility:hidden}
 <style>
 #prDebugHud{position:fixed;top:calc(max(env(safe-area-inset-top),0px) + 85px);right:max(env(safe-area-inset-right),8px);z-index:5;background:#492f09;color:#ffefbd;border:1px solid #e3b35a;border-radius:8px;font-size:12px}
 #prDebugHud button{min-height:30px;padding:0 7px;white-space:nowrap}
+body:has(.raceTelemetry) #prDebugHud{left:max(env(safe-area-inset-left),8px);right:auto}
 body:has(#overlay:not([hidden])) #prDebugHud,body:has(#prCamera) #prDebugHud,body[data-pr-placement] #prDebugHud{visibility:hidden}
 .prDebugSheet label{display:block;margin:.58rem 0 .22rem}
 .prDebugSheet select,.prDebugSheet input{width:100%;min-height:43px;border:1px solid #718ca2;border-radius:6px;background:#eef4fb;color:#132436;padding:5px 8px;font:inherit;font-size:14px}
@@ -10558,8 +10562,8 @@ const prPaceArrows={
 function prStageTurn(note){
  const path=note&&note.deg>=6&&prPaceArrows[note.grade];
  if(!path)return '';
- const hp=note.grade==='ヘアピン',right=note.side==='右',label=note.side+' '+note.grade;
- return '<span class="raceTurn" role="img" aria-label="'+label+'" title="'+label+'"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path'+(right?' transform="translate(32 0) scale(-1 1)"':'')+' d="'+path+'"/></svg>'+(hp?'HP':note.grade)+'</span>'
+ const hp=note.grade==='ヘアピン',label=note.side+' '+note.grade;
+ return '<span class="raceTurn" role="img" aria-label="'+label+'" title="'+label+'">'+prNavGlyphSVG(note)+(hp?'HP':note.grade)+'</span>'
 }
 function prRallyPaceEvent(r){return r?.course&&!r.bike&&r.surface?.some(s=>s!=='tarmac')}
 function prStageCall(g){
@@ -22644,11 +22648,8 @@ function prMeetingCourse(g){
   const stageRoad=!!g.prRaceRoute?.length,lo=stageRoad?(i?world.nodes[w.from].r:g.meeting.s):a;
   const hi=stageRoad?b-world.nodes[w.to].r:b;
   const cue=stageRoad?Math.max(lo,hi-22):b-26;
-  for(let s=a+32;s<(stageRoad?cue-12:b-14);s+=55)if(s>=lo)markers.push({p:roadPoint(h,s),label:'↑'});
   if(turn&&b-a>38){
-   const from=roadPoint(h,b-13),to=roadPoint(nxt.h,Math.min(12,world.ways[nxt.h].len));
-   const delta=Math.atan2(Math.sin(to.a-from.a),Math.cos(to.a-from.a));
-   markers.push({p:roadPoint(h,cue),label:Math.abs(delta)<.20?'↑':delta>0?'↱':'↰',group:true,h,s:b-29});
+   markers.push({p:roadPoint(h,cue),group:true,h,s:b-29});
   }
   if(!nxt&&b-a>30){const s=b-world.nodes[w.to].r;markers.push({p:roadPoint(h,s),label:'終',group:true,h,s});}
  }
@@ -22719,45 +22720,94 @@ function prMeetingCourse(g){
  }
  return g.prPresentation={owner:world,steps,pts,bounds,markers,crowds,closures,closedArms}
 }
-// Free navigation: only mark the first real turn on the registered route.
-// Distances run along the directed route up to the junction's entry tangent.
+// All navigation sources share one geometry, one advance window, and one sky-blue glyph.
+const prNavInk='#84dcff';
+const prNavBendCache=new WeakMap();
+const prNavGlyphCache=new Map();
+const prNavMinAngle=18;
+function prNavGrade(a){return a>=130?'ヘアピン':a>=92?'1':a>=73?'2':a>=55?'3':a>=38?'4':a>=20?'5':'6'}
+function prNavNote(delta){
+ const deg=Math.round(Math.abs(delta)/DEG),dir=Math.sign(delta);
+ return deg>=prNavMinAngle&&dir?{deg,dir,side:dir<0?'左':'右',grade:prNavGrade(deg)}:null
+}
+function prNavWayBends(h){
+ const w=world.ways[h];if(!w)return [];
+ let found=prNavBendCache.get(w);if(found)return found;
+ found=[];prNavBendCache.set(w,found);
+ const lo=world.nodes[w.from].r,hi=w.len-world.nodes[w.to].r;
+ const n=Math.ceil((hi-lo)/9),step=(hi-lo)/n;
+ if(n<3||!(step>0))return found;
+ let arc=null,prev=roadAngle(w,h,lo);
+ const emit=()=>{
+  if(arc){const note=prNavNote(arc.delta);if(note)found.push({...note,h,atS:arc.begin,road:true})}
+  arc=null;
+ };
+ for(let i=1;i<=n;i++){
+  const s=lo+step*i,a=roadAngle(w,h,s),d=wrap(a-prev),dir=Math.sign(d);prev=a;
+  // Tiny local heading fluctuations are not instructions; split S bends at the sign change.
+  if(Math.abs(d)<.93*DEG){if(arc&&i-arc.last>2)emit();continue}
+  if(!arc||arc.dir!==dir||i-arc.last>3){emit();arc={dir,delta:d,last:i,begin:s-step}}
+  else{arc.delta+=d;arc.last=i}
+ }
+ emit();return found
+}
+function prNavReach(p){return clamp(23+Math.max(0,p.v)/3.6*4.1,44,146)}
+function prNavBlocked(g){
+ const p=g?.p;
+ return !p||prPhoto||g.rear||g.done||g.parked||g.launch||g.intro>0||g.count>0||g.duel?.phase==='count'||p.lot||p.cross||p.arc
+}
 function prRegisteredNavTurn(g){
- const p=g.p;
- if(!(g.via||g.mode==='free'&&g.goal)||g.mode==='race'||g.meeting||g.rolling||g.duel?.phase==='count'||g.done||g.parked||p.lot||p.cross||p.arc)return null;
- const reach=clamp(14+Math.max(0,p.v)/3.6*4.2,42,130);
- let d=Math.max(0,p.left-tangent(p))*direction(p).road.factor;
- if(d>reach)return null;
- const path=getPath(g);
- for(let i=0;i+1<path.length&&d<=reach;i++){
-  const w=world.ways[path[i]],x=w.choices.find(q=>q.h===path[i+1]);
-  if(!x)return null;
-  if(x.t||x.angle>=25){
-   const entry=w.len-world.nodes[w.to].r;
-   return {h:path[i],s:entry,side:Math.sign(x.delta),metres:d};
+ if(prNavBlocked(g)||g.mode==='race'||g.meeting||g.rolling||!(mapTarget(g)||g.goal&&names[g.mode]))return null;
+ const p=g.p,path=getPath(g),reach=prNavReach(p);
+ if(!path.length||path[0]!==p.h)return null;
+ let d=0;
+ const site=g.via&&siteById(g.via);
+ for(let i=0;i<path.length&&d<=reach&&i<7;i++){
+  const h=path[i],w=world.ways[h],q=w.choices.find(v=>v.h===path[i+1]),factor=w.road.factor||1;
+  if(!i&&p.queued&&q?.t!==p.queued)return null;
+  const lo=i?world.nodes[w.from].r:w.len-p.left;
+  let end=w.len-world.nodes[w.to].r;
+  if(site&&i===path.length-1)end=Math.min(end,w.len-siteLeft(site,h));
+  if(end<lo)continue;
+  for(const n of prNavWayBends(h)){
+   if(n.atS<=lo+.45||n.atS>=end-.5)continue;
+   const metres=d+(n.atS-lo)*factor;
+   if(metres<=reach)return {...n,s:n.atS,metres};
+   return null
   }
-  const n=world.ways[path[i+1]];
-  d+=x.length+Math.max(0,n.len-world.nodes[n.from].r-world.nodes[n.to].r)*n.road.factor;
+  d+=(end-lo)*factor;
+  if(!q||d>reach)break;
+  const note=prNavNote(q.delta);
+  if(note)return {...note,h,s:end,metres:d};
+  d+=q.length
  }
  return null
 }
-function prRegisteredNavProp(g,actor){
- if(prPhoto||g.rear)return;
- const cue=prRegisteredNavTurn(g);if(!cue)return;
- const {h,s,side}=cue,p=roadPoint(h,s,roadSide(h,world.ways[h].len-s)*PR_LANE_IN);
+function prSharedNavCue(g,race=null){
+ if(prNavBlocked(g))return null;
+ return g.mode==='race'?(race||prRaceNavAhead(g))?.cue??null:prRegisteredNavTurn(g)
+}
+function prNavGlyphSVG(note){
+ const d=note&&prPaceArrows[note.grade];if(!d)return '';
+ return '<svg class="prNavGlyph" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path'+(note.side==='右'?' transform="translate(32 0) scale(-1 1)"':'')+' d="'+d+'"/></svg>'
+}
+function prSharedNavWorld(g,actor){
+ const n=prSharedNavCue(g);if(!n)return;
+ const w=world.ways[n.h],s=Math.max(world.nodes[w.from].r,n.s-2.5);
+ const p=roadPoint(n.h,s,roadSide(n.h,w.len-s)*PR_LANE_IN);
+ let path=prNavGlyphCache.get(n.grade);
+ if(!path){path=new Path2D(prPaceArrows[n.grade]);prNavGlyphCache.set(n.grade,path)}
  const paint=(c,x,y,r)=>{
-  c.save();c.translate(x,y);c.scale(side*r,r);
-  c.beginPath();
-  for(const [i,[u,v]] of [[-.83,.78],[-.83,-.56],[.08,-.56],[.08,-.91],[.99,-.26],[.08,.39],[.08,.04],[-.28,.04],[-.28,.78]].entries()){if(!i)c.moveTo(u,v);else c.lineTo(u,v)}
-  c.closePath();
-  // Follow the arrow silhouette, rather than putting a plate behind it.
-  c.lineJoin='round';c.lineWidth=.075;c.strokeStyle='rgba(55,101,121,.70)';c.stroke();
-  c.fillStyle='rgba(222,247,255,.93)';c.fill();c.restore()
+  c.save();c.translate(x,y);const k=r/15;
+  c.scale(n.dir>0?-k:k,k);c.translate(-16,-16);
+  c.lineJoin='round';c.lineCap='round';c.strokeStyle='#133a55c9';c.lineWidth=5.3;c.stroke(path);
+  c.strokeStyle=prNavInk;c.lineWidth=3.3;c.stroke(path);c.restore()
  };
  actor(p,(c,x,y,k,d,project)=>{
-  const q=project(p.x,p.z,p.y+4.1);if(!q||d<2.4)return;
-  const r=clamp(q.k*2.12,9,32);
-  if(!prGpuRoadIcon(c,'nav-air-turn-'+side,q.x,q.y,r,paint))paint(c,q.x,q.y,r);
- },0,1.8,6);
+  const q=project(p.x,p.z,p.y+4);if(!q||d<2.4)return;
+  const r=clamp(q.k*2.16,9,31);
+  if(!prGpuRoadIcon(c,'shared-nav-'+n.dir+'-'+n.grade,q.x,q.y,r,paint))paint(c,q.x,q.y,r);
+ },0,1.7,5.8);
 }
 // Engine enforcement contract: call before allowing an outgoing directed way.
 function prMeetingArmClosed(game,h){
@@ -22805,22 +22855,14 @@ function prFullRaceRoute(g){
   if(lo>end)return null;
   const roadFactor=w.road.factor||1,len=(end-lo)*roadFactor,part={h,lo,end,s,len,roadFactor,next:null};
   chart.legs.push(part);
-  const ns=Math.max(1,Math.ceil((end-lo)/11)),track=[];
-  for(let j=0;j<=ns;j++){const p=roadPoint(h,lo+(end-lo)*j/ns);track.push(p);put(p)}
-  // On-road bends are labelled separately from junction exits. Group
-  // nearby small heading changes instead of calling every sample a turn.
-  let area=null;
-  const emit=()=>{if(area&&Math.abs(area.delta)>=24*DEG)chart.turns.push({s:area.s,angle:Math.round(Math.abs(area.delta)/DEG),side:Math.sign(area.delta),road:true});area=null};
-  for(let j=2;j+5<ns;j++){
-   const delta=wrap(track[j+1].a-track[j].a),side=Math.sign(delta);
-   if(Math.abs(delta)<1.5*DEG){if(area&&j-area.last>3)emit();continue}
-   if(!area||Math.sign(area.delta)!==side||j-area.last>3){emit();area={s:s+len*j/ns,delta,last:j}}
-   else{area.delta+=delta;area.last=j}
-  }
-  emit();s+=len;
+  const ns=Math.max(1,Math.ceil((end-lo)/11));
+  for(let j=0;j<=ns;j++)put(roadPoint(h,lo+(end-lo)*j/ns));
+  for(const n of prNavWayBends(h))if(n.atS>=lo+.1&&n.atS<end-.35)
+   chart.turns.push({...n,s:s+(n.atS-lo)*roadFactor});
+  s+=len;
   if(i+1===path.length)continue;
   const q=w.choices.find(v=>v.h===path[i+1]);if(!q)return null;
-  if(q.t||q.angle>=19)chart.turns.push({s,angle:q.angle,side:Math.sign(q.delta)});
+  const note=prNavNote(q.delta);if(note)chart.turns.push({...note,s,h,atS:end});
   part.next=q;const na=Math.max(8,Math.ceil(q.length/9));
   for(let j=1;j<na;j++)put(arcPoint(n,w.end,q.delta,0,j/na));
   s+=q.length
@@ -22858,9 +22900,9 @@ function prRaceNavAhead(g){
  const d=Math.max(0,(next?.s??chart.total)-now);
  const metres=d<10?Math.ceil(d):Math.round(d/10)*10;
  if(!next)return {finish:true,label:'フィニッシュ',metres,remaining};
- const side=next.side<0?'左':'右',ang=next.angle;
- const grade=ang>=130?'ヘアピン':ang>=92?'1':ang>=73?'2':ang>=55?'3':ang>=38?'4':ang>=20?'5':'6';
- return {finish:false,label:side+(next.road?'カーブ':'折'),metres,remaining,turn:{side,deg:ang,grade}}
+ const {side,deg,grade}=next;
+ const cue=!prNavBlocked(g)&&d>.45&&d<=prNavReach(p)?{...next,s:next.atS,metres:d}:null;
+ return {finish:false,label:side+(next.road?'カーブ':'折'),metres,remaining,turn:{side,deg,grade},cue}
 }
 function prMeetingFullMap(c,g){
  if(g.mode!=='race')return false;
@@ -22878,13 +22920,6 @@ function prMeetingFullMap(c,g){
  c.beginPath();chart.pts.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));
  c.lineWidth=Math.max(5,W*.056);c.strokeStyle='#071529';c.stroke();
  c.lineWidth=Math.max(2,W*.028);c.strokeStyle='#63d9fa';c.stroke();
- for(const j of [1,2,3,4]){
-  const i=Math.round((chart.pts.length-1)*j/5),p=chart.pts[i],q=chart.pts[i+1];
-  if(!p||!q)continue;
-  const v=Math.max(2.4,W*.019),x=X(p),y=Y(p),angle=Math.atan2(Y(q)-y,X(q)-x);
-  c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(-v,-v);c.lineTo(v,0);c.lineTo(-v,v);
-  c.lineWidth=Math.max(1.3,W*.008);c.strokeStyle='#d6f5ff';c.stroke();c.restore()
- }
  const start=chart.pts[0],finish=chart.pts.at(-1),rad=Math.max(2.4,W*.023);
  for(const [p,col] of [[start,'#a4fbaa'],[finish,'#fc9167']])circle(c,X(p),Y(p),rad,col,'#0c1428',1);
  const car=pose(g.p),cx=X(car),cy=Y(car);
@@ -23023,7 +23058,7 @@ function prMeetingProps(g,t,b,actor,cam,scale){
    actor(q,(c,x,y,k,d,project)=>raceBarrier(c,q,k,project,true),0,1.65,1.45);
   }
  }
- for(const {p,label} of course.markers){if(!close(p))continue;
+ for(const {p,label} of course.markers){if(label!=='終'||!close(p))continue;
   actor(p,(c,x,y,k,d,project)=>{
    const q=project(p.x,p.z,p.y+(label==='終'?6.95:4.8));if(!q||q.k<.7)return;
    const sz=Math.max(8,q.k*1.45);
@@ -23311,7 +23346,7 @@ function driveFrame(c,W,H,g,low){
   }
  }
  prMeetingProps(g,t,b,actor,cam,scale);
- prRegisteredNavProp(g,actor);
+ prSharedNavWorld(g,actor);
  if(g.meeting)for(let i=0;i<g.racers.length;i++){
   const ai=g.racers[i];if(!ai.finished)addCar(pose(ai.p),ai.car,'',ai.p)
  }
@@ -28201,7 +28236,7 @@ function raceOverlay(){
  const book=phase==='live'&&g.prRaceNotes?prStageCall(g):null,rally=prRallyPaceEvent(r);
  const ahead=rally&&phase==='live'?prRaceNavAhead(g):null;
  const call=ahead?.unavailable?null:ahead&&!ahead.lost?{...book,...ahead,crest:book?.crest,note:ahead.turn}:rally?book:null;
- let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.label+':'+(call.note?.grade||'')+':'+call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
+ let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.label+':'+(call.note?.grade||'')+':'+!!call.cue+':'+call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
   raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
@@ -28209,8 +28244,9 @@ function raceOverlay(){
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
-  const turn=rally&&call&&!call.finish?prStageTurn(call.note??g.prRaceNotes[g.stage]):'',extra=call&&!rally;
-  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(extra&&call.rest?' raceTraverse':'')+'"><b>'+(turn||call.label)+'</b><span'+(rally?' class="raceTurnDist"':call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(extra&&call.detail?' ・ '+call.detail:'')+'</span>' +(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(extra&&call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(extra&&call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
+  const turn=rally&&call?.cue?prStageTurn(call.cue):'',extra=call&&!rally;
+  const paceText=call?.label+(rally&&call?.turn&&!turn?' '+call.turn.grade:'');
+  raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(extra&&call.rest?' raceTraverse':'')+'"><b>'+(turn||paceText)+'</b><span'+(rally?' class="raceTurnDist"':call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(extra&&call.detail?' ・ '+call.detail:'')+'</span>' +(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(extra&&call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(extra&&call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
  }
 }
 
@@ -29638,7 +29674,7 @@ function hud(force){
  const racePace=raceCue&&!raceCue.lost&&prRallyPaceEvent(g.meeting);
  el('drive').classList.toggle('prRaceNavLive',!!raceCue&&!racePace&&!busy&&!panel&&!transition);
  if(lot){
-  el('nav').classList.remove('prNavSimple');
+  el('nav').classList.remove('prNavSimple','prSharedGuide');
   const q=lot.path.plan,arrival=!lot.path.out;
   set('goal',(q.site.prRestArea?(arrival?'駐車　':'本線へ　'):arrival?'入庫　':'出庫　')+prService(q.site)[0]);
   set('next',lot.action);set('bend',q.label);
@@ -29672,10 +29708,12 @@ function hud(force){
  const arrival=storeAhead&&g.via?bayDistance:Math.max(0,Math.ceil(p.left-tangent(p)+arcLeft));
  const guide=p.queued&&(!destination(g)||mapTarget(g))?p.queued:turn,q=branch(p,guide);
  const inBay=!p.arc&&(storeAhead?bayDistance<=17:p.left<=stopRange(p));
- const arrow=stop?'stop':guide?'turn':'up',code=arrow+guide;
+ const shared=prSharedNavCue(g,raceCue);
+ const code=stop&&!raceCue?'stop':shared?'sky-'+shared.side+'-'+shared.grade:'no-nav-arrow';
  if(el('arrow').dataset.code!==code){
-  el('arrow').dataset.code=code;el('arrow').innerHTML=ico(arrow,guide>0);
+  el('arrow').dataset.code=code;el('arrow').innerHTML=stop&&!raceCue?ico('stop'):shared?prNavGlyphSVG(shared):'';
  }
+ el('nav').classList.toggle('prSharedGuide',!!raceCue||!stop&&!!shared);
  let title=g.title;
  if(names[g.mode])title=g.prBusPilot?(PRbusPilotNames[g.stage]??'試験便終了'):names[g.mode][Math.min(1,g.stage)];
  if(g.prRegularTaxi)title=g.stage?(g.prRegularTaxi.choice?'正面の搬入口':'近い裏手')+'まで '+metresLabel(remaining(p,path)):'真砂さんの迎え場所まで '+metresLabel(remaining(p,path));
@@ -29694,14 +29732,12 @@ function hud(force){
   !g.prBusPilot&&!g.prRegularTaxi&&!g.prKazamiTour&&!g.meeting&&!g.rolling&&!p.queued&&g.duel?.phase!=='count';
  el('nav').classList.toggle('prNavSimple',compact);
  if(raceCue){
-  const note=raceCue.turn,rally=prRallyPaceEvent(g.meeting)&&!raceCue.lost;
-  const code=note?'race-turn-'+note.side:'race-ahead';
-  if(el('arrow').dataset.code!==code){el('arrow').dataset.code=code;el('arrow').innerHTML=note?ico('turn',note.side==='右'):ico('up')}
+  const rally=prRallyPaceEvent(g.meeting)&&!raceCue.lost;
   set('next',raceCue.lost?raceCue.label:rally?'残り '+metresLabel(raceCue.remaining):raceCue.label+'　'+raceCue.metres+' m');
   set('bend','');
  }else if(compact){
-  const cue=prRegisteredNavTurn(g);
-  const instruction=cue&&cue.side?(cue.side<0?'左へ':'右へ')+'　'+Math.ceil(cue.metres)+' m':
+  const cue=shared;
+  const instruction=cue?(cue.side+(cue.road?'カーブ':'へ'))+'　'+Math.ceil(cue.metres)+' m':
    p.arc?'旋回中':'道なり';
   set('next',instruction+(red?'  ●':''));
   set('bend','');
@@ -29817,11 +29853,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.22';
+  document.title='ポケットラリー WORLD 2.11.23';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.22',button=el('worldUpdate');
+   const here='2.11.23',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

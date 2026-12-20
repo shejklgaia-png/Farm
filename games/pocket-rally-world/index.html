@@ -1772,7 +1772,7 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="prMidUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;white-space:nowrap">GPU利用不可：標準描画に切り替えました</div>
+<div id="prMidUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;text-align:center;max-width:90vw" role="status">GPU利用不可：標準描画に切り替えました<br>平面表示は描画設定から選べます</div>
 <div id="prDriveFatigueShade" aria-hidden="true"></div>
 <div id="safe">
  <header id="top">
@@ -2117,7 +2117,7 @@ function prUltraPerson(x,y,z,size,yaw,phase,style,city,opacity,bike=false,extra=
   return;
  }
  const bob=Math.abs(walk)*.021,step=walk*.38;
- const audit=window.prMiddleActive?.()?window.PR_MID_V2_METRICS?.audit:null,near=audit&&window.prMidWorldCamera;
+ const audit=window.PR_MID_V2_METRICS?.audit??window.PR_MODEL_ONLY_METRICS?.audit,near=audit&&window.prMidWorldCamera;
  if(audit&&(extra||near&&Math.hypot(x-near[0],z-near[1])>43)){
   const game=extra?.middleGesture??-1,beat=extra?.middleTime??phase;
   part(0,.93+bob,.013,.36,.25,.24,tone);part(0,1.20+bob,0,.37,.39,.235,coat);
@@ -15755,6 +15755,7 @@ const PRGPU = (() => {
  function ultraVolume(x,y,z,w,h,l,yaw,pitch,roll,rgb,alpha=1,shape=0){
   if(!ultraState.cam||alpha<.012||w<=0||h<=0||l<=0)return;
   if(ultraState.boxes>=(window.prMiddleActive?.()?4096:1024)){
+   if(window.PR_MODEL_ONLY_METRICS)window.PR_MODEL_ONLY_METRICS.volumeRejected++;
    if(window.PR_MID_V2_METRICS?.audit){window.PR_MID_V2_METRICS.audit.rejections++;if(window.PR_MID_V4_FINISH)window.PR_MID_V4_FINISH.sceneBudgetHidden++;}
    return;
   }
@@ -18301,6 +18302,8 @@ const drawCity = (function () {
   const middle=ultraRequested===true&&window.prMiddleActive?.()===true;
   const midMeasure=middle?{terrain:0,verge:0,paving:0,plants:0,buildings:0,nearSurfaces:0,audit:{compact:0,detail:0,decals:0,worldBillboards:0,rejections:0,reasons:{},byKind:{},generic:{}}}:null;
   const midPlants=middle?[]:null;
+  const meshMode=ultraRequested?{audit:{compact:0,decals:0,reasons:{},byKind:{},generic:{}},billboardDenied:0,houseLow:0,crowdLow:0,volumeRejected:0}:null;
+  window.PR_MODEL_ONLY_METRICS=meshMode;
   const midFinish=middle?{mineralTriangles:0,shadowTriangles:0,exigeMeshes:0,sceneBudgetHidden:0,detailedReplacedByMesh:0}:null;
   window.PR_MID_V4_FINISH=midFinish;window.PR_V6_MASS={buildings:0,recess:0,canopies:0,deepest:0,typologies:0};
   const v5active=middle&&!low&&!cam.opening&&window.prV5Active?.()===true;
@@ -18431,7 +18434,7 @@ const drawCity = (function () {
   function billboard(tile,x,y,w,h,k,fog=0,opacity=1,flip=false,person=false){
    const x0=max(0,ceil(x-.5)),y0=max(0,ceil(y-.5)),x1=min(W,ceil(x+w-.5)),y1=min(H,ceil(y+h-.5));
    if(x0>=x1||y0>=y1)return;
-   if(middle&&direct)midMeasure.audit.worldBillboards++;
+   if(ultra){meshMode.billboardDenied++;if(middle)midMeasure.audit.worldBillboards++;return;}
    if(person&&!direct)peopleInView.push({left:x0,right:x1,top:y0,base:y1,k:Math.fround(k)});
    if(gpu){PRGPU.quad(x,y,w,h,k,0xffffffff,tile,opacity,flip,fog,person||opacity>.45,1.045,person);return}
    const tw=tile.width,th=tile.height,sx=tw/w,sy=th/h,src=tile.rgba,alpha=256-floor(fog*215);
@@ -18522,7 +18525,7 @@ const drawCity = (function () {
    ultra=!flat&&direct&&ultraRequested;
    if(ultra){
     PRGPU.ultraCamera(cx,cz,a,eyeY,horizon,bend,cam.skew||0,night,F);
-    if(middle)window.prMidWorldCamera=[cx,cz]
+    window.prMidWorldCamera=[cx,cz]
    }
    const skyFill=(x,y,w,ink)=>{if(direct)PRGPU.skySpan(x,y,w,ink);else rgb.fill(ink,y*W+x,y*W+x+w)};
    const skyBillboard=(tile,x,y,w,h)=>{
@@ -19447,7 +19450,10 @@ function prV6Architecture(o,dist,gate,img,fog){
     }
    }
    const added=PRGPU.middleTriangleCount()-start;
-   if(added){midFinish.detailedReplacedByMesh++;midMeasure.audit.compact++;midMeasure.audit.reasons.residence=(midMeasure.audit.reasons.residence||0)+1;midMeasure.audit.byKind['housing-'+t]=(midMeasure.audit.byKind['housing-'+t]||0)+1;midMeasure.buildings+=added}
+   if(added){
+    meshMode.houseLow++;
+    if(middle){midFinish.detailedReplacedByMesh++;midMeasure.audit.compact++;midMeasure.audit.reasons.residence=(midMeasure.audit.reasons.residence||0)+1;midMeasure.audit.byKind['housing-'+t]=(midMeasure.audit.byKind['housing-'+t]||0)+1;midMeasure.buildings+=added}
+   }
    kind=savedKind;
   }
   function prV5OpticsList(list,cam,project,night,scale){
@@ -19718,8 +19724,8 @@ function prV6Architecture(o,dist,gate,img,fog){
      for(const face of faces)roofPanel(face.col,...face.p.map(([x,y,z])=>roofPoint(o.x+x*o.dx,o.z+z*o.dz,y*o.size)));
      kind=savedKind;housingDraw.mesh++;housingDraw.faces+=faces.length;
      housingDraw.visible.push({id:o.prHousing.id,type:o.prHousing.type,mode:'mesh',faces:faces.length});
-    }else if(p&&middle&&direct){
-     // The same purchased home footprint receives its own textures on a 3D
+    }else if(p&&ultra){
+     // The same purchased home footprint is still a 3D
      // shell and an approximate model roof at lower LOD. Never drop the home.
      prMidFarResidence(o,fog);
      housingDraw.mesh++;
@@ -20134,7 +20140,7 @@ function prV6Architecture(o,dist,gate,img,fog){
   // The depth of every model is retained when budgets change. Never use
   // an object image in this dispatch; only lettering is read as a decal.
   function prMidCompact(o,shape,fog,why){
-   const book=midMeasure.audit,old=kind,first=PRGPU.middleTriangleCount();
+   const book=midMeasure?.audit??meshMode.audit,old=kind,first=PRGPU.middleTriangleCount();
    const h=Math.max(.20,o.size||1.2),s=o.prSite?.center.a??o.bearing??cam.street?.points?.[0]?.a??0,C=cos(s),S=sin(s);
    const tint=['#21696b','#536a8e','#8e5245','#a35a4e','#4b787f','#9f4e80'][o.city??cam.street?.city??0]||'#526980';
    const P=(x,y,z)=>({x:o.x+C*x+S*z,y:(o.y??0)+y,z:o.z-S*x+C*z});
@@ -20340,7 +20346,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
    kind=old;
    const added=PRGPU.middleTriangleCount()-first;
-   if(added){if(why==='budget')midFinish.detailedReplacedByMesh++;book.compact++;book.reasons[why]=(book.reasons[why]||0)+1;book.byKind[shape]=(book.byKind[shape]||0)+1;midMeasure.plants+=added}
+   if(added){if(why==='budget'&&midFinish)midFinish.detailedReplacedByMesh++;book.compact++;book.reasons[why]=(book.reasons[why]||0)+1;book.byKind[shape]=(book.byKind[shape]||0)+1;if(midMeasure)midMeasure.plants+=added}
   }
   function ultraWorldBackdrop(){
    if(!ultraWorldEnabled())return 0;
@@ -20488,23 +20494,19 @@ function prV6Architecture(o,dist,gate,img,fog){
   // Reserve the existing static-scenery mesh budget for nearby objects first.
   // The far-to-near draw list still drives decals, actors and sprite fallback.
   // No new models, and both existing object/face limits remain in ultraWorld.
-  const ultraNearMeshes=ultraWorldEnabled()?new Map():null;
+  const ultraNearMeshes=ultra?new Map():null;
   function ultraSceneryFog(o){return min(.87,max(0,(o.d-38*scale)/max(1,range-16*scale)))}
   function drawFlat(o,x,y,k){
-   if(middle&&direct&&o.type!=='fauna'){
+   if(ultra&&o.type!=='fauna'){
     const shape=ultraWorldShape(o),chosen=ultraNearMeshes?.get(o);
     if(chosen===true)return;
-    if(chosen===undefined&&o.d<(low?43:93)&&shape&&ultraWorld(o,ultraSceneryFog(o),shape))return;
+    const distanceLimit=middle?(low?43:93):(low?48:78);
+    if(chosen===undefined&&o.d<distanceLimit&&shape&&ultraWorld(o,ultraSceneryFog(o),shape))return;
+    // Existing compact meshes retain the depth and type of every visible prop.
+    // A detail or distance limit never switches this renderer to a cutout.
     const compact=shape||prMidWorldShape(o);
-    prMidCompact(o,compact,ultraSceneryFog(o),!shape?'fixture':o.d>=93?'distance':'budget');
+    prMidCompact(o,compact,ultraSceneryFog(o),!shape?'fixture':o.d>=distanceLimit?'distance':'budget');
     return;
-   }
-   if(ultraNearMeshes){
-    if(ultraNearMeshes.has(o)){if(ultraNearMeshes.get(o))return;}
-    else{
-     const shape=ultraWorldShape(o);
-     if(shape&&ultraWorld(o,ultraSceneryFog(o),shape))return;
-    }
    }
    if(o.type==='fauna'){
     if(world.country&&o.n===16&&prNight()<.69)return;
@@ -22190,9 +22192,16 @@ function prCrowdPerformance(c,p,k,d,project,t,profile,act,city){
  const still=act.role==='hop'?(1.48-u)*(2.70+u*.82):0;
  const q=prCrowdPose(p,act,prCrowdQuiet.matches?still:t),{C,S,E,parts}=q;
  const world=([x,y,z])=>[p.x+x*C+z*S,p.y+y,p.z-x*S+z*C];
- // Don't spend the existing scene mesh budget on distant tiny people. Both paths
- // still render the exact same projected pose and retain separate hands.
- const gpu=window.PR_DIRECT_ACTOR,mesh=gpu&&window.prUltra3DActive?.()&&d<45&&k>9&&prCrowdModelBudget>0;
+ const gpu=window.PR_DIRECT_ACTOR,model=gpu&&window.prUltra3DActive?.(),mesh=model&&d<45&&k>9&&prCrowdModelBudget>0;
+ if(model&&!mesh){
+  // Reuse the reduced 3D person skeleton (trunk, limbs, head and hair).
+  // Distant gestures remain real volumes rather than flat strokes in this mode.
+  const gesture=act.role==='wave'?1:act.role==='hop'?2:act.role==='rail'?3:0;
+  const lift=act.role==='hop'?Math.max(0,parts.hip[1]-.875):0;
+  if(window.PR_MODEL_ONLY_METRICS)window.PR_MODEL_ONLY_METRICS.crowdLow++;
+  prUltraPerson(p.x,p.y+lift,p.z,1,E,0,profile.style??0,city,c.globalAlpha,false,{...profile,middleGesture:gesture,middleTime:t});
+  return;
+ }
  const cv=css=>prUltraTint(css);
  const proj=a=>{const [x,y,z]=world(a);return project(x,z,y)};
  if(mesh){prCrowdModelBudget--;PRGPU.ultraEntity('spectators')}
@@ -22421,7 +22430,7 @@ function driveFrame(c,W,H,g,low){
    for(const {p,look} of roster.people){
     const v=alpha(p);if(v<=.018)continue;
     actor(p,(cc,x,y,k)=>{
-     if(window.PR_DIRECT_ACTOR&&window.prMiddleActive?.()){prUltraPerson(p.x,p.y,p.z,1,p.a??0,0,0,site.city,v,false,look);return}
+     if(window.PR_DIRECT_ACTOR&&window.prUltra3DActive?.()){prUltraPerson(p.x,p.y,p.z,1,p.a??0,0,0,site.city,v,false,look);return}
      const prev=cc.globalAlpha;cc.globalAlpha=v;raceSpectator(cc,x,y,k,0,false,t,false,look);cc.globalAlpha=prev
     },0,.5,2.1)
    }
@@ -22579,7 +22588,7 @@ function driveFrame(c,W,H,g,low){
    offset(v,w.end,0,-Math.max(0,v.r-13));
   actor(pt,(cc,x,y,k,d)=>{
    if(d<=3)return;
-   if(window.PR_DIRECT_ACTOR&&window.prMiddleActive?.()){prMidGoalGate(pt,pt.a??w.end,g,t,cc);if(g.mode==='fire')gate(cc,x,y,k,g,t,true);}
+   if(window.PR_DIRECT_ACTOR&&window.prUltra3DActive?.()){prMidGoalGate(pt,pt.a??w.end,g,t,cc);if(g.mode==='fire')gate(cc,x,y,k,g,t,true);}
    else gate(cc,x,y,k,g,t);
   },0,10,9)
  }
@@ -23466,7 +23475,11 @@ function prRendererStatus(){
 function prRefreshRendererInfo(){
  const e=el('prRendererStatus');if(e)e.textContent='現在：'+prRendererStatus();
  const notice=document.getElementById('prMidUnavailable');
- if(notice)notice.hidden=save.graphics!=='middle'||window.PR_RENDER_MODE==='direct';
+ if(notice){
+  const show=['ultra','middle'].includes(save.graphics)&&window.PR_RENDER_MODE!=='direct';
+  notice.hidden=!show;
+  if(show)notice.firstChild.nodeValue=prRendererError?'GPU利用不可：標準描画に切り替えました':'標準描画で動作中：3DモードにはGPUが必要です';
+ }
  prRefreshGraphicsInfo()
 }
 window.PR_RENDER_FAILURE=reason=>{
@@ -23559,8 +23572,8 @@ async function prCalibration(){
  }
 }
 function prInitRenderer(){
- if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;return}
- const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;return}
+ if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;prRefreshRendererInfo();return}
+ const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;prRefreshRendererInfo();return}
  prCalibration()
 }
 
@@ -24919,7 +24932,7 @@ function openService(){
 }
 // Keep only the current shop scene. Its canvas survives list rebuilds, but
 // is never copied into the driving framebuffer or the stored profile.
-let roomCache=null,showCabin=false;
+let roomCache=null,showCabin=false,prBayCabin=null;
 const viewpoints=[[2.45,.28],[Math.PI,.075],[Math.PI/2,.075],[0,.075],[Math.PI,1.36]];
 let tab='cars',choice=0,previewAngle=2.45,previewPitch=.28,preview;
 const previewBuffer=document.createElement('canvas');
@@ -25184,6 +25197,11 @@ function staffDepthFrame(q,t){
  q.canvas.dataset.staffTriangles=n/18
 }
 function staffUseFlat(q){
+ if(q.requiresDepth){
+  q.canvas.hidden=true;q.canvas.dataset.staffRender='unavailable';
+  q.node.lastElementChild.textContent='店員の3D表示を利用できません';
+  return
+ }
  const canvas=document.createElement('canvas');canvas.width=160;canvas.height=180;canvas.dataset.staffRender='flat';
  q.canvas.replaceWith(canvas);q.canvas=canvas;
  // In a context-loss event the normal throttled animation continues from the same pose.
@@ -25198,7 +25216,7 @@ function staffMount(host,role,compact=false){
  const node=document.createElement('div');node.className='shopStaff'+(compact?' compactStaff':'');
  node.innerHTML='<canvas width="160" height="180"></canvas><span>'+staffRoles[role][0]+'</span>';
  const site=inShop(),city=site?.city??0,seed=(world.seed^Math.imul(site?.id??1,0x45d9f3b)^Math.imul(role+1,0x326ad7))>>>0;
- host.append(node);staffState={node,canvas:node.firstElementChild,role,person:npcLook(city,seed,role),action,start:now,last:0};
+ host.append(node);staffState={node,canvas:node.firstElementChild,role,person:npcLook(city,seed,role),action,start:now,last:0,requiresDepth:prCanChooseUltra()&&['ultra','middle'].includes(save.graphics)};
  const wantsDepth=save.graphics!=='flat'&&prCanChooseUltra();
  if(wantsDepth){
   if(staffDepth===undefined||staffDepth===null)staffDepth=makeStaffDepth()||false;
@@ -25206,11 +25224,12 @@ function staffMount(host,role,compact=false){
    staffState.canvas.replaceWith(staffDepth.canvas);staffState.canvas=staffDepth.canvas;staffState.canvas.dataset.staffRender='gpu-depth'
   }
  }
- if(!staffState.canvas.dataset.staffRender)staffState.canvas.dataset.staffRender='flat';
+ if(!staffState.canvas.dataset.staffRender){if(staffState.requiresDepth){staffUseFlat(staffState);return}staffState.canvas.dataset.staffRender='flat'}
  staffFrame(now,true)
 }
 function staffFrame(now,force=false){
  const q=staffState;if(!q||!q.node.isConnected){staffState=null;return}
+ if(q.canvas.dataset.staffRender==='unavailable')return;
  const t=(now-q.start)/1000,d=q.action==='greet'?1.35:q.action==='gavel'?1.05:.85;
  if(t>d&&q.action!=='idle'){q.action='idle';q.start=now}
  if(!force&&now-q.last<(q.action==='idle'?140:48))return;
@@ -25484,6 +25503,7 @@ function prRoomGPU(canvas,w,h,faces){
  }catch(_){dispose();return null}
 }
 function prDisposeShopRoom(){
+ if(prBayCabin){prBayCabin.dispose();prBayCabin=null}
  if(!roomCache)return;
  const q=roomCache;roomCache=null;q.dispose()
 }
@@ -25498,8 +25518,15 @@ function shopBackdrop(type,city){
   if(dead)return;
   canvas.removeEventListener('webglcontextlost',lost);gpu=null;
   const flat=document.createElement('canvas');canvas.replaceWith(flat);canvas=flat;
-  mark('flat');prRoomFlat(canvas,lastW,lastH,faces)
+  if(depth)markUnavailable();else{mark('flat');prRoomFlat(canvas,lastW,lastH,faces)}
  };
+ let unavailable=null;
+ function markUnavailable(){
+  mark('unavailable');canvas.hidden=true;
+  if(unavailable)return;
+  unavailable=document.createElement('small');unavailable.className='prRoomBadge';
+  unavailable.textContent='室内の3D表示を利用できません。設定で平面描画を選べます。';node.append(unavailable)
+ }
  function lost(e){e.preventDefault();fallback()}
  const draw=()=>{
   const r=node.getBoundingClientRect();
@@ -25517,6 +25544,7 @@ function shopBackdrop(type,city){
   }
   lastW=w;lastH=h;
   if(gpu){if(!gpu.draw(w,h))fallback()}
+  else if(depth)markUnavailable();
   else{mark('flat');prRoomFlat(canvas,w,h,faces)}
  };
  const observer=typeof ResizeObserver==='function'?new ResizeObserver(draw):null;
@@ -25588,6 +25616,14 @@ function isInside(){return panel==='garage'?inCabin():showCabin&&!isBike(preview
 function displayCar(){
  const table=overlay.querySelector('.model');if(!table)return;
  const r=table.getBoundingClientRect(),inside=isInside();
+ const modelCabin=inside&&prCanChooseUltra()&&['ultra','middle'].includes(save.graphics);
+ const cabinKey=modelCabin?[preview.prid,preview.body,preview.paint,preview.seat,preview.cabin,preview.steering].join('/'):'';
+ if(modelCabin&&prBayCabin?.table===table&&prBayCabin.key===cabinKey)return;
+ if(prBayCabin){prBayCabin.dispose();prBayCabin=null}
+ if(modelCabin&&window.prMountCampCabin){
+  prBayCabin={table,key:cabinKey,dispose:window.prMountCampCabin(table,{car:preview,quality:'ultra',hour:14})};
+  return
+ }
  const W=inside?168:isBike(preview)?210:352,H=inside?96:clamp(Math.round(W*r.height/Math.max(r.width,1)),58,360);
  if(table.width!==W||table.height!==H){table.width=W;table.height=H}
  const c=table.getContext('2d');
@@ -27708,7 +27744,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    const scroll=overlay.querySelector('.inner').scrollTop;
    if(b==='retest'){save.renderer='auto';save.renderAuto=null;saveNow();preferences();overlay.querySelector('.inner').scrollTop=scroll;prCalibration()}
    else{
-    prChooseRender(b);preferences();overlay.querySelector('.inner').scrollTop=scroll;
+    prChooseRender(b);preferences();prRefreshRendererInfo();overlay.querySelector('.inner').scrollTop=scroll;
     if(['auto','cpu','direct'].includes(b))overlay.querySelector('[data-act="renderer.'+b+'"]')?.focus({preventScroll:true});
    }
    break
@@ -27727,7 +27763,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   }
   case 'graphics':
    if(panel==='prefs' &&prGraphicsChoices.some(([id])=>id===b)&&(!['ultra','middle'].includes(b)||prCanChooseUltra())){
-    save.graphics=b;dirty=true;saveNow();prRefreshGraphicsInfo()
+    save.graphics=b;dirty=true;saveNow();prRefreshRendererInfo()
    }
    break;
   case 'ahead':
@@ -28356,11 +28392,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.4';
+  document.title='ポケットラリー WORLD 2.11.5';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.4',button=el('worldUpdate');
+   const here='2.11.5',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -29264,12 +29300,18 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
  if(!canvas||canvas.tagName!=='CANVAS')return ()=>{};
  mounted.get(canvas)?.();
  const h=Number.isFinite(hour)?hour:18;
- let scene=null,image=null,display=canvas,fx=null,ctx=null,observer=null,started=false,closed=false;
+ let scene=null,image=null,display=canvas,fx=null,ctx=null,observer=null,notice=null,started=false,closed=false;
  let yaw=.90,pitch=.62,back=false,drag=null,prevHidden=canvas.hidden,prevDisplay=canvas.style.display;
  const annotation=(node,mode)=>{
   node.dataset.prCampCabinCamera=scene.driver?'driver':'bivouac';node.dataset.prCampCabinMode=mode;node.dataset.prCampCabinFamily=scene.a.family;node.dataset.prCampCabinFaces=String(scene.faces.length);
  };
  const clearAnnotation=node=>{for(const key of ['prCampCabinMode','prCampCabinFamily','prCampCabinFaces','prCampCabinVertices','prCampCabinFallback','prCampCabinCamera'])delete node.dataset[key];};
+ function unavailable(){
+  annotation(canvas,'unavailable');canvas.hidden=true;
+  if(notice)return;
+  notice=document.createElement('small');notice.className='prRoomBadge';
+  notice.textContent='車内の3D表示を利用できません。設定で平面描画を選べます。';canvas.after(notice)
+ }
  function ensure(){
   if(started)return;started=true;scene=makeScene(car,h,true);
   if(scene.driver){yaw=0;pitch=scene.homePitch;}
@@ -29286,8 +29328,8 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
    }else gpu.remove();
   }
   if(!fx){
+   if(quality==='ultra'){unavailable();return}
    image=flatImage(scene);ctx=canvas.getContext('2d',{alpha:false});annotation(canvas,'flat');
-   if(quality==='ultra')canvas.dataset.prCampCabinFallback='true';
   }
  }
  function lost(e){
@@ -29296,7 +29338,8 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
   const gpu=display;unbind(gpu);
   if(observer)observer.unobserve(gpu);
   fx?.dispose();fx=null;gpu.remove();display=canvas;canvas.hidden=prevHidden;canvas.style.display=prevDisplay;
-  image=flatImage(scene);ctx=canvas.getContext('2d',{alpha:false});annotation(canvas,'flat');canvas.dataset.prCampCabinFallback='true';
+  if(quality==='ultra'){unavailable();return}
+  image=flatImage(scene);ctx=canvas.getContext('2d',{alpha:false});annotation(canvas,'flat');
   observer?.observe(canvas);render();
  }
  function unbind(el){
@@ -29345,6 +29388,7 @@ window.prMountCampCabin=(canvas,{car={},quality='flat',hour=18}={})=>{
  function dispose(){
   if(closed)return;closed=true;observer?.disconnect();
   if(display!==canvas){unbind(display);fx?.dispose();display.remove();canvas.hidden=prevHidden;canvas.style.display=prevDisplay;}
+  if(notice){notice.remove();canvas.hidden=prevHidden;canvas.style.display=prevDisplay;notice=null}
   clearAnnotation(canvas);ctx?.clearRect(0,0,canvas.width,canvas.height);if(image){image.width=0;image.height=0}
   ctx=image=fx=scene=drag=null;mounted.delete(canvas);
  }

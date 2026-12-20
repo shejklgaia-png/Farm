@@ -4944,7 +4944,19 @@ function frontContacts(o){
  fronts.set(x.id,front);
  return front
 }
-return {preview,draw,flatRoad,traffic,road,frontContacts}
+const curbBodies=new WeakMap();
+function curbBody(o){
+ if(isBike(o))return {w:.40,l:1.10};
+ const key=[o.prid,carId(o),o.intake,o.wing,o.wheels,o.roof].join(',');
+ const found=curbBodies.get(o);
+ if(found?.key===key)return found;
+ const x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
+ const mk=build(masterId(x),0,0,o,x,0),p=mk.data;
+ let w=.64,l=1.1;
+ for(let i=0;i<p.length;i+=10)for(let j=i;j<i+9;j+=3){w=max(w,abs(p[j]));l=max(l,abs(p[j+2]));}
+ const value={key,w,l};curbBodies.set(o,value);return value
+}
+return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody}
 })();
 function prPreview(...args){PRmodel.preview(...args)}
 
@@ -7638,7 +7650,7 @@ const PRDealerArch=(()=>{
   const lowAt=[4.00,3.09,2.42,2.85][['gallery','pavilion','works','hall'].indexOf(id)];
   const open=streets[frontPlan].map(([l,r],i)=>[l,r,Math.min(4.1,lowAt+(i%2===0?.065:-.19)+(profile%3-1)*.09)]);
   const label=names[profile]+'・'+streetLabels[frontPlan];
-  return {id,key:prefixes[id]+String(seq+1).padStart(2,'0'),height,profile,frontPlan,mass,faces,open,label,brand,model:true};
+  return {id,key:prefixes[id]+String(seq+1).padStart(2,'0'),height,profile,frontPlan,mass,faces,open,label,brand,model:true,shellWall:bone};
  }
  function reset(w){
   // One pass per actual map. Use stable generation IDs; sizing does not affect placement or the save.
@@ -7659,7 +7671,7 @@ const PRDealerArch=(()=>{
   const id=family(s);if(!id)return null;
   a=shape(id,(s.prSlot??s.id)%50,s);known.set(s,a);return a;
  }
- return {find};
+ return {find,family};
 })();
 
 // Visual-only architecture in normalized local x (half-width), z (half-depth), y (legacy height).
@@ -7914,9 +7926,9 @@ const PRFacilityArch=(()=>{
   // Extended catalog doesn't retain every city×night combination in memory.
   if(map.size>=96)map.delete(map.keys().next().value);map.set(key,img);return img
  }
- return {types,find,fit,variants,nightInk,materials,kind};
+ return {types,find,fit,variants,nightInk,materials,kind,baseWall:s=>specs[kind(s)]?.[3],swatches:()=>Object.values(specs).map(a=>a[3])};
 })();
-const prFacilityShape=o=>o.shop?(PRDealerArch.find(o.shop)||PRFacilityArch.fit(PRFacilityArch.find(o.shop),o)):o.prGovernment?PRFacilityArch.find(o.prGovernment):null;
+const prFacilityShape=o=>prFacadeArchitecture(o.shop?(PRDealerArch.find(o.shop)||PRFacilityArch.fit(PRFacilityArch.find(o.shop),o)):o.prGovernment?PRFacilityArch.find(o.prGovernment):null,o);
 
 const prDealerArchNight=new Map();
 function prDealerArchInk(color,night=prNight()>.36){
@@ -8781,8 +8793,60 @@ function crossDrive(g,point,dt){
  }
  b.x=point.x;b.z=point.z;b.y=node.y
 }
-// Slow, shallow curb access belongs only to Drag Free Drive. A junction,
-// bridge, tunnel, lot or unpaved road never gets that extra lateral range.
+// One drivable envelope, shared by the scene's physical pavement edge.
+// This changes only the explicit 「ドラッグ操舵」 control path.
+let prCurbStaticProbe=()=>null;
+const PR_STEER_CURB_SPEED=26;
+const prRenderedWalkWidth=d=>d===4?2.4:d===5?1.35:d===6?3.7:d===2?8:d===7?9:6;
+const prHasCanal=e=>e.site?.side!==1&&e.city===4&&[0,1,6].includes(e.zone)&&!e.tunnel&&!e.bridge;
+function prSteerCurbReady(g,e,p){
+ return !!(g.easyDrag&&g.mode==='free'&&!g.navGas&&!g.assistSteer&&!g.meeting&&!g.rival&&!g.duel&&
+  !g.rolling&&!g.prFreight&&!g.prTask&&!g.prPropertyGoal&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&
+  !e.bridge&&!e.tunnel&&!e.link&&!e.prOpen&&!e.prTaper&&e.zone!==5&&!e.tollS);
+}
+function prSteeredOuterEdge(g,e,s,dirSide,base,cap,was,b){
+ const p=g.p,sw=dirSide*(p.h&1?-1:1),track=prTrialCorridor(e,s);
+ if(!prSteerCurbReady(g,e,p)||track?.type==='barrier'||e.kind==='shore'&&sw<0||
+    p.v>PR_STEER_CURB_SPEED+.15&&Math.abs(was)<=cap+.06)return null;
+ const crossing=world.prRailCrossing?.get(e.id);
+ const at=Math.min(s-e.lo,e.hi-s),railGap=crossing?Math.abs(s-crossing.s)-19:Infinity;
+ const siteGap=e.site&&e.site.side===sw?Math.abs(s-e.site.s)-(e.site.prRestArea?31:25):Infinity;
+ if(at<12||railGap<0||siteGap<0)return null;
+ const endFade=ease(Math.min((at-12)/12,railGap/11,siteGap/11));
+ const geo=PRmodel.curbBody(g.car),ang=b.a-base.a;
+ const halfW=geo.w,halfL=geo.l;
+ const sweep=Math.abs(Math.cos(ang))*halfW+Math.abs(Math.sin(ang))*halfL;
+ // Trial markings can leave real asphalt beyond them. Compare against
+ // original, aligned non-marking asphalt and preserve hard trial barriers.
+ const side=sw<0?0:1,actual=track?.physical?.[side]??prPavedWidth(e,s);
+ const canonBase=track?sampleRoad(e,e.id,s):base,roadOld=track?prTrialOriginal(canonBase,e,s):canonBase;
+ const shift=((canonBase.x-roadOld.x)*Math.cos(roadOld.a)-(canonBase.z-roadOld.z)*Math.sin(roadOld.a))*sw;
+ const sideLimit=(u)=>u-sweep-.22;
+ // A canal's 3.2 m offset is a bank edge, not a wide flat sidewalk.
+ const walk=prHasCanal(e)&&sw===1?2.92:prRenderedWalkWidth(e.zone);
+ // Weather and grass change speed, not which solid objects are present.
+ const hasVerge=(e.zone===3||e.zone===4)&&Math.abs(ang)<.72;
+ const outside=prTrialEdge(e)?(e.width+walk-shift)/Math.max(.92,Math.cos(canonBase.a-roadOld.a)):e.width+walk;
+ const packed=prPavedWidth(e,s);
+ const ruralPad=hasVerge&& outside-packed>2.20?.52:0;
+ const limit=sideLimit(outside+ruralPad);
+ const envelope=cap+Math.max(0,limit-cap)*endFade;
+ if(envelope<=cap+.04)return null;
+ const probe=prCurbStaticProbe(e,null,null,0,0);
+ if(probe===null)return null; // never authorize unsurveyed scenery
+ return {outer:Math.max(cap,envelope),asphalt:actual,walk:outside,sweep,halfW,halfL,hasVerge};
+}
+function prCurbBrake(g,b,person){
+ const p=g.p;if(person&&!g.prPedYield)event(g,'tap','歩行者優先・停車');
+ g.prPedYield=person;p.v=0;g.gas=0;g.brake=1;p.boost=0;b.rate=0;
+ // The existing odometer measures actual travel while contact is active.
+ b.contact=Math.max(b.contact||0,.11);b.wall=0;
+}
+function prLineSegmentDistance(q,a,b){
+ const dx=b.x-a.x,dz=b.z-a.z,u=clamp(((q.x-a.x)*dx+(q.z-a.z)*dz)/Math.max(1e-8,dx*dx+dz*dz),0,1);
+ return Math.hypot(q.x-a.x-dx*u,q.z-a.z-dz*u)
+}
+
 const PR_DRAG_CURB_SPEED=20,PR_DRAG_FOOT_GAP=2.55;
 const prDragProbe={},prDragNext={};
 function prRoadMedian(road,s){
@@ -8790,11 +8854,6 @@ function prRoadMedian(road,s){
  const f=(s-road.lo)/road.run;
  const bite=(u,v)=>ease(Math.min((f-u)*road.run,(v-f)*road.run)/5);
  return Math.max(0,bite(.22,.40),bite(.58,.77))
-}
-function prDragCurb(g,road,s){
- if(!g.easyDrag||g.mode!=='free'||g.p.lot||g.p.cross||g.p.arc||road.bridge||road.link||road.tunnel||road.prOpen)return 0;
- if(g.p.v>PR_DRAG_CURB_SPEED+.15)return 0;
- return 1.65*ease(Math.min(s-road.lo-13,road.hi-s-13)/7)
 }
 function prSweepGap(a,b,c,d){
  if(distance(a,b)>.0001&&distance(c,d)>.0001&&intersects(a,b,c,d))return 0;
@@ -8825,6 +8884,7 @@ function prYieldAtCurb(g,dt){
  if(!p?.free||p.lot||p.cross||p.arc||g.mode!=='free')return;
  const e=direction(p).road,s=roadAt(p);
  if(!g.easyDrag&&!prManualFarmApron(g,e))return;
+ if(g.easyDrag&&!prSteerCurbReady(g,e,p))return;
  if(Math.abs(p.lane)<prPavedWidth(e,s)-1.10)return;
  const side=Math.sign(p.lane)*(p.h&1?-1:1),at=walkTime(g);
  for(const w of footPaths(e)){
@@ -8851,8 +8911,7 @@ function roadDrive(g,point,dt){
  const e=w.road,canon=p.h&1?w.len-s:s,trial=prTrialEdge(e),shoulder=prTrialWidth(e,canon)-(trial?1.28:.95);
  // Preserve slow drag curb access; the manual farm apron remains inside
  // the original road cross-section. Pedestrians stay at their old offsets.
- const climb=trial?0:prDragCurb(g,e,canon),manualApron=prManualFarmApron(g,e)?Math.max(0,e.width-.95-shoulder):0;
- const allowance=manualApron||climb+(climb&&e.prRoadProfile?e.width-.95-shoulder:0);
+ const allowance=prManualFarmApron(g,e)?Math.max(0,e.width-.95-shoulder):0;
  const pass=trial?prTrialCorridor(e,canon):null,apron=prTrialApronAllowed(g,pass);
  const side=trial?roadSide(p.h,p.left):0;
  const edge=apron?prTrialVehicleEdge(pass,p.h,side,true):shoulder+allowance,median=prRoadMedian(e,canon);
@@ -8877,24 +8936,40 @@ function roadDrive(g,point,dt){
   wanted=trialSide*Math.min(x*trialSide,PR_LANE_IN+.95);
  }
  g.prTrialManualState=guided?(merge.waiting?'waiting':'reserved'):null;
- let lane=trialSide?trialSide*clamp(wanted*trialSide,1.28,edge):clamp(x,-edge,edge);
+ const travelSign=trialSide||Math.sign(x||p.lane)||1;
+ const walk=guided?null:prSteeredOuterEdge(g,e,canon,travelSign,base,edge,p.lane,b,w);
+ const outer=walk?.outer??edge;
+ let lane=trialSide?trialSide*clamp(wanted*trialSide,1.28,outer):clamp(x,travelSign<0?-outer:-edge,travelSign>0?outer:edge);
  if(median>.07&&!slowDrag){
   const side=Math.sign(p.lane)||roadSide(p.h,p.left),island=.86+median*.53;
   if(lane*side<island)lane=side*island
  }
  let next=lane===x?point:offset(base,base.a,lane);
- if((allowance||useApron)&&(Math.abs(lane)>shoulder-.08||Math.abs(p.lane)>shoulder-.14)&&prDragPeople(g,e,canon,b,next,dt)){
-  if(g.prPedYield!==true)event(g,'tap','歩行者優先・停車');
-  g.prPedYield=true;p.v=0;g.gas=0;g.brake=1;p.boost=0;b.rate=0;
-  return
- }
+ const onMargin=Math.abs(lane)>shoulder-.08||Math.abs(p.lane)>shoulder-.14;
+ const crossingMargin=walk&&onMargin;
+ if(crossingMargin){
+  // Leading end as well as center; at walking speed allow several car lengths
+  // of notice to cyclists and walkers, without moving the driver laterally.
+  const n=offset(next,b.a,0,Math.max(.35,walk.halfL-.08)+Math.max(0,p.v/13-.7));
+  if(prDragPeople(g,e,canon,b,n,dt)){prCurbBrake(g,b,true);return;}
+  const hit=prCurbStaticProbe(e,b,{...next,a:b.a},walk.halfW,walk.halfL);
+  if(hit!==false){if(Math.abs(p.lane)>shoulder-.085){prCurbBrake(g,b,false);return;}
+   lane=clamp(lane,-edge,edge);next=offset(base,base.a,lane)
+  }
+ }else if((allowance||useApron)&&onMargin&&prDragPeople(g,e,canon,b,next,dt)){prCurbBrake(g,b,true);return;}
  g.prPedYield=false;p.left=w.len-s;p.lane=lane;
  if(lane!==wanted){
   const reverse=Math.cos(b.a-base.a)<-.08;
   curb(g,b,base.a+(reverse?Math.PI:0),Math.sign(wanted||lane)*(reverse?-1:1),dt);
  }
- const raised=slowDrag?Math.max(.14*ease((Math.abs(lane)-shoulder)/Math.max(.1,allowance)),
-  .13*median*ease((1.20-Math.abs(lane))/.8)):0;
+ const onWalk=walk&&Math.abs(lane)+walk.halfW>walk.asphalt+.11;
+ const depth=onWalk?ease((Math.abs(lane)+walk.halfW-walk.asphalt)/1.01):0;
+ if(onWalk){
+  const rough=Math.abs(lane)+walk.halfW>walk.walk+.05,limit=rough?17:22;
+  if(p.v>limit)p.v=Math.max(limit,p.v-dt*(rough?9.6:8.1));
+  p.boost=0;
+ }
+ const raised=Math.max(onWalk?.086*depth:0,slowDrag?.13*median*ease((1.20-Math.abs(lane))/.8):0);
  b.x=next.x;b.z=next.z;b.y=base.y+raised;
  if(Math.cos(b.a-base.a)<-.08){
   p.h^=1;p.i=w.from;p.left=s;p.lane=-p.lane;g.key=''
@@ -10098,8 +10173,12 @@ function step(g,dt){
  if(prTrialApronAllowed(g,prApronNow)&&Math.abs(p.lane)>prApronNow.mark-PR_TRIAL_BODY_EDGE-.045){
   p.boost=0;vMax=Math.min(vMax,PR_TRIAL_APRON_SPEED)
  }
- if(g.easyDrag&&!p.arc&&!p.cross&&(Math.abs(p.lane)>prPavedWidth(surface,roadAt(p))-.92||
-  (Math.abs(p.lane)<1.25&&prRoadMedian(surface,roadAt(p))>.1)))vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
+ if(g.easyDrag&&!p.arc&&!p.cross){
+  const side=Math.sign(p.lane),at=roadAt(p),pave=prPavedWidth(surface,at),lateral=Math.abs(p.lane);
+  if(lateral>pave-.92||(lateral<1.25&&prRoadMedian(surface,at)>.1))vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
+  if(lateral>pave-2.65&&side*g.steer>9&&prSteerCurbReady(g,surface,p)&&p.v<=PR_STEER_CURB_SPEED+.15)
+   vMax=Math.min(vMax,PR_STEER_CURB_SPEED-4);
+ }
  prYieldAtCurb(g,dt);
  const drive=s.accel*(g.gas===2?1:.52)*(1-.25*wear)*power;
  let a=g.gas?Math.max(3,drive-geo.grade*(s.body==='offroad'?6:23))+(p.boost?19:0):0;
@@ -11626,6 +11705,175 @@ function drawFleet(c,x,y,w,angle,o){
  c.restore();
 }
 </script>
+<script id="prFacadePaint">
+const PRFacadePaint=(()=>{
+ const asHex=c=>typeof c==='number'?'#'+[c&255,c>>>8&255,c>>>16&255].map(v=>v.toString(16).padStart(2,'0')).join(''):c;
+ const packed=(r,g,b)=>(r<<16)|(g<<8)|b;
+ const hex=n=>'#'+n.toString(16).padStart(6,'0');
+ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
+ const deltas=[];
+ function shell(radius){
+  if(deltas[radius])return deltas[radius];
+  const a=[];
+  for(let r=-radius;r<=radius;r++)for(let g=-radius;g<=radius;g++)for(let b=-radius;b<=radius;b++)
+   if(Math.max(Math.abs(r),Math.abs(g),Math.abs(b))===radius)a.push([r,g,b,r*r+g*g+b*b]);
+  return deltas[radius]=a.sort((a,b)=>a[3]-b[3]);
+ }
+ function bucket(slot,owners,held){
+  const used=new Set(),record=new Map(),streams=new Map();
+  const reserved=new Set([...owners.keys(),...held].map(c=>parseInt(c.slice(1),16)));
+  function* nextCandidates(base){
+   const n=parseInt(base.slice(1),16),[R,G,B]=[n>>>16,n>>>8&255,n&255];
+   // A colour skipped because it is occupied never becomes free. Walk each
+   // native shade's distance-ordered stream just once per sector.
+   for(let radius=1;radius<=255;radius++){
+    for(const [r,g,b] of shell(radius)){
+     const x=R+r,y=G+g,z=B+b;
+     if(x<0||x>255||y<0||y>255||z<0||z>255||((x+3*y+5*z)&7)!==slot)continue;
+     const v=packed(x,y,z);
+     if(!reserved.has(v))yield v
+    }
+   }
+  }
+  return (base,id)=>{
+   base=asHex(base);
+   if(record.has(id))return record.get(id);
+   const native=parseInt(base.slice(1),16);
+   if(owners.get(base)===slot&&!held.has(base)&&!used.has(native)){
+    used.add(native);record.set(id,base);return base
+   }
+   if(!streams.has(base))streams.set(base,nextCandidates(base));
+   const stream=streams.get(base);
+   for(let a=stream.next();!a.done;a=stream.next())if(!used.has(a.value)){
+    const v=hex(a.value);used.add(a.value);record.set(id,v);return v
+   }
+   throw Error('Facade paint range exhausted')
+  }
+ }
+ return {asHex,hash,bucket};
+})();
+const prFacadeBooks=new WeakMap(),prFacadeFrames=new WeakMap();
+let prFacadeAssets=null;
+const prFacadeSlot=(m,city)=>m.country?.id==='ru'?6:m.country?.id==='za'?7:city;
+const prFacadeHotelChain=s=>{
+ const tag=s&&prStore(s);return tag&&['hotel','motel'].includes(tag.kind)?tag.kind+':'+tag.sign:null
+};
+let prFacadeDealerChains;
+function prFacadeChain(m,s){
+ const tag=s&&prStore(s);if(!tag)return '';
+ if(tag.kind==='dealer'&&tag.make){
+  if(!prFacadeDealerChains){
+   const brands=new Map();for(const n of [...cities.map((_,i)=>prMakes(i)),...Object.values(prCountries).map(r=>r.makes)])
+    for(const b of new Set(n))brands.set(b,(brands.get(b)||0)+1);
+   prFacadeDealerChains=new Set([...brands].filter(([,n])=>n>1).map(([b])=>b));
+  }
+  if(prFacadeDealerChains.has(tag.make))return 'dealer:'+tag.make;
+ }
+ const name=prFacadeHotelChain(s);
+ if(name&&m.sites.filter(other=>prFacadeHotelChain(other)===name).length>1)return name;
+ return '';
+}
+const prFacadeDealerDay={gallery:'#b0c8d2',pavilion:'#e0ddcc',works:'#7f887c',hall:'#a87761'};
+const prFacadeTourBase={led0:'#233446',led1:'#233446',led2:'#233446',museum:'#a85346','euro-crescent':'#d6bda5','euro-arch':'#dcc3a1'};
+const prFacadeTourTones={led0:['#233446','#34475d','#19283d'],led1:['#233446','#34475d','#19283d'],led2:['#233446','#34475d','#19283d'],
+ museum:['#a85346','#894c48','#785454'],'euro-crescent':['#d6bda5','#c8b099','#936d73','#a0797d'],'euro-arch':['#dcc3a1','#ae9077','#a58b77']};
+const prFacadeMillBase='#aa785b',prFacadeTourId=(site,o)=>'tour:'+site.kind+':'+o.form;
+function prFacadeTourMesh(form,paint){
+ const raw=prUSTourMesh(form),base=prFacadeTourBase[form],tones=prFacadeTourTones[form];
+ if(!paint||!base)return raw;
+ return raw.map(f=>f.p.some(p=>p[2]!==f.p[0][2])&&tones.includes(f.c)?{...f,c:prFacadeShift(f.c,base,paint)}:f)
+}
+function prFacadeSiteBase(s){
+ const a=PRFacilityArch.baseWall(s);
+ return a||prFacadeDealerDay[PRDealerArch.family(s)]||'#d0d4cc'
+}
+function prFacadeBook(arts){
+ let book=prFacadeBooks.get(arts);if(book)return book;
+ const candidates=new Map(),held=new Set();
+ const add=(base,slots)=>{
+  base=PRFacadePaint.asHex(base);
+  if(!candidates.has(base))candidates.set(base,new Set());
+  for(const slot of slots)candidates.get(base).add(slot);
+ };
+ for(const [base,city] of arts.rawPalette())add(base,[city,...Object.values(prCountries).filter(r=>r.building===city).map(r=>r.id==='ru'?6:7)]);
+ const slots=[0,1,2,3,4,5,6,7];
+ for(const base of [...PRStreetSet.facadeBase(),...PRHousingVisual.swatches(),...PRFacilityArch.swatches(),'#d0d4cc'])add(base,slots);
+ // All existing dealer finishes are reserved. This protects chain outlets' native colours
+ // even when their neighbours are a different maker or an independent showroom.
+ for(const base of Object.values(prFacadeDealerDay))held.add(base);
+ for(const [form,color] of Object.entries(prFacadeTourBase))add(color,[form.startsWith('led')?1:form==='museum'?5:form==='euro-crescent'?2:3]);
+ add(prFacadeMillBase,[4]);
+ const owners=new Map();
+ for(const [base,set] of candidates){const a=[...set].sort((a,b)=>a-b);owners.set(base,a[PRFacadePaint.hash(base)%a.length]);}
+ book={owners,held};prFacadeBooks.set(arts,book);return book
+}
+function prFacadeWorld(m,arts=prFacadeAssets){
+ if(!arts)return null;
+ let state=prFacadeFrames.get(m);if(state)return state;
+ const {owners,held}=prFacadeBook(arts);
+ const buckets=Array.from({length:8},(_,i)=>PRFacadePaint.bucket(i,owners,held));
+ const records=new Map();
+ state={records,allocate:(slot,base,key)=>buckets[slot](base,key)};
+ prFacadeFrames.set(m,state);
+ const catalog=prHousingCatalog(m);
+ const sorted=[...m.sites.map(s=>({s,id:'shop:'+s.id,base:prFacadeSiteBase(s),chain:prFacadeChain(m,s)})),
+  ...catalog.offices.map(s=>({s,id:'office:'+s.id,base:prFacadeSiteBase(s),chain:''})),
+  ...catalog.homes.map(s=>({s,id:'home:'+s.id,base:PRHousingVisual.wallBase(s),chain:''}))].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+ for(const x of sorted){
+  const slot=prFacadeSlot(m,x.s.city),
+   paint=x.chain?x.base:state.allocate(slot,x.base,x.id);
+  records.set(x.id,{id:x.id,slot,base:x.base,paint,chain:x.chain})
+ }
+ if(!m.country&&!m.prEventOnly){
+  const reserve=(base,id,city)=>records.set(id,{id,slot:city,base,paint:state.allocate(city,base,id),chain:''});
+  for(const t of m.prPhotoStops||[])for(const o of t.scenery||[])if(prFacadeTourBase[o.form])reserve(prFacadeTourBase[o.form],prFacadeTourId(t,o),t.city);
+  if(m.islands.length>4)for(const i of [0,1])reserve(prFacadeMillBase,'tour:poldermills:'+i,4)
+ }
+ return state
+}
+function prFacadeId(o){
+ return o.shop?'shop:'+o.shop.id:o.prGovernment?'office:'+o.prGovernment.id:o.prHousing?'home:'+o.prHousing.id:
+ 'street:'+o.city+':'+o.x.toFixed(4)+':'+o.z.toFixed(4)+(o.streetDress==null?'':':'+o.streetDress);
+}
+function prFacadeFixed(o,m=world){
+ const x=prFacadeWorld(m)?.records.get(prFacadeId(o));return x&&x.paint!==x.base?x.paint:undefined
+}
+function prAssignFacadeDistrict(m,arts,cells){
+ const state=prFacadeWorld(m,arts),street=[];
+ for(const cell of cells)for(const o of cell.stuff)if(o.type==='wall'){
+  if(o.shop){o.prExteriorPaint=prFacadeFixed(o,m);continue}
+  const id=prFacadeId(o);
+  street.push({o,id,base:arts.rawWall(o),slot:prFacadeSlot(m,o.city)})
+ }
+ street.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+ for(const {o,id,base,slot} of street){
+  let record=state.records.get(id);
+  if(!record){record={id,slot,base,paint:state.allocate(slot,base,id),chain:''};state.records.set(id,record)}
+  if(record.paint!==base)o.prExteriorPaint=record.paint;
+ }
+}
+// It is the optical material, not a model or physics change. Reuse points and
+// change only the explicit wall paint and versions of that same pigment.
+function prFacadeShift(c,base,paint){
+ if(c===base)return paint;
+ return '#'+[1,3,5].map(i=>{
+  const x=parseInt(c.slice(i,i+2),16),a=parseInt(base.slice(i,i+2),16),b=parseInt(paint.slice(i,i+2),16);
+  return Math.min(255,Math.max(0,x+b-a)).toString(16).padStart(2,'0')
+ }).join('')
+}
+const prFacadeArchitectureCache=new WeakMap();
+function prFacadeArchitecture(a,o){
+ const paint=o.prExteriorPaint;if(!a||!paint)return a;
+ let samples=prFacadeArchitectureCache.get(a);if(!samples)prFacadeArchitectureCache.set(a,samples=new Map());
+ if(samples.has(paint))return samples.get(paint);
+ const shift=(c)=>c===a.wall||c===a.shellWall?paint:c;
+ const altered={...a,key:a.key+'|'+paint,wall:a.service?paint:a.wall,faces:a.faces.map(f=>{
+  const color=f.pts.some(p=>p[2]!==f.pts[0][2])?shift(f.color):f.color;return color===f.color?f:{...f,color}
+ })};
+ if(samples.size>16)samples.delete(samples.keys().next().value);
+ samples.set(paint,altered);return altered
+}
+</script>
 <script id="prHousingVisual">
 /* Pocket Rally WORLD · private housing visual extension.
  * Road-facing -Z throughout; dimensions are author supplied via catalog.site.
@@ -11649,6 +11897,9 @@ const PRHousingVisual=(()=>{
  const defaultPal=['pine','cedar','cream','brick','slate','teal','cream','slate','coastal','pine'];
  const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
  const resolved=r=>ink[r.palette]?r.palette:(/snow|winter/.test(r.style||'')?'snow':/sand|desert/.test(r.style||'')?'sand':defaultPal[types.indexOf(r.type)]);
+ const wallFactor={brick:.91,steel:.86,limestone:1.1,plaster:1.07,concrete:.97,timber:1.03,glass:.90};
+ const wallBase=r=>tint(ink[resolved(r)][0],wallFactor[r.material]||1);
+ const swatches=()=>Object.values(ink).flatMap(p=>[1,...Object.values(wallFactor)].map(n=>tint(p[0],n)));
  const modelCache=new Map(),spriteCache=new Map(),spatial=new WeakMap();
  function wall(r){
   if(!r||(!types.includes(r.type)&&r.type!=='government')||!r.site)return null;
@@ -11659,8 +11910,12 @@ const PRHousingVisual=(()=>{
   const p=water||s,front=r.frontage,access=water?s:front;
   const vx=access?p.x-access.x:0,vz=access?p.z-access.z:0,n=Math.hypot(vx,vz);const a=Number.isFinite(n)&&n>.01?Math.atan2(vx,vz):s.a;
   const base={type:'wall',x:p.x,y:p.y,z:p.z,u:Math.cos(a),w:Math.sin(a),dx:s.width*.5,dz:s.depth*.5,size:s.height};
-  if(r.type==='government')return {...base,prGovernment:r,n:91,road:1,city:r.city,zone:r.zone,style:r.city};
-  return {...base,prHousing:r,prHomePalette:resolved(r),prDock:water?bound(Math.round(water.span/s.depth*2),1,9):0};
+  if(r.type==='government'){
+   const o={...base,prGovernment:r,n:91,road:1,city:r.city,zone:r.zone,style:r.city};
+   o.prExteriorPaint=prFacadeFixed(o);return o
+  }
+  const o={...base,prHousing:r,prHomePalette:resolved(r),prDock:water?bound(Math.round(water.span/s.depth*2),1,9):0};
+  o.prExteriorPaint=prFacadeFixed(o);return o;
  }
  function attachWall(o,r){const h=wall(r);return !h||!o||o.shop?null:Object.assign(o,h)}
  function nearby(world,x,z,reach){
@@ -11690,10 +11945,10 @@ const PRHousingVisual=(()=>{
   const type=o.prHousing.type,id=types.indexOf(type),pal=o.prHomePalette;
   const profile=o.prHousing.roof||'', mat=o.prHousing.material||'';
   const dock=o.prDock||0;
-  const key=[id,pal,detail,profile,mat,dock].join('|');
+  const key=[id,pal,detail,profile,mat,dock,o.prExteriorPaint||''].join('|');
   if(modelCache.has(key))return modelCache.get(key);
   const m=[],[paint,roof,trim,glass]=ink[pal];
-  const wall=tint(paint,({brick:.91,steel:.86,limestone:1.1,plaster:1.07,concrete:.97,timber:1.03,glass:.90}[mat]||1));
+  const wall=o.prExteriorPaint||wallBase(o.prHousing);
   const p=(col,...v)=>m.push({col,p:v});
   const box=(x,X,z,Z,y,Y,c,t=c)=>{
    p(t,[x,Y,z],[x,Y,Z],[X,Y,Z],[X,Y,z]);
@@ -11828,7 +12083,7 @@ const PRHousingVisual=(()=>{
  function sprite(o,dir){
   const id=types.indexOf(o.prHousing.type),pal=o.prHomePalette;
   const ww=bound(Math.round(o.dx/o.size*4)/4,.25,2.75),zz=bound(Math.round(o.dz/o.size*4)/4,.25,2.75);
-  const key=[id,pal,dir,ww,zz,o.prHousing.roof,o.prHousing.material,o.prDock].join('|');
+  const key=[id,pal,dir,ww,zz,o.prHousing.roof,o.prHousing.material,o.prDock,o.prExteriorPaint||''].join('|');
   let img=spriteCache.get(key);if(img)return img;
   const rad=dir*Math.PI/4,c=Math.cos(rad),s=Math.sin(rad);
   const points=geometry(o,true).map(f=>({col:f.col,p:f.p.map(([x,y,z])=>[ww*x*c-zz*z*s,-y-(ww*x*s+zz*z*c)*.224,ww*x*s+zz*z*c+y*.224])}));
@@ -11865,7 +12120,7 @@ const PRHousingVisual=(()=>{
   c.putImageData(new ImageData(new Uint8ClampedArray(art.rgba.buffer),art.width,art.height),0,0);
   return '<figure style="margin:8px 0 10px;padding:8px;border-radius:8px;text-align:center;background:#172b38"><img data-housing-preview alt="住宅の外観イメージ" style="height:100px;max-width:100%;object-fit:contain;image-rendering:pixelated" src="'+cv.toDataURL('image/png')+'"></figure>';
  }
- return {types,wall,attachWall,nearby,geometry,sprite,deskImage,stats:()=>({models:modelCache.size,sprites:spriteCache.size})};
+ return {types,wall,wallBase,swatches,attachWall,nearby,geometry,sprite,deskImage,stats:()=>({models:modelCache.size,sprites:spriteCache.size})};
 })();
 
 </script>
@@ -12783,11 +13038,17 @@ function streets(res){
   }
  }
  const restBuildings=new Map();
+ const wallShade=(coat,v)=>[lit('#'+coat,.09),sh('#'+coat,.14),'#'+coat,lit('#'+coat,.26)][v%4];
+ const cathedralShade=c=>[null,null,'#c59162','#f1d9a6','#ae5f45'][c]||'#dfb580';
+ res.rawWall=o=>PRFacadePaint.asHex(o.streetDress!=null?PRStreetSet.facadeBase(o.streetDress):
+  o.church?cathedralShade(o.city):wallShade(palette[o.city][o.zone][0],(o.n+o.style)&3));
+ res.rawPalette=()=>palette.flatMap((ss,city)=>[[cathedralShade(city),city],
+  ...ss.flatMap(([coat])=>[0,1,2,3].map(v=>[wallShade(coat,v),city]))]);
  res.streetFixture=n=>PRStreetSet.fixture(n,Tile);
  res.block=o=>{
   const {n,city:c,zone:z,shop}=o;
   const facility=shop?PRFacilityArch.find(shop):o.prGovernment?PRFacilityArch.find(o.prGovernment):null;
-  if(facility)return PRFacilityArch.materials(facility,o,CityTile,prNight()>.36);
+  if(facility)return PRFacilityArch.materials(prFacadeArchitecture(facility,o),o,CityTile,prNight()>.36);
   if(o.streetDress!=null)return PRStreetSet.facade(o,prNight()>.36,CityTile);
   if(shop?.prRestArea){
    if(restBuildings.has(c))return restBuildings.get(c);
@@ -12811,10 +13072,10 @@ function streets(res){
   const arch=shop&&PRDealerArch.find(shop);
   const tall=!shop&&(z===2||o.size>21),church=o.church,night=typeof prNight==='function'&&prNight()>.36;
   const v=shop?(store?.style??k):((o.style+n)&3);
-  const key=[c,z,v,o.arc||0,church?1:tall?2:0,night?1:0,k,kind,store?.sign,arch?.key].join('/');
+  const key=[c,z,v,o.arc||0,church?1:tall?2:0,night?1:0,k,kind,store?.sign,arch?.key,o.prExteriorPaint||''].join('/');
   const hit=cache.get(key);if(hit)return hit;
   const [coat,paint,name,alt]=palette[c][z],wood=['#603638','#8f4930','#563633','#644246','#5b3434','#624051'][c];
-  const wall=[lit('#'+coat,.09),sh('#'+coat,.14),'#'+coat,lit('#'+coat,.26)][v%4];
+  const wall=o.prExteriorPaint||wallShade(coat,v);
   const hue=special?neon[(v+c)%6]:kind==='dealer'?brand[v%7]:'#'+paint;
   const light=night?'#fff08c':ivory,glass=night?'#293760':'#5382a3',rim=night?'#fdd65f':'#aee8f0';
   const litUp=night?'#ffbe56':'#66bed8',bright=neon[(z+c+v)%6];
@@ -12975,7 +13236,7 @@ function streets(res){
     band(0,3,hue);band(3,1,light);street()
    }
    function cathedral(){
-    const stone=[null,null,'#c59162','#f1d9a6','#ae5f45'][c]||'#dfb580';
+    const stone=o.prExteriorPaint||cathedralShade(c);
     const iris=['#5ed6eb','#fc726a','#617fdc',light,'#ef70a4'];
     band(0,h,stone);
     for(let y=3;y<h;y+=4)band(y,1,sh(stone,.13));
@@ -13054,6 +13315,7 @@ function streets(res){
     if(id==='pavilion'){cap=night?'#43474c':'#e0ddcc';trim=night?'#8e8374':'#f0eddd';lintel=night?'#562d3c':'#a74842';paneCol=night?'#35495c':'#638a8f';key=night?'#4c3843':'#cfd0bd'}
     if(id==='works'){cap=night?'#333d43':'#7f887c';trim=night?'#63757a':'#aebab0';lintel=night?'#c69461':'#caae62';paneCol=night?'#3d5767':'#738782';key=night?'#2b323e':'#414c4f'}
     if(id==='hall'){cap=night?'#66474c':'#a87761';trim=night?'#a68772':'#e2c8ad';lintel=night?'#7f5d58':'#925b49';paneCol=night?'#536572':'#56777a';key=night?'#5c3b40':'#694a46'}
+    if(o.prExteriorPaint)cap=prFacadeShift(cap,prFacadeDealerDay[id],o.prExteriorPaint);
     band(0,72,cap);
     if(id==='hall'){
      for(let y=3;y<72;y+=4){
@@ -13114,7 +13376,7 @@ function streets(res){
    function retail(){
     if(front&&arch){dealerFront(arch,bill);return}
     const material=arch&&{gallery:'#527d87',pavilion:'#d1cec1',works:'#697b7a',hall:'#a37663'}[arch.id];
-    const base=material||(inn?wall:special?(v%2?wood:steel):mix(wall,ivory,.58)),key=inn?sh(hue,.22):special?(v%2?wood:deep):hue;
+    const base=material?(o.prExteriorPaint?prFacadeShift(material,prFacadeDealerDay[arch.id],o.prExteriorPaint):material):(inn?wall:special?(v%2?wood:steel):mix(wall,ivory,.58)),key=inn?sh(hue,.22):special?(v%2?wood:deep):hue;
     band(0,h,base);band(0,3,key);band(3,1,light);
     if(inn){
      const rooms=front?8:5;
@@ -13283,7 +13545,7 @@ function streets(res){
    board.label(store.sign,3,2,94,16,night?'#fff4c6':'#f8f5dd');
    img.prDealerBoard=board.image()
   }
-  if(cache.size>=54)cache.delete(cache.keys().next().value);cache.set(key,img);return img
+  if(cache.size>=96)cache.delete(cache.keys().next().value);cache.set(key,img);return img
  }
 
 }
@@ -13334,7 +13596,7 @@ function makeAssets(){
  }
  for(let i=0;i<11;i++)res.plants.push((i<=5?plant(i):extra(i)).image());
  res.people=cities.map((_,city)=>sidewalkArt(city));res.fauna=prWildlife();res.lampOff=lamp().b(2,3,6,5,'#80aec5').b(3,4,4,3,'#c3ebfb').image();
- streets(res);districtProps(res);
+ streets(res);if(!prFacadeAssets)prFacadeAssets=res;districtProps(res);
  res.prParking=new CityTile(38,43).b(17,11,4,32,'#738494').b(1,1,36,29,'#edf7fb').b(3,3,32,25,'#176b98').print('P',5,'#fff6da',17).print('REST',17,'#fff6da',10).image();
  res.prEtc=new CityTile(56,13,'#251450').b(1,1,54,11,'#9f70ea').b(2,2,52,9,'#693ab0').print('ETC',4,W,8).b(24,3,1,7,W).print('20 KM',4,'#ffe757',29).image();
  res.gates=cities.map(v=>new CityTile(56,16,W).b(1,1,54,14,'#057356').print(v[2],3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W).image());
@@ -14164,7 +14426,7 @@ function prScenicRegional(city,kind){
  if(world.prRegionalChecked?.[key]&&!world.prSights?.[key])return null;
  return prSightRoad(city,kind)||null;
 }
-function prScenicFigure(kind){
+function prScenicFigure(kind,paints){
  const faces=[];function add(c,...p){faces.push({c,p})}
  function beam(x,z,X,Z,l,h,c,t){
   add(c,[x,l,z],[X,l,Z],[X,h,Z],[x,h,z]);if(t)add(t,[x,h,z],[X,h,Z],[X,h+.08,Z],[x,h+.08,z])
@@ -14173,12 +14435,13 @@ function prScenicFigure(kind){
   beam(x,z,X,z,l,h,f);beam(X,z,X,Z,l,h,s);beam(X,Z,x,Z,l,h,f);beam(x,Z,x,z,l,h,s);add(t,[x,h,z],[X,h,z],[X,h,Z],[x,h,Z])
  }
  if(kind==='poldermills'){
-  for(const [cx,cz,k,tw] of [[-6,.7,1,.56],[6.7,2.0,.79,-.20]]){
+  for(const [mill,[cx,cz,k,tw]] of [[-6,.7,1,.56],[6.7,2.0,.79,-.20]].entries()){
    const loc=(x,y,z)=>[cx+x*k,y*k,cz+z*k],oct=(y,r)=>Array.from({length:8},(_,i)=>loc(Math.cos((i+.5)*Math.PI/4)*r,y,Math.sin((i+.5)*Math.PI/4)*r));
    const rings=[oct(0,2.55),oct(2.1,2.55),oct(8.2,1.82),oct(9.0,1.88),oct(10.35,.7)];
    for(let h=1;h<rings.length;h++)for(let i=0;i<8;i++){const j=(i+1)%8;
     const c=h===1?['#aa785b','#92634f','#956c51']:h===2?['#856e56','#75654f','#998067']:h===3?['#e5ce9a','#ab9876','#bba17b']:['#435e59','#345246','#506957'];
-    add(c[(i+2)%3],rings[h-1][i],rings[h-1][j],rings[h][j],rings[h][i])
+    const col=c[(i+2)%3],paint=paints?.[mill];
+    add(h<4&&paint?prFacadeShift(col,prFacadeMillBase,paint):col,rings[h-1][i],rings[h-1][j],rings[h][j],rings[h][i])
    }
    add('#334941',...rings[4]);
    const hub=loc(0,8.0,-1.92);
@@ -14195,17 +14458,29 @@ function prScenicFigure(kind){
  return faces;
 }
 const prRegionalModels=new Map(),prRegionalSprites=new Map();
-function prRegionalModel(k){if(!prRegionalModels.has(k))prRegionalModels.set(k,prScenicFigure(k));return prRegionalModels.get(k)}
+function prFacadeMillPaints(kind){
+ const r=kind==='poldermills'&&prFacadeWorld(world)?.records;
+ return r?[0,1].map(i=>r.get('tour:poldermills:'+i)?.paint||prFacadeMillBase):null
+}
+function prRegionalModel(k){
+ const paints=prFacadeMillPaints(k),key=k+(paints?.join('|')||'');
+ if(!prRegionalModels.has(key)){
+  if(prRegionalModels.size>=8)prRegionalModels.delete(prRegionalModels.keys().next().value);
+  prRegionalModels.set(key,prScenicFigure(k,paints))
+ }
+ return prRegionalModels.get(key)
+}
 // 16 fixed-angle illustrations rasterized lazily from the identical geometry,
 // never a render target in the game loop; reused while the car orbits.
 function prRegionalSprite(kind,angle){
- const d=Math.round(angle*8/Math.PI)&15,key=kind+':'+d;
+ const d=Math.round(angle*8/Math.PI)&15,key=kind+':'+d+':'+(prFacadeMillPaints(kind)?.join('|')||'');
  if(prRegionalSprites.has(key))return prRegionalSprites.get(key);
  const s=Math.sin(d*Math.PI/8),c=Math.cos(d*Math.PI/8),cn=document.createElement('canvas');cn.width=184;cn.height=106;
  const cv=cn.getContext('2d'),g=prRegionalModel(kind),project=p=>[92+(p[0]*c-p[2]*s)*5.1,91-p[1]*5.1-(p[0]*s+p[2]*c)*1.04];
  const sorted=g.map(f=>[f,f.p.reduce((n,p)=>n+p[0]*s+p[2]*c,0)/f.p.length]).sort((a,b)=>b[1]-a[1]);
  for(const [f] of sorted){cv.fillStyle=f.c;cv.beginPath();f.p.forEach((p,i)=>{const [x,y]=project(p);if(!i)cv.moveTo(x,y);else cv.lineTo(x,y)});cv.closePath();cv.fill()}
  const im=cv.getImageData(0,0,184,106),tile={width:184,height:106,rgba:new Uint32Array(im.data.buffer)};
+ if(prRegionalSprites.size>=32)prRegionalSprites.delete(prRegionalSprites.keys().next().value);
  prRegionalSprites.set(key,tile);return tile
 }
 
@@ -15014,7 +15289,7 @@ const PRFlatWorld=(()=>{
  }
  const roof=['#617997','#596a7b','#975b49','#79799e','#9c684d','#57799a'];
  const wall=['#a4b9be','#aa9a79','#c79b74','#e0c6a4','#b87368','#7777a5'];
- function houseArt(d,c,x,z,service,pitch,spire,img,gate,arch){
+ function houseArt(d,c,x,z,service,pitch,spire,img,gate,arch,substitute){
   const height=arch?.height||1,dep=pitch?.22:0;
   const p=[[-x,-z,0],[x,-z,0],[x,z,0],[-x,z,0],[-x,-z,height],[x,-z,height],[x,z,height],[-x,z,height],
    [-x*.51,0,height+dep],[x*.51,0,height+dep]];
@@ -15045,10 +15320,10 @@ const PRFlatWorld=(()=>{
     const at=(x,y)=>v[j].map((a,i)=>a+(v[k][i]-a)*x+(v[j+4][i]-a)*y);
     const front=(a,A,b,B,color)=>pnt.polygon([at(a,b),at(A,b),at(A,B),at(a,B)],color);
     if(gate&&j===0){
-     const [g,h]=gate;front(0,1,h,1,wall[c]);front(0,.5-g,0,h,wall[c]);front(.5+g,1,0,h,wall[c]);
+     const [g,h]=gate;front(0,1,h,1,substitute||wall[c]);front(0,.5-g,0,h,substitute||wall[c]);front(.5+g,1,0,h,substitute||wall[c]);
      front(.04,.96,h,Math.min(.98,h+.17),'#849ca9');continue
     }
-    fill(wall[c],j,k,k+4,j+4);
+    fill(substitute||wall[c],j,k,k+4,j+4);
     for(let u=1;u<5;u++){
      const at=(x,y)=>v[j].map((a,i)=>a+(v[k][i]-a)*x+(v[j+4][i]-a)*y);
      for(const y of [.17,.56])pnt.polygon([at(u*.161,y),at(u*.161+.105,y),at(u*.161+.105,y+.19),at(u*.161,y+.19)],'#60849c')
@@ -15074,6 +15349,7 @@ const PRFlatWorld=(()=>{
   if(service){const jump=spire?19:10;fill('#405170',jump,jump+1,jump+3,jump+2);fill('#bbd0d2',jump+2,jump+3,jump+5,jump+4)}
   return pnt.finish()
  }
+ const paintFallback=new Map();
  function house(o,assets,cx,cz,q,active){
   const d=direction(cameraAngle(o,cx,cz)),c=o.city||0;
   // If the camera/player already crossed the live gate, use the apron/
@@ -15086,12 +15362,20 @@ const PRFlatWorld=(()=>{
   const tag=shop&&prStore(shop),arch=prFacilityShape(o);
   const pitch=!arch&&!!(o.church||c===4&&o.zone!==2||[15,16,21,22].includes(o.n)||o.zone===6&&!o.arc);
   const service=shop&&!arch?[dx+.035,Math.min(.85,shop.type===5?.73:.29),shop.type===5?.84:.54]:null;
-  const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.key||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36)].join('|');
+  const key=['b',d,c,o.zone,shop?shop.type:(o.n+(o.style||0))%4,tag?.sign||0,arch?.key||'',o.streetDress??-1,dx,dz,pitch,+!!o.church,+!!o.arc,entry,+(prNight()>.36),o.prExteriorPaint||''].join('|');
   const bake=()=>houseArt(d,c,dx,dz,service,pitch,!!o.church,assets.block(o),gate,arch);
   let image=arch?.model?modelMemo(key,bake):arch?.service?serviceMemo(key,bake,key.replace('b|'+d+'|','b|1|')):memo(key,bake);
   if(image)return {image,sx:1,sy:1};
   const i=d+c*DIRS+entry*48;
-  image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null));
+  if(o.prExteriorPaint){
+   const k=i+'|'+o.prExteriorPaint;
+   image=paintFallback.get(k);
+   if(!image){
+    image=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null,null,o.prExteriorPaint);
+    if(paintFallback.size>=160)paintFallback.delete(paintFallback.keys().next().value);
+    paintFallback.set(k,image)
+   }
+  }else image=fallback[i]||(fallback[i]=houseArt(d,c,.95,.66,null,false,false,null,entry?[.23,entry*.2]:null));
   return {image,sx:Math.max(.55,dx*.7+dz*.3),sy:1}
  }
  function propArt(img,d,slab){
@@ -15244,8 +15528,8 @@ const PRFlatWorld=(()=>{
  }
  const touristSprites=new Map();
  function usTourist(o,d){
-  const key=o.form+'|'+d;if(touristSprites.has(key))return touristSprites.get(key);
-  const mesh=prUSTourMesh(o.form),verts=mesh.flatMap(f=>f.p),pnt=painter(verts,d,.22,92);
+  const key=o.form+'|'+d+'|'+(o.prExteriorPaint||'');if(touristSprites.has(key))return touristSprites.get(key);
+  const mesh=prFacadeTourMesh(o.form,o.prExteriorPaint),verts=mesh.flatMap(f=>f.p),pnt=painter(verts,d,.22,92);
   let k=0;const draws=mesh.map(f=>{const points=pnt.coords.slice(k,k+=f.p.length);return {points,c:f.c,z:points.reduce((s,q)=>s+q[2],0)/points.length}});
   draws.sort((a,b)=>b.z-a.z);for(const q of draws)pnt.polygon(q.points,q.c);
   const img=pnt.finish();touristSprites.set(key,img);return img
@@ -15266,9 +15550,9 @@ const PRStreetSet=(()=>{
  const walls=new Map(),props=new Map();
  const seed=(id,s=0)=>{let h=Math.imul(id+47,0x9e3779b1)^Math.imul(s+13,0x85ebca6b);h=Math.imul(h^(h>>>16),0x7feb352d);return (h^(h>>>15))>>>0;};
  function facade(o,night,CityTile){
-  const c=o.city,idx=o.streetDress,key=idx*16+c*2+(night?1:0);
+  const c=o.city,idx=o.streetDress,key=[idx,c,+night,o.prExteriorPaint||''].join('|');
   if(walls.has(key))return walls.get(key);
-  const [type,sign,accent,wall]=forms[idx];
+  const [type,sign,accent,native]=forms[idx],wall=o.prExteriorPaint||native;
   const dark='#293847',glass=night?'#e8b776':'#669496',rim=night?'#fff2bf':'#bfe0d6';
   function face(side){
    const w=side===1?58:98,h=64,f=side===0,t=new CityTile(w,h,wall);
@@ -15300,7 +15584,7 @@ const PRStreetSet=(()=>{
    }
    return t.image()
   }
-  const art=face(0);art.flank=face(1);art.rear=face(2);walls.set(key,art);return art
+  const art=face(0);art.flank=face(1);art.rear=face(2);if(walls.size>=52)walls.delete(walls.keys().next().value);walls.set(key,art);return art
  }
  function fixture(n,Tile){
   if(props.has(n))return props.get(n);
@@ -15322,7 +15606,7 @@ const PRStreetSet=(()=>{
   }
   const out=t.image();props.set(n,out);return out
  }
- return {facade,fixture,seed,forms};
+ return {facade,fixture,seed,forms,facadeBase:i=>i==null?forms.map(a=>a[3]):forms[i][3]};
 })();
 
 const drawCity = (function () {
@@ -15387,6 +15671,50 @@ const drawCity = (function () {
    if(step.done){built.set(id,step.value);jobs.delete(id);return}
   }while(immediate||clock()<until)
  }
+ // Physical solids always use the already-built immutable layout, never
+ // which items are on screen nor which GPU/CPU quality the player selected.
+ prCurbStaticProbe=(e,from,to,wide,long)=>{
+  const layout=town===world&&built.get(e.city);
+  if(!layout)return null;
+  if(!from)return true;
+  const a=to.a,h=Math.max(0,long-wide*.92),p0=offset(from,a,0,-h),p1=offset(to,a,0,h);
+  const r=14+long+Math.hypot(from.x-to.x,from.z-to.z);
+  function clipBox(a,b,minX,maxX,minZ,maxZ){
+   let lo=0,hi=1;
+   for(const [x,n,l,h] of [[a.x,b.x-a.x,minX,maxX],[a.z,b.z-a.z,minZ,maxZ]]){
+    if(Math.abs(n)<1e-8){if(x<l||x>h)return false;continue;}
+    const v=(l-x)/n,w=(h-x)/n;lo=Math.max(lo,Math.min(v,w));hi=Math.min(hi,Math.max(v,w));if(hi<lo)return false
+   }
+   return true
+  }
+  function solid(o){
+   if(!o||o.type==='fauna'||o.type==='flatWire'||o.type==='usPhotoFlat'||Math.abs((o.y||0)-(from.y||0))>1.95)return false;
+   const pad=o.type==='wall'?Math.hypot(o.dx||0,o.dz||0):0;
+   if(Math.abs(o.x-from.x)>r+pad||Math.abs(o.z-from.z)>r+pad)return false;
+   if(o.type==='wall'&&o.dx&&o.dz){
+    const U=o.u??1,V=o.w??0;
+    const f=p=>{const x=p.x-o.x,z=p.z-o.z;return{x:x*U-z*V,z:x*V+z*U}};
+    const X=o.dx+wide+.12,Z=o.dz+wide+.12;
+    return clipBox(f(p0),f(p1),-X,X,-Z,Z)
+   }
+   let R=({lamp:.36,post:.34,beacon:.57,pump:.68,sign:.46,restsign:.57,streetFixture:.58})[o.type];
+   if(o.type==='plant')R=o.n===4?Math.min(1.5,o.size*.29):o.n===6?1.45:Math.min(1.1,o.size*.092);
+   if(o.type==='rock')R=Math.min(3.4,Math.max(.55,o.size*.43));
+   if(o.type==='icon'||o.type==='local'||o.type==='flatTower')R=Math.min(2.2,Math.max(.63,o.size*.24));
+   if(!R)return false;
+   const q={x:o.x,z:o.z},sweep=prLineSegmentDistance(q,p0,p1);
+   if(sweep>=R+wide+.13)return false;
+   // Already within an expanded conservative radius: permit movement
+   // continuously away provided it does not deepen the overlap.
+   const initial=prLineSegmentDistance(q,p0,offset(from,a,0,h));
+   const next=prLineSegmentDistance(q,offset(to,a,0,-h),p1);
+   return !(initial<R+wide+.13&&next>initial+.005)
+  }
+  for(const cell of local(layout.cells,from.x,from.z,r))for(const o of cell.stuff)if(solid(o))return true;
+  for(const o of PRHousingVisual.nearby(world,from.x,from.z,r+10))if(solid(o))return true;
+  return false
+ };
+
  function stream(cam,reach){
   if(town!==world){
    town=world;built.clear();jobs.clear();
@@ -15657,7 +15985,7 @@ const drawCity = (function () {
    }
   }
 
-  const hasCanal=e=>e.site?.side!==1&&e.city===4&&[0,1,6].includes(e.zone)&&!e.tunnel&&!e.bridge;
+  const hasCanal=prHasCanal;
   const white='#fff8dc';
   for(const e of roads){
    if(++budget%2===0)yield;
@@ -15675,7 +16003,7 @@ const drawCity = (function () {
     for(const sample of e.points)if(sample.s>lo+.001&&sample.s<hi-.001)line.push(sample);
     line.push(roadPoint(e.id,hi));
     if(e.prOpen){exposed(e,line,lo,hi,paint,j);continue}
-    const side=d===4?2.4:d===5?1.35:d===6?3.7:d===2?8:d===7?9:6;
+    const side=prRenderedWalkWidth(d);
     if(e.link){
      for(const k of [-1,1]){
       if(e.prRainbow){
@@ -15892,11 +16220,11 @@ const drawCity = (function () {
   for(const site of (world.prPhotoStops||[])){
    if(site.city!==id||!site.scenery)continue;
    for(const prop of site.scenery){
-    const {x,y,z,a:axis,rad,size,form}=prop,O={x,y,z,a:axis},meshes=prUSTourMesh(form);
+    const {x,y,z,a:axis,rad,size,form}=prop,O={x,y,z,a:axis},prExteriorPaint=prFacadeWorld(world,assets)?.records.get(prFacadeTourId(site,prop))?.paint,meshes=prFacadeTourMesh(form,prExteriorPaint);
     const paint=batch(O,Math.max(12,rad+size));
     for(const f of meshes)paint(2,f.p.map(([x,z,h])=>{const q=offset(O,axis,x,z);q.y+=h;return q}),f.c,175,0,true);
     for(const [j,mark] of tiles[tiles.length-1].paint[2].entries()){mark.usScenery=true;if(meshes[j].seq!=null)mark.usSeq=meshes[j].seq}
-    const obj=put(O,'usPhotoFlat',size,0,{bearing:axis,form,prFlatOnly:true,rad});if(obj)obj.deck=true;
+    const obj=put(O,'usPhotoFlat',size,0,{bearing:axis,form,prFlatOnly:true,rad,prExteriorPaint});if(obj)obj.deck=true;
     tourPads.push(prop)
    }
   }
@@ -16518,6 +16846,7 @@ const drawCity = (function () {
    (world.prRegionalChecked||(world.prRegionalChecked={}))[key]=true;
   }
 
+  prAssignFacadeDistrict(world,assets,cells);
   const batches={land,walks:bucket(walks),tiles:bucket(tiles),hills:bucket(hills),cells:bucket(cells),tubes};
   for(const cell of cells)for(const o of cell.stuff)if(o.type==='wall'){
    // Resolve light-dependent textures in house() after visibility culling.
@@ -22259,7 +22588,7 @@ function preferences(){
  };
  const section=(id,label)=>'<section class="prOptionBlock" data-pr-panel="'+id+'" aria-label="'+label+'">';
  sheet('prefs','<span class="prOptionTitle">オプション</span>'+(prOptionFromPhone?btn('phone','‹ スマホ','prOptPhone'):''),section('controls','運転')+'<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag&&!save.buttonDrive)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.button','ボタン',save.buttonDrive)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
-  (save.buttonDrive?'<p class="small">走行画面をタップして発進・停止。速度は巡航と全開の中間の1段階です。左右下の大きいボタンで1車線ずつ移動します。ナビを設定すると交差点は案内どおりに曲がりますが、発進はタップが必要です。</p>':save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。<br>左右ドラッグで操舵、下へ引くと連続的に減速、深い斜め下でブレーキングドリフト。水平に戻すか指を離すと制動を解除します。青色の領域では速度によりアンダーステアが発生します。ハンドブレーキは急停止専用で、ナビは経路表示のみです。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。グリップと制動を切り替えられます。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
+  (save.buttonDrive?'<p class="small">走行画面をタップして発進・停止。速度は巡航と全開の中間の1段階です。左右下の大きいボタンで1車線ずつ移動します。ナビを設定すると交差点は案内どおりに曲がりますが、発進はタップが必要です。</p>':save.drag?'<p class="small">アクセルを1回押すと巡航、もう1回で全開。ブレーキで減速、ハンドブレーキで急停止します。指を離しても設定した速度段を維持します。走行画面の好きな場所で左右にドラッグして曲がります。ペダルを押した指でも操舵できます。余地のある縁石は低速で越えられます。歩行者や柵の前では止まります。<br>左右ドラッグで操舵、下へ引くと連続的に減速、深い斜め下でブレーキングドリフト。水平に戻すか指を離すと制動を解除します。青色の領域では速度によりアンダーステアが発生します。ハンドブレーキは急停止専用で、ナビは経路表示のみです。</p>':save.sim?'<p class="small">上下で技を選び、左右で旋回量を調整。グリップと制動を切り替えられます。止まるには急停止を押します。</p>':'<p class="small">交差点の手前でグリップかドリフトを予約。車線ボタンで左右に移動します。</p>')+
   ''+prCornerGuide()+'<h3>ボタンをまとめる側</h3><div class="tabs">'+tab('handed.left','左手',save.hand==='left')+tab('handed.right','右手',save.hand==='right')+'</div>'+
   (save.sim||save.drag?
    '<h3>操舵の感度</h3><div class="tabs">'+tab('response.soft','弱め',save.response==='soft')+tab('response.normal','標準',save.response==='normal')+tab('response.fast','強め',save.response==='fast')+'</div>':'')+
@@ -23904,7 +24233,7 @@ function phDirDraw(){
   const office=kind==='office'?prGovernmentOffice(world).find(o=>o.site.id===id):null;
   // Stock and room images are location-sensitive; do not recycle identities between regenerated regions.
   const arch=office?PRFacilityArch.find(office):kind==='front'&&site?(PRDealerArch.find(site)||PRFacilityArch.find(site)):null;
-  const key=[world.seed,world.country?.id||'jp',city,kind,site?prStore(site)?.sign||site.prRestArea||site.type:id,site?.zone||office?.zone||0,arch?.key||'',night?1:0].join('/');
+  const key=[world.seed,world.country?.id||'jp',city,kind,site?String(site.id):id,site?.zone||office?.zone||0,arch?.key||'',night?1:0].join('/');
   let cv=phDirImages.get(key);if(cv)return cv;
   cv=document.createElement('canvas');cv.width=240;cv.height=114;
   if(kind==='room'){
@@ -23916,13 +24245,14 @@ function phDirDraw(){
    if(kind==='front'||kind==='office'||kind==='church'||kind==='arc'){
     const shp=office?PRHousingVisual.wall(office):site?{city,zone:site.zone,n:23+site.type,shop:site,style:city,size:storeHeight(city,site.type)}:
      {city,zone:2,n:3,style:city,church:kind==='church',arc:kind==='arc'?1:0,size:kind==='arc'?28:12};
+    if(site)shp.prExteriorPaint=prFacadeFixed(shp);
     const wall=arts.block(shp);
     rect(0,82,240,32,site||office?'#99a5a9':'#889092');poly([[0,103],[240,86],[240,114],[0,114]],'#556577');
     if(kind==='front'||kind==='office'){
      if(arch){
       const q=site?layouts[city][site.type]:null,h=shp.size;
       const dx=office?office.site.width*.5:site.prRestArea?9.7:q.half,dz=office?office.site.depth*.5:site.prRestArea?3.4:5.6;
-      const art=PRFlatWorld.directory(wall,PRFacilityArch.fit(arch,{...shp,dz}),city,dx/h,dz/h);
+      const art=PRFlatWorld.directory(wall,prFacadeArchitecture(PRFacilityArch.fit(arch,{...shp,dz}),shp),city,dx/h,dz/h);
       const f=Math.min(221/art.width,96/art.height),W=art.width*f,H=art.height*f;
       poly([[13,91],[75,105],[227,97],[154,85]],'#536878');
       draw(art,120-W/2,104-H,W,H);
@@ -25814,11 +26144,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.81';
+  document.title='ポケットラリー WORLD 2.10.82';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.81',button=el('worldUpdate');
+   const here='2.10.82',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

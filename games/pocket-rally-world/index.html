@@ -1878,7 +1878,7 @@ body:has(#overlay:not([hidden])) #prDebugHud,body:has(#prCamera) #prDebugHud,bod
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="prMidUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;text-align:center;max-width:90vw" role="status">GPU利用不可：標準描画に切り替えました<br>平面表示は描画設定から選べます</div>
+<div id="prUltraUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;text-align:center;max-width:90vw" role="status">GPU利用不可：標準描画に切り替えました<br>平面表示は描画設定から選べます</div>
 <div id="prDriveFatigueShade" aria-hidden="true"></div>
 <div id="safe">
  <header id="top">
@@ -5262,7 +5262,7 @@ function bake(mesh,angle,pitch,size,live,pose){
 }
 
 function masterId(x){return x.exige>=0?2:({'ジムニーJA11':0,'GT-R-R34':1,'787B':3,'エルガ初代':4,'プロフィア':5}[x.name]??6)}
-const meshes=new Map(),upperCarMeshes=new Map(),images=new Map();let bytes=0;
+const meshes=new Map(),images=new Map();let bytes=0;
 const old=['GT-R-R34','アルト','エルフ','ポンプ 消防','ハイメディック 救急','ビート','エルガ初代','クラウン 警察','ジムニーJA11','キッチンカー 架装','クラウンコンフォート タクシー','ハイラックス','カムロード','ダンプ 架装','清掃 公共'].map(n=>PRcars.find(x=>x.name===n)||PRcars.find(x=>x.name.includes(n))||PRcars[0]);
 const mob=PRcars.filter(x=>[1,7,8,10,11,12,13,14,15,16,17,18,19,29,30,31,33].includes(x.cat));
 function traffic(m){
@@ -5273,47 +5273,22 @@ function traffic(m){
  const x=mob[(m.id*137+(m.prRoad||0)*53+61)%mob.length];return {prid:x.id,body:fleet[PRbody[x.shape]??0][0],paint:m.paint,stripe:2}
 }
 let roadCanvas;
-function upperAuthoredExige(o,x){
- return x.exige===1&&o.stripe===2&&(o.wing===1||o.wing===2)&&!o.intake&&!o.roof&&[0,1,2].includes(o.wheels||0)
-}
-function upperCarMesh(o,x,phase,compact){
- const authored=upperAuthoredExige(o,x);
- const detail=authored?(compact?2:1):3;
- const key=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,!!o.brake,detail].join();
- let mesh=upperCarMeshes.get(key);
- if(mesh)upperCarMeshes.delete(key);else{
-  mesh=build(masterId(x),2,0,o,x,phase,detail);
-  mesh.assetTier='upper';mesh.upperSource=authored?'sculpted-exige':'procedural-detailed';
-  prAuditRenderAssets('upper-car-mesh-build');
-  if(upperCarMeshes.size>=24)upperCarMeshes.delete(upperCarMeshes.keys().next().value)
- }
- upperCarMeshes.set(key,mesh);
- return mesh
-}
 function pic(o,a,p,size,q,live){
  let x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
  let phase=(o.roof===4&&Math.floor((o.t||0)*4)%2)||0;
  const roll=live?0:Math.round((o.prVisRoll||0)*30)/30,nose=live?0:Math.round((o.prVisNose||0)*40)/40;
- const upper=!!window.prMiddleActive?.();
- const middle=upper&&upperAuthoredExige(o,x);
- const upperFinish=!!(upper&&live?.direct&&x.exige===1);
- const compact=!!(middle&&live&&(live.lens/live.O.d)*(1.72+1.4*Math.abs(Math.sin(a)))<205);
  let mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,q,!!o.brake,false,false].join(),key=[mk,size,a,p].join();
  if(roll||nose)key+=','+roll+','+nose;
- let im=!upper&&!live&&images.get(key);
+ let im=!live&&images.get(key);
  if(im)images.delete(key);else{
-  let mesh;
-  if(upper)mesh=upperCarMesh(o,x,phase,compact);else{
-   prAuditRenderAssets('legacy-car-mesh-read');
-   mesh=meshes.get(mk);
-   if(mesh)meshes.delete(mk);else{
-    mesh=build(masterId(x),q,0,o,x,phase,false);
-    prAuditRenderAssets('legacy-car-mesh-build');
-    if(meshes.size>=38)meshes.delete(meshes.keys().next().value)
-   }
-   meshes.set(mk,mesh);
+  prAuditRenderAssets('legacy-car-mesh-read');
+  let mesh=meshes.get(mk);
+  if(mesh)meshes.delete(mk);else{
+   mesh=build(masterId(x),q,0,o,x,phase,false);
+   prAuditRenderAssets('legacy-car-mesh-build');
+   if(meshes.size>=38)meshes.delete(meshes.keys().next().value)
   }
-  if(middle)window.PR_MIDDLE_CAR_TRIANGLES=mesh.n;
+  meshes.set(mk,mesh);
   if(live){
    if(!mesh.bounds){
     let width=0,length=0;
@@ -5325,60 +5300,21 @@ function pic(o,a,p,size,q,live){
    }
    // World meshes and display vehicles share a metre scale.
    live.sx=1;
-   live.clearcoat=upperFinish;
-   if(upperFinish){live.pitch=p;live.finishNight=prNight();live.paint=(/^#[0-9a-f]{6}$/i.test(o.paint)?parseInt(o.paint.slice(1),16):0x3455df);}
    live.shadow(mesh.bounds.width||.85,mesh.bounds.length);
    return bake(mesh,a,p,size,live)
   }
   im=bake(mesh,a,p,size,null,roll||nose?[roll,nose]:null);
-  // Menu previews render this mesh at the current angle; never load a baked
-  // previous-mode vehicle pose. Catalog photos themselves are presentation UI.
-  if(upper){prAuditRenderAssets('upper-car-projection');return im}
   prAuditRenderAssets('legacy-car-raster-build');
   while(images.size&&(bytes+im.bytes>4194304||images.size>=170)){let k=images.keys().next().value;bytes-=images.get(k).bytes;images.delete(k)}
   bytes+=im.bytes
  }
  images.set(key,im);return im
 }
-const upperMotoMeshes=new Map();
-function upperMotoMesh(paint){
- if(upperMotoMeshes.has(paint))return upperMotoMeshes.get(paint);
- const tris=[],contacts=[[0,-.78,.355,.191],[0,.84,.355,.191]];
- prUltraMoto(0,0,0,0,0,paint,1,(x,y,z,w,h,l,yaw,pitch,roll,c,alpha,kind)=>{
-  const cs=cos(pitch),sn=sin(pitch),cv=cos(yaw),sv=sin(yaw);
-  const v=(X,Y,Z)=>[x+X*cv+(Y*sn+Z*cs)*sv,y+Y*cs-Z*sn,z-X*sv+(Y*sn+Z*cs)*cv];
-  const tri=(a,b,d,s)=>tris.push(...a,...b,...d,tint(c,s));
-  const face=(a,b,d,e,s)=>{tri(a,b,d,s);tri(a,d,e,s)};
-  if(kind===1){
-   for(let i=0;i<20;i++){
-    const pt=(j,W)=>v(W,h*.5*sin(j*TAU/20),l*.5*cos(j*TAU/20)),j=i+1;
-    const A=pt(i,-w*.5),B=pt(i,w*.5),C=pt(j,w*.5),D=pt(j,-w*.5);
-    face(A,B,C,D,.72+.18*sin((i+.5)*TAU/20));tri(v(-w*.5,0,0),D,A,.97);tri(v(w*.5,0,0),B,C,.88)
-   }
-  }else{
-   const bx=w*.416,bz=l*.416,ring=[[-bx,-l*.5],[bx,-l*.5],[w*.5,-bz],[w*.5,bz],[bx,l*.5],[-bx,l*.5],[-w*.5,bz],[-w*.5,-bz]];
-   const a=ring.map(([fx,fz])=>v(fx,-h*.5,fz)),b=ring.map(([fx,fz])=>v(fx,h*.5,fz));
-   for(let j=0;j<8;j++){const n=(j+1)%8;face(a[j],a[n],b[n],b[j],[.82,.87,.74,.87,.86,.91,.78,.90][j]);
-    if(j>0&&j<7){tri(a[0],a[j],a[n],.74);tri(b[0],b[n],b[j],1.06)}}
-  }
- });
- const mesh={id:6,data:new Float32Array(tris),n:tris.length/10,chassis:tris.length/10,contacts};
- if(upperMotoMeshes.size>=12)upperMotoMeshes.delete(upperMotoMeshes.keys().next().value);
- upperMotoMeshes.set(paint,mesh);prAuditRenderAssets('upper-bike-model');
- return mesh
-}
 function preview(canvas,car,a=2.45,p=.28){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
  c.clearRect(0,0,w,h);
- if(window.prUpperSelected?.()&&!window.prMiddleActive?.()){
-  canvas.dataset.upperPreview='unavailable';
-  c.fillStyle='#ecf0f4';c.font='500 12px system-ui';c.textAlign='center';
-  c.fillText('GPUで3D表示できません',w*.5,h*.53);
-  return
- }
- if(canvas.dataset.upperPreview)delete canvas.dataset.upperPreview;
- if(isBike(car)&&!window.prMiddleActive?.()){vehicle(c,w*.5,h*.88,Math.min(w*.67,h*.86),a,{...car,pitch:p});return}
- const s=clamp(Math.round(Math.min(h,w*.64)),36,202),im=isBike(car)?bake(upperMotoMesh(car.paint),a,p,s):pic(car,a,p,s,w<=104?0:w<180?1:2);
+ if(isBike(car)){vehicle(c,w*.5,h*.88,Math.min(w*.67,h*.86),a,{...car,pitch:p});return}
+ const s=clamp(Math.round(Math.min(h,w*.64)),36,202),im=pic(car,a,p,s,w<=104?0:w<180?1:2);
  const k=Math.min(w*.945/im.w,h*.92/im.h),dw=im.w*k,dh=im.h*k;
  c.save();if(canvas.classList?.contains('model'))c.translate(0,Math.max(0,(h-dh)*.5-1));
  // Keep the contact patch under each tyre when turning the preview.
@@ -5485,13 +5421,11 @@ const fronts=new Map();
 function frontContacts(o){
  if(isBike(o))return [[0,.72,.27,.13]];
  const x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
- const upper=!!window.prMiddleActive?.(),frontKey=upper?['upper',x.id,o.wheels,o.wing,o.stripe,o.intake,o.roof].join(','):x.id;
+ const frontKey=x.id;
  if(fronts.has(frontKey))return fronts.get(frontKey);
  let mesh;
- if(upper)mesh=upperCarMesh(o,x,0,false);else{
-  for(const [key,value] of meshes)if(key.startsWith(x.id+',')){mesh=value;break}
-  if(!mesh)mesh=build(masterId(x),0,0,o,x,0);
- }
+ for(const [key,value] of meshes)if(key.startsWith(x.id+',')){mesh=value;break}
+ if(!mesh)mesh=build(masterId(x),0,0,o,x,0);
  const z=mesh.contacts.reduce((v,point)=>max(v,point[1]),-Infinity);
  const front=mesh.contacts.filter(point=>point[1]>=z-.04);
  if(fronts.size>=48)fronts.delete(fronts.keys().next().value);
@@ -5513,11 +5447,8 @@ function curbBody(o){
 function freightEnvelope(o){
  const x=PRcars[o.prid]||old[carId(o)]||PRcars[0],q=2;
  const mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,0,q,false].join();
- let mesh;
- if(window.prMiddleActive?.())mesh=upperCarMesh(o,x,0,false);else{
-  mesh=meshes.get(mk);
-  if(!mesh){mesh=build(masterId(x),q,0,o,x,0);if(meshes.size>=38)meshes.delete(meshes.keys().next().value);meshes.set(mk,mesh);}
- }
+ let mesh=meshes.get(mk);
+ if(!mesh){mesh=build(masterId(x),q,0,o,x,0);if(meshes.size>=38)meshes.delete(meshes.keys().next().value);meshes.set(mk,mesh);}
  const p=mesh.data;
  let radius=0,lo=0,hi=0;
  for(let i=0;i<p.length;i+=10)for(let j=i;j<i+9;j+=3){
@@ -5600,6 +5531,293 @@ const prTransitPairs=Object.freeze({
 const prTransitCityAt=(m,city)=>Object.keys(prTransitCities).find(k=>prTransitCities[k][0]===(m.country?.id||'world')&&prTransitCities[k][1]===city);
 function prTransitModes(a,b){return (prTransitPairs[a+':'+b]||prTransitPairs[b+':'+a]||'').split(' ').filter(Boolean)}
 function prTransitRoadOpen(e){return !e.link||e.link[0]===3&&e.link[1]===4||e.link[1]===3&&e.link[0]===4||cities[e.link[0]][0]===cities[e.link[1]][0]}
+// Fictional terminal sites. The same dimensions are used in roadway approach,
+// rendered paving, vehicle motion and map anchors. No image assets or LOD variants.
+const prTransitFacilityMeshes=new WeakMap(),prTransitBorderCache=new WeakMap(),prTransitHubs=new WeakMap();
+const prTransitLocalHand=(m,city)=>m.country?.hand??(city===0||city===2?-1:1);
+function prTransitSiteCandidate(m,e,mode,preferred=null){
+ const shore=mode==='sea',w=m.ways[e.id],island=m.islands[e.city],hand=prTransitLocalHand(m,e.city);
+ if(!w||!island||e.run<(shore?55:70)||e.high>.19||e.site||e.link||e.bridge||e.tunnel||e.prOpen||e.prScenic||m.prRailCrossing?.has(e.id)||e.rail||e.prLevelCross)return null;
+ const candidates=[];
+ for(const u of [.52,.40,.61,.32,.69]){
+  const s=e.lo+e.run*u,center=sampleRoad(e,e.id,s);
+  if(Math.min(s-e.lo,e.hi-s)<23)continue;
+  const a=sampleRoad(e,e.id,s-18),b=sampleRoad(e,e.id,s+18);
+  if(Math.abs(wrap(a.a-b.a))>.43||Math.abs(a.y-b.y)>3.3)continue;
+  for(const flip of [0,1]){
+   const side=hand*(flip?-1:1),h=e.id+flip,at=(x,z)=>offset(center,center.a,side*(e.width+z),x*(flip?-1:1));
+   const pts=[];for(const x of [-21,-10,0,10,21])for(const z of [2,10,20,30])pts.push(at(x,z));
+   const future=[at(-3,43),at(-3,52),at(-3,61),at(6,52),at(-10,52)],
+    water=future.filter(p=>!island.inside(p.x-island.x,p.z-island.z)).length;
+   if(!shore&&pts.filter(p=>!island.inside(p.x-island.x,p.z-island.z)).length>2)continue;
+   const center2=at(0,16);
+   if(m.sites.some(p=>distance(p.center,center2)<25||distance(p.plot,center2)<33))continue;
+   if(preferred&&distance(preferred.point,center2)<47)continue;
+   let clear=true;
+   for(const r of m.roads){
+    if(r===e||center2.x<r.minX-42||center2.x>r.maxX+42||center2.z<r.minZ-42||center2.z>r.maxZ+42)continue;
+    const access=shore?pts.concat(future):pts;
+    for(let j=1;j<r.points.length&&clear;j++){
+     const a=r.points[j-1],b=r.points[j];
+     if(a.x<center2.x-70&&b.x<center2.x-70||a.x>center2.x+70&&b.x>center2.x+70||a.z<center2.z-70&&b.z<center2.z-70||a.z>center2.z+70&&b.z>center2.z+70)continue;
+     if(access.some(p=>lineDistance(p,a,b)<r.width+6))clear=false
+    }
+    if(!clear)break
+   }
+   if(!clear)continue;
+   // Sites are small curbside terminals set inside the game map; ferry ports
+   // prefer a genuinely wet shoreline, then the original city's quay frontage.
+   const terrain=pts.map(p=>m.ground(p.x,p.z)),peak=Math.max(...terrain);
+   if(peak>center.y+(shore?4.6:3.1))continue;
+   const grade=shore?water*460+(e.kind==='shore'?560:0)+(e.zone===7?130:0):(e.zone===8?520:e.zone===3?210:e.zone===7?-120:0);
+   const score=grade+Math.min(e.run,200)-e.high*210-Math.abs(u-.52)*50+flip*.15;
+   const d=flip?w.len-s:s;
+   candidates.push({h,node:m.ways[h].to,left:w.len-d,point:center,s,water,score,site:{h:e.id,enterH:h,s,side,center,city:e.city,zone:e.zone,width:e.width,nearY:Math.max(PR_LANE_OUT,e.width-2.6)-e.width,prTransitFacility:true}})
+  }
+ }
+ return candidates.sort((a,b)=>b.score-a.score)[0]||null
+}
+function prTransitBorder(m){
+ if(!m||m.country||m.prEventOnly)return null;if(prTransitBorderCache.has(m))return prTransitBorderCache.get(m);
+ const e=m.links.find(e=>e.link.join(',')==='3,4');
+ const t=e&&Object.assign({id:'fr-nl',mode:'land',h:e.id,s:e.lo+e.run*.53},{name:'欧州連絡道路・国境ゲート'});
+ if(t)t.point=sampleRoad(e,e.id,t.s);
+ prTransitBorderCache.set(m,t??null);return t??null
+}
+function prTransitFacilityList(m){
+ if(prTransitHubs.has(m))return prTransitHubs.get(m);
+ const nodes=(m.prEventOnly?[]:Object.keys(prTransitCities).flatMap(id=>['air','sea'].map(k=>prTransitTerminal(m,id,k))).filter(t=>t?.site));
+ const b=prTransitBorder(m);if(b)nodes.push(b);prTransitHubs.set(m,nodes);return nodes
+}
+function prTransitFacilityPoint(m,t,u,v,h=0,grade=false){
+ const e=m.ways[t.h].road,c=t.point,flip=t.h&1,dir=flip?-1:1;
+ if(t.mode==='land'){
+  const p=sampleRoad(e,e.id,clamp(t.s+u,e.lo,e.hi),v);p.y+=h;return p
+ }
+ const side=t.site.side,w=e.width;
+ const flat=offset(c,c.a,side*(w+v),dir*u);
+ if(grade||v<2.8){
+  const at=sampleRoad(e,e.id,t.s+dir*u,side*(w+v)),b=ease(v/2.8);
+  for(const k of ['x','y','z'])flat[k]=at[k]+(flat[k]-at[k])*b;
+  flat.a=wrap(at.a+wrap(flat.a-at.a)*b)
+ }
+ flat.y+=h+.018;return flat
+}
+const prTransitGlyph={
+ A:['01110','10001','11111','10001','10001'],I:['111','010','010','010','111'],R:['1110','1001','1110','1010','1001'],
+ P:['1110','1001','1110','1000','1000'],O:['0110','1001','1001','1001','0110'],T:['11111','00100','00100','00100','00100'],
+ F:['1111','1000','1110','1000','1000'],E:['1111','1000','1110','1000','1111'],Y:['10001','01010','00100','00100','00100'],
+ C:['0111','1000','1000','1000','0111'],U:['1001','1001','1001','1001','0110'],S:['0111','1000','0110','0001','1110'],
+ M:['10001','11011','10101','10001','10001'],N:['1001','1101','1011','1001','1001'],L:['1000','1000','1000','1000','1111']
+};
+function prTransitFacilityFaces(m,t){
+ let cache=prTransitFacilityMeshes.get(m);if(!cache){cache=new Map();prTransitFacilityMeshes.set(m,cache)}
+ const key=t.id+':'+t.mode;if(cache.has(key))return cache.get(key);
+ if(t.mode!=='land'&&!t.site)return null;
+ const faces=[],parts=[],lights=[],col=t.mode==='air'?'#a4f6ff':t.mode==='sea'?'#fff3cf':'#f5f6df';
+ const palette=({jp:'#226678',us:'#25618b',ve:'#c76d41',gb:'#a35355',fr:'#3e6292',nl:'#d6813a',ru:'#397789',za:'#398470'})[t.id]||'#547c9b';
+ const P=(u,h,v)=>prTransitFacilityPoint(m,t,u,v,h),f=(c,...p)=>faces.push({c,p:p.map(a=>P(...a))});
+ const lamp=(x,z,y,r)=>lights.push({source:P(x,y,z),pool:P(x,.058,z),r});
+ const ground=(x,z,X,Z,y,c)=>f(c,[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]);
+ function body(x,z,w,d,h,c,roof=c,base=0){
+  const a=x-w/2,b=x+w/2,k=z-d/2,l=z+d/2;
+  f(c,[a,base,k],[b,base,k],[b,h,k],[a,h,k]);
+  f(c,[a,base,l],[a,base,k],[a,h,k],[a,h,l]);
+  f('#64798d',[b,base,k],[b,base,l],[b,h,l],[b,h,k]);
+  f('#768a9a',[b,base,l],[a,base,l],[a,h,l],[b,h,l]);
+  ground(a,k,b,l,h,roof)
+ }
+ const fascia=(x,X,h,H,z,c)=>f(c,[x,h,z],[X,h,z],[X,H,z],[x,H,z]);
+ function glyph(text,x,y,z,unit,axis='u',dir=1){
+  const total=[...text].reduce((n,k)=>n+(prTransitGlyph[k]?.[0].length||3)+1,0)*unit;
+  x-=total*.5*dir;
+  for(const k of text){const g=prTransitGlyph[k];
+   if(!g){x+=4*unit*dir;continue}
+   for(let j=0;j<g.length;j++)for(const run of g[j].matchAll(/1+/g)){
+    const a=x+run.index*unit*dir,b=a+run[0].length*unit*.91*dir,h=y+(4-j)*unit,k=h+unit*.91;
+    if(axis==='u')fascia(a,b,h,k,z,'#f9ffff');else f('#f9ffff',[z,h,a],[z,h,b],[z,k,b],[z,k,a]);
+   }
+   x+=(g[0].length+1)*unit*dir
+  }
+ }
+ function apron(){
+  parts.push('parking','vehicle-acceptance');
+  const rise=.018,gray='#4b5d70',line='#e6e7d5';
+  // Drive-through queue: two marked tapers, side shoulders, and a central
+  // holding bay. No columns or railings inside the car swept corridor.
+  ground(-23,1.1,23,31,rise,gray);
+  ground(-20,-.08,-11,2.1,rise,gray);ground(10,-.08,21,2.1,rise,gray);
+  for(const [u,v,w,d] of [[-14,9,.15,14],[15,10,.15,15],[-.03,19,5,.13],[-19,17,4,.16],[12,21,4,.16]]){
+   ground(u-w/2,v-d/2,u+w/2,v+d/2,.049,line)
+  }
+  for(const x of [-15,-11,9,13,17])ground(x-.072,23,x+.072,30,.05,line);
+  ground(-16,29,19,29.17,.05,line);
+  ground(-16,23,19,23.14,.05,line);
+  for(const x of [-3.4,3.4])ground(x-.08,14,x+.08,23,.05,'#e4bd6b');
+  // Raised curbs and signal poles left/right of both driveways.
+  for(const x of [-22.4,-8.4,8.4,22.4]){
+   body(x,2.2,.29,2.7,.24,'#bdc4bc','#e8dfc7')
+  }
+  for(const x of [-18.8,18.8]){
+   body(x,5,.26,.26,3.25,'#7f94a5','#90bbcf');
+   body(x,5,.84,.46,3.45,palette,'#d2f5f8',3.23);lamp(x,5,3.2,4.2)
+  }
+  // Physical advance sign stands beyond the lane on the terminal side.
+  body(-25,1.15,.26,.26,3.7,'#819ba9','#accad4');
+  body(-25,1.15,.39,4.7,3.84,palette,palette,2.14);
+  glyph(t.mode==='air'?'AIR':'PORT',1.18,2.65,-25.201,.135,'v',1);
+  fascia(-25.19,-24.82,2.19,2.36,-1.22,'#ffd88b');
+ }
+ if(t.mode==='air'){
+  apron();parts.push('terminal','tower');
+  body(0,35.5,37,12,9.6,'#c6dadb','#c7e8eb');
+  body(-13.8,42,8.2,8.1,12.8,palette,'#dfe6df');
+  // Segmented angled glazing, clerestory and an anisotropic canopy.
+  for(let i=0;i<11;i++){
+   const x=-16.65+3.04*i;
+   fascia(x,x+2.75,.75,6.95,29.42,i%3?'#6aabbc':'#addbe1');
+   fascia(x+.13,x+2.62,5.77,6.08,29.388,'#edf4df');
+   fascia(x-.18,x+.08,.42,8.46,29.38,'#e9eee6');
+  }
+  body(0,29.49,37.1,1.1,9.88,palette,'#cbf4ff',8.42);
+  glyph('AIRPORT',0,8.57,28.91,.192);
+  body(0,20,20,7.8,6.55,'#e3ece6',palette,5.88);
+  for(const x of [-9.4,9.4])for(const z of [16.4,23.6])body(x,z,.56,.64,5.95,'#dee9e1','#d7eef2');
+  for(const x of [-6.3,-2.1,2.1,6.3]){ground(x-.72,22.2,x+.72,22.55,5.865,col);lamp(x,21.2,5.82,4.0)}
+  const x=t.id==='jp'?-17.8:17.8,z=47;
+  body(x,z,3.4,3.5,15.6,'#cbd9db','#ebf8f4');
+  body(x,z,5.2,5.2,18.1,'#406980','#a6e1eb',15.3);
+  body(x,z,5.65,5.65,18.6,palette,'#d4eef4',18.05);
+  body(x,z,.25,.25,21.25,'#ec7c76','#e7edfb',18.55)
+ }else if(t.mode==='sea'){
+  apron();parts.push('hull','bridge','vehicle-ramp','customs');
+  ground(-27,29,28,46,.14,'#899695');
+  const vesselWater=Math.min(-1.3,-.55-t.point.y);
+  ground(-27,46,27,91,vesselWater,'#376981');
+  for(const sign of [-1,1]){const x=sign*27;f('#687f86',[x,vesselWater,46],[x,vesselWater,91],[x,.16,91],[x,.16,46]);}
+  for(let i=0;i<7;i++){const y=47+i*5.4,x=13+(i%3)*2.2;ground(x,y,x+4.7,y+.1,vesselWater+.008,'#6a97aa');}body(0,38,56,17,.15,'#596d78','#a3aba4',-1.45);
+  for(const x of [-21,-14,-7,7,14,21])body(x,45.8,.42,.42,.92,'#49596b','#d4b791');
+  const h0=vesselWater-.42;
+  // Cut-sided ro-ro stern, slender hull with inclined bow, enclosed vehicle
+  // deck under the promenade, funnel and pressed-metal loading bridge.
+  const hull=[[-10,46],[9,46],[11,54],[10,70],[5.5,80],[0,87],[-5,83],[-11,72],[-12,54]];
+  for(let i=0;i<hull.length;i++){
+   const [a,b]=hull[i],[c,d]=hull[(i+1)%hull.length],A=a*.9,C=c*.9;
+   f('#805655',[A,h0,b],[C,h0,d],[c,1.58,d],[a,1.58,b]);
+   if(i===0){
+    fascia(-10,-4.1,1.58,8.5,46,'#d8e8e9');fascia(4.1,9,1.58,8.5,46,'#d8e8e9');
+    fascia(-4.1,4.1,5.52,8.5,46,'#d8e8e9');fascia(-4.15,4.12,1.59,5.52,46.5,'#233743')
+   }else{
+    const side=i%2?'#cedede':'#ddebed';
+    f(side,[a,1.58,b],[c,1.58,d],[c,3.66,d],[a,3.66,b]);
+    f(palette,[a,3.66,b],[c,3.66,d],[c,5.17,d],[a,5.17,b]);
+    f(side,[a,5.17,b],[c,5.17,d],[c,8.5,d],[a,8.5,b]);
+    for(let j=1;j<5;j++){
+     const r=j*.166,k=r+.069,x=a+(c-a)*r,z=b+(d-b)*r,X=a+(c-a)*k,Z=b+(d-b)*k;
+     f('#6e99ab',[x*1.004,6.6,z],[X*1.004,6.6,Z],[X*1.004,7.4,Z],[x*1.004,7.4,z])
+    }
+   }
+  }
+  f('#b7c5c4',...hull.map(([x,z])=>[x,8.5,z]));
+  body(-.4,63.2,14.7,23.3,11.8,'#ecf2ee','#d3e1de',8.45);
+  body(-.4,70.25,12.6,9.2,15.1,'#a0c5d1','#f2efe7',11.65);
+  for(const x of [-5.6,-3.35,-1.1,1.15,3.4,5.65])fascia(x-.64,x+.63,12.03,13.82,65.62,'#467285');
+  for(const x of [-3.1,2.7]){
+   body(x,62,2.42,2.7,15.92,palette,'#b0bbb8',11.66);
+   body(x,62,2.6,2.9,17.19,'#485060','#748895',15.5)
+  }
+  ground(-4,32,4,35,.16,col);
+  f('#496470',[-3.85,.17,35],[3.85,.17,35],[3.85,1.72,46],[-3.85,1.72,46]);
+  for(const x of [-3.91,3.91])f('#eac170',[x,.23,35],[x,1.77,46],[x,2.47,46],[x,.93,35]);
+  for(let i=0;i<7;i++){
+   const v=35+.97*i,y=.19+.141*(v-35);
+   f('#6e8998',[-3.55,y,v],[3.55,y,v],[3.55,y+.027,v+.17],[-3.55,y+.027,v+.17])
+  }
+  body(-12.3,24.6,11,8.6,5.45,'#c2ced2',palette);
+  body(12.3,24.6,9.3,8.6,4.65,'#dedfd7',palette);
+  body(0,20,18.4,5.0,5.88,'#e3ece6',palette,5.25);
+  for(const x of [-8.35,8.35])for(const v of [17.7,22.3])body(x,v,.47,.52,5.27,'#b9cad1','#e2f4f6');
+  for(const x of [-5.5,0,5.5]){ground(x-.6,20,x+.6,20.35,5.237,col);lamp(x,20.17,5.22,4.3)}
+  glyph('PORT',-12.2,4.08,20.22,.19);glyph('CUSTOMS',12.3,3.23,20.23,.116);
+  fascia(9.2,15.37,1.21,2.95,20.26,'#658797');
+  fascia(-15.9,-8.8,1.12,3.35,20.24,'#70a4b6');
+ }else{
+  const w=m.ways[t.h].road.width,roof=7.05;
+  parts.push('customs-lanes','booths','gate');
+  ground(-11,-w+.4,11,w-.4,.024,'#65727d');ground(-.30,-w+.55,-.02,w-.55,.039,'#dddace');
+  for(const s of [-1,1]){
+   const x=s*7.8,v=s*(w+6.1);
+   body(x,v,6.4,4.6,4.05,'#bfccd0','#80b2be');
+   const near=v-s*2.33;
+   for(const z of [near,near+.013])fascia(x-2.52,x+2.52,1.3,2.9,z,'#597e9b');
+   const k=s*(w+2.2),g=s*(w+5.4);
+   for(const u of [-8,8])body(u,k,.69,.64,roof,'#d6e0df','#c5ebeb');
+   body(s*8.45,g,2.2,.6,5.8,'#9bafb5','#cedfe0',4.12);
+   body(s*7.6,s*(w+1.04),.33,.28,4.6,'#9ac4b7','#e3be71');
+   body(s*7.6,s*(w+1.04),.73,.62,5.03,'#416d7b','#b8f5c9',4.56);
+   for(const u of [-13,-15])for(const z of [s*(w+1.6),s*(w+2.57)])body(u*s,z,.23,.22,.98,'#ac7164','#ebe5d4');
+  }
+  body(0,0,17,2*w+5.2,roof+.75,'#ced8d9','#476c81',roof);
+  for(const u of [-5.4,5.4])for(const v of [-w*.69,0,w*.69]){
+   ground(u-.55,v-.9,u+.55,v+.9,roof-.018,'#fff2b6');lamp(u,v,roof-.08,7.4)
+  }
+  for(const u of [-11,11])for(const v of [-w+1.4,w-1.4])ground(u-.14,v-1.05,u+.14,v+1.05,.048,'#f8eaab');
+  glyph('CUSTOMS',0,roof+.11,-8.51,.105,'v',1);
+  glyph('CUSTOMS',0,roof+.11,8.51,.105,'v',-1);
+  ground(-11,w-.15,11,w-.02,.04,'#e8d28b');ground(-11,-w+.02,11,-w+.15,.04,'#e8d28b');
+ }
+ const mesh={faces,parts,lights,roadClearance:t.mode==='land'?7.05:5.25,point:t.point,radius:t.mode==='sea'?95:52};
+ cache.set(key,mesh);return mesh
+}
+
+function prTransitApproach(game,t){
+ if(!game||!t?.site||game.p.lot||game.p.arc||game.p.cross||game.p.h!==t.h)return false;
+ const d=game.p.left-t.left;
+ return d>=5&&d<=49
+}
+function prTransitParked(game,t){
+ return !!(game?.p.lot?.path.plan.terminal===t&&game.parked===':transit'+t.id+t.mode&&!game.p.lot.path.out)
+}
+function prTransitDriveway(game,t,out=false,placed=false){
+ if(!t?.site||(!out&&!placed&&!prTransitApproach(game,t))||out&&!prTransitParked(game,t))return false;
+ const p=game.p,e=world.ways[t.h].road,site={...t.site,type:6,prRestArea:'transit'},id=':transit'+t.id+t.mode;
+ const hand=prTransitLocalHand(world,site.city),v=Math.max(PR_LANE_OUT,e.width-2.6),q={id,site,terminal:t,city:site.city,k:6,label:t.name,side:hand,hand,near:true,width:e.width,gate:15.4,outGate:14.5,lane:11.8,bay:20.9,outLane:hand*v,entryY:p.lane*hand-e.width,exitY:v-e.width};
+ const legs=[],tw=Math.PI*.5;
+ let x=out||placed?0:t.left-p.left,y=out||placed?q.bay:q.entryY,a=out||placed?0:tw,time=0;
+ function hold(dt,action,pass=''){legs.push({start:time,dt,x,y,angle:a,action,pass});time+=dt}
+ function to(nx,ny,end,action,back=false,speed=5.4){
+  const d=Math.hypot(nx-x,ny-y);if(d<.001)return;
+  const l=d*.31*(back?-1:1),dt=Math.max(.19,d/speed);
+  legs.push({start:time,dt,x,y,angle:a,nx,ny,end,action,back,ax:x+Math.sin(a)*l,ay:y+Math.cos(a)*l,bx:nx-Math.sin(end)*l,by:ny-Math.cos(end)*l});
+  x=nx;y=ny;a=end;time+=dt
+ }
+ if(placed)hold(.02,'車両引渡し枠・停車中');
+ else if(!out){
+  if(x<-20)to(-20,q.exitY,tw,'受付レーンへ減速',false,6.8);
+  to(-15.4,-.7,0,'歩道手前へ',false,4.45);
+  hold(.29,'歩道を確認','walk');
+  to(-15.4,7.5,0,'ターミナル進入');
+  to(-10.1,11.8,tw,'誘導線に沿って進む');
+  to(-4.7,12.6,tw,'車両受付へ');
+  to(0,16.7,0,'受付枠に進入',false,4.2);
+  to(0,q.bay,0,'受付枠に停車',false,3.1);hold(.32,'駐車完了');
+ }else{
+  hold(.34,'後方を確認');to(0,14.2,0,'ゆっくり後退',true,3.1);
+  to(5.3,11.4,-tw,'構内出口へ切り返し',true,3.5);hold(.25,'前進前に一時停止');
+  to(7.1,8.5,tw,'出口へ');to(13.7,7.25,tw,'出口レーン');
+  to(15.1,3.1,Math.PI,'停止線',false,3.1);hold(.48,'歩道と本線を確認','merge');
+  to(18.4,q.exitY+.6,tw,'外側車線に合流');to(21.3,q.exitY,tw,'合流完了');hold(.16,'合流完了')
+ }
+ for(let i=0;i<legs.length;i++){legs[i].accel=legs[i-1]?.nx===undefined;legs[i].decel=legs[i+1]?.nx===undefined}
+ const path={legs,time,plan:q,out};
+ const sample=visitSample(path,placed?time:0),at=lotVehicle(path,sample),prev=pose(p);
+ p.lot={path,sample,t:placed?time:0,at:out||placed?at:prev,origin:out||placed?null:prev,first:at,action:sample.action,door:0,stopped:placed,grade:0};
+ p.h=t.h;p.i=world.ways[t.h].to;p.v=0;p.arc=null;p.cross=false;p.free=null;p.queued=0;p.slide=false;p.boost=0;p.yaw=0;
+ if(placed){p.left=t.left;p.lane=hand*(q.width+q.bay);game.fx.course=at.a}
+ game.parked=placed?id:null;game.gas=game.brake=0;game.navGas=false;game.go=!placed;game.key='';
+ return true
+}
+
 const prTransitTerminals=new WeakMap();
 function prTransitTerminal(m,id,mode){
  if(!m||!Object.hasOwn(prTransitCities,id)||!['air','sea'].includes(mode))return null;
@@ -5608,11 +5826,13 @@ function prTransitTerminal(m,id,mode){
  let cache=prTransitTerminals.get(m);if(!cache){cache={};prTransitTerminals.set(m,cache)}
  const key=id+':'+mode;if(Object.hasOwn(cache,key))return cache[key];
  const other=mode==='air'?prTransitTerminal(m,id,'sea'):null;
- const candidates=m.roads.filter(e=>e.city===city&&!e.link&&!e.site&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prScenic&&!e.prRailCrossing&&e.id!==other?.h&&e.run>48&&m.ways[e.id].choices.some(q=>!m.ways[q.h].road.link));
- const score=e=>(mode==='sea'?(e.kind==='shore'?2400:0)+(e.zone===7?330:0):(e.zone===8?860:e.zone===3?500:e.zone===7?-330:0))+Math.min(220,e.run)-100*e.high;
- const e=candidates.sort((a,b)=>score(b)-score(a)||a.id-b.id)[0];if(!e)return cache[key]=null;
- const s=e.lo+.52*e.run;
- return cache[key]={id,mode,h:e.id,node:e.b,left:e.len-s,point:sampleRoad(e,e.id,s,0),name:label.split('・').at(-1)+(mode==='air'?'空港・車両受付':'港・フェリー受付')};
+ const found=[];for(const e of m.roads){
+  if(e.city!==city||e.id===(other?.h&~1)||!m.ways[e.id].choices.some(q=>!m.ways[q.h].road.link))continue;
+  const t=prTransitSiteCandidate(m,e,mode,other);if(t)found.push(t)
+ }
+ const t=found.sort((a,b)=>b.score-a.score||a.h-b.h)[0];if(!t)return cache[key]=null;
+ t.id=id;t.mode=mode;t.name=label.split('・').at(-1)+(mode==='air'?'空港・車両受付':'港・フェリー受付');
+ return cache[key]=t
 }
 function prTransitStoredCity(save,m){
  const id=save?.prTransitCity,entry=Object.hasOwn(prTransitCities,id)?prTransitCities[id]:null;
@@ -5624,6 +5844,9 @@ const prCivicBlocked=(p,h)=>{
  const link=world.ways[h].road.link;
  return !!(link&&(p.prTravelFree&&!prTransitRoadOpen(world.ways[h].road)||p.prIntlService&&!prFreightIntlEdge(world.ways[h].road)||p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)&&cities[link[0]][0]!==cities[link[1]][0]))
 };
+// Retired render presets are rewritten once; access to the common GPU
+// renderer and to Standard/Flat is unchanged on every other existing save.
+const prFormerUpper=value=>typeof value==='string'&&['middle','upper','mid','midpoly','middlepoly','upper3d','middle3d','uppergraphics','premium','high','highquality'].includes(value.trim().toLowerCase().replace(/[ _-]+/g,''));
 function profile(data={}){
  const cars=readCollection(data);
  const chosen=data.cars?.[data.n];
@@ -5643,7 +5866,7 @@ function profile(data={}){
   drawDistance:drawDistancePercent(data.drawDistance),
   resolution:prResolutionPercent(data.resolution),
   renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
-  graphics:['standard','ultra','flat','middle'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
+  graphics:prFormerUpper(data.graphics)?'ultra':['standard','ultra','flat'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
   prReflections:data.prReflections!==false,prDecorFx:data.prDecorFx!==false,
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
@@ -7268,7 +7491,7 @@ function footGate(g,l,dt){
  const crossing=r.pass==='walk'||r.pass==='bike'||r.pass==='merge';
  const gate=site.s-site.side*q.flow*(l.path.out?q.outGate:-q.gate);
  for(const w of footPaths(world.ways[site.h].road)){
-  if(!w.site||gate<w.a-9||gate>w.b+9)continue;
+  if(!w.site&&!site.prTransitFacility||gate<w.a-9||gate>w.b+9)continue;
   const person=footSample(w,walkTime(g),g.walkDelay,walkProbe);
   const offset=person.s-gate,near=Math.abs(offset),closing=offset*person.speed<0;
   // Let anyone already crossing finish. Following walkers wait at the
@@ -7303,6 +7526,11 @@ function crossingWait(g,lot,r){
  return ''
 }
 function lotVehicle(path,r){
+ const t=path.plan.terminal;
+ if(t){
+  const at=prTransitFacilityPoint(world,t,r.x,r.y,.03,true),a=at.a+(t.h&1?Math.PI:0);
+  at.a=wrap(a+path.plan.side*(Math.PI*.5-r.angle));return at
+ }
  const q=path.plan,at=lotPoint(q.site,q.flow*r.x,r.y);
  at.a=wrap(at.a+(q.side!==q.site.side?Math.PI:0)+q.side*(Math.PI/2-r.angle));
  return at
@@ -7389,6 +7617,7 @@ function tickLot(g,dt){
  // At t=end the trajectory is tangent to the road and p.left already
  // matches it. Relinquish the parcel pose without advancing the vehicle.
  p.aim=p.lane=q.outLane;p.lot=null;g.arrivalCar=null;g.passedShop=q.id;
+ if(q.terminal){g.parked=null;g.key='';g.prTransitExitAt=g.time+3.2;g.fx.course=pose(p).a;}
  g.cool=Math.max(g.cool,.65);g.override=false;
  if(g.launch?.phase==='merge'){
   g.gas=g.launch.gas;g.go=g.gas>0;g.brake=0;g.launch=null;
@@ -11337,6 +11566,12 @@ function step(g,dt){
   return;
  }
  if(!g.go){g.fx.manualLead=0;return}
+ const terminal=g.prTransitTrip?.terminal;
+ if(terminal&&g.navGas&&prTransitApproach(g,terminal)){
+  const d=g.p.left-terminal.left,near=roadSide(g.p.h,g.p.left)*Math.max(PR_LANE_OUT,terminal.site.width-2.6);
+  g.p.aim=near;
+  if(d<=30){g.p.v=Math.max(0,g.p.v-165*dt);if(g.p.v<1){g.p.v=0;g.go=false;return}}
+ }
  if(g.duel?.fixed!=null&&g.duel.phase==='count'){g.p.v=0;duelStep(g,dt);return}
  const p=g.p,s=g.s;
  const beforeJump=g.meeting?prJumpBefore(p,g):null;
@@ -14833,61 +15068,6 @@ function makeAssets(){
  res.gates=cities.map(v=>new CityTile(56,16,W).b(1,1,54,14,'#057356').print(v[2],3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W).image());
  return res
 }
-function makeUpperAssets(){
- prAuditRenderAssets('upper-materials');
- const res={walls:[]},plates=new Map();
- streets(res,true);
- if(!prFacadeAssets)prFacadeAssets=res;
- const wall=n=>{
-  let a=walls(n).image();a.flank=walls(n,1).image();a.rear=walls(n,2).image();
-  prAuditRenderAssets('upper-wall-material');return a
- };
- for(let n=0;n<=28;n++)Object.defineProperty(res.walls,n,{configurable:true,get(){
-  const value=wall(n);Object.defineProperty(res.walls,n,{value});return value
- }});
- res.upperDecal=(kind,i=0)=>{
-  const key=kind+':'+i;if(plates.has(key))return plates.get(key);
-  let t;
-  switch(kind){
-   case 'road': {
-    const c=['#e93458','#1698cf','#e95926','#714eca'][i%4];
-    t=new CityTile(10,21,W).b(1,1,8,19,c);
-    const label=['BUS','SEA','ICE','CAR'][i%4];for(let j=0;j<3;j++)t.print(label[j],2+j*6,W);
-    break
-   }
-   case 'route':t=new CityTile(16,12,W).b(1,1,14,10,'#168564').print('EXP',3,W);break;
-   case 'etc':t=new CityTile(56,13,'#251450').b(1,1,54,11,'#9f70ea').b(2,2,52,9,'#693ab0').print('ETC',4,W,8).b(24,3,1,7,W).print('20 KM',4,'#ffe757',29);break;
-   case 'gate':t=new CityTile(56,16,W).b(1,1,54,14,'#057356').print(cities[i]?.[2]??'ROUTE',3,W).l(28,9,28,14,W).l(25,12,28,9,W).l(31,12,28,9,W);break;
-   case 'overpass':t=new CityTile(48,16,W).b(1,1,46,14,['#147c52','#166748','#164993','#1266a6','#1f4f99','#176978'][i]||'#22676a').print(wards[i*9+5]?.[3]??'ROUTE',2,W).b(22,9,3,5,W).l(19,12,23,8,W).l(27,12,23,8,W);break;
-   case 'restsign':t=new CityTile(38,29,'#edf7fb').b(3,3,32,23,'#176b98').print('P',6,'#fff6da',17).print('REST',16,'#fff6da',10);break;
-   case 'clock':t=new CityTile(20,20,'#b49d6b');
-    for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++)if(x*x+y*y<=64)t.p(10+x,10+y,x*x+y*y<45?W:I);
-    t.l(10,10,10,4,I).l(10,10,15,12,I);break;
-   case 'vegas':t=new CityTile(64,12,'#ef407d').b(1,1,62,10,I).print('LAS VEGAS',3,'#ffda99');break;
-   default:{
-    const label=kind==='beacon'?(services[i]?.[2]??'SHOP'):kind==='district'?(wards[i]?.[3]??'LOCAL'):'INFO';
-    t=new CityTile(40,14,W).b(1,1,38,12,kind==='beacon'?(services[i]?.[3]??'#496481'):(wards[i]?.[4]??'#416570')).print(label,4,W);
-   }
-  }
-  const tile=t.image();plates.set(key,tile);prAuditRenderAssets('upper-face-decal');return tile
- };
- return res
-}
-function makeDirectoryAssets(){
- // The phone's illustrations are UI content, never used as a scene model.
- prAuditRenderAssets('directory-illustration-bundle');
- const res=makeUpperAssets();
- const slots=(n,make)=>Array.from({length:n},(_,i)=>i).reduce((a,i)=>{
-  Object.defineProperty(a,i,{configurable:true,get(){
-   const tile=make(i);Object.defineProperty(a,i,{value:tile});return tile
-  }});return a
- },[]);
- res.skies=slots(cities.length,i=>sky(i).image());
- res.plants=slots(11,i=>(i<=5?plant(i):extra(i)).image());
- Object.defineProperty(res,'prParking',{get:()=>res.upperDecal('restsign')});
- Object.defineProperty(res,'prEtc',{get:()=>res.upperDecal('etc')});
- return res
-}
 const black='#0e132a',steel='#627494',blue='#223d6f',ice='#96f5fd',cream='#fff7d0',smoke='#282944';
 function materials(o){
  const col=o.paint||'#ff4056',dark=sh(col,.68),lo=sh(col,.35),hi=lit(col,.37),shine=lit(col,.72),line=o.stripe===1?black:o.stripe===2?null:o.stripe===3?black:W;
@@ -15398,7 +15578,7 @@ function shopRoom(k,city){
  return t.image()
 }
 
-return {makeAssets,makeUpperAssets,makeDirectoryAssets,sidewalkArt,render,shopRoom,skyGradient:()=>sky(0,true).image(),sh,lit}
+return {makeAssets,sidewalkArt,render,shopRoom,skyGradient:()=>sky(0,true).image(),sh,lit}
 })();
 // These short headwater/drain reaches are visual-only continuations of the
 // existing wet rows. No site/road/route/height-field is moved.
@@ -15784,7 +15964,7 @@ const PRGPU = (() => {
  const actorSpriteCache=new Map();
  let actorFxGpuPrimitives=0,actorSpriteGpuDraws=0,actorSpriteUploadBytes=0;
  let pages=[],pageIndex=0,pageSize=0,actorData=new Float32Array(65536),actorUsed=0,commands=[],actorTris=0,actorDraws=0,actorUploaded=0,actorMeshCount=0,lightDraws=0,glows=[];
- let modelCache=new Map(),meshUploadBytes=0,opticScene=null,wetProgram,wetLoc;
+ let modelCache=new Map(),meshUploadBytes=0,opticScene=null;
  let directTimer=null,timerExt=null,timerQueue=[],gpuTimes=[],fenceWaits=[];
  let skyProgram,skyLoc,skySpanProgram,skySpanSize,skySpanVAO,skySpanVBO,skyLut,upperBlankPano,upperBlankLut;
  let skyFrames=new WeakMap(),skyLutWidth=0,skyLutData,skySpans=new Float32Array(4096),skyUsed=0;
@@ -16040,26 +16220,6 @@ const PRGPU = (() => {
    }
    outColor=vec4(c,floor(vLight.y*renderA)/256.);}
   `);
-  wetProgram=makeProgram('#version 300 es\n'+`
-   precision highp float;layout(location=0) in vec2 p;layout(location=1) in vec4 ellipse;layout(location=2) in vec2 light;layout(location=3) in vec3 tint;uniform vec2 size;
-   out vec4 vEllipse;out vec2 vLight;out vec3 vTint;
-   void main(){gl_Position=vec4(2.*p.x/size.x-1.,1.-2.*p.y/size.y,0.,1.);vEllipse=ellipse;vLight=light;vTint=tint;}`,`#version 300 es
-   precision highp float;uniform vec2 size;uniform sampler2D scenDepth;uniform float kmax;uniform vec2 optics;uniform sampler2D wetSurfaceColor;
-   in vec4 vEllipse;in vec2 vLight;in vec3 vTint;out vec4 outColor;${glDepthCode}
-   void main(){
-    ivec2 xy=ivec2(gl_FragCoord.xy);
-    vec4 dep=texelFetch(scenDepth,xy,0);if(mod(floor(dep.r*255.+.5),2.)<.5)discard;
-    vec3 paint=texelFetch(wetSurfaceColor,xy,0).rgb;if(max(paint.r,max(paint.g,paint.b))>.65)discard;
-    float k=sceneK(floor(dep.rgb*255.+.5));if(k<vLight.x*.53||k>vLight.x*3.)discard;
-    vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y),v=(p-vEllipse.xy)/vEllipse.zw;
-    float waves=sin(p.y*.236+optics.y*7.1)*.10+sin(p.y*.080-optics.y*2.1)*.11;
-    float u=v.x+waves*(.65+abs(v.y)*.8);
-    float r=1.-dot(vec2(u,v.y),vec2(u,v.y));if(r<=0.)discard;
-    float core=exp(-abs(u)*5.)*pow(max(r,0.),2.0),wide=pow(r,2.8)*.18;
-    float grains=.58+.42*pow(.5+.5*sin(p.y*.38+optics.y*6.9),2.);
-    outColor=vec4(vTint,min(.45,(core*.48+wide)*grains*vLight.y*optics.x));
-   }`);
-  wetLoc=locations(wetProgram,['size','scenDepth','kmax','optics','wetSurfaceColor']);
   beamProgram=makeProgram(fullVS,`#version 300 es
   precision highp float;uniform sampler2D scenDepth;uniform float kmax;uniform vec2 size;uniform vec4 camera;uniform vec4 focus;uniform vec2 opts;uniform vec4 lowCone;uniform int conePortal;uniform sampler2D conePortalMask;out vec4 outColor;${glDepthCode}
   // The two lamp axes pitch down by 7 degrees. Perpendicular distance
@@ -16306,33 +16466,6 @@ const PRGPU = (() => {
   glows.push([x,y,spread,height,k,-lum*power,(tint&255)/255,(tint>>>8&255)/255,(tint>>>16&255)/255,rx,ry]);
  }
  function lightFinish(beam,optics=null,coneProjection=null,coneMask=null){
-  if(optics?.reflect&&optics.wet&&optics.lamps.length){
-   const wet=optics.wet,src=optics.lamps,rect=new Float32Array(src.length*66);let n=0,C=0;
-   for(const L of src){
-    const {screen:q,ground:g,color:col,power:v}=L;
-    if(!q||!g||q.d>105||q.d<2)continue;
-    const h=(g.y-q.y),w=Math.max(2,Math.min(25,q.k*(L.power>.7?.72:.57)));
-    const vX=(q.x-W*.5)*.022;
-    const x=q.x-vX,y=g.y+Math.max(.2,h*.55),rx=w+Math.min(12,Math.abs(vX)),ry=Math.max(6,Math.min(H*.35,Math.abs(h)*1.10+q.k*.56));
-    if(x+rx<0||x-rx>W||y+ry<0||y-ry>H)continue;
-    const rgb=[col&255,col>>>8&255,col>>>16&255];
-    for(const [u,w] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){
-     rect[n++]=x+u*rx;rect[n++]=y+w*ry;
-     rect[n++]=x;rect[n++]=y;rect[n++]=rx;rect[n++]=ry;rect[n++]=q.k;rect[n++]=v;
-     for(const c of rgb)rect[n++]=c/255;
-    }
-    C++;
-   }
-   if(C){
-    gl.useProgram(wetProgram);gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);gl.bufferData(gl.ARRAY_BUFFER,rect.subarray(0,n),gl.STREAM_DRAW);
-    gl.uniform2f(wetLoc.size,W,H);gl.uniform2f(wetLoc.optics,wet,optics.time||0);bindDepth(wetLoc);
-    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,col);gl.uniform1i(wetLoc.wetSurfaceColor,3);gl.activeTexture(gl.TEXTURE0);
-    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,C*6);
-    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);lightDraws++;
-    const met=window.PR_V5_METRICS;
-    met.wetSources=C;met.reflectionDraws++;met.wetLampBytes=n*4;
-   }
-  }
   if(glows.length){const data=new Float32Array(glows.length*6*11);let n=0;
    for(const g of glows){
     const rx=g[9]??g[2],ry=g[10]??g[3],payload=g.length>9?g.slice(0,9):g;
@@ -17304,8 +17437,8 @@ const PRStreetSet=(()=>{
 
 const drawCity = (function () {
  const {abs, max, min, floor, ceil, sin, cos, PI} = Math, TAU=2*PI;
- let assets,legacyAssets,upperAssets,directoryAssets;
- const resolveSceneAssets=upper=>upper?(upperAssets??=pixels16.makeUpperAssets()):(legacyAssets??=pixels16.makeAssets());
+ let assets,legacyAssets;
+ const resolveSceneAssets=()=>legacyAssets??=pixels16.makeAssets();
  // Cross sections follow the measured driving line. Land, road paint and
  // shoulders are stored once per generated town, independent of the camera.
  let town=null;
@@ -17445,11 +17578,11 @@ const drawCity = (function () {
   if(task)prepare(task.id,false)
  }
  // Read-only bridge to existing scene assets for the eight currently visible offline directory cards.
- phDirectoryArt=()=>window.prUpperSelected?.()?(directoryAssets??=pixels16.makeDirectoryAssets()):resolveSceneAssets(false);
+ phDirectoryArt=resolveSceneAssets;
  // Resolve a landmark's actual generated approach only after the user selects it.
  // A one-off scan never keeps a distant city's geometry in the renderer.
  prSightRoad=(city,kind)=>{
-  assets=resolveSceneAssets(window.prUpperSelected?.());
+  assets=resolveSceneAssets();
   const key=city+'-'+kind;
   if(!world.prSights)world.prSights={};
   if(!world.prSights[key]){
@@ -18496,6 +18629,28 @@ const drawCity = (function () {
    if(!A||!B||!D||!F)return world.ground(p.x,p.z)-1.2;
    return u+v<=1?A.y+(B.y-A.y)*u+(D.y-A.y)*v:F.y+(D.y-F.y)*(1-u)+(B.y-F.y)*(1-v)
   };
+  const transitForCity=prTransitFacilityList(world).filter(t=>t.site?.city===id);
+  if(transitForCity.length)for(const cell of cells)cell.stuff=cell.stuff.filter(o=>{
+   if(o.shop||o.prHousing||o.church||o.arc||!['plant','rock','wall','local','sign','lamp','post'].includes(o.type))return true;
+   return !transitForCity.some(t=>{
+    const v=t.point.a,dx=o.x-t.point.x,dz=o.z-t.point.z,u=dx*Math.sin(v)+dz*Math.cos(v),z=(dx*Math.cos(v)-dz*Math.sin(v))*t.site.side-t.site.width;
+    const pad=o.type==='wall'?Math.min(10,Math.max(o.dx||0,o.dz||0)*.7):0;
+    return Math.abs(u)<25+pad&&z>.8-pad&&z<(t.mode==='sea'?90:53)+pad
+   })
+  });
+  for(const t of transitForCity){
+   const bounds=t.mode==='sea'?[-27,27,2,91]:[-22.8,22.8,2,42];
+   const [l,r,n,f]=bounds,pt=(u,v)=>prTransitFacilityPoint(world,t,u,v);
+   const hole=[pt(l,n),pt(r,n),pt(r,f),pt(l,f)];
+   const area=(q,v,w)=>(v.x-q.x)*(w.z-q.z)-(v.z-q.z)*(w.x-q.x);
+   if(area(hole[0],hole[1],hole[2])<0)hole.reverse();
+   const X=min(...hole.map(p=>p.x)),Z=min(...hole.map(p=>p.z)),Y=max(...hole.map(p=>p.x)),T=max(...hole.map(p=>p.z));
+   for(const tile of hills){
+    if(tile.x+step*.5<X||tile.x-step*.5>Y||tile.z+step*.5<Z||tile.z-step*.5>T)continue;
+    if(t.mode==='air'&&max(...tile.a.map(p=>p.y),...tile.b.map(p=>p.y))<=t.point.y-.025)continue;
+    tile.prRegionalCut=(tile.prRegionalCut||[[tile.a],[tile.b]]).map(side=>side.flatMap(p=>prRegionalGroundSplice(p,hole)));
+   }
+  }
   const visualColors=id===0||id===4?new Map(hills.map(t=>[floor(t.x/step)*128+floor(t.z/step),t])):null;
   function bankPigment(f){
    if(!f.blend)return f.c;
@@ -19044,8 +19199,7 @@ const drawCity = (function () {
  }
 
  return function drawCity(c,W,H,cam,t,actors){
-  const upper=window.prUpperSelected?.()===true;
-  assets=resolveSceneAssets(upper);
+  assets=resolveSceneAssets();
   const flat=typeof window.prFlatActive==='function'&&window.prFlatActive();
   const flatStats=flat?PRFlatWorld.start():null;
   const housingDraw={mesh:0,sprite:0,faces:0,maxFaces:216,models:0,sprites:0,visible:[]};
@@ -19113,7 +19267,7 @@ const drawCity = (function () {
   }
   const ultraRequested=window.PR_RENDER_MODE==='direct'&&!!window.prUltra3DActive?.();
   let kind=0,throughPortal=false,gpu=false,direct=false,ultra=false;
-  const middle=ultraRequested===true&&window.prMiddleActive?.()===true;
+  const middle=false; // The upgraded scene is no longer a selectable renderer.
   const midMeasure=middle?{terrain:0,verge:0,paving:0,plants:0,buildings:0,nearSurfaces:0,audit:{compact:0,detail:0,decals:0,worldBillboards:0,rejections:0,reasons:{},byKind:{},generic:{}}}:null;
   const midPlants=middle?[]:null;
   const meshMode=ultraRequested?{audit:{compact:0,decals:0,reasons:{},byKind:{},generic:{}},billboardDenied:0,houseLow:0,crowdLow:0,volumeRejected:0}:null;
@@ -19321,7 +19475,6 @@ const drawCity = (function () {
    const ultraSkyRequested=!flat&&window.PR_RENDER_MODE==='direct'&&window.PR_DIRECT_TARGET===c.canvas&&window.prUltra3DActive?.()===true;
    const ox=((a/TAU+.125)%1+1)%1*span-half,line=clamp(Math.round(horizon),0,H);
    if(window.PR_RENDER_MODE==='direct'&&window.PR_DIRECT_TARGET===c.canvas){gpu=PRGPU.begin(W,H,F,null,true);direct=gpu&&PRGPU.isDirect();}
-   if(upper&&!direct)throw Error('Upper graphics has no live GPU');
    let pano=null,end=null,fade=0,h=0;
    if(!middle){
     pano=assets.skies[world.country?.sky??index];end=!flat&&e?.link&&assets.skies[e.link[1]];
@@ -21475,6 +21628,18 @@ function prV6Architecture(o,dist,gate,img,fog){
     }
    }
   }
+  const travelLamps=[];
+  const travelDraw={facilities:0,faces:0,triangles:0,far:0,mode:flat?'flat':middle?'upper':ultra?'low-poly':'cpu',parts:[]};
+  if(!world.prEventOnly)for(const t of prTransitFacilityList(world)){
+   const v=view(t.point.x,t.point.z),radius=t.mode==='sea'?95:52,visible=max(27,range)+radius*.55;
+   if(v.d< -radius||v.d>visible||abs(v.x)>max(0,v.d)*slope+radius){travelDraw.far++;continue}
+   const mesh=prTransitFacilityFaces(world,t);if(!mesh)continue;
+   const oldKind=kind;kind=5;
+   travelLamps.push(...mesh.lights);
+   for(const f of mesh.faces){plane(f.p,shade(f.c,max(0,v.d)));travelDraw.faces++;travelDraw.triangles+=f.p.length-2}
+   kind=oldKind;travelDraw.facilities++;travelDraw.parts.push([t.id,t.mode,mesh.parts.join('/')])
+  }
+  window.PR_TRANSIT_FACILITY_STATS=travelDraw;
   if(ultraNearMeshes){
    const nearItems=[];
    for(const o of list){
@@ -21533,6 +21698,13 @@ function prV6Architecture(o,dist,gate,img,fog){
   if(flat)PRFlatWorld.finish();
   // A dealer-owned apron light reuses the local depth-tested light pool.
   // It is limited to the selected outdoor stock spot, not the road or moving lights.
+  function travelGlow(draw){
+   for(const l of travelLamps){
+    const b=project(l.source.x,l.source.z,l.source.y),p=project(l.pool.x,l.pool.z,l.pool.y);
+    if(b&&b.d>=2&&b.d<=146)draw(b.x,b.y,1.15*b.k,.68*b.k,b.k*1.018,205,0xffbcefff);
+    if(p&&p.d>=2&&p.d<=87){const r=l.r*p.k;draw(p.x,p.y,r,r*clamp(eye/p.d,.14,.54),p.k*1.125,155,0xffb4e7ff)}
+   }
+  }
   function dealerGlow(draw){
    if(!cam.prDealerSpotFor)return;
    for(const owner of visibleDealerOwners){
@@ -21574,7 +21746,7 @@ function prV6Architecture(o,dist,gate,img,fog){
       if(o.d<(low?40:54))PRGPU.glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe,power)
      }
     }
-    dealerGlow((x,y,rx,ry,k,lum,tint)=>PRGPU.glow(x,y,rx,ry,k,lum,tint,power))
+    const lit=(x,y,rx,ry,k,lum,tint)=>PRGPU.glow(x,y,rx,ry,k,lum,tint,power);dealerGlow(lit);travelGlow(lit)
    }
    let beam=null;
    if(cam.focus&&focus&&(darkness>.18||cam.inside)){
@@ -21618,7 +21790,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     glow(x,y-o.size*.83*k,2.08*k,2.08*k,k*1.04,230,0xff9edaff);
     if(o.d<(low?40:54))glow(x,y,4.50*k,4.50*k*min(.67,eye/o.d),k*1.31,127,0xff8ed2fe)
    }
-   dealerGlow(glow)
+   dealerGlow(glow);travelGlow(glow)
   }
   // Invert the local ground projection per row and transform into vehicle
   // space. The two lamps follow the car, including during a photo orbit.
@@ -22850,17 +23022,13 @@ function cameraRoll(g){
  return base-(window.prCameraPlacementRoll?.(g)||0)*DEG
 }
 let prGpuHealthFrames=0;
-function prUpperUnavailableBackdrop(c,W,H){
- window.PR_GPU_STATS=null;window.PR_UPPER_VEHICLE_STATS=null;
- c.save();c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.fillStyle='#14263b';c.fillRect(0,0,W,H);c.restore();
-}
 function scene(c,W,H,g,low){
  const f=g.fx,inFreight=prFreightStreetShot?.game===g&&prFreightStreetShot.rendering,
   roll=inFreight?0:cameraRoll(g),shake=inFreight?0:f.hit*f.hit;
  const motion=Math.abs(roll)>.00005||shake>.001;
  const main=c.canvas.id==='scene'||window.PR_NATIVE_TEST;
- if(main&&window.PR_RENDER_MODE==='direct'&&(!window.prUpperSelected?.()||window.prMiddleActive?.())){
-  c.clearRect(0,0,W,H);if(window.prV5Active?.())c.beginPath();window.PR_DIRECT_TARGET=c.canvas;
+ if(main&&window.PR_RENDER_MODE==='direct'){
+  c.clearRect(0,0,W,H);window.PR_DIRECT_TARGET=c.canvas;
   let ok=false,why='GPU unavailable';
   try{driveFrame(c,W,H,g,low);ok=PRGPU.wasDirect();
    if(ok&&!window.PR_NATIVE_TEST&&++prGpuHealthFrames%120===0&&!PRGPU.healthy()){ok=false;why='GPU error'}
@@ -22878,7 +23046,6 @@ function scene(c,W,H,g,low){
 
  }
  if(main)PRGPU.hideDisplay();
- if(window.prUpperSelected?.()){prUpperUnavailableBackdrop(c,W,H);return}
  if(prPhoto||!motion){driveFrame(c,W,H,g,low);return}
  if(!motionLayer)motionLayer=document.createElement('canvas');
  if(motionLayer.width!==W||motionLayer.height!==H){motionLayer.width=W;motionLayer.height=H}
@@ -23799,7 +23966,6 @@ function driveFrame(c,W,H,g,low){
  cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.opening=g.launch&&g.launch.phase!=='merge';cam.lot=p.lot;cam.rail={time:streetTime(g),enabled:prRailEnabled(g),cancelled:g.prRailCheck,freight:!!g.prFreight};cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};
  cam.weather=prWeatherFrame(cam,roadAt(p));
  if(prWeatherWet(cam.weather)&&!p.lot&&!p.cross&&!p.arc)cam.wetStation=roadAt(p);
- cam.motionBlur=window.prCameraWorldBlur?.(g,cam,W,H,t,low)||null;
  const weatherProject=drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;
  if(decor&&cam.weather){
   prPuddleSplash(c,weatherProject,p,b,cam.street,cam.weather);prWeatherParticles(c,W,H,g,low,cam.weather);
@@ -24488,8 +24654,10 @@ window.prCivicOnPropertyArrive=(game,record)=>{if(game!==g||panel||g.civicTarget
 };
 const prTransitLabel={air:'空港',sea:'フェリー',land:'陸路'};
 function prTransitHere(){return g?prTransitCityAt(world,civicLocation().city):null}
+function prTransitCurrentFacility(){return g?.p.lot?.path.plan.terminal||null}
 function prTransitFree(){
- return !!(g&&g.mode==='free'&&!g.meeting&&!g.done&&!g.rolling&&!g.duel&&!g.prFreight&&!prFreightPending(save.social)&&!g.prTask&&!g.prBusLease&&!g.launch&&!g.p.lot&&!g.parked&&!prPriorRaceWorld&&!direction(g.p).road.link);
+ const placed=prTransitCurrentFacility(),parked=placed&&prTransitParked(g,placed);
+ return !!(g&&g.mode==='free'&&!g.meeting&&!g.done&&!g.rolling&&!g.duel&&!g.prFreight&&!prFreightPending(save.social)&&!g.prTask&&!g.prBusLease&&!g.launch&&(!g.p.lot||parked)&&(!g.parked||parked)&&!prPriorRaceWorld&&!direction(g.p).road.link);
 }
 function prTransitOK(a,b,mode){return prTransitFree()&&a===prTransitHere()&&civicCanTravel(save)&&prTransitModes(a,b).includes(mode)}
 function prTransitWorld(id){
@@ -24497,9 +24665,7 @@ function prTransitWorld(id){
  const ctx=prCountries[region];if(!ctx)return null;
  const old=prRegion;try{prRegion=ctx;return prWorlds[region]=prBuildCountry(save.prCountrySeeds[region]??prUsualWorldSeed,ctx)}finally{prRegion=old}
 }
-function prTransitAt(t){
- return !!(g&&t&&!g.p.arc&&!g.p.cross&&!g.p.lot&&g.p.h>>1===t.h>>1&&Math.abs(roadAt(g.p)-(world.ways[t.h].len-t.left))<=14)
-}
+function prTransitAt(t){return prTransitParked(g,t)}
 function prTransitGate(a,b){
  const [region,from]=prTransitCities[a],dest=prTransitCities[b][1];if(region!=='world'||world.country||!prTransitModes(a,b).includes('land'))return null;
  const e=world.links.find(e=>e.link.includes(from)&&e.link.includes(dest)&&prTransitRoadOpen(e));
@@ -24509,7 +24675,7 @@ function prTransitGate(a,b){
 }
 function prTransitPanel(dest='',note=''){
  if(!g)return false;const origin=prTransitHere();if(!origin)return false;
- const back=btn('map.zone','地図に戻る','action wide');
+ const back=prTransitCurrentFacility()?btn('close','道路に戻る','action wide'):btn('map.zone','地図に戻る','action wide');
  if(!prTransitFree()||!civicCanTravel(save)){sheet('travel','国・都市間の移動','<p>'+(!civicCanTravel(save)?'海外へはパスポートが必要です。':'仕事や競走を終え、一般道に出てから利用できます。')+'</p>'+back,'slim');return false}
  const header='<p class="small">出発地　'+prTransitCities[origin][2]+'</p>';
  if(!Object.hasOwn(prTransitCities,dest)||!prTransitModes(origin,dest).length){
@@ -24550,15 +24716,17 @@ function prTransitBoard(dest,mode){
  const t=g?.prTransitTrip;
  if(panel!=='travelDesk'||!t||t.world!==world||t.dest!==dest||t.mode!==mode||mode==='land'||!prTransitOK(t.from,dest,mode)||!prTransitAt(t.terminal)||g.p.v>.5)return false;
  let m,arr;try{m=prTransitWorld(dest);arr=prTransitTerminal(m,dest,mode)}catch(_){return false}
- if(!arr)return false;
+ if(!arr?.site)return false;
  // Consume the ticket before clearing the modal: a repeated input cannot traverse twice.
  delete g.prTransitTrip;saveNow();
+ if(prTransitCurrentFacility()){g.parked=null;g.p.lot=null;}
  const region=prTransitCities[dest][0];if(world!==m)prChooseCountry(region);
  const car=save.cars[save.n],arrival=driver(arr.h,arr.left);
  start('free',false,false,false,arrival);
+ prTransitDriveway(g,arr,false,true);
  if(g.car!==car)throw Error('travel vehicle changed');
  save.prTransitCity=dest;saveNow();
- sheet('travelArrived',arr.name,'<h3>'+prTransitCities[dest][2]+' に到着</h3><p>'+phTxt(carName(car))+'は'+(mode==='sea'?'下船口':'車両引渡口')+'で停車中です。</p>'+btn('close','愛車に戻る','action gold wide'),'slim');return true
+ sheet('travelArrived',arr.name,'<h3>'+prTransitCities[dest][2]+' に到着</h3><p>'+phTxt(carName(car))+'は'+(mode==='sea'?'下船口':'車両引渡口')+'で停車中です。</p>'+btn('close','車で道路に戻る','action gold wide'),'slim');return true
 }
 
 function civicTravel(){if(phFree())prTransitPanel()}
@@ -24580,6 +24748,10 @@ try{
  }
  prScopeOldRestChats(save);
  civicBoot(raw);
+ if(prFormerUpper(raw?.graphics)){
+  // Do not serialize, re-normalize or drop any other fields in this one-time migration.
+  try{prStorage().setItem(storage,JSON.stringify({...raw,graphics:save.graphics}))}catch(_){}
+ }
 }catch(e){persistent=false;save.prCivic=civicStatus(civicFresh(false),{})}
 prHours=save.prHours??15.5;
 const prWorlds={world};
@@ -24604,33 +24776,8 @@ window.PR_RENDER_MODE='cpu';
 // The frame renderer still verifies its own direct WebGL target before using ultra.
 const prCanChooseUltra=()=>!prCalRunning&&save.renderer==='direct'&&window.PR_RENDER_MODE==='direct';
 const prGraphicsScene=()=>!panel||panel==='prPhoto'||panel==='prPlacement';
-window.prUpperSelected=()=>save.graphics==='middle'&&!prCalRunning;
-window.prMiddleActive=()=>window.prUpperSelected()&&prCanChooseUltra();
-const prBlurA11y=matchMedia('(prefers-reduced-motion: reduce)');
-let prBlurLast=null;
-document.addEventListener('visibilitychange',()=>{prBlurLast=null});
-window.prCameraWorldBlur=function(game,cam,W,H,t,low){
- if(!save.motionBlur||game!==g||!window.prMiddleActive?.()||low||panel||document.hidden||prBlurA11y.matches||
-    prPhoto||prPlacement||game.p.lot||game.launch||game.done||game.intro>0||!Number.isFinite(t)||game.p.v<27){
-  prBlurLast=null;return null
- }
- const pitch=cam.grade||0,a=cam.a,f=cam.f;
- const eye=(cam.alt??world.ground(cam.x,cam.z))-pitch*(cam.subjectDepth||0)+cam.eye;
- const now={key:world,game,t,W,H,a,f,x:cam.x,z:cam.z,eye,hor:H-cam.horizon-f*pitch,skew:cam.skew||0,bend:cam.bend||0,inside:cam.inside,
-  view:game.view,rear:game.rear};
- const prior=prBlurLast;prBlurLast=now;
- if(!prior||prior.key!==world||prior.game!==game||prior.W!==W||prior.H!==H||prior.view!==now.view||prior.rear!==now.rear||prior.inside!==now.inside)return null;
- const dt=t-prior.t,x=now.x-prior.x,z=now.z-prior.z,
-  da=Math.atan2(Math.sin(a-prior.a),Math.cos(a-prior.a));
- if(dt<.004||dt>.080||Math.hypot(x,z)>5.5||Math.abs(da)>.12||Math.abs(eye-prior.eye)>.65||
-    Math.abs(now.f/prior.f-1)>.045||Math.abs(now.hor-prior.hor)>H*.042)return null;
- return {gain:Math.min(1.05,.022/dt)*clamp((game.p.v-27)/43,0,1),now:[f,now.hor,eye,Math.cos(a)],
-  prior:[prior.f,prior.hor,prior.eye,Math.sin(a)],travel:[x,z,Math.cos(prior.a),Math.sin(prior.a)],
-  projection:[now.bend,now.skew,prior.skew,prior.bend]}
-}
-window.prV5Active=window.prMiddleActive;
 window.prVisualPreference=key=>save[key]!==false;
-window.prUltra3DActive=()=>window.prMiddleActive()||save.graphics==='ultra'&&prCanChooseUltra()&&prGraphicsScene();
+window.prUltra3DActive=()=>save.graphics==='ultra'&&prCanChooseUltra()&&prGraphicsScene();
 window.prFlatActive=()=>save.graphics==='flat'&&!prCalRunning&&prGraphicsScene();
 const prRenderKey=()=>['r2-gpu-specialized',navigator.userAgent,navigator.hardwareConcurrency||0,
   ...[screen.width,screen.height].sort((a,b)=>a-b),Math.round((window.devicePixelRatio||1)*10),save.drawDistance,
@@ -24655,11 +24802,11 @@ function prRendererStatus(){
 }
 function prRefreshRendererInfo(){
  const e=el('prRendererStatus');if(e)e.textContent='現在：'+prRendererStatus();
- const notice=document.getElementById('prMidUnavailable');
+ const notice=document.getElementById('prUltraUnavailable');
  if(notice){
-  const show=['ultra','middle'].includes(save.graphics)&&!prCanChooseUltra();
+  const show=save.graphics==='ultra'&&!prCanChooseUltra();
   notice.hidden=!show;
-  if(show)notice.firstChild.nodeValue=window.prUpperSelected()?'上位描画にはGPUが必要です。モデルは読み込んでいません。':prRendererError?'GPU利用不可：標準描画に切り替えました':'標準描画で動作中：3DモードにはGPUが必要です';
+  if(show)notice.firstChild.nodeValue=prRendererError?'GPU利用不可：標準描画に切り替えました':'標準描画で動作中：3DモードにはGPUが必要です';
  }
  prRefreshGraphicsInfo()
 }
@@ -24676,7 +24823,7 @@ function prChooseRender(mode){
  else if(mode==='direct'){window.PR_RENDER_MODE='direct';prRendererError=''}
  else{window.PR_RENDER_MODE=prCachedMode()||'cpu';prRendererError=''}
  slow=0;dirty=true;saveNow();
- if(mode==='auto'&&!prCachedMode()&&!window.prUpperSelected?.())setTimeout(()=>{if(save.renderer==='auto'&&!prCachedMode()&&!window.prUpperSelected?.())prCalibration()},0);
+ if(mode==='auto'&&!prCachedMode())setTimeout(()=>{if(save.renderer==='auto'&&!prCachedMode())prCalibration()},0);
 }
 const prMedian=(a,q=.5)=>a.slice().sort((x,y)=>x-y)[Math.floor((a.length-1)*q)];
 async function prCalibration(){
@@ -24755,7 +24902,6 @@ async function prCalibration(){
 }
 function prInitRenderer(){
  if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;prRefreshRendererInfo();return}
- if(window.prUpperSelected?.()){window.PR_RENDER_MODE='cpu';prRefreshRendererInfo();return}
  const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;prRefreshRendererInfo();return}
  prCalibration()
 }
@@ -25199,7 +25345,7 @@ function close(){
  if(panel==='freightBreak')prFreightBreakRun=null;
  civicRestVisit=null;prMailStopSpot();
  if(panel==='camp')prDisposeCampCabin();
- if(g?.parked)exitDriveway(g);
+ if(g?.parked){const stop=prTransitCurrentFacility();if(stop)prTransitDriveway(g,stop,true);else exitDriveway(g);}
  clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';prDisposeShopRoom();staffState=null;staffNext=null;prev=0;dirty=true;
 }
 let stoppedAt=null,previousWorld=world,openingPreview=null;
@@ -25309,7 +25455,12 @@ function syncDuel(){
  if(count)set('duelLaunch',Math.ceil(d.sec));
 }
 function handle(){
+ if(!panel&&!g.parked&&g.prTransitTrip&&prTransitFree()&&prTransitApproach(g,g.prTransitTrip.terminal)){
+  const t=g.prTransitTrip.terminal,d=g.p.left-t.left;
+  if(g.p.v<1&&d>=6&&d<=30){prTransitDriveway(g,t);return}
+ }
  if(!panel&&g.prTransitTrip&&prTransitCheckIn())return;
+ if(!panel&&g.parked&&prTransitCurrentFacility()){prTransitPanel();return;}
  if(g.prFreight&&(prFreightContract(g)&&g.prFreightDock!==g.prFreight.docked||g.time-(g.prFreight.savedAt??0)>=8)&&!g.p.arc&&!g.p.cross){g.prFreight.savedAt=g.time;saveNow()}
  for(const e of g.events){
   radio.play(e.kind);
@@ -26175,22 +26326,20 @@ function applyLayout(){
  prDockDrivePhone();
  dirty=true
 }
-const prGraphicsChoices=[['standard','標準'],['ultra','超ローポリ3D'],['middle','ミドルポリ・高画質'],['flat','平面・低負荷']];
+const prGraphicsChoices=[['standard','標準'],['ultra','超ローポリ3D'],['flat','平面・低負荷']];
 function prRefreshGraphicsInfo(){
  const group=el('prGraphicsChoices');if(!group)return;
- const canUltra=prCanChooseUltra(),blocked=['ultra','middle'].includes(save.graphics)&&!canUltra;
+ const canUltra=prCanChooseUltra(),blocked=save.graphics==='ultra'&&!canUltra;
  for(const button of group.querySelectorAll('button')){
   const choice=button.dataset.act.slice('graphics.'.length);
-  const selected=choice===(blocked&&!window.prUpperSelected()?'standard':save.graphics);
-  button.disabled=['ultra','middle'].includes(choice)&&!canUltra;
+  const selected=choice===(blocked?'standard':save.graphics);
+  button.disabled=choice==='ultra'&&!canUltra;
   button.classList.toggle('sel',selected);
   button.setAttribute('aria-pressed',String(selected));
  }
- const hint=canUltra?(save.graphics==='middle'?'高性能端末向け。車体の映り込み、雨天の路面反射、立体的な建物を描画します。':'平面・低負荷はCPUとGPUのどちらでも使えます。'):save.renderer==='direct'?
+ const hint=canUltra?'平面・低負荷はCPUとGPUのどちらでも使えます。':save.renderer==='direct'?
   'GPUが使えないため、3Dモードは無効です。':'3Dモードは描画設定で「GPU」を選ぶと使えます。';
  set('prGraphicsHint',hint+(blocked?' 3Dの選択は保存されています。':''));
- const fxHint=el('prGfxFxHint');
- if(fxHint)fxHint.textContent=canUltra&&save.graphics==='middle'?'反射は車体と濡れた路面の映り込み。演出エフェクトは雨粒・水しぶき・タイヤ煙・火花・速度線。':'反射は「ミドルポリ・高画質」で適用。演出エフェクトは現在の描画モードで適用。';
 
 }
 let prOptionGroup='controls',prOptionFromPhone=false;
@@ -26228,8 +26377,6 @@ function preferences(){
    '<button data-act="snowTire.'+k+'" class="'+(prValidTire(save.cars[save.n].prTire)===k?'sel':'')+'" '+(g&&g.p.v>.5?'disabled':'')+'>'+n+'</button>').join('')+
    '</div><p class="small">冬用は圧雪・凍結向き。オールテレーンは未舗装向き。深雪や砂地では車の悪路性能も効きます。ゲーム内の挙動です。</p>':'')+
   prRoadLayoutUI()+'</section>'+section('display','描画')+
-  '<div class="rangeLine">モーションブラー<button type="button" class="pill" data-act="motionBlur" role="switch" aria-label="モーションブラー" aria-checked="'+save.motionBlur+'">'+(save.motionBlur?'オン':'オフ')+'</button></div>'+
-  '<p class="small">GPUのミドルポリ・高画質で、走行中の景色だけに適用します。車・ナビ・操作ボタンはそのまま。端末で動きを減らす設定のときは適用されません。</p>'+
   '<h3>描画設定</h3><div class="tabs driveModes">'+tab('renderer.auto','自動',save.renderer==='auto')+tab('renderer.cpu','CPU',save.renderer==='cpu')+tab('renderer.direct','GPU',save.renderer==='direct')+'</div>'+
   '<p class="small" id="prRendererStatus">現在：'+prRendererStatus()+'</p>'+
   '<p class="small">自動は端末の実測に基づいて選択します。GPUは直接描画（読戻しなし）。利用できない場合はCPUに戻ります。</p>'+
@@ -26241,8 +26388,8 @@ function preferences(){
   '<h3 id="prGraphicsTitle">グラフィック</h3><div id="prGraphicsChoices" class="tabs driveModes graphicsModes" role="group" aria-labelledby="prGraphicsTitle" aria-describedby="prGraphicsHint">'+
   prGraphicsChoices.map(([key,title])=>tab('graphics.'+key,title,false)).join('')+
   '</div><p id="prGraphicsHint" class="small"></p>'+
-  '<h3>描画の演出</h3>'+[['prReflections','反射'],['prDecorFx','演出エフェクト']].map(([id,label])=>'<div class="rangeLine prGfxToggle">'+label+'<button type="button" class="pill" role="switch" aria-label="'+label+'" aria-checked="'+save[id]+'" data-act="gfxToggle.'+id+'">'+(save[id]?'オン':'オフ')+'</button></div>').join('')+
-  '<p id="prGfxFxHint" class="small"></p>'+
+  '<h3>描画の演出</h3>'+[['prDecorFx','演出エフェクト']].map(([id,label])=>'<div class="rangeLine prGfxToggle">'+label+'<button type="button" class="pill" role="switch" aria-label="'+label+'" aria-checked="'+save[id]+'" data-act="gfxToggle.'+id+'">'+(save[id]?'オン':'オフ')+'</button></div>').join('')+
+  '<p class="small">演出エフェクトは雨粒・水しぶき・タイヤ煙・火花・速度線などに適用します。</p>'+
   range('drawDistance','モデル読み込み距離')+
   '<p class="small">10〜500%。100%が標準です。道路、建物、車両、人、動植物などの表示距離を調整します。高いほど処理負荷が増えます。</p>'+
   '</section>'+section('camera','視点')+'<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
@@ -29806,19 +29953,12 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    break
   }
   case 'graphics':
-   if(panel==='prefs' &&prGraphicsChoices.some(([id])=>id===b)&&(!['ultra','middle'].includes(b)||prCanChooseUltra())){
+   if(panel==='prefs' &&prGraphicsChoices.some(([id])=>id===b)&&(b!=='ultra'||prCanChooseUltra())){
     save.graphics=b;dirty=true;saveNow();prRefreshRendererInfo()
    }
    break;
-  case 'motionBlur':{
-   if(panel!=='prefs')break;
-   save.motionBlur=!save.motionBlur;prBlurLast=null;dirty=true;saveNow();
-   const blur=overlay.querySelector('[data-act="motionBlur"]');
-   if(blur){blur.textContent=save.motionBlur?'オン':'オフ';blur.setAttribute('aria-checked',String(save.motionBlur));}
-   break;
-  }
   case 'gfxToggle':{
-   if(panel!=='prefs'||!['prReflections','prDecorFx'].includes(b))break;
+   if(panel!=='prefs'||b!=='prDecorFx')break;
    save[b]=!save[b];dirty=true;saveNow();
    const sw=overlay.querySelector('[data-act="gfxToggle.'+b+'"]');
    if(sw){sw.setAttribute('aria-checked',String(save[b]));sw.textContent=save[b]?'オン':'オフ'}
@@ -30241,7 +30381,7 @@ const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL',
 let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
 function showEntry(){
  el('enterSite')._transit=false;
- if(g.mode==='free'&&prTransitFree()&&civicCanTravel(save)){const id=prTransitHere(),stop=['sea','air'].map(k=>prTransitTerminal(world,id,k)).find(prTransitAt);if(stop&&g.p.v<1&&!g.prTransitTrip){const b=el('enterSite');b._site=b._meet=null;b._transit=true;b.hidden=false;b.removeAttribute('aria-disabled');b.firstElementChild.textContent=stop.mode==='sea'?'港':'空港';b.lastElementChild.textContent='行き先を選ぶ';return}}
+ if(g.mode==='free'&&prTransitFree()&&civicCanTravel(save)&&!g.p.lot){const id=prTransitHere(),stop=['sea','air'].map(k=>prTransitTerminal(world,id,k)).find(t=>prTransitApproach(g,t));if(stop){const b=el('enterSite'),near=g.p.lane*prTransitLocalHand(world,stop.site.city)>.35;b._site=b._meet=null;b._transit=stop;b.hidden=false;b.setAttribute('aria-disabled',g.p.v>1||!near?'true':'false');b.firstElementChild.textContent=stop.mode==='sea'?'港':'空港';b.lastElementChild.textContent=!near?'入口側の車線へ':g.p.v>1?'減速して停車':'車両受付へ入る';return}}
  if(g.prFreight&&g.prFreightDock){const b=el('enterSite');b._site=b._meet=null;b.hidden=false;
   b.removeAttribute('aria-disabled');b.firstElementChild.textContent='業務';b.lastElementChild.textContent=prFreightNames(g.prFreight,true)[g.prFreight.stage];return}
  const btn=el('enterSite'),meet=nearbyRace(g),s=entrySite(g);
@@ -30253,7 +30393,7 @@ function showEntry(){
  if(s.prRestArea)btn.setAttribute('aria-disabled',String(!prParkingCanEnter(g,s)));else btn.removeAttribute('aria-disabled')
 }
 function enterNearby(){
- if(!panel&&g?.mode==='free'&&prTransitFree()&&civicCanTravel(save)&&g.p.v<1){const id=prTransitHere(),t=['air','sea'].map(k=>prTransitTerminal(world,id,k)).find(prTransitAt);if(t){prTransitPanel();return}}
+ if(!panel&&g?.mode==='free'&&prTransitFree()&&civicCanTravel(save)&&g.p.v<1){const t=el('enterSite')._transit;if(t&&g.p.lane*prTransitLocalHand(world,t.site.city)>.35&&prTransitApproach(g,t)){prTransitDriveway(g,t);hud(true);dirty=true;return}}
  if(g.prFreight&&g.prFreightDock){if(!panel)prFreightDock();return}
  const meet=nearbyRace(g);if(!panel&&meet&&el('enterSite')._meet===meet){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput();raceVenue(meet);return}
  const s=entrySite(g);
@@ -30476,11 +30616,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.32';
+  document.title='ポケットラリー WORLD 2.11.33';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.32',button=el('worldUpdate');
+   const here='2.11.33',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -30801,7 +30941,7 @@ function frame(now){
   if(g){if(panel!=='freightFilm'&&!prFreightWorldCovered(now))scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
   else if(title){
    const preview=getOpening();
-   if(preview.launch||window.prUpperSelected?.()){
+   if(preview.launch){
     preview.walkIdle=(preview.walkIdle||0)+(titleAt?Math.min(.12,(now-titleAt)/1000):0);
     scene(ctx,W,H,preview,low);
     const portrait=W/H<=1.1,size=portrait?Math.min(W*.82,H*.42):Math.min(W*.356,H*.68);

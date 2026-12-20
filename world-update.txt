@@ -1,5 +1,5 @@
-cRbLMU8v2vZlbP3f0YMBXBRjaq8vJYj2PDpcp9F1e5WYsK22otSWtD7nYEhomJANRShgikFr64MDn1okvZIcmPAbyvTnMPvex/f0jrHFQ4m17D0gU/WPgEowiRWFsgqrcgkhfGEifgHcR6Xz1zCc6NXZSM3yc8+21iDh/pG2p0hz+bTj1vVoC7BoRKAcnoYMTkNUd8YfTLsIJsSHznqsLiYErAlWfTl4jumhBXk4HWTw7Onfj2tGqqJ3iUPwOvM64Vf6vkaG5mJaNJFm6O5bkTe4DwQHXW7smFWNguoDnvAdNYti5MLMNEkebZIjkyCCZlsny3LLLVCDeB1DmXyc8rXfrHg8+cRxEWmUBDmNb2KQWOoHImcXChH/vJxtbzlUcjAY7ojqW81P3BCsI4JaD0wmYz0WSZyXsqxBDPygmpQs6X65yDafFvYyjOK51kkKz8XzZAgvzTUOYfa/A7AiMTKjLv1GqKEki4uXEOErwh3LG5t+97XLUaTG+aQ8CXCd
-WORLD2 2.11.19
+JALv5KCulGuqDCoqbkeFF9MZ2IBExY/nKwon2kOYrZMQSKh035/NIGJCxNyKXazQ2zOcMaydQdolOtzAOGdbY2qI3tRN0DVOj+SNimXIf9xDSevTFiquUBLuJuPhXyxQbG1oZLB0M3pkPtUoVf5F3ybEO7lSMXKWg1US/e9kOOiUsf+gL1egDHyMKM4Bd7cruxx7MNtCb3zGP2X9US3UGbSynrjUrmUMgQGge0ZvkmZ18FP81o9ngjPikqdA9fnussSKgCPb442WV+Goz5O5YvNYSH55l73VW6YCdz1J6mOWAUE45Ou+oWa4IZ6tn/p1Y9P1UImEcvoOnEmUUdbbDMCeNg/mHcz0CRciXcVieWxGeiPK6NqzCrNwxk9kXvqIXbQBuE5qiQmMiT2DikVEDyDreJSW8ZAhBJZ8TlNhyZHReLHE096tCqAIc57HEZKp0EYsZ/KVN4R+MyOjob0ja00p0pwNehOrhMsjDUydRslbNOLpcC5EaZxr88nybQM1
+WORLD2 2.11.20
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -818,11 +818,10 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 #buttons.oneHand,#buttons.oneHand.leftHand{inset-inline:auto 0;width:min(39vw,330px,calc(100% - var(--mapSize) - 8px))}
 #buttons.dragMode.leftHand{inset-inline:calc(var(--mapSize) + 8px) auto;width:max-content}
 #drive:has(.dragMode) #enterSite{left:calc(var(--mapSize) + 8px);right:auto;transform:none;width:min(27vw,184px)}
-#launchCar{position:absolute;left:50%;bottom:calc(var(--mapSize) + 45px);transform:translateX(-50%);z-index:4;min-width:110px;min-height:42px}
-#launchCar[hidden]{display:none}
 #safe.launchTransition #drive button,#safe.launchTransition #topDrive button{pointer-events:none!important}
-#safe.launchReady #topDrive button:not([data-act="pause"]){pointer-events:none}
-#safe.launchReady #drive #gps{pointer-events:none}
+#safe.launchReady #gas .level{opacity:.32}
+#safe.launchReady #drive.prButtonDrive #buttons{display:flex!important}
+#safe.launchReady #drive.prButtonDrive #pedals button:not(#gas){display:none}
 @media(max-aspect-ratio:11/10){
  #drive{--mapSize:clamp(108px,31vw,205px)}
  #buttons:not(.dragMode):not(.oneHand){--key:clamp(42px,16vw,95px)}
@@ -1902,7 +1901,6 @@ body[data-pr-placement] #safe{visibility:hidden}
    <button id="serviceHud" data-act="map"></button>
   </div>
   <button id="gps" data-act="map" aria-label="全体地図とカーナビ"><canvas id="mini" width="320" height="320"></canvas></button>
-  <button id="launchCar" class="action gold" hidden>発車</button>
   <button id="enterSite" hidden><strong>入店</strong><span></span></button>
   <div id="dragMeter" hidden><i></i></div>
   <div id="prTouchSteerViz" hidden aria-hidden="true">
@@ -8986,7 +8984,8 @@ function selectedExit(g){
  return path.length>1?choices(p).find(q=>q.h===path[1]):null
 }
 function startGuidance(g){
- if(g.easyDrag)return;
+ // Planning a route from the startup garage does not engage the throttle.
+ if(g.easyDrag||g.launch?.phase==='ready')return;
  if(g.buttonDrive){
   if(!g.p.lot)g.navGas=!!g.gas&&(g.mode==='free'||!!g.via)&&!!mapTarget(g);
   return
@@ -24507,13 +24506,13 @@ function prPlacementPhysical(now){
 
 let cameraView=0,cameraHold=null;
 function cycleCamera(){
- if(!g||panel||g.launch)return;
+ if(!g||panel||g.launch&&g.launch.phase!=='ready')return;
  g.view=cameraView=(cameraView+1)%cameraNames.length;
  toast(cameraNames[g.view]+' カメラ',720);
  dirty=true;
 }
 function rearView(on){
- if(!g||on&&(panel||g.launch))return;
+ if(!g||on&&(panel||g.launch&&g.launch.phase!=='ready'))return;
  g.rear=on;el('camera').classList.toggle('back',on);dirty=true;
 }
 function stopCamera(){
@@ -24562,7 +24561,7 @@ document.addEventListener('click',e=>{
  }
 },true);
 function clearInput(){
- if(swipe?.button)swipe=null;
+ if(swipe?.button||swipe?.garage)swipe=null;
  clearFeet();
  if(stick)interruptedPointer=stick.id;
  endDrag()
@@ -24732,15 +24731,14 @@ function launchUI(){
  el('safe').classList.toggle('launchReady',!!ready);
  const opacity=turn?ease(l.t/l.duration):1;
  el('drive').style.opacity=el('topDrive').style.opacity=String(opacity);
- visible('launchCar',!!ready);
- if(ready)el('launchCar').textContent='発車';
+ set('prAcceleratorLabel',ready?'発進':'アクセル');
+ if(l)el('gas').setAttribute('aria-label',ready?'発進':'アクセル '+['停止','巡航','全開'][l.gas]);
 }
 function departGarage(){
  if(!g||panel||g.launch?.phase!=='ready')return;
- clearInput();g.launch.phase='merge';if(g.buttonDrive)g.launch.gas=2;g.p.lot.stopped=false;g.go=true;
+ clearInput();g.launch.phase='merge';g.launch.gas=g.buttonDrive?2:1;g.p.lot.stopped=false;g.go=true;
  launchUI();hud(true);radio.enable();radio.play('start');dirty=true
 }
-el('launchCar').onclick=departGarage;
 function start(mode,opening=false,busTrial=false,regularTaxi=false){
  if(!prFreightChanging&&(g?.prFreight||prFreightPending(save.social))){
   if(!g?.prFreight)prFreightResume();
@@ -25732,7 +25730,7 @@ function pause(){
  saveNow();
  if(g.prFreight){prFreightBrief();return}
  if(g.p.lot&&!g.parked){
-  if(g.launch){sheet('pause','一時停止',btn('close','運転に戻る','action gold wide')+btn('home','タイトルへ','action wide')+audioButtons(),'slim');return}
+  if(g.launch){sheet('pause','一時停止',btn('close','運転に戻る','action gold wide')+(g.launch.phase==='ready'?btn('prefs','オプション','action wide'):'')+btn('home','タイトルへ','action wide')+audioButtons(),'slim');return}
   sheet('pause','一時停止','<h3>'+g.p.lot.path.plan.label+'</h3>'+btn('close','運転に戻る','action gold wide')+audioButtons(),'slim');return
  }
  sheet('pause','一時停止','<h3>'+g.title+'　'+areaName(g.p)+'</h3><p>走行距離 '+Math.floor(g.p.dist)+' m　獲得 '+g.earned+' C</p>'+
@@ -25795,7 +25793,7 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city){
  '<button data-act="region.'+i+'" aria-pressed="'+(i===region)+'" style="--color:'+tint+'">'+(i===1||i===5?town:name)+'</button>').join('')+'</div>':'')+
  '<div id="destinations" class="'+kind+'">'+list+'</div>'+
  '<p class="legend">'+(kind==='site'?'沿道の看板が目印。地図の店舗マークでも指定でき、自動走行時は入口で停車します。入店ボタンで敷地に入ります。退店後は元の案内に戻ります。':kind==='drive'?'選んだ地形を通るコースを案内します。':'街と地区を選ぶと、郊外の幹線道路を通って案内します。')+
- (g?.easyDrag?' ドラッグ操舵では経路表示のみです。':free?' 地図タップでも指定できます。停車中は自動発進、手動の右左折を優先します。':' 給油・修理の寄り道中は自動で右左折します。')+'</p>'+
+ (g.launch?.phase==='ready'?' 行き先を指定しても停車したままです。走行画面のタップかアクセルで発進できます。':g.easyDrag?' ドラッグ操舵では経路表示のみです。':free?' 地図タップでも指定できます。停車中は自動発進、手動の右左折を優先します。':' 給油・修理の寄り道中は自動で右左折します。')+'</p>'+
  btn('close','運転に戻る','action gold wide')+
  (free?'<div class="sub">'+btn('shuffle','別の街を生成','pill')+'　新しい街の出発点に戻ります</div>':'')+'</div></div>','mapSheet');
  const map=el('big'),ctx=map.getContext('2d');
@@ -28719,7 +28717,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
  const work=prWorkRecruiting();
  if(!g&&prFreightPending(save.social)&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
  if(g?.prFreight&&['free','home','continue','again','go','busPilot','regularTaxi','regularTaxiDrop','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
- if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
+ if(g?.p.lot&&!g.parked&&g.launch?.phase!=='ready'&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  if(work&&(a==='job'||a==='freight'))ph.workListScroll=overlay.querySelector('.inner').scrollTop;
  switch(a){
@@ -29272,7 +29270,7 @@ function hud(force){
   const q=lot.path.plan,arrival=!lot.path.out;
   set('goal',(q.site.prRestArea?(arrival?'駐車　':'本線へ　'):arrival?'入庫　':'出庫　')+prService(q.site)[0]);
   set('next',lot.action);set('bend',q.label);
-  set('score',lot.stopped?('アクセルで再開'):'構内自動走行');
+  set('score',g.launch?.phase==='ready'?'画面タップでも発進':lot.stopped?'アクセルで再開':'構内自動走行');
   const a=el('arrow'),code=lot.stopped?'stop':lot.sample.back?'down':'up';
   if(a.dataset.code!==code){a.dataset.code=code;a.innerHTML=code==='down'?'R':ico(code)}
   set('speed',Math.round(g.p.v));set('grade',(q.ramp&&lot.sample.y>q.wall?'B1　':'')+Math.round(lot.at.y)+' m');
@@ -29281,7 +29279,6 @@ function hud(force){
   visible('notice',false);
   el('brake').classList.toggle('down',lot.stopped&&!g.launch||g.launch?.phase==='merge'&&lot.stopped);
   for(let i=0;i<pedals.gas.length;i++)pedals.gas[i].classList.toggle('on',(g.launch?.gas||0)>i);
-  if(g.launch)el('gas').setAttribute('aria-label','発車後のアクセル '+['停止','巡航','全開'][g.launch.gas]);
   lastPedal.gas=lastPedal.brake=-1;
   if(force||stamp-mapAt>95){drawMap(el('mini').getContext('2d'),g);mapAt=stamp}
   return
@@ -29409,6 +29406,7 @@ function trigger(key,source){
  if(!g||panel||g.done)return;
  if(g.launch){
   if(g.launch.phase==='turn'||g.launch.phase==='title')return;
+  if(g.launch.phase==='ready'){if(key==='gas')departGarage();return}
   if(key==='gas'){
    g.launch.gas=Math.min(2,g.launch.gas+1);
    if(g.launch.phase==='merge')g.p.lot.stopped=false
@@ -29447,11 +29445,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.19';
+  document.title='ポケットラリー WORLD 2.11.20';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.19',button=el('worldUpdate');
+   const here='2.11.20',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -29503,7 +29501,7 @@ function setup(){
    el('steer').insertAdjacentHTML('beforeend','<button class="'+css+'" aria-label="'+(d==='L'?'左':'右')+label+'" id="'+id+d+'">'+(d==='L'?svg+label:label+svg)+'</button>');
   }
  }
- el('pedals').innerHTML='<button id="gas">'+ico('gas')+'アクセル<div class="level"><b></b><b></b></div></button>'+
+ el('pedals').innerHTML='<button id="gas">'+ico('gas')+'<span id="prAcceleratorLabel">アクセル</span><div class="level"><b></b><b></b></div></button>'+
   '<button id="brake">'+ico('brake')+'ブレーキ</button>'+
   '<button id="hand" aria-label="ハンドブレーキ" title="ハンドブレーキ">'+ico('hand')+'急停止</button>';
  for(const [id,label,color] of [['grip','グリップ','#086878f5'],['braking','制動','#984015f5']]){
@@ -29530,15 +29528,27 @@ function setup(){
 }
 let swipe=null;
 canvas.addEventListener('pointerdown',e=>{
+ if(g?.launch?.phase==='ready'){
+  if(panel||document.hidden||swipe||e.button!==0||!e.isPrimary)return;
+  canvas.setPointerCapture(e.pointerId);
+  swipe={x:e.clientX,y:e.clientY,id:e.pointerId,garage:true,game:g,t:performance.now()};
+  return
+ }
+ if(g?.launch?.phase==='turn')return;
  if(g&&!g.sim&&!save.drag&&!panel&&(!g.buttonDrive||(!swipe&&e.button===0&&e.isPrimary))){canvas.setPointerCapture(e.pointerId);swipe={x:e.clientX,y:e.clientY,id:e.pointerId,button:g.buttonDrive,game:g,t:performance.now()}}
 });
 canvas.addEventListener('pointerup',e=>{
  if(!swipe||swipe.id!==e.pointerId)return;
  const tap=swipe,dx=e.clientX-tap.x,dy=e.clientY-tap.y;swipe=null;
+ if(tap.garage){
+  // A HUD or modal tap must never be interpreted as tapping the world.
+  if(g!==tap.game||panel||document.hidden||Math.hypot(dx,dy)>14||performance.now()-tap.t>650||
+     document.elementFromPoint(e.clientX,e.clientY)!==canvas)return;
+  departGarage();return
+ }
  if(tap.button){
   if(!g?.buttonDrive||g!==tap.game||panel||Math.hypot(dx,dy)>14||performance.now()-tap.t>650)return;
-  if(g.launch?.phase==='ready')departGarage();
-  else if(!g.launch||g.launch.phase==='merge'){radio.enable();buttonDriveToggle(g);handle();dirty=true;hud(true)}
+  if(!g.launch||g.launch.phase==='merge'){radio.enable();buttonDriveToggle(g);handle();dirty=true;hud(true)}
   return
  }
  if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)&&g&&!(g.racing&&racingZone(g.p))){
@@ -29546,7 +29556,7 @@ canvas.addEventListener('pointerup',e=>{
  }
 });
 canvas.addEventListener('pointermove',e=>{
- if(swipe?.button&&swipe.id===e.pointerId&&Math.hypot(e.clientX-swipe.x,e.clientY-swipe.y)>14)swipe=null
+ if((swipe?.button||swipe?.garage)&&swipe.id===e.pointerId&&Math.hypot(e.clientX-swipe.x,e.clientY-swipe.y)>14)swipe=null
 });
 for(const key of ['pointercancel','lostpointercapture'])canvas.addEventListener(key,e=>{if(swipe?.id===e.pointerId)swipe=null});
 const steerDirection={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1};
@@ -29559,7 +29569,7 @@ window.addEventListener('keydown',e=>{
  if(k==='Escape'){if(panel==='catalog'){if(el('phCar'))phBack();else openService();return}if(panel==='phone'&&el('phCar')){phBack();return}if(panel==='phone'&&ph.app!=='home'){prPhone();return}if(panel)runAction('close');else if(g)runAction('pause');return}
  if(panel)return;
  if(!g&&k==='Enter'){e.preventDefault();runAction('free');return}
- if(g?.launch?.phase==='ready'&&k==='Enter'){e.preventDefault();departGarage();return}
+ if(g?.launch?.phase==='ready'&&k==='ArrowUp'){e.preventDefault();trigger('gas',k);return}
  if(!g)return;
  if(g.duel?.phase==='offer'&&(k==='KeyY'||k==='KeyN')){
   e.preventDefault();replyDuel(k==='KeyY');return
@@ -29569,6 +29579,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyV')rearView(true);
  if(k==='KeyM')runAction('map');if(k==='KeyF')runAction('phone');
  if(g.buttonDrive&&bindings[k]){
+  if(g.launch?.phase==='ready'&&k==='Space')return;
   e.preventDefault();
   if(k==='Space'){buttonDriveToggle(g);handle();dirty=true;hud(true)}
   else if(steerDirection[k]&&!el('prLaneKeys').hidden)trigger(steerDirection[k]<0?'laneL':'laneR',k);

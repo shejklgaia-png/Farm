@@ -1,5 +1,5 @@
-MoGD2Zw6fkT+6swtvnWbcSAipi+4QuUguXFDHDuVT1C0WhztM7foZvYg7mB6FEGKf5bxxlYppXeNkpRyWjYcYDJPGpxFUhIxsNXlYnP6RgMsmOi0o64QdfrEojIN9ud0kvQT8F0SJFGDi+xHvd3YtOLEombrJO+6rTKpXwZ+anQURm6pshjfYOBvd5memlbW4+oUFy1BUN3z7srXXptY2HIW2+/zJtNSR54yNU66JGnlQzLFIFKpowRnwPXT89+g79dp/j9wDQ9ATkhcq9Ja5zlHzx6sby2zHhV8Z1+S2jPhk/nHoL3YKlC+FC/TBjSEnv2/lnhBj3tAS2BRI8joorMFVL/VEx2Em8yJVIKYJlpXq6OUb9zCMCNhjIlyPWVgEIElFnLp8W4+1fgGVtdbPlnrrP9bf6xEAbopDPGKZGyAlf09mPmChx5k6acActfEQafCf5p6zavnRtsZBbfW26/IiWrLE6hfSz20pXPqMhU58Wl3PBY82lFwd2wEYN0B
-WORLD2 2.11.6
+SM7dajusBCQO7kBrj4IBwER9s2aGR9ehzc7FnBjmxtSSNGhI63G46qpJgaNWkaAUub+5BXzZvfs5m8m5a3L9kJUDvcFmrbVnZOB4EjyJPleX7aL3qlMBHwja/31SNYvBLtdH3lg60bM4qVKVJG3PDQuvTR0owETflrunwUX6u+2uVs7+bAw8OeDtDqEL+W5gtDDncBqwmP+xKrVE2B3B+fL2iJtrc9rRUz/hSZNLuPhIMEepTC/YzCC0/sNw2rMAT6WUulbGf5rZiET8+1SXFx4cQrWePk7/BFGhGo/qXVxy8y9qJyhIsudrw7oDItUXojkPEhgx5N0FPewtCRV/NsZv4nth4KJzlUy7WSb9sxGxOA9be4KbA/+2g8OY6y8CpWN8wBuroTYAdaPIaowsW+haNF3zcpyYo7Dd3CvefJvVj6ZwllPiXszd59ElR8HRDpdI0tuUPLRyzKVT+cX+lI0tYnmE/iZSb48ckdTLTY7c/lLqiQ5Cj7xF0Ef2Dz6f
+WORLD2 2.11.7
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1771,6 +1771,69 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
  #prFreightFilm .ff-caption,#prFreightFilm .ff-maphead,#prFreightFilm .ff-roadpoints{padding-block:3px}
 }
 </style>
+<style id="prPlacementCSS">
+/* Dedicated placement editor: the live scene stays full-sized behind the controls. */
+#prPlacementOpen{position:absolute;top:calc(var(--pad) + var(--unit) + 5px);left:50%;z-index:5;transform:translateX(-50%);height:42px;gap:5px;padding:0 9px;color:#edf6ff;background:#112234f5;border:1px solid #94a9bd;border-radius:7px;font-size:11px;letter-spacing:.035em;box-shadow:0 2px 6px #05152488}
+#prPlacementOpen:active:not(:disabled){transform:translate(-50%,2px)!important}
+#prPlacementOpen svg{width:17px;height:17px}
+body:has(#overlay:not([hidden])) #prPlacementOpen,body:has(#prCamera) #prPlacementOpen{visibility:hidden}
+body[data-pr-placement] #safe{visibility:hidden}
+#prPlacement{position:absolute;inset:0;z-index:520;display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:start;gap:5px;isolation:isolate;overflow:hidden;color:#eef6f9;padding:max(env(safe-area-inset-top),7px) max(env(safe-area-inset-right),8px) max(env(safe-area-inset-bottom),8px) max(env(safe-area-inset-left),8px);font:650 13px/1.18 var(--font-ui,Arial,sans-serif);pointer-events:auto;touch-action:none}
+#prPlacement *{box-sizing:border-box;min-width:0}
+#prPlacement button{min-height:43px;color:inherit}
+#prPlacement .prPlacementTop,#prPlacement .prPlacementDeck{width:min(100%,495px);background:#101d29f5;border:1px solid #7b9eaf8a;border-radius:10px;box-shadow:0 4px 16px #0b172898}
+#prPlacement .prPlacementTop{padding:6px;display:grid;gap:4px}
+.prPlacementHeading{min-height:43px;display:flex;align-items:center;gap:5px;justify-content:space-between;padding-left:5px}
+.prPlacementHeading h2{margin:0;font-size:15px;letter-spacing:.045em}
+.prPlacementHeading small{display:inline-block;margin-top:4px;color:#abc5d3;font-size:10px;font-weight:650}
+.prPlacementHeading #prPlacementCancel{padding:0 13px;min-width:64px;background:#263a49;border-radius:6px;white-space:nowrap}
+.prPlacementTabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.prPlacementTabs button{padding:0 2px;background:#233848;border-radius:5px;font-size:clamp(10px,2.65vmin,13px);white-space:nowrap}
+.prPlacementTabs button[aria-pressed=true]{color:#0e2932;background:#a7edd8;box-shadow:inset 0 -3px #54a996}
+.prPlacementCenter{place-self:center;display:grid;justify-items:center}
+.prPlacementCenter p{display:none;margin:0;background:#1c2d3b;color:#f5e6d2;border:1px solid #a78872;padding:10px;border-radius:7px;text-align:center;max-width:330px;font-size:13px;line-height:1.5}
+#prPlacement[data-pr-gpu-lost]{background:#17283b}
+#prPlacement[data-pr-gpu-lost] .prPlacementCenter p{display:block}
+#prPlacement[data-pr-gpu-lost] .prPlacementReticle{display:none}
+.prPlacementReticle{display:block;width:24px;height:24px;border-radius:100%;color:#fff9;box-shadow:0 0 0 1px currentColor;pointer-events:none}
+.prPlacementReticle:before,.prPlacementReticle:after{content:'';position:absolute;background:currentColor}
+.prPlacementReticle:before{width:12px;height:1px;transform:translate(6px,11px)}.prPlacementReticle:after{height:12px;width:1px;transform:translate(11px,6px)}
+#prPlacement .prPlacementDeck{padding:6px;align-self:end;display:grid;gap:4px}
+.prPlacementPads{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.prPlacementPad{position:relative;display:grid;grid-template-columns:1fr auto 1fr;min-height:112px;height:clamp(112px,15dvh,135px);border:1px solid #7ea2af7a;border-radius:7px;overflow:hidden;touch-action:none;background:linear-gradient(135deg,#203645,#132433);color:#d0f8f1}
+.prPlacementPad .prPlacementAxisButton{position:absolute;z-index:2;width:43px;font-size:17px;background:#365261;border:1px solid #9bc6ca7d;border-radius:5px}
+.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="l"]{left:2px;top:50%;margin-top:-21.5px}.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="r"]{right:2px;top:50%;margin-top:-21.5px}
+.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="t"]{top:2px;left:50%;margin-left:-21.5px}.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="b"]{bottom:2px;left:50%;margin-left:-21.5px}
+.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="t"],.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="b"]{min-height:38px}
+.prPlacementPad .prPlacementPadInfo{position:absolute;inset:0;display:grid;justify-items:center;align-content:center;pointer-events:none;text-align:center;font-size:11px;color:#f0fffc;gap:2px;font-variant-numeric:tabular-nums}
+.prPlacementPadInfo small{font-size:10px;color:#bcd6df}
+.prPlacementPadInfo output{display:inline-block;min-width:27px}
+.prPlacementFine{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.prPlacementFine div{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:2px;background:#0a182095;border-radius:6px;text-align:center}
+.prPlacementFine button{width:clamp(28px,8.1vmin,44px);background:#334d5a;border-radius:5px;font-size:15px}
+.prPlacementFine span{font-size:10px;white-space:nowrap}
+.prPlacementFine output{display:block;margin-top:3px;color:#ceeee6;font-variant-numeric:tabular-nums;font-size:10px}
+.prPlacementFoot{display:grid;grid-template-columns:1fr 1.4fr;gap:5px}
+.prPlacementFoot button{border-radius:6px;background:#2b4354}
+.prPlacementFoot #prPlacementCommit{color:#142729;background:#a7edd8;font-weight:850;border-bottom:3px solid #51a591;min-height:46px}
+.prPlacementNotes{display:flex;justify-content:space-between;gap:8px;padding:3px 4px;font-size:10px;min-height:18px;align-items:center;color:#b8d1df}
+#prPlacementState{white-space:nowrap;color:#e1efeb}
+#prPlacementStatus{color:#bdebd3;text-align:right}
+#prPlacement [aria-disabled=true]{opacity:.78}
+@media(orientation:landscape) and (max-height:550px){
+ #prPlacement{grid-template-rows:1fr;grid-template-columns:auto 1fr auto;gap:7px}
+ #prPlacement .prPlacementTop{width:clamp(112px,19vw,170px)}
+ #prPlacement .prPlacementDeck{width:clamp(294px,39vw,400px);align-self:end}
+ .prPlacementTabs{grid-template-columns:1fr}
+ #prPlacement .prPlacementTabs button{min-height:33px}
+ .prPlacementHeading{align-items:flex-start;flex-direction:column;padding-left:1px}
+ .prPlacementHeading #prPlacementCancel{width:100%;min-height:41px}
+ .prPlacementFine button{width:31px}
+ .prPlacementPad{min-height:105px;height:105px}
+}
+@media(orientation:landscape) and (max-height:350px){#prPlacement .prPlacementTabs button{min-height:29px}.prPlacementHeading small{display:none}}
+@media(max-width:360px){#prPlacementOpen{width:44px}#prPlacementOpen span{display:none}.prPlacementFine span,.prPlacementFine output{font-size:9px}.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="t"],.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="b"]{min-height:33px}}
+</style>
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -1843,6 +1906,7 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
   <div id="driveRead"><b id="turnValue">直進</b>　<span id="pedalValue">停止</span></div>
   <div id="notice" hidden></div>
  </div>
+ <button type="button" id="prPlacementOpen" data-act="cameraPlacement" aria-label="カメラの正規配置" title="カメラの正規配置 (J)" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 6.5v2m0 7v2m-5.5-5.5h2m7 0h2"/></svg><span>視点調整</span></button>
  <div id="duelBar" hidden>
   <div id="duelRequest">
    <canvas id="duelRearModel" width="96" height="66" aria-hidden="true" hidden></canvas>
@@ -21915,6 +21979,7 @@ function chaseCamera(W,H,g,low){
    cam.lookTarget={x:b.x+x,z:b.z+z}; // cam.focus remains the true car for lighting.
   }
  }
+ window.prCameraPlacementApply?.(cam,b,g,W,H);
  return {cam,look,portrait,high,side,b};
 }
 function carAspect(cam,pos){
@@ -21925,8 +21990,8 @@ function carAspect(cam,pos){
 }
 let motionLayer;
 function cameraRoll(g){
- if(g.rear||!g.tilt||!g.fx.lean)return 0;
- return -g.fx.lean*(g.view===3?.008:g.view===2?.014:.026)*(g.tilt/100)
+ const base=g.rear||!g.tilt||!g.fx.lean?0:-g.fx.lean*(g.view===3?.008:g.view===2?.014:.026)*(g.tilt/100);
+ return base-(window.prCameraPlacementRoll?.(g)||0)*DEG
 }
 let prGpuHealthFrames=0;
 function scene(c,W,H,g,low){
@@ -21947,6 +22012,7 @@ function scene(c,W,H,g,low){
   }catch(e){why=String(e);console.warn('Direct renderer fallback',e)}
   finally{window.PR_DIRECT_TARGET=null;window.PR_DIRECT_ACTOR=false}
   PRGPU.hideDisplay();window.PR_GPU_STATS=null;window.PR_RENDER_MODE='cpu';window.PR_RENDER_FAILURE?.(why);
+  if(window.prCameraPlacementPausedNoGpu?.(g))return;
   c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,W,H);
   // Continue through the original CPU path (including camera roll) in this frame.
 
@@ -23453,7 +23519,7 @@ let prCalRunning=false,prCalAbort=false,prRendererError='',prRendererResize=fals
 window.PR_RENDER_MODE='cpu';
 // The frame renderer still verifies its own direct WebGL target before using ultra.
 const prCanChooseUltra=()=>!prCalRunning&&save.renderer==='direct'&&window.PR_RENDER_MODE==='direct';
-const prGraphicsScene=()=>!panel||panel==='prPhoto';
+const prGraphicsScene=()=>!panel||panel==='prPhoto'||panel==='prPlacement';
 window.prMiddleActive=()=>save.graphics==='middle'&&prCanChooseUltra()&&prGraphicsScene();
 window.prV5Active=window.prMiddleActive;
 window.prUltra3DActive=()=>['ultra','middle'].includes(save.graphics)&&prCanChooseUltra()&&prGraphicsScene();
@@ -23491,6 +23557,7 @@ function prRefreshRendererInfo(){
 }
 window.PR_RENDER_FAILURE=reason=>{
  prRendererError=String(reason||'GPU unavailable');window.PR_RENDER_MODE='cpu';
+ if(prPlacement){prPlacementMarkGpuLoss();dirty=true;prRefreshRendererInfo();return}
  if(save.renderer==='auto')save.renderAuto={key:prRenderKey(),mode:'cpu',reason:'GPU unavailable'};
  if(!prCalRunning){dirty=true;try{saveNow()}catch(e){}prRefreshRendererInfo()}
 };
@@ -23585,6 +23652,233 @@ function prInitRenderer(){
 }
 
 const cameraNames=['追走','斜め後方','俯瞰','広域俯瞰'];
+// Camera preferences are device-local and never written into money, route or career saves.
+const prPlacementKey='farm.pocket-rally.camera-placement.v1';
+const prPlacementNames=[...cameraNames,'後方確認'];
+const prPlacementAxes={
+ yaw:{title:'回り込み',lo:-180,hi:180,step:5,base:0,units:'°'},
+ pitch:{title:'上下角',lo:-50,hi:50,step:3,base:0,units:'°'},
+ x:{title:'左右移動',lo:-28,hi:28,step:.5,base:0,units:' m'},
+ z:{title:'前後移動',lo:-28,hi:28,step:.5,base:0,units:' m'},
+ eye:{title:'高さ',lo:-20,hi:23,step:.25,base:0,units:' m'},
+ roll:{title:'傾き',lo:-50,hi:50,step:2,base:0,units:'°'},
+ zoom:{title:'ズーム',lo:.55,hi:1.84,step:.05,base:1,units:'×'},
+};
+let prPlacement=null;
+function prPlacementValue(k,v){
+ const a=prPlacementAxes[k];
+ return Number(clamp(typeof v==='number'&&Number.isFinite(v)?v:a.base,a.lo,a.hi).toFixed(2))
+}
+function prPlacementNormalize(row){
+ return Object.fromEntries(Object.keys(prPlacementAxes).map(k=>[k,prPlacementValue(k,row?.[k])]))
+}
+function prPlacementNeutral(row){return Object.keys(prPlacementAxes).every(k=>row[k]===prPlacementAxes[k].base)}
+function prPlacementLoad(){
+ const out={};
+ try{
+  const v=JSON.parse(localStorage.getItem(prPlacementKey)||'{}');
+  if(v&&typeof v==='object')
+   prPlacementNames.forEach((_,i)=>{if(!Object.hasOwn(v,i))return;
+    const r=prPlacementNormalize(v[i]);if(!prPlacementNeutral(r))out[i]=r});
+ }catch{}
+ return out
+}
+let prPlacementSaved=prPlacementLoad();
+window.addEventListener('storage',e=>{
+ if(e.key!==null&&e.key!==prPlacementKey)return;
+ prPlacementSaved=prPlacementLoad();
+ if(!prPlacement)dirty=true
+});
+function prPlacementAngle(q){return q.rear?4:q.view|0}
+function prPlacementPose(q){
+ if(prPlacement?.preview===q){const i=prPlacement.which;return prPlacement.drafts.get(i)||prPlacementSaved[i]||null}
+ return q===g&&!panel&&!q.launch&&!(q.meeting&&q.intro>0)?prPlacementSaved[prPlacementAngle(q)]||null:null
+}
+function prPlacementApply(cam,subject,q,W,H){
+ const v=prPlacementPose(q);if(!v||prPlacementNeutral(v))return;
+ const az=cam.a+v.yaw*DEG,C=Math.cos(az),S=Math.sin(az);
+ const sway=Math.sin(v.yaw*DEG),along=Math.cos(v.yaw*DEG),dx=cam.x-subject.x,dz=cam.z-subject.z;
+ const skew=cam.skew||0;
+ // Orbit the car; then truck/dolly along the current camera axes.
+ const u=dx+skew*dz,front=v.z;
+ const z=dz*along-u*sway-v.x*S+front*C,x=u*along+dz*sway+v.x*C+front*S;
+ cam.x=subject.x+x-skew*z;cam.z=subject.z+z;cam.a=az;
+ const subjectDepth=Math.max(1.5,-(x*S+z*C));
+ cam.alt+=(cam.grade||0)*(subjectDepth-cam.subjectDepth);cam.subjectDepth=subjectDepth;
+ cam.f*=v.zoom;
+ cam.eye=Math.max(.34,cam.eye+v.eye);
+ // The same horizon/focal ratio is consumed by the CPU and WebGL projections.
+ cam.horizon=Math.min(H*.86,cam.horizon+cam.f*Math.tan(v.pitch*DEG));
+}
+window.prCameraPlacementApply=prPlacementApply;
+window.prCameraPlacementRoll=q=>prPlacementPose(q)?.roll||0;
+window.prCameraPlacementPausedNoGpu=q=>prPlacement?.preview===q&&prPlacement.gpuLost;
+function prPlacementMarkGpuLoss(){
+ const q=prPlacement;if(!q?.modelOnly||q.gpuLost)return;
+ q.gpuLost=true;prPlacementReleasePad();q.root.dataset.prGpuLost='';
+ q.root.querySelectorAll('button').forEach(b=>{if(b.id!=='prPlacementCancel')b.disabled=true});
+ el('prPlacementCancel').focus({preventScroll:true})
+}
+function prPlacementCurrent(){const q=prPlacement;return q.drafts.get(q.which)||prPlacementNormalize(prPlacementSaved[q.which])}
+function prPlacementOutput(k,v){
+ if(k==='zoom')return v.toFixed(2)+'×';
+ return (v>0?'+':'')+Number(v.toFixed(2))+prPlacementAxes[k].units
+}
+function prPlacementUpdate(newStatus){
+ const q=prPlacement,d=prPlacementCurrent();
+ for(const t of q.root.querySelectorAll('[data-pr-placement-view]'))t.setAttribute('aria-pressed',t.dataset.prPlacementView===String(q.which));
+ for(const o of q.root.querySelectorAll('[data-pr-placement-value]'))o.textContent=prPlacementOutput(o.dataset.prPlacementValue,d[o.dataset.prPlacementValue]);
+ if(newStatus!==undefined)set('prPlacementStatus',newStatus);
+ const was=prPlacementNormalize(prPlacementSaved[q.which]);
+ const changed=Object.keys(prPlacementAxes).some(k=>d[k]!==was[k]);
+ set('prPlacementState',changed?'未保存の調整':prPlacementSaved[q.which]?'端末に保存済み':'初期配置');
+ if(q.preview){q.preview.view=q.which===4?0:q.which;q.preview.rear=q.which===4}
+ dirty=true
+}
+function prPlacementChange(delta,base=prPlacementCurrent()){
+ const next={...base};
+ for(const [k,d] of Object.entries(delta))next[k]=prPlacementValue(k,base[k]+d);
+ prPlacement.drafts.set(prPlacement.which,next);prPlacementUpdate('')
+}
+function prPlacementCommit(){
+ const q=prPlacement,d=prPlacementCurrent(),next=prPlacementLoad(),zero=prPlacementNeutral(d);
+ if(zero)delete next[q.which];else next[q.which]=d;
+ try{
+  localStorage.setItem(prPlacementKey,JSON.stringify(next));
+  prPlacementSaved=next;q.drafts.set(q.which,d);
+  prPlacementUpdate(zero?'初期配置を保存しました':'この視点を保存しました')
+ }catch{prPlacementUpdate('保存できませんでした。調整はまだここにあります')}
+}
+function prPlacementReleasePad(){
+ const q=prPlacement;if(!q)return;
+ const pads=[...q.pointers];q.pointers.clear();
+ for(const [id,{target}] of pads)if(target.hasPointerCapture(id))target.releasePointerCapture(id)
+}
+function prPlacementExit(){
+ const q=prPlacement;if(!q)return;
+ prPlacementReleasePad();prPlacement=null;q.root.remove();
+ el('safe').inert=q.wasInert;delete document.body.dataset.prPlacement;
+ if(panel==='prPlacement')panel='';
+ if(g===q.game){
+  Object.assign(g,q.resume);
+  rearView(false)
+ }
+ prev=0;dirty=true;el('prPlacementOpen').focus({preventScroll:true})
+}
+function prPlacementPress(e){
+ const q=prPlacement;if(!q)return;
+ if(e.code==='Escape'){e.preventDefault();prPlacementExit();return}
+ if(q.gpuLost&&e.code!=='Tab')return;
+ if(e.code==='Tab'){
+  const focus=[...q.root.querySelectorAll('button:not([disabled])')],i=focus.indexOf(document.activeElement);
+  if(i<0||(!e.shiftKey&&i===focus.length-1)||(e.shiftKey&&i===0)){e.preventDefault();focus[e.shiftKey?focus.length-1:0]?.focus()}
+  return
+ }
+ const keys={ArrowLeft:['yaw',-5],ArrowRight:['yaw',5],ArrowUp:['pitch',3],ArrowDown:['pitch',-3],
+  KeyA:['x',-.5],KeyD:['x',.5],KeyW:['z',.5],KeyS:['z',-.5],KeyR:['eye',.25],KeyF:['eye',-.25],
+  KeyQ:['roll',-2],KeyE:['roll',2],Minus:['zoom',-.05],Equal:['zoom',.05]};
+ const k=keys[e.code];
+ if(k){e.preventDefault();prPlacementChange({[k[0]]:k[1]})}
+}
+function prPlacementPads(q){
+ const defs=[['prPlacementTurn','yaw','pitch',2,.48],['prPlacementMove','x','z',.085,.12]];
+ for(const [id,a,b,kx,ky] of defs){
+  const target=el(id);
+  target.addEventListener('pointerdown',e=>{
+   if(e.button!==0||q.pointers.size||prPlacement!==q)return;
+   const capture=e.target.closest('button')||target;
+   if(capture===target)e.preventDefault();capture.setPointerCapture(e.pointerId);
+   q.pointers.set(e.pointerId,{target:capture,area:target,x:e.clientX,y:e.clientY,base:{...prPlacementCurrent()}})
+  });
+  target.addEventListener('pointermove',e=>{
+   const r=q.pointers.get(e.pointerId);
+   if(!r||r.area!==target||Math.hypot(e.clientX-r.x,e.clientY-r.y)<5&&!r.drag)return;
+   r.drag=true;
+   prPlacementChange({[a]:(e.clientX-r.x)*kx,[b]:(r.y-e.clientY)*ky},r.base)
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])
+   target.addEventListener(event,e=>{
+    const r=q.pointers.get(e.pointerId);q.pointers.delete(e.pointerId);
+    if(event==='pointerup'&&r?.drag&&r.target!==target)q.suppressPadClick={target:r.target,until:performance.now()+400}
+   });
+ }
+}
+function prPlacementOpen(){
+ if(!g||panel||prCalRunning||g.done||g.launch||g.intro>0||g.prFreight?.faintActive||prFreightWorldCovered(performance.now()))return;
+ const safe=el('safe'),root=document.createElement('section'),preview={...g,duel:g.duel?{...g.duel}:g.duel},modelOnly=window.prUltra3DActive?.()===true;
+ const open=prPlacementAngle(g);
+ // Clear actual held input handles, but the preview and live frozen game retain
+ // the exact current control/pose values until the player closes this editor.
+ const keys=['go','gas','brake','navGas','sidePulse','rear','steer','override','dragBrake','dragTech','dragUnder','dragOver','padTech','raceKey'];
+ const state=Object.fromEntries(keys.map(k=>[k,g[k]]));
+ panel='prPlacement';clearInput();swipe=null;silence();
+ const resume=Object.fromEntries(keys.map(k=>[k,g[k]]));
+ Object.assign(g,state);
+ const q=prPlacement={game:g,preview,which:open,wasInert:safe.inert,modelOnly,root,drafts:new Map(),pointers:new Map(),padPrev:0,padReady:false};
+ safe.inert=true;document.body.dataset.prPlacement='';
+ root.id='prPlacement';root.setAttribute('role','dialog');root.setAttribute('aria-label','カメラの正規配置');root.setAttribute('aria-modal','true');
+ const make=(k,d,text,side='')=>'<button type="button" '+(side?'class="prPlacementAxisButton" data-pr-pad-side="'+side+'" ':'')+
+  'data-pr-placement-axis="'+k+'" data-pr-delta="'+d+'" aria-label="'+prPlacementAxes[k].title+(d<0?' マイナス':' プラス')+'">'+text+'</button>';
+ const out=k=>'<output data-pr-placement-value="'+k+'"></output>';
+ const pad=(id,caption,h,v)=>'<div class="prPlacementPad" id="'+id+'" role="group" aria-label="'+caption+'">'+
+  '<div class="prPlacementPadInfo">'+caption+'<small>'+out(h)+'　'+out(v)+'</small></div>'+
+  make(h,-prPlacementAxes[h].step,'←','l')+make(h,prPlacementAxes[h].step,'→','r')+
+  make(v,prPlacementAxes[v].step,'↑','t')+make(v,-prPlacementAxes[v].step,'↓','b')+'</div>';
+ const fine=k=>'<div>'+make(k,-prPlacementAxes[k].step,'−')+'<span>'+prPlacementAxes[k].title+out(k)+'</span>'+make(k,prPlacementAxes[k].step,'+')+'</div>';
+ root.innerHTML='<header class="prPlacementTop"><div class="prPlacementHeading"><div><h2>カメラの正規配置</h2><small>時間停止中 · ドラッグで調整</small></div><button id="prPlacementCancel" type="button">戻る</button></div>'+
+  '<nav class="prPlacementTabs" aria-label="視点">'+prPlacementNames.map((name,i)=>'<button type="button" data-pr-placement-view="'+i+'">'+name+'</button>').join('')+'</nav></header>'+
+  '<div class="prPlacementCenter"><i class="prPlacementReticle" aria-hidden="true"></i><p role="alert">GPU描画が停止しました。<br>3Dの配置を確認できないため、未保存の変更は保存せずに戻ってください。</p></div><div class="prPlacementDeck"><div class="prPlacementPads">'+
+  pad('prPlacementMove','位置', 'x','z')+pad('prPlacementTurn','向き','yaw','pitch')+'</div><div class="prPlacementFine">'+['eye','roll','zoom'].map(fine).join('')+'</div>'+
+  '<div class="prPlacementFoot"><button id="prPlacementReset" type="button">この視点を初期化</button><button id="prPlacementCommit" type="button">この視点を保存</button></div>'+
+  '<div class="prPlacementNotes"><span id="prPlacementState"></span><span id="prPlacementStatus" role="status">保存しない調整は戻ると消えます</span></div></div>';
+ document.body.appendChild(root);
+ function activate(button){
+  if(prPlacement!==q||!button||button.disabled)return;
+  if(button.id==='prPlacementCancel'){prPlacementExit();return}
+  if(button.id==='prPlacementCommit'){prPlacementCommit();return}
+  if(button.id==='prPlacementReset'){q.drafts.set(q.which,prPlacementNormalize());prPlacementUpdate('初期状態をプレビュー中');return}
+  if(button.dataset.prPlacementView!==undefined){prPlacementReleasePad();q.which=+button.dataset.prPlacementView;prPlacementUpdate('');return}
+  const k=button.dataset.prPlacementAxis;if(k)prPlacementChange({[k]:+button.dataset.prDelta})
+ }
+ // Native touch buttons must work immediately after a captured pad drag.
+ // Some WebViews suppress the following compatibility click, so process the
+ // actual release and deduplicate the compatibility event if it does arrive.
+ const releases=new Map(), last=new WeakMap();
+ q.root.addEventListener('pointerdown',e=>{
+  const button=e.target.closest('button');
+  if(!button||button.disabled||e.button!==0)return;
+  releases.set(e.pointerId,{button,x:e.clientX,y:e.clientY})
+ });
+ q.root.addEventListener('pointerup',e=>{
+  const r=releases.get(e.pointerId);if(!r)return;releases.delete(e.pointerId);
+  const hit=e.target.closest('button');
+  const moved=Math.hypot(e.clientX-r.x,e.clientY-r.y)>10||q.suppressPadClick?.target===r.button;
+  last.set(r.button,{id:e.pointerId,until:performance.now()+450});
+  if(q.suppressPadClick?.target===r.button)q.suppressPadClick=null;
+  if(!moved&&r.button===hit)activate(r.button)
+ });
+ q.root.addEventListener('pointercancel',e=>releases.delete(e.pointerId));
+ q.root.addEventListener('lostpointercapture',e=>releases.delete(e.pointerId));
+ q.root.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const done=last.get(b);if(done&&done.until>performance.now()&&(e.pointerId===done.id||e.detail>0))return;
+  activate(b)
+ });
+ prPlacementPads(q);prev=0;prPlacementUpdate();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+}
+function prPlacementPhysical(now){
+ const q=prPlacement;
+ const dt=Math.min(.04,(now-(q.padPrev||now))*.001);q.padPrev=now;
+ if(q.gpuLost||document.hidden||!document.hasFocus()||q.pointers.size)return;
+ let pad;try{pad=[...(navigator.getGamepads?.()||[])].find(Boolean)}catch{return}
+ if(!pad)return;
+ const axis=i=>Math.abs(pad.axes[i]||0)>.15?(pad.axes[i]||0):0,press=i=>pad.buttons[i]?.value||0;
+ const f=[axis(0),-axis(1),axis(2),-axis(3),press(7)-press(6),press(5)-press(4)];
+ if(!q.padReady){if(f.every(x=>Math.abs(x)<.15))q.padReady=true;return}
+ if(!dt||Math.max(...f.map(Math.abs))<.15)return;
+ prPlacementChange({x:f[0]*8*dt,z:f[1]*10*dt,yaw:f[2]*100*dt,pitch:f[3]*52*dt,eye:f[4]*3*dt,zoom:f[5]*.72*dt})
+}
+
 let cameraView=0,cameraHold=null;
 function cycleCamera(){
  if(!g||panel||g.launch)return;
@@ -27706,7 +28000,7 @@ overlay.addEventListener('click',e=>{
  }
 });
 
-function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
+function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPlacementExit();return}if(k==='cameraPlacement'){prPlacementOpen();return}if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
  
  const [a,b,c]=k.split('.');
  const work=prWorkRecruiting();
@@ -28234,6 +28528,7 @@ el('enterSite').addEventListener('pointerdown',e=>{
 });
 el('enterSite').onclick=e=>{if(g?.prFreight||!e.detail)enterNearby()};
 function hud(force){
+ visible('prPlacementOpen',!!g&&!panel&&!g.done&&!g.launch&&!(g.intro>0)&&!g.prFreight?.faintActive);
  prSightCameraHud();
  launchUI();showEntry();updateDragMeter();
  const lot=g.p.lot,button=!!g.buttonDrive,transition=!!g.launch&&g.launch.phase!=='merge',busy=g.done||g.count>0||g.intro>0||g.duel?.phase==='count'||g.wait>0||g.parked;
@@ -28415,11 +28710,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.6';
+  document.title='ポケットラリー WORLD 2.11.7';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.6',button=el('worldUpdate');
+   const here='2.11.7',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -28521,6 +28816,7 @@ const steerDirection={ArrowLeft:-1,ArrowRight:1,KeyA:-1,KeyD:1};
 const bindings={Space:'hand',ArrowUp:'gas',ArrowDown:'brake',ArrowLeft:'gripL',ArrowRight:'gripR',KeyQ:'driftL',KeyE:'driftR',KeyA:'laneL',KeyD:'laneR'};
 window.addEventListener('keydown',e=>{
  const k=e.code;
+ if(prPlacement){prPlacementPress(e);return}
  if(e.repeat)return;
  if(panel==='lookup'&&k==='Enter'&&!e.isComposing){e.preventDefault();runAction('load');return}
  if(k==='Escape'){if(panel==='catalog'){if(el('phCar'))phBack();else openService();return}if(panel==='phone'&&el('phCar')){phBack();return}if(panel==='phone'&&ph.app!=='home'){prPhone();return}if(panel)runAction('close');else if(g)runAction('pause');return}
@@ -28531,6 +28827,7 @@ window.addEventListener('keydown',e=>{
  if(g.duel?.phase==='offer'&&(k==='KeyY'||k==='KeyN')){
   e.preventDefault();replyDuel(k==='KeyY');return
  }
+ if(k==='KeyJ'){e.preventDefault();prPlacementOpen();return}
  if(k==='KeyC')cycleCamera();if(k==='KeyP')photoMode();
  if(k==='KeyV')rearView(true);
  if(k==='KeyM')runAction('map');if(k==='KeyF')runAction('phone');
@@ -28548,7 +28845,7 @@ window.addEventListener('keydown',e=>{
  if(g.sim&&(k==='KeyQ'||k==='KeyE'))return;
  if(bindings[k]){e.preventDefault();trigger(bindings[k],k)}
 });
-window.addEventListener('keyup',e=>{if(e.code==='KeyV')rearView(false);if(e.code===steerKey)clearThumb();release(e.code)});
+window.addEventListener('keyup',e=>{if(prPlacement)return;if(e.code==='KeyV')rearView(false);if(e.code===steerKey)clearThumb();release(e.code)});
 function resize(){
  if(g)reel=null;
  // Scale the shared CPU/GPU drawing target only; touch/HUD still use CSS pixels.
@@ -28656,6 +28953,12 @@ function prFreightFatigueUI(dt=0){
 }
 function frame(now){
  if(prCalRunning){requestAnimationFrame(frame);return}
+ if(prPlacement){
+  // No simulation, mail, autosave, fatigue, AI, clocks, or regular input here.
+  prPlacementPhysical(now);
+  if(dirty&&!document.hidden&&!prPlacement.gpuLost){dirty=false;scene(ctx,W,H,prPlacement.preview,low)}
+  requestAnimationFrame(frame);return
+ }
  stamp=now;staffFrame(now);
  const dt=Math.min(.12,Math.max(0,(now-(prev||now))*.001));prev=now;
  prFreightBreakTick(dt);
@@ -28728,12 +29031,14 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 function idle(){
+ if(prPlacement){prPlacementReleasePad();prPlacement.padReady=false;return}
  if(prCalRunning){prCalAbort=true;return}
  clearInput();swipe=null;silence();
  if(g&&!panel)pause();else saveNow();
 }
 // Preserve the drive on rotation, but discard presses tied to old screen coordinates.
 function prResizeGameSurface(){
+ if(prPlacement){prPlacementReleasePad();prPlacement.padReady=false;resize();return}
  if(prCalRunning){prCalAbort=true;prRendererResize=true;return}
  if(g&&!panel){clearInput();swipe=null}
  resize()

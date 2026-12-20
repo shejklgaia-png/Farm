@@ -1,5 +1,5 @@
-aMe55MkNJpvft51PqCT0noSogg5n1pKiIRP5xB/7H3sCNA7MRBnQkL6OVDXJGaCrQZ0yGDCtRGbFoeYR4lz25wYlqL5kLTvl6O20p3X4tkrzpDq4j8slTQh/TzznefD2duJVrhC5kzK/TY26DwwPBvVGieHlAjgz9dWRzCLT7WtQzf3SjrE6FpHt40aou2wcIhaGo5UBPpGQ9HsaTDhp80tsG/wjZil/zLamn0tGwjwcW/f8e8xBvBop7vXj6lBUQeon7Ir7oqSZHKV4jPEW3Arzy6mPp59Keg05WIjo1nVmqe2F7jcp0Ls9fi/Yh3D+vg6tY5/e1lXBcadcDVkkSjAcZrgF+PYFELhHb6J/IMTcXqNRmo/axq2iQ1wC8tb0beObsCiZlfgB94WSXq+/C28wL3JogFiR5+bcBnkWM81RFnatOgLNvRSWpIpzAA0Z1UrNzhug9i9k4Hl86hZQP4ZCUISL82UGb+qGRRIOCykoK+pypAocUaYpU/fPd0s+
-WORLD2 2.11.18
+cRbLMU8v2vZlbP3f0YMBXBRjaq8vJYj2PDpcp9F1e5WYsK22otSWtD7nYEhomJANRShgikFr64MDn1okvZIcmPAbyvTnMPvex/f0jrHFQ4m17D0gU/WPgEowiRWFsgqrcgkhfGEifgHcR6Xz1zCc6NXZSM3yc8+21iDh/pG2p0hz+bTj1vVoC7BoRKAcnoYMTkNUd8YfTLsIJsSHznqsLiYErAlWfTl4jumhBXk4HWTw7Onfj2tGqqJ3iUPwOvM64Vf6vkaG5mJaNJFm6O5bkTe4DwQHXW7smFWNguoDnvAdNYti5MLMNEkebZIjkyCCZlsny3LLLVCDeB1DmXyc8rXfrHg8+cRxEWmUBDmNb2KQWOoHImcXChH/vJxtbzlUcjAY7ojqW81P3BCsI4JaD0wmYz0WSZyXsqxBDPygmpQs6X65yDafFvYyjOK51kkKz8XzZAgvzTUOYfa/A7AiMTKjLv1GqKEki4uXEOErwh3LG5t+97XLUaTG+aQ8CXCd
+WORLD2 2.11.19
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -27148,11 +27148,14 @@ function prMailRead(id){
  saveNow();
  const abroad=r.country||cities[r.city][0]!==cities[0][0];
  const note=abroad&&!prCivicCanTravel(save)?'<br>出走にはパスポートが必要です。':'';
- const available=!r.roadInvite&&prActiveCircuits().some(x=>x.id===id);
+ const course=!r.roadInvite&&prActiveCircuits().find(x=>x.id===id);
  const road=r.roadInvite&&!world.country&&!world.prEventOnly&&raceMeets().some(x=>x.id===id);
  const venue=r.roadInvite?'<br>公道開催です。出走受付は現地で行います。':'';
- const action=road?phBtn('raceInfo.'+id,'GRIDのイベント詳細を見る','phGo'):available?
-  phBtn('app.events','GRIDで開催情報を見る','phGo'):'<small>開催地域の公式イベントからエントリーできます。</small>';
+ // The active course card is the same official entry used by GRID.
+ // Keep the normal vehicle/mode/rank checks and do not enter on reading.
+ const action=road?phBtn('raceInfo.'+id,'GRIDのイベント詳細を見る','phGo'):course?
+  '<details class="prDirFold prRaceMailCourse"><summary>この大会の参加条件・エントリー</summary>'+raceCard(course)+'</details>':
+  '<small>開催地域の公式イベントからエントリーできます。</small>';
  const body='<article class="prRaceLetter">'+prRaceMailHeading('正式招待状','差出人：'+phTxt(prMailOrganizer(r)))+'<div class="prRaceMailCopy"><h3>'+phTxt(r.title)+'</h3><div class="prRaceMailRule">ドライバー '+phTxt(PRrankName[prRaceRequirement(r)])+' 以上の方を、公式競技にご招待します。'+venue+note+'</div>'+action+'</div></article>';
  phShell(body,'レース便','mailBack')
 }
@@ -29444,11 +29447,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.18';
+  document.title='ポケットラリー WORLD 2.11.19';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.18',button=el('worldUpdate');
+   const here='2.11.19',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

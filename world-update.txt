@@ -1,5 +1,5 @@
-JALv5KCulGuqDCoqbkeFF9MZ2IBExY/nKwon2kOYrZMQSKh035/NIGJCxNyKXazQ2zOcMaydQdolOtzAOGdbY2qI3tRN0DVOj+SNimXIf9xDSevTFiquUBLuJuPhXyxQbG1oZLB0M3pkPtUoVf5F3ybEO7lSMXKWg1US/e9kOOiUsf+gL1egDHyMKM4Bd7cruxx7MNtCb3zGP2X9US3UGbSynrjUrmUMgQGge0ZvkmZ18FP81o9ngjPikqdA9fnussSKgCPb442WV+Goz5O5YvNYSH55l73VW6YCdz1J6mOWAUE45Ou+oWa4IZ6tn/p1Y9P1UImEcvoOnEmUUdbbDMCeNg/mHcz0CRciXcVieWxGeiPK6NqzCrNwxk9kXvqIXbQBuE5qiQmMiT2DikVEDyDreJSW8ZAhBJZ8TlNhyZHReLHE096tCqAIc57HEZKp0EYsZ/KVN4R+MyOjob0ja00p0pwNehOrhMsjDUydRslbNOLpcC5EaZxr88nybQM1
-WORLD2 2.11.20
+F49+/u+KLtHSqOtvuGKllsqiYXXRdls1evwYAaOaw/n0GL0SpWvonNZqjgg8HiqCyjKtgK3WBBAuKb8RLTdCvgOmFrmNZUW1qC7wPoswIleN3iTwP/spHnUeOqTT3WI3LX30oHYNALHmWm0PX1HElki+20sKTUbIlmR/SgYptgcDlg/0DnbJWOBVCBmnxJMUJq+nZoOyq7tXnaga/uXaLJSuXAE8C1tTK8nJumzle2bwpxQRQXJuV7WPrB+VHo4hrSlc1VfuuiW+6B+3u/bfTcDruYsIUaw6n2jaWK4hG7vKwfx6DD341zkJ5UlEbTQXPXR/J733CDx7kcFQgpWz6j+CDrN9QF4ccgpB4knqIRMFOTteRhmDiXdYrYz9BWE8bTAsFFSfyys3bloUwXGbEcdRCgawICBVck/4pUUDVb+Qy9/dW6xpd9Ay1LxoYdkQHXX4yN80e6XYbcImqPHQYae5iLLhnTWNNsCxE1HABVbnSgQDX/GPmIoLBb7vnw66
+WORLD2 2.11.21
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -8972,6 +8972,10 @@ function mapTarget(g){if(g.prFreight)return g.via||g.goal;if(g.prBusPilot||g.prR
 function selectedExit(g){
  const p=g.p;
  if(g.prFreight){const path=getPath(g);return path.length>1?choices(p).find(q=>q.h===path[1]):null}
+ if(g.prRoadStage&&!p.arc&&!p.cross&&g.prRaceRoute[g.stage]===p.h){
+  const next=g.prRaceRoute[g.stage+1];
+  return next==null?null:choices(p).find(q=>q.h===next)
+ }
  if(p.queued)return branch(p,p.queued);
  if(!mapTarget(g))return null;
  let path=getPath(g);
@@ -9831,14 +9835,15 @@ function visit(g){
  }
 }
 function collectStar(g){
- if(g.prFreight)return;
+ if(g.prFreight||g.prRoadStage)return;
  const star=world.stars.indexOf(g.p.i);
  if(star>=0&&!(g.stars&(1<<star))){
   g.stars|=1<<star;take(g,g.s.body==='van'?300:150,g.stars===65535?'スター全制覇！':'観光スター！');
  }
 }
 function atGoal(g){
- if(g.goal!==g.p.i||(g.finishRoad!=null&&g.p.h!==g.finishRoad))return false;
+ if(g.goal!==g.p.i||(g.finishRoad!=null&&g.p.h!==g.finishRoad)||
+    g.prRoadStage&&g.prRaceRoute[g.stage]!==g.p.h)return false;
  const t=prKazamiTourState(g);
  if(!t)return true;
  prKazamiAdvance(t,g.p);return t.index===t.legs.length;
@@ -9889,6 +9894,7 @@ function junction(g){
   q=choices(p).find(v=>v.t===preferred&&!prMeetingArmClosed(g,v.h))||choices(p).find(v=>!prMeetingArmClosed(g,v.h))||q;
  }
  passNode(g);
+ if(g.prRoadStage&&g.done)return;
  const t=q.t,limit=bendLimit(s,q);
  const drift=!g.prFreight&&!g.sim&&t&&p.slide&&q.angle>=14,fast=drift&&p.v>=s.lo&&p.v<=s.hi;
  let sway=0;
@@ -10366,7 +10372,87 @@ const countryCircuits={
  ru:{...PRcircuits[2],id:8201,k:0,city:0,country:prCountries.ru,rank:'D',minRank:0,level:0,zone:4,title:'北西部ウインターラリー（架空）',surface:['packed','ice','packed','deepSnow'],scale:1.15,cats:[14,15,16,22,28]},
  za:{...PRcircuits[0],id:8301,k:0,city:0,country:prCountries.za,zone:3,title:'ハイベルト・ラリーレイド（架空）',surface:['gravel','field','sand','gravel'],cats:[14,15,16,22]}
 };
-function prActiveCircuits(){return world.country?[countryCircuits[world.country.id]]:PRcircuits}
+// An invited mixed-surface stage on the unchanged South African road network.
+const prZaHighbeltLong=Object.freeze({
+ id:8302,k:1,title:'ハイベルト横断・ドラケンスバーグ ロングラリー',
+ city:0,zone:3,fromZone:3,toZone:4,country:prCountries.za,rank:'B',minRank:2,level:2,
+ n:6,pay:3400,part:['brake',2],cats:[14,15,16,22],surface:['tarmac','gravel'],
+ who:PRdrivers[1],course:true,prTraverse:true,prPublicStage:true
+});
+const prZaHighbeltLongMemo=new WeakMap();
+function prZaHighbeltLongRoute(m){
+ if(m?.country?.id!=='za'||m.prEventOnly)return null;
+ if(prZaHighbeltLongMemo.has(m))return prZaHighbeltLongMemo.get(m);
+ const valid=w=>w&&!w.road.link&&!w.road.tunnel&&!w.road.tollS&&!w.road.prTaper&&
+  [0,2,3,4,5,6,7,8].includes(w.road.zone)&&(!w.road.prOpen||w.road.prOpen==='gravel');
+ const gravel=w=>w.road.prRoadSurface==='gravel'||w.road.prOpen==='gravel';
+ const length=w=>w.road.length3;
+ const rise=w=>Math.abs((m.nodes[w.to].y||0)-(m.nodes[w.from].y||0));
+ const init=(h,w)=>({h,legs:[h],seen:[w.from,w.to],estimate:length(w),
+  dirt:gravel(w)?length(w):0,loose:+gravel(w),relief:rise(w)});
+ let front=m.ways.flatMap((w,h)=>valid(w)&&w.road.zone===prZaHighbeltLong.fromZone&&
+    w.len-m.nodes[w.from].r-m.nodes[w.to].r>=150?[init(h,w)]:[]);
+ const finals=[];
+ const score=v=>v.loose*310+v.dirt*.17+v.relief*.55+Math.min(7800,v.estimate)*.1
+   -Math.max(0,v.estimate-12000)*.6-(m.ways[v.h].road.zone===5?140:0);
+ for(let i=1;front.length&&i<=21;i++){
+  const next=[],seen=new Map();
+  for(const q of front){
+   const w=m.ways[q.h];
+   if(q.estimate>=8250&&q.estimate<=12600&&w.road.zone===prZaHighbeltLong.toZone&&q.loose>=2&&q.dirt/q.estimate>=.15&&q.legs.length>=9)finals.push(q);
+   if(q.estimate>12600)continue;
+   for(const edge of w.choices){
+    const v=m.ways[edge.h];if(!valid(v)||q.seen.includes(v.to))continue;
+    const ground=length(v),isLoose=gravel(v);
+    next.push({h:edge.h,legs:[...q.legs,edge.h],seen:[...q.seen,v.to],
+      estimate:q.estimate+ground+edge.length,dirt:q.dirt+(isLoose?ground:0),
+      loose:q.loose+isLoose,relief:q.relief+rise(v)});
+   }
+  }
+  front=next.sort((a,b)=>score(b)-score(a)||a.h-b.h).filter(q=>{
+   const key=q.h+':'+q.loose,n=seen.get(key)||0;seen.set(key,n+1);return n<8;
+  }).slice(0,450);
+ }
+ finals.sort((a,b)=>b.loose-a.loose||Math.abs(10000-a.estimate)-Math.abs(10000-b.estimate)||b.relief-a.relief||a.h-b.h);
+ // Validate the real in-game tangent distances before advertising a seed.
+ // The beam above uses raw road lengths for speed, so its estimates alone
+ // could otherwise admit a short course after subtracting the starting grid.
+ const geometry=q=>{
+  const start=q.legs[0],grid=Math.max(80,m.nodes[m.ways[start].from].r+22);
+  let metres=0;
+  for(let i=0;i<q.legs.length;i++){
+   const w=m.ways[q.legs[i]],lo=i?m.nodes[w.from].r:grid,hi=w.len-m.nodes[w.to].r;
+   if(lo>=hi)return null;
+   metres+=(hi-lo)*(w.road.factor||1);
+   const next=q.legs[i+1];if(next!==undefined)metres+=w.choices.find(e=>e.h===next).length;
+  }
+  return metres>=8000&&metres<=12600?{...q,grid,metres}:null;
+ };
+ let best=null;for(const q of finals){best=geometry(q);if(best)break}
+ let result=null;
+ if(best){
+  const start=best.legs[0],end=best.legs.at(-1);
+  const gates=best.legs.map(h=>m.ways[h].to);
+  const surface=best.legs.map(h=>gravel(m.ways[h])?'gravel':'tarmac');
+  const used=new Set(best.legs.map(h=>h&~1)),closedExits=[];
+  for(let i=0;i<gates.length-1;i++){
+   for(const h of m.nodes[gates[i]].arms){
+    if(!used.has(h&~1)&&m.ways[h]?.len>m.nodes[gates[i]].r+9)closedExits.push(h);
+   }
+  }
+  result=Object.freeze({seed:m.seed,h:start,to:m.ways[end].to,grid:best.grid,exactMetres:best.metres,
+   legs:Object.freeze(best.legs),gates:Object.freeze(gates),surfaces:Object.freeze(surface),
+   cutoffExits:Object.freeze([...new Set(closedExits)]),estimatedDistance:best.estimate,
+   gravelMetres:best.dirt,relief:best.relief});
+ }
+ prZaHighbeltLongMemo.set(m,result);
+ return result;
+}
+function prActiveCircuits(){
+ if(!world.country)return PRcircuits;
+ if(world.country.id==='za')return [countryCircuits.za,prZaHighbeltLong];
+ return [countryCircuits[world.country.id]].filter(Boolean)
+}
 function prBuildCircuit(r,seed){
  const rand=randomStream(seed^(r.courseSource??r.id)),nodes=[null],roads=[],ways=[],lights=[];
  const [,, ,ox,oz]=cities[r.city],reach=Math.max(...r.points.map(([x,z])=>Math.hypot(x,z)))*r.scale+900;
@@ -10610,7 +10696,8 @@ function meetingAIStep(g,dt){
      ai.stage++;
      if(ai.stage===g.goals.length){ai.finished=true;ai.finish=g.time;continue}
     }
-    const path=route(p,g.goals[ai.stage]),turn=firstTurn(path),q=branch(p,allowed(p,turn)?turn:defaultTurn(p));
+    const next=g.prRoadStage?choices(p).find(v=>v.h===g.prRaceRoute[ai.stage]):null;
+    const turn=next?.t??firstTurn(route(p,g.goals[ai.stage])),q=next??branch(p,allowed(p,turn)?turn:defaultTurn(p));
     enter(p,q.t);if(p.arc){p.arc.cap=q.angle>=14?bendLimit(s,q)*ai.skill:Infinity;p.v=Math.min(p.v,p.arc.cap);p.arc.s=extra}
    }
   }
@@ -22554,7 +22641,13 @@ function prMeetingCourse(g){
  if(!pts.length)return null;
  const closures=[],closedArms=new Set();
  // Preserve every used physical arm, even where itinerary visits a junction twice.
- if(!g.prRaceRoute?.length){
+ if(g.prRoadStage){
+  for(const h of g.prRoadStage.cutoffExits){
+   const road=world.ways[h],node=world.nodes[road.from],s=Math.min(road.len*.35,node.r+4.5);
+   closedArms.add(h);
+   if(s>node.r+1)closures.push({h,p:roadPoint(h,s),width:road.road.width})
+  }
+ }else if(!g.prRaceRoute?.length){
   const used=new Set(steps.map(x=>x.h&~1));
   for(let i=0;i<steps.length-1;i++){
    const w=world.ways[steps[i].h],node=world.nodes[w.to];
@@ -22653,7 +22746,12 @@ function prRegisteredNavProp(g,actor){
  },0,1.8,6);
 }
 // Engine enforcement contract: call before allowing an outgoing directed way.
-function prMeetingArmClosed(game,h){return !!prMeetingCourse(game)?.closedArms.has(h)}
+function prMeetingArmClosed(game,h){
+ // Existing-road point-to-point course: after crossing a gate, the
+ // backward arm is not a racing exit either. Keep the course itself visible.
+ const p=game?.p;
+ return !!(game?.prRoadStage&&p?.cross&&!game.done&&h===(p.h^1))||!!prMeetingCourse(game)?.closedArms.has(h)
+}
 function prRaceNavStart(g){
  const p=g.p;
  g.prRaceNavStartAt={h:p.h,left:p.left,arc:p.arc?{...p.arc}:null};
@@ -24753,6 +24851,7 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false){
    // getPath will rebuild it on the restored street graph.
    circuitTrip={goal:prev.goal,via:prev.via,finishRoad:prev.finishRoad,destinationName:prev.destinationName,
     navGas:prev.navGas,prTask:prev.prTask,raceNav:prev.raceNav};
+   if(g?.prRoadStage)circuitTrip.prPropertyGoal=prev.prPropertyGoal;
   }
   world=prPriorRaceWorld;previousWorld=world;
   prPriorRaceWorld=prPriorRaceGame=null;g=prev;
@@ -25735,6 +25834,7 @@ function pause(){
  }
  sheet('pause','一時停止','<h3>'+g.title+'　'+areaName(g.p)+'</h3><p>走行距離 '+Math.floor(g.p.dist)+' m　獲得 '+g.earned+' C</p>'+
  btn('close','運転に戻る','action gold wide')+'<div class="grid2">'+btn('phone','スマホ')+btn('jobs','ミッション')+btn('help','運転ガイド')+btn('map','全体地図')+btn('again','リスタート')+btn('home','タイトルへ')+'</div>'+
+ (g.prRoadStage?btn('zaStageLeave','棄権して元の道に戻る','action wide'):'')+
  btn('photo','カメラモード','action wide')+btn('prefs','オプション','action wide')+audioButtons()+'<div class="sub">'+(persistent?'車両・装備・コイン・記録は端末に自動保存':'保存できないため、今回のみ有効です')+'</div>','slim');
 }
 const metresLabel=n=>n>=1000?(n/1000).toFixed(2)+' km':Math.ceil(n)+' m';
@@ -25746,7 +25846,7 @@ function prCompetitionMapPanel(game,chart){
  // Detours were always permitted only where the event can actually enter
  // a driveway. Give the same controls without letting them move the chart.
  const detour=game.via?btn('clear','寄り道を解除','pill'):'';
- const service=game.rolling?'':[4,5].map(i=>{
+ const service=game.rolling||game.prRoadStage?'':[4,5].map(i=>{
   const q=closest(game.p,'site',i);
   return q?btn('site.'+i,(i===4?'修理':'給油')+' '+metresLabel(q.metres),'pill'):''
  }).join('');
@@ -25756,6 +25856,7 @@ function prCompetitionMapPanel(game,chart){
   '<p class="sub">'+phTxt(where)+'</p>'+legend+
   '<p class="sub" id="prMapVehicleService">燃料 '+prTankLabel(game.car)+'　耐久 '+Math.round(game.car.hp)+'%</p>'+
   (service||detour?'<div class="prRaceMapActions">'+service+detour+'</div>':'')+
+  (game.prRoadStage?'<p class="small">この区間は競技中の給油・修理ができません。</p>':'')+
   btn('close','運転に戻る','action gold wide')+'</div>','mapSheet prCompetitionMap');
  const map=el('big');
  prMeetingFullMap(map.getContext('2d'),game);
@@ -27054,11 +27155,19 @@ const prRoadMailCatalog=cities.flatMap((town,city)=>PRraceRanks.flatMap((r,k)=>k
  [{...r,roadInvite:true,k,city,id:city*PRraceRanks.length+k,title:town[1]+' '+r.name}]:[]));
 const prMailKey=r=>(r.roadInvite?'prRoadMail:':'prCircuitMail:')+r.id;
 const prMailCue=r=>prMailKey(r)+':arrival';
-const prCircuitMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits)];
+const prCircuitMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits),prZaHighbeltLong];
 const prMailCourses=()=>[...prCircuitMailCourses(),...prRoadMailCatalog];
 function prMailArchive(){
  // Keep legacy circuit history. Do not manufacture promotion mail for old saves.
- for(const r of prCircuitMailCourses())if(prRaceGate(r,save)&&save.social[prMailKey(r)]!==1)save.social[prMailKey(r)]=2;
+ for(const r of prCircuitMailCourses()){
+  if(!prRaceGate(r,save))continue;
+  const key=prMailKey(r);
+  if(r.prPublicStage&&!save.social[key]){
+   // Already licensed before this event existed: deliver its new official
+   // invitation once rather than mark an unseen invitation as read.
+   save.social[key]=1;save.social[prMailCue(r)]=1
+  }else if(save.social[key]!==1)save.social[key]=2
+ }
  prMailPending=prMailQueued().length>0
 }
 function prMailList(){
@@ -27970,6 +28079,12 @@ function prRaceEntryReason(r){
  if(!prRaceVehicle(r,g.car))out.push('今の車両では参加できません。対応車種に乗り換えてください。');
  if(r.course&&g.mode!=='free')out.push('フリードライブに戻ってから出走できます。');
  if(r.course&&g.p.lot&&!g.parked)out.push('施設内を走行中です。道路に出てから出走できます。');
+ if(r.prPublicStage){
+  if(world.country?.id!==r.country.id)out.push('南アフリカ共和国に到着してからエントリーできます。');
+  else if(!prZaHighbeltLongRoute(world))out.push('この地図では競技区間を確保できません。');
+  if(g.prFreight||prFreightPending(save.social)||g.parked||g.p.lot||g.launch||g.duel||g.p.cross||g.p.arc||g.p.v>.2)
+   out.push('運行や走行中のイベントを終え、道路上で停車してからエントリーできます。')
+ }
  return out;
 }
 function prRaceEnterButton(r,label,blocked){
@@ -27986,11 +28101,17 @@ function raceRewardText(r){
 }
 function raceCard(r,venue=false){
  const reasons=prRaceEntryReason(r),claimed=save.social[eventPrizeKey(r)],need=prRaceRequirement(r);
- const loc=prLocalTown(r.city)+' ・ '+prLocalWard(r.city*9+r.zone);
+ const loc=r.prPublicStage?r.country.districts[r.fromZone]+' → '+r.country.districts[r.toZone]:
+  prLocalTown(r.city)+' ・ '+prLocalWard(r.city*9+r.zone);
+ const roadStage=r.prPublicStage?prZaHighbeltLongRoute(world):null;
+ const details=r.prPublicStage?'<br>舗装と砂利をつなぐ、6台同時発走の片道ラリー。'+
+  (roadStage?(roadStage.exactMetres/1000).toFixed(1)+' km ／ '+roadStage.legs.length+'区間。':'')+
+  '<br>オールテレーンタイヤ推奨。全コースマップと先のカーブ案内を表示。':
+  r.prTraverse?'<br>6台同時発走の片道競技。砂利／土／舗装をつなぐ11区間。手前の距離と向き、連続する次の曲がり方を表示。数字はゲーム独自の難度で、1がきつく6が緩い。':'';
  const cats=r.bike?(r.trail?'トレールバイク':'バイク'):prRaceCategories(r).map(i=>PRcats[i]).join(' ／ ');
  const gate=r.street?'走り屋 Lv.'+need+' 以上':'ドライバー '+PRrankName[need]+' 以上';
  const summary=(r.course?r.n+'台 ／ '+loc:loc+'　'+(r.street?'対戦相手 Lv.'+r.level+' '+r.who[0]:r.n+'台・'+r.rank+'クラス'))+
-   (r.prTraverse?'<br>6台同時発走の片道競技。砂利／土／舗装をつなぐ11区間。手前の距離と向き、連続する次の曲がり方を表示。数字はゲーム独自の難度で、1がきつく6が緩い。':'')+'<br>参加条件：'+gate+'<br>参加車種：'+cats+'<br>'+raceRewardText(r)+(claimed?'<br>初優勝賞 済':'');
+   details+'<br>参加条件：'+gate+'<br>参加車種：'+cats+'<br>'+raceRewardText(r)+(claimed?'<br>初優勝賞 済':'');
  const notice=reasons.length?'<span class="prRaceReason">'+reasons.map(phTxt).join('<br>')+'</span>':'';
  const title=r.course?(prRaceGate(r,save)?'専用コース・運営招待済み':'専用コース・招待待ち'):r.street?'走り屋／開催決定':'公式 RANK '+r.rank+'／開催決定';
  return phCard(phTxt(r.title),summary+notice,r.course||venue?prRaceEnterButton(r,r.course?'エントリーして出走':'出走する',reasons.length):
@@ -28016,10 +28137,17 @@ function navigateRace(r){
 let prPriorRaceWorld=null,prPriorRaceGame=null;
 function launchRace(r,retry=false){
  if(!r||!g||!prCivicCanTravel(save)&&(r.country||cities[r.city][0]!==cities[0][0])||!raceEligible(r,g.car,save)||!retry&&(!r.course&&nearbyRace(g)!==r||r.course&&g.mode!=='free'))return;
+ let publicStage=null;
  if(r.course){
+  if(r.prPublicStage){
+   if(retry?!(g.prRoadStage&&prPriorRaceWorld===world&&(g.done||panel==='pause')):prRaceEntryReason(r).length>0)return;
+   publicStage=prZaHighbeltLongRoute(world);
+   if(!publicStage)return
+  }
   if(!retry){prPriorRaceWorld=world;prPriorRaceGame=g}
-  world=prBuildCircuit(r,(prPriorRaceWorld||world).seed);
-  const h=prCoursePath(world,r)[0];r={...r,h,left:world.ways[h].len-80,s:80};
+  if(!publicStage)world=prBuildCircuit(r,(prPriorRaceWorld||world).seed);
+  const h=publicStage?.h??prCoursePath(world,r)[0],s=publicStage?.grid??80;
+  r={...r,h,left:world.ways[h].len-s,s};
  }
  const old=g;saveNow();close();clearInput();
  const origin=raceGrid(r,0);
@@ -28027,8 +28155,9 @@ function launchRace(r,retry=false){
  g.mode='race';g.worldMusic=prWorldSoundtrack.pick(r);g.title=r.title;g.meeting=r;g.goals=[];g.stage=0;g.clock=0;g.count=0;g.goal=null;
  const sampler=missionSampler(g);
  if(r.course){
-  const path=prCoursePath(world,r);
+  const path=publicStage?.legs??prCoursePath(world,r);
   g.goals=path.map(h=>world.ways[h].to);
+  if(publicStage)g.prRoadStage=publicStage;
   g.prRaceRoute=path;g.prRaceNotes=prCircuitNotes(world,path);g.prLapCourse=!r.prTraverse;
   if(r.prTraverse||r.prPaceChain)g.prRoadbook=prTraverseBook(world,path,r.s);
  }else{
@@ -28855,6 +28984,9 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
   }
   case 'busPilot':if(panel==='brief'&&pending==='taxi'&&prBusPilotEligible())start('taxi',false,true);break;
   case 'continue':start('free');break;
+  case 'zaStageLeave':
+   if(g?.prRoadStage&&!g.done&&panel==='pause')start('free');
+   break;
   case 'again':
    if(g.meeting){launchRace(g.meeting,true);break}
    if(g.rolling){const id=g.duel.car.prid;start('free');inviteRival(id)}
@@ -29445,11 +29577,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.20';
+  document.title='ポケットラリー WORLD 2.11.21';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.20',button=el('worldUpdate');
+   const here='2.11.21',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

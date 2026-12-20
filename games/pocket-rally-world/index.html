@@ -24098,7 +24098,10 @@ window.addEventListener('resize',prMailPositionSpot);
 function prMailShowPending(){
  if(!prMailPending||!g||g.mode!=='free'||panel||document.hidden)return;
  const p=g.p;
- if(g.go||g.gas||g.navGas||g.prTask||g.prFreight||g.meeting||g.duel||g.wait||g.count||g.intro||
+ // Pedal driving leaves go=true even after a driver has completely braked.
+ // Flush an existing arrival at that safe stop, not on a curve or mid-gesture.
+ const brakedToRest=g.brake>0&&p.v<=.01&&!p.arc&&!stick&&!thumb&&!hold&&!swipe&&!raceHold&&!steerKey&&!cameraHold&&!feet.size;
+ if(g.go&&!brakedToRest||g.gas||g.navGas||g.prTask||g.prFreight||g.meeting||g.duel||g.wait||g.count||g.intro||
     g.launch||g.parked||p.lot||p.cross||p.v>.2)return;
  const ready=prMailQueued();
  if(!ready.length){prMailPending=false;return}
@@ -24230,7 +24233,13 @@ function phDirTour(s,city,id,title,desc,actions,tag){
  return phDirCard('prDirTravel',phDirPic(s,city,id,tag+'のイラスト'),title,desc,'',actions)
 }
 function phDirAuction(o){
- return '走行距離 '+Math.round(o.odo/1000).toLocaleString('ja-JP')+' km ・ 耐久 '+Math.round(o.hp)+'%'
+ const stock=prCar(o.prid);
+ // The live lot, its previews and its purchase all use the same part IDs.
+ // Show one noteworthy change from this model, not a generic vehicle claim.
+ const slot=['wing','wheels','engine','stripe'].find(k=>o[k]!==stock[k]&&
+  (k!=='wing'||o.wing!==2)&&(k!=='stripe'||o.stripe!==2))||'engine';
+ const status='走行 '+Math.round(o.odo/1000).toLocaleString('ja-JP')+'km ・ 耐久'+Math.round(o.hp)+'%';
+ return phTxt(status)+'<br>'+phTxt(parts[slot][0]+'：'+gearLabel(o,slot,o[slot]))
 }
 // No off-screen renderer, simulation advance or WebGL context. At most the current eight cards are requested.
 function phDirDraw(){
@@ -24323,7 +24332,7 @@ function phSearch(){
  const c=veh?'<select id="phCat" aria-label="ジャンル">'+options(PRcats.map((n,i)=>[i,n||'全ジャンル']),ph.cat)+'</select>':'';
  const region=shop?'':'<select id="phCity" aria-label="都市">'+options([[-1,'全都市'],...cities.map((q,i)=>[i,q[1]])],ph.limit)+'</select>';
  let hint=a?'車名・取扱店・会場を検索':lod?'ホテル・地区名を検索':nav?'例　ビーチ、ETC、ラスベガス':'車名・メーカー・店名を検索';
- const brand=lod?['STAY JOURNAL','YADO','宿泊料・睡眠時間を比較して、行き先へ。']:nav?['DRIVE FIELD NOTES','よりみち','寄り道先を見つけて案内を開始。']:a?['AUCTION CATALOG','BID GARAGE','走行距離と耐久を比較する出品目録。']:['DEALER DIRECTORY','ガレージ街','店頭の風景と、実際に選べる在庫。'];
+ const brand=lod?['STAY JOURNAL','YADO','宿泊料・睡眠時間を比較して、行き先へ。']:nav?['DRIVE FIELD NOTES','よりみち','寄り道先を見つけて案内を開始。']:a?['AUCTION CATALOG','BID GARAGE','走行距離・耐久・注目装備で比較。']:['DEALER DIRECTORY','ガレージ街','店頭の風景と、実際に選べる在庫。'];
  const appHead='<header class="prDirHead"><em>'+brand[0]+'</em><strong>'+brand[1]+'</strong><small>'+brand[2]+'</small></header>';
  phShell('<section class="prDir" data-directory="'+k+'">'+appHead+top+'<div class="phFilter"><input id="phSearch" type="search" autocomplete="off" placeholder="'+hint+'" aria-label="'+hint+'" value="'+phTxt(ph.term)+'">'+c+region+'</div><div id="phResults"></div></section>',shop?d.name:brand[1],shop?'app.dealers':'home');
  el('phSearch').oninput=e=>{ph.term=e.target.value;ph.page=0;phResults()};
@@ -25124,6 +25133,7 @@ function phWinterAction(i,nav){
  }else phNotice('雪山の対戦には冬用タイヤが必要です。');
 }
 
+const PRkazamiChat=[{"meet":"杉色の布を返す","nav":"上りの引込へ","enter":"シオに上りの一本を申し込む","received":"杉色の布、確かに受け取りました。ツバネさんが預かると、いつも折り目がまっすぐで。……では、上りの話をしましょう。"},{"meet":"橋の目印をヒスイに伝える","nav":"ヒスイが付けた印へ","enter":"ユズと下りで並ぶ","note":"三本のうち、真ん中だけまっすぐ引けなかった。剥がれ方も橋の癖だと思って、丸で囲ってあるよ。","mark":"丸の先が合流側。絵だけで探さなくていい。地図には待ち合わせの地点もつけた。","received":"目印、合ってる。あの色、午後はほとんど黒に見えるんだよね。暗くなる前に一緒に行こ。"},{"nav":"トウマが指定した地点へ","enter":"トウマの誘いを受ける","follow":"札を裏返すと、小さく「帰り」と刻んである。あの人、記録に入れない下りも同じだけ大事にしてるんだよ。"}];
 function phKazamiCards(only=-1){
  if(world.country||!g)return '';
  return PRkazami.map((r,i)=>{
@@ -25132,7 +25142,9 @@ function phKazamiCards(only=-1){
   const win=save.social[prKazamiWin(r)]===1;
   const title=(met||r.route==='direct')?r.rival:r.connector+'からの情報';
   const line=r.route==='tip'&&!met?r.connector_line:win?r.rematch:r.first;
-  const action=!fixedRoute?'':at?phBtn('kazamiRace.'+i,win?'再戦する':met||r.route==='direct'?'対戦を申し込む':'会って話す','phGo'):phBtn('kazamiNav.'+i,'待ち合わせ場所へ','phGo');
+  const story=ph.app==='chat'?PRkazamiChat[i]:null;
+  const enter=win?'再戦する':met||r.route==='direct'?(story?.enter||'対戦を申し込む'):(story?.meet||'会って話す');
+  const action=!fixedRoute?'':at?phBtn('kazamiRace.'+i,enter,'phGo'):phBtn('kazamiNav.'+i,story?.nav||'待ち合わせ場所へ','phGo');
   return phCard(phTxt(title),phTxt(line)+(met||r.route==='direct'?'<br>「'+phTxt(r.challenge)+'」':'')+(fixedRoute?'<br>区間 約'+fixedRoute.metres+' m':'<br>この地図で走れる区間がありません。'),action,'青葉・風見峠')
  }).join('')
 }
@@ -25291,8 +25303,14 @@ function prTalkPhone(){
    view+=reply&&who.choices[reply-1]?balloon(who.choices[reply-1],true)+balloon(who.last[reply-1]):'<nav>'+who.choices.map((s,i)=>prSocBtn('reply.'+i,phTxt(s))).join('')+'</nav>'
   }else{
    const r=who.r;
+   const won=save.social[prKazamiWin(r)]===1,story=who.id==='kazami'+who.i?PRkazamiChat[who.i]:null;
    if(!who.tip&&r.route==='tip')view+='<small>'+phTxt(r.connector)+' からの紹介</small>'+balloon(r.connector_line);
-   if(!who.tip&&save.social[prKazamiWin(r)])view+=balloon(r.first);
+   if(!who.tip&&won)view+=balloon(r.first);
+   if(who.tip&&story?.note){
+    view+='<details class="prDirFold" data-kazami-story="paint-note"><summary>ヒスイの塗り見本を開く</summary>'+balloon(story.note)+balloon(story.mark)+'</details>';
+   }
+   if(!who.tip&&!won&&story?.received&&save.social[prKazamiMeet(r)]===1)view+=balloon(story.received);
+   if(won&&story?.follow)view+='<small>'+phTxt(r.connector)+' ・ 観測小屋から</small>'+balloon(story.follow);
    view+=who.card(who.i);
   }
   view+='</div>'
@@ -26168,11 +26186,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.83';
+  document.title='ポケットラリー WORLD 2.10.84';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.83',button=el('worldUpdate');
+   const here='2.10.84',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

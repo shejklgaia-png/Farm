@@ -1,5 +1,5 @@
-N/hPFTyaASM5TiHpm7su4KVOFIaOiyW73jx3pRx/VlEVcU03ym4vqBgNtQGASy8ceUnlGLUg4CHH8CirFKuWsSur6TxaRDQXWYzYQdfy8fRbB4Wshg/v+BbLpR/OM4U7cHMCn36FSRpzDinRUz6vDsT3qWBT53jPW+xFxhMcglMSBSzETU9S5Y3QiCGr5v+iUfIhL8S5PgAcunNLLcbd5NU+MFaLrdbRNWwDQKkdmMQONY4n8R2kp8x602E1oUpf7nhKKLsuR2hsgIxPu5QuDBMcLhpejqW7DyYCt2PjJ5au+m3gZqLmcJw8C5BvIUMAQBTnqqAn7nETTN2VoNgGxEBx8aBhBj8HuC1CnY82GXHlKYLQ9WJMg440qVArlqpJvQj5PuC5QQ39RPGc8Hp96FzzJKd1RSYMAys8ONq1SPJ1Ad102zS9wOjru/V4bk9gjYLuWPFzNlkx+732GyvP5fhx1IZcqXxxJgGW57Wag27o38SbXYqUO9W2eQIbtFi/
-WORLD2 2.11.24
+etdU5g5hTgMJrUKdOTluYyhEjxhK+O5/dqXNg5cLaFPh5w0wwnRyCveJNb4jYFl66s5TLbz9/r7VNZa51bN+1Qt/Zw2A0iK2lUe+6GWuxdQFQ7kz7Yd9zpcwpgJGeGWCbIM3JbfjdX9pafatMCjzyt6YvXbhVfRJ7qEbExLF2Y5BGO89GxB4z7t4vobjg9PTNDYVxbM7afS7Y6qyDQ9dS6Nc8FX4jFbwjwf4HTC88a+FGUDctEdvb4Duo2ApseRMcsUlFUjsP6NqrsA+Ztr/jJ5TG/tNAY5BhCRAsFGeVL67UgwYasruBSoiooizwV7P8soix3xnCMFTYDJmYvhzWwZAXddCCzEkCxptcTI8s3MSDVZ6FeQHOy1DdqJv7GDAPaUL1o+g7SBpndIe+Tpq0DYsE9Te6a/R3IUsPW9AXjknoreA2UH0mqntC9YMUzq7lgmQX2JUTjAC/VXwLmutufOk6RNrpcmqepfx3GvKmVCDR3lkHs4RQwpyfwwRd8OB
+WORLD2 2.11.25
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7051,12 +7051,37 @@ function streetTime(g){return g.time+(g.lotTime||0)}
 // Free-drive railway uses the same clock for road users and the rendered gate.
 // Races/tasks leave the crossing open, with no change to course timing.
 function prRailEnabled(g){return g.mode==='free'&&!g.meeting&&!g.prTask&&!g.rolling}
+// One additional rural crossing can reuse the existing gates and train on a
+// stable Aoba road. The caller supplies the completed scenery's swept clearance.
+function prPickCountrysideRail(m,blocked){
+ if(m.country||m.prEventOnly)return null;
+ const roads=m.roads.filter(e=>e.city===0&&[3,4].includes(e.zone)&&!e.bridge&&!e.tunnel&&!e.link&&
+   !e.prOpen&&!e.tollS&&!e.prTaper&&!prTrialEdge(e)&&e.kind!=='shore'&&e.run>=67);
+ roads.sort((a,b)=>a.zone-b.zone||b.run-a.run||a.id-b.id);
+ for(const e of roads){
+  const lo=e.lo+24,hi=e.hi-24;
+  const span=hi-lo,n=Math.ceil(span/13);
+  const options=[.52,.31,.71,.17,.84,.06,.94,...Array.from({length:n},(_,i)=>(i+.5)/n)];
+  for(const f of options){
+   const s=lo+span*f;
+   // This is not a site ban: long roads can host a crossing at the far
+   // end, while the actual driveway and resting approach are protected.
+   if(e.site&&Math.abs(e.site.s-s)<(e.site.prRestArea?74:56))continue;
+   const p=roadPoint(e.id,s),w=prHalfWidth(e,s);
+   const start=roadPoint(e.id,s-6),end=roadPoint(e.id,s+6);
+   if(Math.abs(end.y-start.y)>.52||Math.abs(wrap(end.a-start.a))>.18)continue;
+   if(blocked(e,p,w))continue;
+   return {e:e.id,s,p,w,rural:true,runout:8.5}
+  }
+ }
+ return null
+}
 function prRailPhase(spec,time){
  const cycle=34,t=time+(spec.e*1.271%cycle),epoch=Math.floor(t/cycle),phase=t-epoch*cycle;
  return {phase,epoch,sign:epoch%2?1:-1}
 }
 function prRailCycle(g,spec){
- if(!spec||!prRailEnabled(g))return null;
+ if(!spec||!prRailEnabled(g)||spec.rural&&g.prFreight)return null;
  const r=prRailPhase(spec,streetTime(g));
  const checks=g.prRailCheck||(g.prRailCheck={});
  // A driver already between the gates gets priority: never freeze it on
@@ -18288,10 +18313,43 @@ const drawCity = (function () {
     }
    }
   }
-  if(streetRail){
-   const {p,w,s,e}=streetRail,road=world.ways[e].road,limit=w+17;
+  let countrysideRail=null;
+  if(id===0&&!world.country&&!world.prEventOnly){
+   // Check AFTER the old plots and scenery RNG. Buildings, functional
+   // facilities, roads and urban rail stay exactly where they were.
+   const obstacles=new Map(),scatter=[];
+   const removable=o=>['plant','streetFixture','lamp','sign','post'].includes(o.type)&&!o.deck;
+   const vergeAt=(o,p,w)=>{
+    const x=o.x-p.x,z=o.z-p.z,u=x*cos(p.a)-z*sin(p.a),v=x*sin(p.a)+z*cos(p.a);
+    return abs(u)<w+9.0&&abs(v)<3.8
+   };
+   for(const cell of cells)for(const o of cell.stuff)
+    if(removable(o))scatter.push(o);
+    else if(['local','restsign','icon','beacon','plant','lamp','streetFixture'].includes(o.type))insert(obstacles,o);
+   countrysideRail=prPickCountrysideRail(world,(road,p,w)=>{
+    if(streetRail&&distance(p,streetRail.p)<110)return true;
+    for(const side of [-1,1]){
+     for(const d of [w+.92,w+2.8,w+4.8,w+6.8,w+8.5]){
+      const a=at(p,side*d),u=cos(p.a+PI*.5),v=sin(p.a+PI*.5);
+      if(!island.inside(a.x-island.x,a.z-island.z)||Math.abs(world.ground(a.x,a.z)-p.y)>1.85||
+         roadConflict(a,2.2,road.id)||collision(a,1.8,1.55,u,v)||
+         nearAny(clearance,a,o=>distance(o,a)<5)||nearAny(obstacles,a,o=>distance(o,a)<(o.type==='local'?3.3:2.05)))return true
+     }
+    }
+    // Keep the track clear of a few generic verge props only. Do not
+    // consume terrain, re-run the placement RNG or touch buildings.
+    return scatter.reduce((count,o)=>count+ +vergeAt(o,p,w),0)>5
+   });
+   if(countrysideRail){
+    const {p,w}=countrysideRail;
+    for(const cell of cells)cell.stuff=cell.stuff.filter(o=>!removable(o)||!vergeAt(o,p,w))
+   }
+  }
+  for(const rail of [streetRail,countrysideRail]){
+   if(!rail)continue;
+   const {p,w,s,e}=rail,road=world.ways[e].road,limit=w+(rail.runout??17);
    const railway=world.prRailCrossing||(world.prRailCrossing=new Map());
-   railway.set(e,{e,s,p,w,city:id});
+   railway.set(e,{e,s,p,w,city:id,...(rail.rural?{rural:true,runout:rail.runout}:{})});
 
    const roadDeck=(u,a)=>{
     const pos=at(p,u,a);
@@ -18303,7 +18361,8 @@ const drawCity = (function () {
    const paint=batch(p,limit+7);
    const mark=(x,X,z,Z,col,adj=.045)=>paint(2,[roadDeck(x,z),roadDeck(X,z),roadDeck(X,Z),roadDeck(x,Z)],col,128,adj);
    // One low-cost four-strip crossing and two textured ballast entries.
-   // Rails and planks have no physical collision; no crossing light or train is simulated.
+   // Static rail/plank decals do not collide; the shared gate clock controls
+   // the moving train and braking outside the corridor.
    for(let x=-limit;x<limit-.01;x+=4.85){
     const hi=min(limit,x+4.85);
     mark(x,hi,-2.02,2.02,abs((x+hi)/2)<w+.2?'#555961':'#7a766b');
@@ -18312,7 +18371,7 @@ const drawCity = (function () {
    for(const k of [-1,1]){
     const pole=roadDeck(k*(w+1.22),k*2.34);
     put(pole,'streetFixture',4.25,2,{bearing:p.a,city:id});
-    for(let i=0;i<8;i++){const j=k*(w+1.9+i*1.75);mark(j-.12,j+.12,-1.47,1.47,i%2?'#5c5150':'#655b50',.057)}
+    for(let i=0;i<8&&(!rail.rural||w+1.9+i*1.75<limit);i++){const j=k*(w+1.9+i*1.75);mark(j-.12,j+.12,-1.47,1.47,i%2?'#5c5150':'#655b50',.057)}
     for(const q of [-2.9,2.9])mark(k>0?w-.98:-w+.57,k>0?w-.57:-w+.98,q-.15,q+.15,'#f1ddab',.057);
    }
   }
@@ -20464,7 +20523,7 @@ function prV6Architecture(o,dist,gate,img,fog){
    }
    if(!spec)return;
    const {p,w}=spec,A=world.ways[spec.e].road;
-   const phase=cam.rail?.enabled?prRailPhase(spec,cam.rail.time):null;
+   const phase=cam.rail?.enabled&&!(spec.rural&&cam.rail.freight)?prRailPhase(spec,cam.rail.time):null;
    const clock=phase&&cam.rail.cancelled?.[spec.e]!==phase.epoch?phase.phase:-1;
    const q=(x,z,h)=>{
     const a=offset(p,p.a,x,z),dy=roadY(A,spec.s+z);
@@ -20494,7 +20553,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     box(tipX-.24,tipX+.24,foot-.11,foot+.11,1.03,1.21,flag);
    }
    if(clock>4.65&&clock<17.60){
-    const entry=w+24,reach=w+16.15,here=(clock-4.65)/(17.60-4.65);
+    const length=spec.runout??17,entry=w+length+7,reach=w+length-.85,here=(clock-4.65)/(17.60-4.65);
     const center=phase.sign*entry*(1-2*here);
     const colors=['#cf362e','#3665ab','#c4374b','#387566','#e6a325','#705496'];
     for(const [j,d] of [[0,-4.35],[1,4.35]]){
@@ -23622,7 +23681,7 @@ function driveFrame(c,W,H,g,low){
    }
   }else paintPlayer();prLights(c,x,y,w,yaw,pitch,show);
  });
- cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.opening=g.launch&&g.launch.phase!=='merge';cam.lot=p.lot;cam.rail={time:streetTime(g),enabled:prRailEnabled(g),cancelled:g.prRailCheck};cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};
+ cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.opening=g.launch&&g.launch.phase!=='merge';cam.lot=p.lot;cam.rail={time:streetTime(g),enabled:prRailEnabled(g),cancelled:g.prRailCheck,freight:!!g.prFreight};cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};
  cam.weather=prWeatherFrame(cam,roadAt(p));
  if(prWeatherWet(cam.weather)&&!p.lot&&!p.cross&&!p.arc)cam.wetStation=roadAt(p);
  cam.motionBlur=window.prCameraWorldBlur?.(g,cam,W,H,t,low)||null;
@@ -29962,11 +30021,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.24';
+  document.title='ポケットラリー WORLD 2.11.25';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.24',button=el('worldUpdate');
+   const here='2.11.25',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

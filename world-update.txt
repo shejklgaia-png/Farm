@@ -1,5 +1,5 @@
-F49+/u+KLtHSqOtvuGKllsqiYXXRdls1evwYAaOaw/n0GL0SpWvonNZqjgg8HiqCyjKtgK3WBBAuKb8RLTdCvgOmFrmNZUW1qC7wPoswIleN3iTwP/spHnUeOqTT3WI3LX30oHYNALHmWm0PX1HElki+20sKTUbIlmR/SgYptgcDlg/0DnbJWOBVCBmnxJMUJq+nZoOyq7tXnaga/uXaLJSuXAE8C1tTK8nJumzle2bwpxQRQXJuV7WPrB+VHo4hrSlc1VfuuiW+6B+3u/bfTcDruYsIUaw6n2jaWK4hG7vKwfx6DD341zkJ5UlEbTQXPXR/J733CDx7kcFQgpWz6j+CDrN9QF4ccgpB4knqIRMFOTteRhmDiXdYrYz9BWE8bTAsFFSfyys3bloUwXGbEcdRCgawICBVck/4pUUDVb+Qy9/dW6xpd9Ay1LxoYdkQHXX4yN80e6XYbcImqPHQYae5iLLhnTWNNsCxE1HABVbnSgQDX/GPmIoLBb7vnw66
-WORLD2 2.11.21
+Lcv5frnaXmxX19bUR7OLvz/oHZlwims12PD5rO8EP1h97/24CiR6q/uPDSB47Z8s2Ftx8yug4JymQLqQPdZ+lXJPX+H2xUowSewkVtyRFKM982VatrN04QBGBWsL+R9H+jJTJcEa6H0/Vc5e2DjXURMGq5stkKEnYUHWDR+Kg2b/njxeKNyrgjeINcfhTPiCFmHZu8+MpYiYRAzmgy5Np+vCXKYjRYXpuBqyfQqO6i8l3X5wK3HtMN9Tv6sp3LV9k0GntBbTlTRTeClda+uqt8guXZxWtdn7U7PSS5BQgpVEh3hnfrl+/BaHaU58MBnWV3jDV5pfdbuFbATkDlngGcwCf5JGrqW2zgcZMUjiW75F4z7klyNGqlT+qVm+A0IT/gOP5fiw9mNMGBlI5M0iqdWxyjSdLQL1nYjQ+6ZJv5varJypSRcH+TxeV2YGli+R6BSQIfx8RG7lgA/d3/JXb2mO3pOz9ZA+sStXjq0JWspkBsth/zuGoLSmxZC9dGc3
+WORLD2 2.11.22
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1852,6 +1852,15 @@ body[data-pr-placement] #safe{visibility:hidden}
 @media(orientation:landscape) and (max-height:350px){#prPlacement .prPlacementTabs button{min-height:29px}.prPlacementHeading small{display:none}}
 @media(max-width:360px){#prPlacementOpen{width:44px}#prPlacementOpen span{display:none}.prPlacementFine span,.prPlacementFine output{font-size:9px}.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="t"],.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="b"]{min-height:33px}}
 </style>
+<style>
+#prDebugHud{position:fixed;top:calc(max(env(safe-area-inset-top),0px) + 85px);right:max(env(safe-area-inset-right),8px);z-index:5;background:#492f09;color:#ffefbd;border:1px solid #e3b35a;border-radius:8px;font-size:12px}
+#prDebugHud button{min-height:30px;padding:0 7px;white-space:nowrap}
+body:has(#overlay:not([hidden])) #prDebugHud,body:has(#prCamera) #prDebugHud,body[data-pr-placement] #prDebugHud{visibility:hidden}
+.prDebugSheet label{display:block;margin:.58rem 0 .22rem}
+.prDebugSheet select,.prDebugSheet input{width:100%;min-height:43px;border:1px solid #718ca2;border-radius:6px;background:#eef4fb;color:#132436;padding:5px 8px;font:inherit;font-size:14px}
+.prDebugSheet .action{margin-top:.6rem}
+.prDebugWarning{padding:8px;border-left:3px solid #a66d1d;background:#f7e8c9;color:#4b300d}
+</style>
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -1935,12 +1944,17 @@ body[data-pr-placement] #safe{visibility:hidden}
  <div id="toast" hidden></div>
 </div>
 <div id="overlay" role="dialog" aria-modal="true" hidden></div>
+<div id="prDebugHud" hidden><button type="button" data-act="debugMenu" aria-label="デバッグメニューを開く">デバッグ・保存なし</button></div>
 <script>
 if(!Array.prototype.at)Array.prototype.at=function(i){return this[i>=0?i:this.length+i]};
 if(!Array.prototype.flat)Array.prototype.flat=function(n=1){return n<=0?this.slice():this.reduce((a,b)=>a.concat(Array.isArray(b)?b.flat(n-1):b),[])};
 if(!Array.prototype.flatMap)Array.prototype.flatMap=function(f,t){return this.map(f,t).flat()};
 </script><script id="simulation">
 'use strict';
+let prDebugDisk=null;
+const prStorage=()=>prDebugDisk||localStorage;
+const prLocksAvailable=()=>!!prDebugDisk||!!navigator.locks?.request;
+const prLock=(key,run)=>prDebugDisk?Promise.resolve().then(run):navigator.locks.request(key,run);
 let prHours=15.5,prPhoto=null,prLutTime=-1;
 const prPalette=new Uint32Array(32768);
 function prClock(){return prHours}
@@ -7335,7 +7349,7 @@ const prMainStorage=typeof location!=='undefined'&&location.hostname==='pocket-r
 const prLaneOption=prMainStorage+'.road-layout.v1';
 const prSaveGarage=d=>Array.isArray(d?.cars)&&d.cars.length&&Number.isSafeInteger(d.lotSeed)&&d.lotSeed>=0?d.lotSeed:null;
 const prBaseMapKey=id=>prMainStorage+'.base-map.v1.'+id;
-const prMapJSON=key=>{try{return JSON.parse(localStorage.getItem(key)||'null')}catch(_){return null}};
+const prMapJSON=key=>{try{return JSON.parse(prStorage().getItem(key)||'null')}catch(_){return null}};
 function prLegacyOwnedMap(raw,id){
  const journal=prMapJSON(prMainStorage+'.civic.v2.'+id);
  if(journal?.v!==2||!Array.isArray(journal.entries))return null;
@@ -21490,13 +21504,13 @@ const prDriveMix = (() => {
  const tracks=list.filter(t=>packed||t.type==='arr'),byId=new Map(tracks.map(t=>[t.id,t]));
  const key=prMainStorage+'.drive-mix.v1';
  let id=null,paused=false;
- try{const prefs=JSON.parse(localStorage.getItem(key)||'null');
+ try{const prefs=JSON.parse(prStorage().getItem(key)||'null');
   if(prefs?.v===1&&(prefs.id===null||byId.has(prefs.id))){id=prefs.id;paused=prefs.paused===true}
  }catch(_){}
  function set(value,hold=false){
   if(value!==null&&!byId.has(value))return false;
   id=value;paused=!!hold;
-  try{localStorage.setItem(key,JSON.stringify({v:1,id,paused}))}catch(_){}
+  try{prStorage().setItem(key,JSON.stringify({v:1,id,paused}))}catch(_){}
   return true;
  }
  return {tracks,byId,types,packed,set,get id(){return id},get paused(){return paused}};
@@ -23810,7 +23824,7 @@ const CIVIC_TIERS={entry:CIVIC_HOME,standard:CIVIC_NEXT_HOME,upgraded:10500,prem
 const civicKey=id=>storage+'.civic.v2.'+id;
 const civicSlot=prSaveGarage;
 const civicCanTravel=prCivicCanTravel;
-function civicJSON(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){return null}}
+function civicJSON(key){try{return JSON.parse(prStorage().getItem(key)||'null')}catch(e){return null}}
 function civicRead(id){const r=civicJSON(civicKey(id));return r?.v===2&&Array.isArray(r.entries)?r:null}
 const civicFresh=legacy=>({v:2,legacy,entries:[]});
 const civicMarker=t=>'civic:v2:'+t.seq;
@@ -23943,7 +23957,7 @@ function prRememberBaseMap(){
  const k=prBaseMapKey(save.lotSeed);
  // A temporary map, a foreign district and a resumed delivery all change
  // 'world'; only the canonical startup choice may initialize this key.
- try{if(!prSeedValid(prMapJSON(k)))localStorage.setItem(k,JSON.stringify(prUsualWorldSeed))}catch(_){}
+ try{if(!prSeedValid(prMapJSON(k)))prStorage().setItem(k,JSON.stringify(prUsualWorldSeed))}catch(_){}
 }
 function civicSaveNow(){
  const next=civicStateAtDisk();if(!next)return false;
@@ -23952,17 +23966,17 @@ function civicSaveNow(){
  if(prFreightTracked(next.settled.social.prFreightActive))main.prHours=Math.max(Number(main.prHours)||0,Number(next.settled.prHours)||0);
  const k=civicKey(save.lotSeed);
  // Write even the fresh marker so an intervening old tab is not mistaken for legacy.
- if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(civicRecord));
- localStorage.setItem(storage,JSON.stringify(main));
+ if(!prStorage().getItem(k))prStorage().setItem(k,JSON.stringify(civicRecord));
+ prStorage().setItem(storage,JSON.stringify(main));
  civicBound=true;prRememberBaseMap();return true
 }
 async function civicMutate(kind,id){
  if(civicBusy)return;
- if(kind==='arrival'&&!navigator.locks?.request)return;
- if(!navigator.locks?.request)return phNotice('この環境では安全に手続きできません。');
+ if(kind==='arrival'&&!prLocksAvailable())return;
+ if(!prLocksAvailable())return phNotice('この環境では安全に手続きできません。');
  civicBusy=true;let warning='';
  try{
-  await navigator.locks.request(civicKey(save.lotSeed),()=>{
+  await prLock(civicKey(save.lotSeed),()=>{
    const next=civicStateAtDisk();if(!next){warning='セーブが変更されました。開き直してください。';return}
    const state=civicStatus(next.record,next.settled.social),site=civicFacilities().find(x=>x.id===id);
    const locationOK=site&&civicAt(site);
@@ -23990,9 +24004,9 @@ async function civicMutate(kind,id){
    const settled=civicSettle(next.settled,record);
    // Journal first makes an interrupted write safely replayable. A second command
    // sees the same transaction under this lock rather than charging again.
-   localStorage.setItem(civicKey(save.lotSeed),JSON.stringify(record));
+   prStorage().setItem(civicKey(save.lotSeed),JSON.stringify(record));
    const {prCivic,...main}=settled;
-   localStorage.setItem(storage,JSON.stringify(main));
+   prStorage().setItem(storage,JSON.stringify(main));
    civicAdopt(settled,record);civicBound=true;prRememberBaseMap();money();
   });
  }catch(e){warning='保存を完了できませんでした。開き直して手続き状況を確認してください。'}
@@ -24178,11 +24192,11 @@ function civicTravel(){
 }
 
 try{
- const raw=JSON.parse(localStorage.getItem(storage)||'{}');
+ const raw=JSON.parse(prStorage().getItem(storage)||'{}');
  save=profile(raw);
  if(raw){
   let ext=null;
-  try{ext=JSON.parse(localStorage.getItem(prRegionStorage)||'null')}catch(_){}
+  try{ext=JSON.parse(prStorage().getItem(prRegionStorage)||'null')}catch(_){}
   for(const id of ['ru','za']){
    const n=ext?.seeds?.[id];
    if(save.prCountrySeeds[id]===undefined&&Number.isInteger(n)&&n>=0&&n<=4294967295)save.prCountrySeeds[id]=n;
@@ -24399,7 +24413,7 @@ function prPlacementNeutral(row){return Object.keys(prPlacementAxes).every(k=>ro
 function prPlacementLoad(){
  const out={};
  try{
-  const v=JSON.parse(localStorage.getItem(prPlacementKey)||'{}');
+  const v=JSON.parse(prStorage().getItem(prPlacementKey)||'{}');
   if(v&&typeof v==='object')
    prPlacementNames.forEach((_,i)=>{if(!Object.hasOwn(v,i))return;
     const r=prPlacementNormalize(v[i]);if(!prPlacementNeutral(r))out[i]=r});
@@ -24408,7 +24422,7 @@ function prPlacementLoad(){
 }
 let prPlacementSaved=prPlacementLoad();
 window.addEventListener('storage',e=>{
- if(e.key!==null&&e.key!==prPlacementKey)return;
+ if(prDebugDisk||e.key!==null&&e.key!==prPlacementKey)return;
  prPlacementSaved=prPlacementLoad();
  if(!prPlacement)dirty=true
 });
@@ -24467,7 +24481,7 @@ function prPlacementCommit(){
  const q=prPlacement,d=prPlacementCurrent(),next=prPlacementLoad(),zero=prPlacementNeutral(d);
  if(zero)delete next[q.which];else next[q.which]=d;
  try{
-  localStorage.setItem(prPlacementKey,JSON.stringify(next));
+  prStorage().setItem(prPlacementKey,JSON.stringify(next));
   prPlacementSaved=next;q.drafts.set(q.which,d);
   prPlacementUpdate(zero?'初期配置を保存しました':'この視点を保存しました')
  }catch{prPlacementUpdate('保存できませんでした。調整はまだここにあります')}
@@ -24633,7 +24647,7 @@ function saveNow(){
   if(!civicSaveNow()){persistent=false;return}
   const tires=Object.fromEntries(save.cars.filter(o=>o.prTire!==undefined).map(o=>[prTireStorageKey(o),prValidTire(o.prTire)]));
   const ext=JSON.stringify({seeds:save.prCountrySeeds,tires});
-  if(localStorage.getItem(prRegionStorage)!==ext)localStorage.setItem(prRegionStorage,ext);
+  if(prStorage().getItem(prRegionStorage)!==ext)prStorage().setItem(prRegionStorage,ext);
  }catch(e){persistent=false}
  money();nextSave=0;
 }
@@ -24798,6 +24812,7 @@ function sheet(key,name,html,cls=''){
   '<a class="prFarmBack" href="../../index.html">広場へ</a>'+btn('close','×','close')+'</div><div class="inner">'+html+'</div></section>';
  overlay.querySelector('.prFarmBack').addEventListener('click',()=>saveNow());
  money();overlay.hidden=false;prFocusJob(key);prSpeechMount(overlay);
+ if(prDebugDisk&&['result','freightEnd','regularTaxiSettle'].includes(key))overlay.querySelector('.inner')?.insertAdjacentHTML('afterbegin','<p class="prDebugWarning">デバッグ結果：通常セーブには反映されません。</p>'+btn('debugMenu','別のテストを選ぶ','action wide'));
  if(key==='catalog'&&inShop()){
   const head=document.createElement('div');head.className='staffCatalog';
   head.append(shopBackdrop(inShop().type,inShop().city));overlay.querySelector('.inner').prepend(head);staffMount(head,venueRole(),true)
@@ -24946,8 +24961,8 @@ async function prRegularTaxiSettle(game){
    btn('regularTaxiSettle','精算を再試行','action gold wide')+btn('continue','精算せず街へ戻る','action wide'),'slim')
  }
  try{
-  if(!navigator.locks?.request)throw Error('no lock');
-  await navigator.locks.request(civicKey(save.lotSeed),()=>{
+  if(!prLocksAvailable())throw Error('no lock');
+  await prLock(civicKey(save.lotSeed),()=>{
    if(g!==game)return;
    const next=civicStateAtDisk();if(!next)throw Error('slot changed');
    const social=next.settled.social;
@@ -24956,7 +24971,7 @@ async function prRegularTaxiSettle(game){
     social.prTaxiMasagoDone=1;next.settled.cash+=award;
     const {prCivic,...main}=save;
     main.cash=next.settled.cash;main.social=social;
-    localStorage.setItem(storage,JSON.stringify(main));
+    prStorage().setItem(storage,JSON.stringify(main));
    }
    civicAdopt(next.settled,next.record);civicBound=true;
    result.reward=award;game.earned+=award;result.taxiSettled=true;
@@ -25073,10 +25088,10 @@ function prFreightIntlBrief(message='',work=prWorkDetailOpen()){
 }
 async function prFreightIntlTake(){
  if(panel!=='freightIntl'||prFreightThroughBusy||!prFreightIntlEligible()||!save.social.prFreightThroughPaid||save.social.prFreightIntlPaid||save.social.prFreightActive)return;
- if(!navigator.locks?.request){prFreightIntlBrief('安全な保存が使えません。アプリを開き直してください。');return}
+ if(!prLocksAvailable()){prFreightIntlBrief('安全な保存が使えません。アプリを開き直してください。');return}
  const quote=prFreightIntlRoutes(g.p),jobGame=g; if(!quote)return;
  prFreightThroughBusy=true;
- try{await navigator.locks.request(civicKey(save.lotSeed),()=>{
+ try{await prLock(civicKey(save.lotSeed),()=>{
   const raw=civicJSON(storage),s=raw?.social;
   if(panel!=='freightIntl'||g!==jobGame||!prFreightIntlEligible())return;
   if(civicSlot(raw)!==save.lotSeed||!s?.prFreightThroughPaid||s.prFreightIntlPaid||s.prFreightActive||
@@ -25130,14 +25145,14 @@ function prFreightThroughBrief(message='',work=prWorkDetailOpen()){
 }
 async function prFreightThroughTake(){
  if(panel!=='freightThrough'||prFreightThroughBusy||!save.social.prFreightFirstPaid||save.social.prFreightThroughPaid||save.social.prFreightActive||!prFreightQuote||!prFreightThroughEligible())return;
- if(!navigator.locks?.request){prFreightThroughBrief('安全な保存が使えません。アプリを開き直してください。');return}
+ if(!prLocksAvailable()){prFreightThroughBrief('安全な保存が使えません。アプリを開き直してください。');return}
  if(!g)start('free');
  if(!g||!prFreightThroughEligible())return;
  const quote=prFreightThroughRoutes(g.p),jobGame=g;
  if(!quote){prFreightThroughBrief('道路上に戻ってから契約してください。');return}
  prFreightThroughBusy=true;
  try{
-  await navigator.locks.request(civicKey(save.lotSeed),()=>{
+  await prLock(civicKey(save.lotSeed),()=>{
    const raw=civicJSON(storage),s=raw?.social;
    if(g!==jobGame||!prFreightThroughEligible())return;
    if(civicSlot(raw)!==save.lotSeed||!s?.prFreightFirstPaid||s.prFreightThroughPaid||s.prFreightActive){
@@ -25222,9 +25237,9 @@ function prFreightBreak(start){
 async function prFreightSleepConfirm(){
  const visit=prFreightRestHere(),j=visit?.j,hour=prFreightFatigueSleep(j,visit?.ctx!=='receiving');
  if(!j||!hour||prFreightSleepBusy)return;
- if(!navigator.locks?.request){prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx,'安全に保存できる環境で再試行してください。');return}
+ if(!prLocksAvailable()){prFreightRestSheet(visit.ctx==='receiving'?null:visit.ctx,'安全に保存できる環境で再試行してください。');return}
  prFreightSleepBusy=true;
- try{await navigator.locks.request(civicKey(save.lotSeed),()=>{
+ try{await prLock(civicKey(save.lotSeed),()=>{
   if(prFreightRestHere()!==visit)return;
   const raw=civicJSON(storage),live=raw?.social?.prFreightActive;
   if(civicSlot(raw)!==save.lotSeed||live?.v!==j.v||live.serial!==j.serial||live.stage!==j.stage)return;
@@ -25464,9 +25479,9 @@ let prFreightSettling=false;
 async function prFreightLeave(success){
  if(prFreightSettling)return;
  if(!success&&!prFreightContract(g)){prFreightSettle(false);return}
- if(!navigator.locks?.request){prFreightBrief();overlay.querySelector('.inner').insertAdjacentHTML('afterbegin','<p>安全な精算に必要な保存機能が利用できません。再起動して返庫してください。</p>');return}
+ if(!prLocksAvailable()){prFreightBrief();overlay.querySelector('.inner').insertAdjacentHTML('afterbegin','<p>安全な精算に必要な保存機能が利用できません。再起動して返庫してください。</p>');return}
  prFreightSettling=true;
- try{await navigator.locks.request(civicKey(save.lotSeed),()=>prFreightSettle(success))}
+ try{await prLock(civicKey(save.lotSeed),()=>prFreightSettle(success))}
  finally{prFreightSettling=false}
 }
 function prFreightWrite(transaction){
@@ -25474,7 +25489,7 @@ function prFreightWrite(transaction){
  // One atomic wallet snapshot commits the durable balance and receipt.
  const {prCivic,...main}=save;main.cash=next.settled.cash;main.social=next.settled.social;
  if(prFreightTracked(next.settled.social.prFreightActive))main.prHours=Math.max(Number(main.prHours)||0,Number(next.settled.prHours)||0);
- localStorage.setItem(storage,JSON.stringify(main));
+ prStorage().setItem(storage,JSON.stringify(main));
  civicAdopt(next.settled,next.record);civicBound=true;
 }
 function prFreightSettle(success){
@@ -25652,6 +25667,7 @@ function preferences(){
   '<p class="small">カーブの内側へ視点を横にずらす量です。0%で横移動なし、100%が標準です。カメラの向きや傾き、車の動きは変わりません。</p>'+
   '</section>'+section('battle','バトル')+'<h3>路上バトル</h3>'+range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p></section>'+
+  (!g&&!prDebugDisk?btn('debugEnter','デバッグモードを開く','action wide'):'')+
   btn('close',g?'運転に戻る':'決定','action gold wide'),'slim tuning');
  const pref=overlay.querySelector('.tuning'),inner=pref.querySelector('.inner');
  inner.insertAdjacentHTML('beforebegin','<nav class="prOptionNav" aria-label="オプションの項目">'+prOptionLabels.map(([key,label])=>'<button type="button" data-pr-opt="'+key+'">'+label+'</button>').join('')+'</nav>');
@@ -28840,9 +28856,233 @@ overlay.addEventListener('click',e=>{
  }
 });
 
+// Test sessions are intentionally not serialized. Reload discards the whole scratch session.
+const prDebugGroups=[['course','専用コース'],['official','公道公式レース'],['street','走り屋の集会'],['fixed','地区の固定ライバル'],['rolling','路上バトル'],['delivery','配送・しごと'],['mission','その他のミッション']];
+const prDebugWorld=()=>prWorlds.world;
+function prDebugCatalog(){
+ const rows=[],push=x=>rows.push(x);
+ for(const r of prCircuitMailCourses().flat(Infinity))if(r?.course)push({key:'course:'+r.id,title:r.title,group:'course',country:r.country?.id||'world',city:r.city,r});
+ for(const r of raceMeets(prDebugWorld()))push({key:'road:'+r.id,title:r.title,group:r.street?'street':'official',country:'world',city:r.city,r});
+ const fixed=(set,records,country,city,atlas=null)=>records.forEach((r,i)=>push({key:'fixed:'+set+':'+i,title:(atlas?atlas.district:r.district||({winter:'北方の雪山',za:'ドラケンスバーグ山麓',kazami:'風見峠'})[set]||'地区')+'・'+r.rival,group:'fixed',set,country,city,atlas,i,r}));
+ fixed('kazami',PRkazami,'world',0);fixed('lib',PRlib,'world',1);fixed('show',PRshow,'world',1);
+ fixed('winter',PRwinter,'ru',0);fixed('za',PRza,'za',0);PRatlas.forEach((a,i)=>fixed('atlas'+i,a.rows,a.country||'world',a.city,a));
+ cities.forEach((a,i)=>push({key:'rolling:world:'+i,title:a[1]+'・路上で挑まれる',group:'rolling',country:'world',city:i}));
+ for(const [k,c] of Object.entries(prCountries))push({key:'rolling:'+k,title:c.name+'・路上で挑まれる',group:'rolling',country:k,city:0});
+ for(const [k,v] of Object.entries(jobs))if(k!=='free')push({key:'job:'+k,title:v[0],group:k==='delivery'?'delivery':'mission',country:'world',city:0,job:k});
+ push({key:'job:bus',title:prBusPilotTitle,group:'mission',country:'world',city:0,job:'taxi',bus:true});
+ push({key:'job:regular',title:prRegularTaxiTitle,group:'mission',country:'world',city:0,job:'taxi',taxi:true});
+ [1,2,3].forEach((v)=>push({key:'freight:'+v,title:['地区内正規便：最後の部品','国内正規便：'+prFreightThrough,'国際正規便：'+prFreightIntl][v-1],group:'delivery',country:'world',city:v===3?3:0,freight:v}));
+ const ground=prDebugWorld();
+ const ridge=prKazamiTourRoutes(ground);
+ if(ridge)for(const [i,name] of ['樹海側から','展望道側から'].entries())
+  push({key:'ridge:'+i,title:'風見峠のつづら折り・'+name,group:'mission',country:'world',city:0,ridge:i,legs:i?ridge.reverse:ridge.forward});
+ cities.forEach((c,i)=>{if(ground.excursions?.some(v=>v.city===i))push({key:'meet:'+i,title:c[1]+'・愛車集合',group:'mission',country:'world',city:i,meet:true})});
+ for(const [country,map] of Object.entries(prWorlds)){
+  if(!map||country==='world'&&map!==ground)continue;
+  for(const v of map.excursions||[])push({key:'tour:'+country+':'+map.excursions.indexOf(v),title:v.name,group:'mission',country,city:v.city,tour:v});
+ }
+ const errands=['鍵のお届け','落とし物を交番へ','予備タイヤの配達'];
+ for(const [country,city,label] of [...cities.map((c,i)=>['world',i,c[1]]),...Object.entries(prCountries).map(([k,c])=>[k,0,c.name])])
+  errands.forEach((name,i)=>push({key:'errand:'+country+':'+city+':'+i,title:label+'・'+name,group:'delivery',country,city,errand:i}));
+ return rows
+}
+const prDebugMakes=new Map();
+function prDebugCar(data,row){
+ const o=data.kind==='fleet'?defaults(data.id):prCar(data.id);
+ if(row.set==='winter'||row.atlas?.country==='ru')o.prTire='winter';
+ if(row.set==='za'&&row.i===2||row.atlas?.key==='veld'&&row.i===2)o.prTire='allterrain';
+ return o
+}
+function prDebugVehicleOK(row,o){
+ if(!o)return false;
+ if(row.freight)return o.prid===prFreightLoanCatalog(row.freight)?.id;
+ if(row.r&&['course','official','street'].includes(row.group))return prRaceVehicle(row.r,o);
+ if(row.bus)return tune(o).body==='bus';
+ if(row.taxi)return tune(o).body!=='bus';
+ if(row.atlas)return prAtlasGear(o,row.atlas,row.i);
+ if(row.set==='winter')return prWinterTyres(o);
+ if(row.set==='za')return prZaTyres(o,row.i);
+ return true
+}
+function prDebugVehicles(row){
+ const id=row.freight?'freight:'+row.freight:row.r&&['course','official','street'].includes(row.group)?
+  'race:'+(row.r.bike?(row.r.trail?'trail':'bike'):prRaceCategories(row.r).join(',')):
+  row.bus?'bus':row.taxi?'taxi':row.set==='winter'||row.atlas?.country==='ru'?'winter':
+  (row.set==='za'||row.atlas?.key==='veld')&&row.i===2?'allterrain':'open';
+ if(prDebugMakes.has(id))return prDebugMakes.get(id);
+ const catalog=row.freight?[prFreightLoanCatalog(row.freight)]:PRcars;
+ const profiles=catalog.filter(Boolean).map(x=>({kind:'catalog',id:x.id,key:'c'+x.id,label:x.make+' '+x.name}));
+ if(!row.freight)fleet.forEach((x,i)=>profiles.push({kind:'fleet',id:i,key:'f'+i,label:carName(defaults(i))+'（標準車）'}));
+ const list=profiles.filter(x=>prDebugVehicleOK(row,prDebugCar(x,row)));
+ prDebugMakes.set(id,list);return list
+}
+function prDebugDrawVehicle(row,key,rand=Math.random){
+ const p=prDebugVehicles(row);
+ if(!p.length)return null;
+ return key==='random'?p[Math.min(p.length-1,Math.max(0,Math.floor(rand()*p.length)))]:p.find(x=>x.key===key)||null
+}
+let prDebugWhich='course',prDebugRow='',prDebugBusy=false,prDebugOrdinarySeed=null;
+function prDebugPrepareWorlds(){
+ for(const k of Object.keys(prCountries)){
+  if(prWorlds[k])continue;
+  const ctx=prCountries[k],prior=prRegion;prRegion=ctx;
+  try{prWorlds[k]=prBuildCountry(save.prCountrySeeds[k]??prUsualWorldSeed,ctx)}finally{prRegion=prior}
+ }
+}
+function prDebugWallet(car=null){
+ // Copy only settings into a fresh wallet; no original car, eligibility mark, or receipt.
+ const old=save;
+ save=profile({...old,cars:undefined,n:0,prCountry:'world',cash:10000,owned:[],records:{},medals:{},social:{},stars:0,km:0,
+   prRaceXP:850,prStreetXP:1305,rest:0,prHours:15.5,prCountrySeeds:old.prCountrySeeds});
+ if(car){save.cars.push(car);save.n=save.cars.length-1}
+ prDebugDisk.setItem(storage,JSON.stringify(save));
+ prDebugDisk.setItem(civicKey(save.lotSeed),JSON.stringify(civicFresh(true)));
+ civicBoot(save);persistent=true;prHours=15.5;nextSave=0;
+}
+function prDebugEnter(){
+ if(g||prDebugDisk||panel!=='prefs'||prCalRunning||civicBusy||prFreightSettling||prFreightThroughBusy)return;
+ const slots=new Map();
+ prDebugDisk={getItem:k=>slots.get(k)??null,setItem:(k,v)=>slots.set(k,String(v)),removeItem:k=>slots.delete(k)};
+ prDebugOrdinarySeed=prDebugWorld().seed;
+ prDebugWallet();prDebugPrepareWorlds();
+ document.body.dataset.prDebug='';
+ visible('worldUpdate',false);visible('prDebugHud',true);
+ prDebugMenu()
+}
+function prDebugLeave(){
+ if(!prDebugDisk)return;
+ // Keep the memory store active through pagehide. Even the last autosave cannot reach the normal save.
+ clearInput();location.reload()
+}
+function prDebugMenu(message=''){
+ if(!prDebugDisk||prDebugBusy)return;
+ const rows=prDebugCatalog().filter(x=>x.group===prDebugWhich);
+ const selected=rows.find(x=>x.key===prDebugRow)||rows[0];
+ prDebugRow=selected?.key||'';
+ const tags=prDebugGroups.map(([k,v])=>'<option value="'+k+'" '+(k===prDebugWhich?'selected':'')+'>'+v+'</option>').join('');
+ sheet('prDebug','デバッグ走行',
+  '<p class="prDebugWarning">テスト専用です。走行結果・報酬・設定は通常セーブに反映されません。</p>'+
+  (message?'<p role="alert">'+phTxt(message)+'</p>':'')+
+  '<label for="prDebugGroup">種別</label><select id="prDebugGroup">'+tags+'</select>'+
+  '<label for="prDebugTask">ステージ・依頼</label><select id="prDebugTask">'+rows.map(row=>'<option value="'+row.key+'" '+(row===selected?'selected':'')+'>'+phTxt(row.title)+'</option>').join('')+'</select>'+
+  '<label for="prDebugFind">車名で絞る</label><input id="prDebugFind" type="search" placeholder="メーカー・車名">'+
+  '<label for="prDebugCar">車種</label><select id="prDebugCar"></select><span id="prDebugEligible" class="small"></span>'+
+  btn('debugStart','スタート地点へ移動して開始','action gold wide')+btn('debugLeave','通常モードへ戻る（テスト終了）','action wide')+
+  '<p class="small">公道イベント・依頼は現在の街番号 '+prDebugOrdinarySeed+' のコースです。車の抽選は参加可能な車種全体から行います。未実装の依頼は表示しません。</p>','slim prDebugSheet');
+ function refresh(search=''){
+  const row=rows.find(x=>x.key===prDebugRow),pool=row?prDebugVehicles(row):[],q=search.trim().toLocaleLowerCase('ja');
+  const shown=q?pool.filter(x=>x.label.toLocaleLowerCase('ja').includes(q)):pool,car=el('prDebugCar');
+  car.innerHTML=pool.length?'<option value="random">'+(row.freight?'会社の貸与車（指定）':'ランダム（参加可能な車種から）')+'</option>'+shown.map(x=>'<option value="'+x.key+'">'+phTxt(x.label)+'</option>').join(''):'';
+  set('prDebugEligible',shown.length+' / '+pool.length+' 台'+(row?.freight?'　積み込みから開始':''));
+  overlay.querySelector('[data-act="debugStart"]').disabled=!pool.length;
+ }
+ el('prDebugGroup').onchange=e=>{prDebugWhich=e.target.value;prDebugMenu()};
+ el('prDebugTask').onchange=e=>{prDebugRow=e.target.value;el('prDebugFind').value='';refresh()};
+ el('prDebugFind').oninput=e=>refresh(e.target.value);
+ refresh()
+}
+function prDebugRoad(city,h=null,left=null){
+ if(h==null){
+  const w=world.ways.find(w=>w.road.city===city&&!w.road.link&&!w.road.prOpen&&!w.road.bridge&&!w.road.tunnel&&!w.road.prTaper&&w.road.run>75);
+  h=w?world.ways.indexOf(w):world.starts[city*9]??world.starts[0]
+ }
+ const w=world.ways[h],l=left??w.len-(w.road.lo+w.road.run*.43);
+ return driver(h,l,prClassCentres(w.road)[0]*roadSide(h,l))
+}
+function prDebugFixedInfo(row){
+ const {set,r,i,atlas}=row,s=save.social;
+ let plan,ask;
+ if(atlas){
+  plan=prLibPlans(false,atlas)?.fixed[i];ask=()=>phAtlasAction(PRatlas.indexOf(atlas)*3+i,false);
+  s[prAtlasDone(atlas,'completed')]=99;s[prAtlasDone(atlas,'won')]=99;
+ }else if(set==='lib'){
+  plan=prLibFixed(i);ask=()=>phLibAction(i,false);s[PRlibDone]=s[PRlibWon]=99;
+ }else if(set==='show'){
+  plan=prLibPlans(true)?.fixed[i];ask=()=>phShowAction(i,false);s[prShowDone]=s[prShowWins]=99;
+ }else if(set==='winter'){
+  plan=prKazamiRoute(i,true);ask=()=>phWinterAction(i,false);s[PRwinterCompleted]=s[PRwinterWon]=99;
+ }else if(set==='za'){
+  plan=prKazamiRoute(i,false,true);ask=()=>phZaAction(i,false);s[PRzaCompleted]=s[PRzaWon]=99;
+ }else {
+  plan=prKazamiRoute(i);ask=()=>phKazamiAction(i,false);s[PRkazamiDone]=99;
+ }
+ const list=atlas?.rows||({lib:PRlib,show:PRshow,winter:PRwinter,za:PRza,kazami:PRkazami})[set];
+ for(const prev of list.slice(0,i))s[prKazamiWin(prev)]=1;
+ s[prKazamiMeet(r)]=1;
+ return {plan,ask}
+}
+async function prDebugFreight(v){
+ if(v>1)save.social.prFreightFirstPaid=1;
+ if(v===3)save.social.prFreightThroughPaid=1;
+ saveNow();
+ if(v===1){prFreightBrief();prFreightTake()}
+ else if(v===2){prFreightThroughBrief();await prFreightThroughTake()}
+ else {prFreightIntlBrief();await prFreightIntlTake()}
+ const j=g?.prFreight;
+ if(j?.v!==v)return false;
+ const target=j.stops[0],p=g.p=prDebugRoad(world.ways[target.h].road.city,target.h,world.nodes[target.id].r+.025);
+ p.prCivicWallet=save;p.prDistrictService=v===2;p.prIntlService=v===3;
+ g.fx.course=pose(p).a;g.prFreightDock=true;j.docked=true;j.pos=prFreightRestPos(p);
+ prFreightDock();
+ return g.prFreight===j&&j.stage===1&&prDebugVehicleOK({freight:v},g.car)
+}
+async function prDebugStart(row,key){
+ if(!prDebugDisk||prDebugBusy||!row)return false;
+ const choice=prDebugDrawVehicle(row,key);
+ if(!choice){prDebugMenu('参加できる車種を選んでください。');return false}
+ prDebugBusy=true;
+ try{
+  if(panel)close();
+  clearInput();g=null;prPriorRaceWorld=prPriorRaceGame=null;prFreightBreakRun=null;
+  prDebugWallet(prDebugCar(choice,row));prChooseCountry(row.country);
+  const fixed=row.group==='fixed'?prDebugFixedInfo(row):null;
+  if(fixed&&!fixed.plan)throw Error('この街番号に走行可能な対戦経路がありません。');
+  const road=row.r&&['official','street'].includes(row.group)?raceGrid(row.r,0):
+   fixed?prDebugRoad(row.city,fixed.plan.h):
+   row.legs?prDebugRoad(row.city,row.legs[0]):
+   row.r?.prPublicStage&&row.r?.h!=null?prDebugRoad(row.city,row.r.h):
+   prDebugRoad(row.city);
+  previousWorld=world;stoppedAt=road;
+  start('free');g.encounter=0;
+  if(row.r&&['course','official','street'].includes(row.group)){
+   launchRace(row.r);
+   if(g.meeting?.id!==row.r.id)throw Error('選んだイベントの開始地点を開けませんでした。');
+  }else if(fixed){
+   ph={city:row.city,app:'chat'};fixed.ask();
+   if(g.duel?.phase!=='offer')throw Error('選んだライバルの条件を満たせませんでした。');
+   replyDuel(true);if(!g.rolling)throw Error('対戦を開始できませんでした。');
+  }else if(row.group==='rolling'){
+   challenge(g);g.duel.phase='offer';replyDuel(true);if(!g.rolling)throw Error('路上バトルを開始できませんでした。');
+  }else if(row.freight){
+   if(!await prDebugFreight(row.freight))throw Error('この街番号では運行区間を設定できませんでした。');
+  }else if(row.job){
+   if(row.taxi){save.social.prTaxiStandardWins=2;if(!prRegularTaxiEligible())throw Error('この送迎の開始条件を満たせませんでした。')}
+   if(row.bus&&!prBusPilotEligible())throw Error('試験便には路線バスが必要です。');
+   start(row.job,false,!!row.bus,!!row.taxi);g.encounter=0;
+  }else if(row.legs){
+   prKazamiTourAction(String(row.ridge));
+   if(!prKazamiTourState(g))throw Error('峠の案内を開始できませんでした。');
+  }else if(row.tour||row.meet||row.errand!=null){
+   ph={city:row.city,epoch:Math.floor(prClock()/4),app:'tasks'};
+   const v=row.tour,k=v?world.excursions.indexOf(v):-1;
+   phTask(v?{...v,pay:180,key:'tour'+world.seed+'-'+k}:row.meet?phMeetPoint(row.city):phTaskData(row.errand));
+   if(!g.prTask)throw Error('この経路を開始できませんでした。');
+  }
+  return true
+ }catch(e){
+  prDebugBusy=false;prDebugMenu(e.message||'デバッグ走行を開始できませんでした。');
+  return false
+ }finally{prDebugBusy=false}
+}
+
 function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPlacementExit();return}if(k==='cameraPlacement'){prPlacementOpen();return}if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
  
  const [a,b,c]=k.split('.');
+ if(a==='debugEnter'){prDebugEnter();return}
+ if(a==='debugLeave'&&prDebugDisk){prDebugLeave();return}
+ if(a==='debugMenu'&&prDebugDisk){prDebugMenu();return}
+ if(a==='debugStart'&&prDebugDisk&&panel==='prDebug'){prDebugStart(prDebugCatalog().find(r=>r.key===prDebugRow),el('prDebugCar').value);return}
+ if(prDebugDisk&&a==='home'){prDebugLeave();return}
  const work=prWorkRecruiting();
  if(!g&&prFreightPending(save.social)&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
  if(g?.prFreight&&['free','home','continue','again','go','busPilot','regularTaxi','regularTaxiDrop','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
@@ -28887,16 +29127,16 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    if(b==='confirm')prConfirmCamp();
    else if(b==='cancel')prCancelCamp();
    break;
-  case 'close':if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
+  case 'close':if(prDebugDisk&&panel==='prDebug'&&!g){prDebugLeave();break}if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
   case 'roadClassNav':prRoadClassNavigate(+b);break;
   case 'roadHillNav':prHillRoadNavigate(+b);break;
   case 'kazamiTour':prKazamiTourAction(b);break;
-  case 'roadLayout':try{localStorage.setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
-  case 'roadLondonLayout':try{localStorage.setItem(prLaneOption+'.london-v1',prLondonLanesRequested?'0':'1');prLondonLanesRequested=!prLondonLanesRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
-  case 'roadCurveLayout':try{localStorage.setItem(prLaneOption+'.curve-local-v1',prTrialCurveRequested?'0':'1');prTrialCurveRequested=!prTrialCurveRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
+  case 'roadLayout':try{prStorage().setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
+  case 'roadLondonLayout':try{prStorage().setItem(prLaneOption+'.london-v1',prLondonLanesRequested?'0':'1');prLondonLanesRequested=!prLondonLanesRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
+  case 'roadCurveLayout':try{prStorage().setItem(prLaneOption+'.curve-local-v1',prTrialCurveRequested?'0':'1');prTrialCurveRequested=!prTrialCurveRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'prefs':prOptionGroup='controls';prOptionFromPhone=panel==='phone';preferences();break;
   case 'renderer':{
    const scroll=overlay.querySelector('.inner').scrollTop;
@@ -29577,11 +29817,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.21';
+  document.title='ポケットラリー WORLD 2.11.22';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.21',button=el('worldUpdate');
+   const here='2.11.22',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -29747,9 +29987,9 @@ function prFreightWakeTick(hours){
 let prFaintBusy=false;
 async function prFreightBlackout(){
  const run=g,j=run?.prFreight,seen=prFreightBlackCount(j);
- if(prFaintBusy||!j||!navigator.locks?.request)return;
+ if(prFaintBusy||!j||!prLocksAvailable())return;
  prFaintBusy=true;
- try{await navigator.locks.request(civicKey(save.lotSeed),()=>{
+ try{await prLock(civicKey(save.lotSeed),()=>{
   if(g!==run||g.prFreight!==j||panel)return;
   const raw=civicJSON(storage),v=raw?.social?.prFreightActive;
   if(civicSlot(raw)!==save.lotSeed||v?.serial!==j.serial||v.v!==j.v)return;
@@ -29788,7 +30028,7 @@ async function prFreightFaintResume(){
   g.go=false;g.gas=0;g.p.v=0;prFreightBrief()
  };
  prFreightFaintResuming=true;
- try{if(navigator.locks?.request)await navigator.locks.request(civicKey(save.lotSeed),write);else write()}
+ try{if(prLocksAvailable())await prLock(civicKey(save.lotSeed),write);else write()}
  catch(_){if(g===game&&j.faintActive&&panel==='freight'){prFreightBrief();overlay.querySelector('.inner').insertAdjacentHTML('afterbegin','<p role="alert">運転再開を保存できませんでした。もう一度お試しください。</p>')}}
  finally{prFreightFaintResuming=false}
 }
@@ -29936,7 +30176,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)idle()});
 prMailArchive();
 // Preserve a job accepted by a prior app session on its original lanes.
 // This is evaluated once, so no road changes under an already-moving car.
-try{const lane=localStorage.getItem(prLaneOption),curve=localStorage.getItem(prLaneOption+'.curve-local-v1');prLaneRequested=lane!=='0';prTrialCurveRequested=curve===null?lane===null:curve==='1';prLondonLanesRequested=localStorage.getItem(prLaneOption+'.london-v1')==='1'}catch(_){}
+try{const lane=prStorage().getItem(prLaneOption),curve=prStorage().getItem(prLaneOption+'.curve-local-v1');prLaneRequested=lane!=='0';prTrialCurveRequested=curve===null?lane===null:curve==='1';prLondonLanesRequested=prStorage().getItem(prLaneOption+'.london-v1')==='1'}catch(_){}
 prLaneDeferred=prLaneRequested&&prFreightPending(save.social);
 PR_LANE_PILOT=prLaneRequested&&!prLaneDeferred;
 prTrialCurveActive=PR_LANE_PILOT&&prTrialCurveRequested;

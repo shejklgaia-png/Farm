@@ -1,5 +1,5 @@
-o32UFzxIN3J6DcZhlWpknV2URbrY25sxBRX4huvl8YBpYmPIYZxCwmzOvyIh53nlpJqjiPLTrqVRRLkbGkaMqWwc6//0L5Epa0sYPZtpniudMGkr73NLcbXgHKN63BGNyyAEReR0oj/Lem586YzDrxTk6FXFf5ymqPQ9sOH73R1vbfyIGRpVlOFiWK+cY87X34NeJMcyJULmUddl3bBQYjz7HMPwZ55ClZ8Hl02HtcYB95yGrJEevN3pODaoSZGjGwIbV8GjtJ86w0MqRC+udreKsxxM7GwhW8nCbSCx60NjGamyz1Cn+Os8u0MRU4PIUs/PuYgtgC9CVPft4ej4Hj2LYq8//4QhaYiw0DJRoD/poISzUOl5nkGahWIGaHzjVyBSbhpGTZnobyaYpfK2062OipQw7yKI/dX9qEwE1xG+scM1okGjCVTNme6UtvpNoJUJRSl+EYjS6yIuD9xGCuWow4Y8hPJePe0HwBnHC0cBshQeUlbB261HT5mec3CR
-WORLD2 2.10.98
+D5+uTGlBUWU/t/SSdlHAqmAxUmrH9HwCAuRVb9eGyy3kEHJ4LWrvDvbz/g9MbXwEnFj3BHa1NVD2U7nx/vl48sY+veJW/4dEmxcTPTPi0LWumnMnjfvI4AELoiqui08DxB4cqMGravmDtQ7KGxEqrSGOM73qO7H85wFqdwRSY+MoT2QZGTovWhEoJN5vGEYXnI4BbxAcCA3FztEgKVuu5hivhdIlpRi3BfZwpzfY/t5RtaqnKHs5PgPpvazpgIvfr5wG5ZiwG34nqvWBQhFphH4hHBbhB7gcdryxoeyiCrf2aIOqkec29pK+quVireJ4RtvC3thl2Ty8XE0+DwqUKjMkR0wYk1H3NupRXW516Kows+GAakDm0Sk0JYzHNdt3bSnR/gW/Oj3DiJ9wCG7C0+F6hHHMMnKqOkIKi14xcWqQYMGyEHVGOzlfRQ/c0I/L2oDvGArHu4bN1hI+VVhKlCeQ9CU5no29rexwjVryy/NAsB0tBAZbpTm41vMaQxDU
+WORLD2 2.10.99
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -756,6 +756,18 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 #prTouchTravel{white-space:nowrap;flex:0 0 auto;font-size:11px}
 .prTouchTitle{gap:5px}.prTouchLegend{font-size:11px}
 #prTouchChord{stroke:#d2f3ff;stroke-width:1;opacity:.45}
+#prTouchTrace .prGate{color:#ffcd83}
+#prTouchTrace .prGate[data-target^="drift"]{color:#ff9fdb}
+#prTouchTrace .prGate rect{fill:currentColor;opacity:.17}
+#prTouchTrace .prGate path{stroke:currentColor;stroke-width:2;filter:drop-shadow(0 1px 1px #081522)}
+#prTouchTrace .prGate text{fill:currentColor;stroke:#111d2a;stroke-width:3;paint-order:stroke;font:900 17px system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+#prTouchTrace .prGate[data-ready="locked"] rect{opacity:.06}
+#prTouchTrace .prGate[data-ready="locked"] path{stroke-dasharray:3 4;opacity:.8}
+#prTouchTrace .prGate[data-ready="locked"] text{opacity:.76}
+#prTouchTrace .prGate[data-ready="active"] rect{opacity:.36}
+#prTouchTrace .prGate[data-ready="active"] path{stroke-width:3}
+#prTouchHint{white-space:normal;min-height:2.4em}
+@media (max-width:365px){.prTouchTitle b{font-size:11px}.prTouchLegend{font-size:10px}}
 @media(max-height:440px){#prTouchCard{width:min(189px,45vw)}}
 
 #dragMeter:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid white}
@@ -1804,12 +1816,9 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
   <button id="enterSite" hidden><strong>入店</strong><span></span></button>
   <div id="dragMeter" hidden><i></i></div>
   <div id="prTouchSteerViz" hidden aria-hidden="true">
-   <svg id="prTouchTrace" aria-hidden="true"><path id="prTouchShadow"/><path id="prTouchLine"/><path id="prTouchChord"/><circle id="prTouchHome" r="8"/><circle id="prTouchTip" r="4.4"/></svg>
+   <svg id="prTouchTrace" aria-hidden="true"><g id="prTouchWorldZones"></g><path id="prTouchShadow"/><path id="prTouchLine"/><path id="prTouchChord"/><circle id="prTouchHome" r="8"/><circle id="prTouchTip" r="4.4"/></svg>
    <div id="prTouchCard"><div class="prTouchTitle"><b id="prTouchState">グリップ</b><span id="prTouchTravel">原点</span></div>
-   <svg id="prTouchGraph" viewBox="0 0 160 44" aria-hidden="true">
-    <path d="M5 5H155 M80 2V41" fill="none" stroke="#8498ab" stroke-width=".8" stroke-dasharray="2 2"/>
-    <g id="prTouchZones"></g><path id="prTouchVector" stroke="#f6f9fc" stroke-width="1.5" fill="none"/><circle cx="80" cy="5" r="2.3" fill="#90e6f2"/><circle id="prTouchCursor" r="3.2" fill="white" stroke="#112335" stroke-width="1.4"/>
-   </svg><div class="prTouchLegend"><span>△ オーバー</span><span>◆ ドリフト</span><span>↓ 制動</span></div><div id="prTouchHint">左右に操舵</div></div>
+   <div class="prTouchLegend"><span>△ オーバー</span><span>◆ ドリフト</span><span>↙↘</span></div><div id="prTouchHint">左右に操舵</div></div>
   </div>
   <div id="buttons">
    <div id="steer"></div>
@@ -6218,6 +6227,7 @@ function prRoadProfiles(m){
  }
 }
 function prPavedWidth(e,s){
+ if(e.prBaseLanes)return e.width;
  const p=e.prRoadProfile;
  if(!p)return prHalfWidth(e,s);
  const edge=Math.min(s-e.lo,e.hi-s);
@@ -6239,6 +6249,49 @@ function prDistrictRoadKey(seed,e){
  n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);
  return (n^(n>>>16))>>>0;
 }
+// These are permanent carriageway classes (junction to junction), not merges.
+// Profiles are added after housing, sites, race venues and the graph are frozen.
+const prLaneClassWorlds=new WeakMap(),prTwoCentres=[PR_LANE_IN,PR_LANE_OUT];
+function prClassCentres(e){return e.prBaseLanes?.centres||prTwoCentres}
+function prClassIndex(x,c){
+ let best=0;for(let i=1;i<c.length;i++)if(Math.abs(c[i]-Math.abs(x))<Math.abs(c[best]-Math.abs(x)))best=i;
+ return best
+}
+function prClassNearest(x,e){if(!e?.prBaseLanes)return laneCentre(x);const c=prClassCentres(e);return (Math.sign(x)||1)*c[prClassIndex(x,c)]}
+function prRoadClassWorld(m){
+ if(!PR_LANE_PILOT||m.prEventOnly||prLaneClassWorlds.has(m))return;
+ const block=new Set(),protect=h=>{if(Number.isInteger(h)&&h>=0)block.add(h&~1)};
+ const cat=prHousingCatalog(m);
+ for(const x of [...cat.homes,...cat.offices])protect(x.frontage?.h);
+ for(const x of [...m.sites,...(m.excursions||[]),...(m.prPhotoStops||[]),...Object.values(m.prSights||{}),...(m===world?raceMeets():[])]){protect(x.h);protect(x.enterH)}
+ for(const e of prTrialWorlds.get(m)||[]){protect(e.id);for(const n of [e.a,e.b])for(const h of m.nodes[n].arms)protect(h)}
+ if(m===world)for(let n=0;n<3;n++)for(const h of prKazamiRoute(n,m.country?.id==='ru',m.country?.id==='za')?.legs||[])protect(h);
+ const selected=[];
+ for(const city of (m.country?[0]:[0,1,2,3,4,5])){
+  for(const [n,zones] of [[1,[4,3,6]],[3,[2,8]]]){
+   // Three real traffic lanes fit inside an existing wide urban right of way.
+   // On a one-lane local street the unused roadbed becomes actual verge.
+   const pool=m.roads.filter(e=>e.city===city&&zones.includes(e.zone)&&!block.has(e.id)&&
+    !e.site&&!e.tunnel&&!e.bridge&&!e.link&&!e.prOpen&&!e.prTaper&&!e.tollS&&e.run>=105&&
+    e.high<.13&&!m.prRailCrossing?.has(e.id)&&(!e.prRoadSurface||['packed','plowed'].includes(e.prRoadSurface))&&
+    (n===1||e.width>=11.65&&e.id%3!==0)&&e.sight<1&&
+    [e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1))));
+   pool.sort((a,b)=>prDistrictRoadKey(m.seed^0x3268c7,a)-prDistrictRoadKey(m.seed^0x3268c7,b)||a.id-b.id);
+   const zonesUsed=new Set();let used=0;
+   for(const e of [...pool.filter((v,i)=>pool.findIndex(x=>x.zone===v.zone)===i),...pool]){
+    if(used>=3)break;if(e.prBaseLanes)continue;
+    // Preserve old centerlines, traffic handedness, road IDs and intersection radii.
+    const key=prDistrictRoadKey(m.seed,e),old=e.width,half=n===1?4.52+(key%5)*.08:Math.min(old,11.9+(key%5)*.1);
+    const span=n===1?4.30:(half-.72)/3,centres=Array.from({length:n},(_,i)=>(i+.5)*span);
+    e.prBaseLanes=Object.freeze({count:n,span,centres:Object.freeze(centres),oldHalf:old});
+    e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+    selected.push(e);zonesUsed.add(e.zone);used++
+   }
+  }
+ }
+ prLaneClassWorlds.set(m,Object.freeze(selected))
+}
+
 function prTrialNearShape(e,city,seed,profile=null){
  const jitter=(seed^Math.imul(e.id+17,0x9e3779b1))>>>0,A=profile?profile.single:city===0;
  const narrow=profile?.narrow??PR_LANE_SINGLE_EDGE;
@@ -7171,6 +7224,7 @@ function sampleRoad(e,h,s,lane=0){
 }
 function driver(h,left,lane=roadSide(h,left)*PR_LANE_IN){
  const w=world.ways[h];
+ if(w.road.prBaseLanes)lane=prClassNearest(lane,w.road);
  return {h,i:w.to,left:left??w.len-world.nodes[w.from].r,lane,aim:lane,queued:0,slide:false,arc:null,v:0,dist:0,yaw:0,boost:0}
 }
 function arcPoint(v,a,d,lane,u,sway=0){
@@ -7182,7 +7236,13 @@ function arcPoint(v,a,d,lane,u,sway=0){
  return offset(p,b,lane-sway*Math.sin(Math.PI*u)*Math.sign(d))
 }
 function turnPoint(c,lane,s){
- if(!c.tight)return arcPoint(world.nodes[c.node],c.a,c.delta,lane,clamp(s/c.len,0,1),c.sway);
+ if(!c.tight){
+  const u=clamp(s/c.len,0,1),start=c.prSourceLane;
+  // Keep the outside-to-inside transition within the junction polygon.
+  // Linear cross-section interpolation matches both rendered curb and collision.
+  const outlet=start==null?lane:start+(lane-start)*u;
+  return arcPoint(world.nodes[c.node],c.a,c.delta,outlet,u,c.sway)
+ }
  const {start,end,origin,exit,radius}=c.tight;
  if(s<=start)return offset(origin,origin.a,0,s-start);
  if(s>=end)return offset(exit,exit.a,0,s-c.len);
@@ -7202,6 +7262,13 @@ function enter(p,t,sway=0){
  const w=direction(p),q=branch(p,t),v=world.nodes[p.i],next=world.ways[q.h];
  p.arc={node:p.i,prev:p.h,a:w.end,delta:q.delta,dir:Math.sign(q.delta),s:0,sway,
   len:q.length-p.lane*q.delta,radius:q.radius};
+ if(w.road.prBaseLanes||next.road.prBaseLanes){
+  const src=p.lane,from=prClassCentres(w.road),to=prClassCentres(next.road);
+  const i=Math.min(to.length-1,prClassIndex(src,from)),hand=roadSide(q.h,next.len-v.r);
+  const target=to[i]*hand;
+  p.arc.prSourceLane=src;p.arc.len=q.length-(src+target)*.5*q.delta;
+  p.lane=p.aim=target
+ }
  p.h=q.h;p.i=next.to;p.left=next.len-v.r;
  p.queued=0;p.slide=false;
 }
@@ -8812,10 +8879,14 @@ function prTrafficFactory(e,rand){
  const zone=e.zone,u=[.67,.60,.72,.62,.43,.73][from];
  if(rand()>(e.prCountry?.traffic[zone]??prTrafficDensities[from][zone])||e.prCountry&&e.prOpen)return null;
  const w=world.ways[dir],left=world.nodes[w.to].r+e.run*(.11+.78*rand()),at=(dir&1)?left:e.len-left;
- const outer=prHalfWidth(e,at)>PR_LANE_OUT+1.0&&rand()<([.58,.53,.61,.49,.33,.62,.46,.53,.50][zone]);
+ const cls=e.prBaseLanes,odds=[.58,.53,.61,.49,.33,.62,.46,.53,.50][zone],
+ roll=(cls?cls.oldHalf:prHalfWidth(e,at))>PR_LANE_OUT+1.0?rand():1,outer=roll<odds;
  const legal=outer&&(!prTrialEdge(e)||prTrialInfo({h:dir,left})?.legalOuter);
  const a=driver(dir,left,roadSide(dir,left)*(legal?PR_LANE_OUT:PR_LANE_IN));
  a.row=outer?PR_LANE_OUT:PR_LANE_IN;
+ // Retain the exact RNG draw count, car make and traffic origins of the old seed.
+ a.prSlot=outer?(roll<odds*.48?2:1):0;
+ if(cls){const c=cls.centres;a.lane=a.aim=roadSide(dir,left)*c[Math.min(c.length-1,a.prSlot)]}
  const {local,foreign}=prTrafficCatalog(from,zone),pool=rand()<u?local:foreign;
  const special=e.prCountry?.id==='za'&&[0,1,6].includes(zone)?pool.filter(x=>[13,17,19].includes(x.cat)):[];
  const select=special.length&&rand()<.36?special:pool;
@@ -8984,7 +9055,7 @@ function switchControls(g,sim,racing=false){
  g.sim=sim;g.racing=racing;g.steer=g.override=0;g.raceKey='';
  const p=g.p;
  p.queued=0;p.slide=false;p.yaw=0;
- p.aim=sim?p.lane:laneCentre(p.lane);
+ p.aim=sim?p.lane:prClassNearest(p.lane,direction(p).road);
  if(!p.arc)g.fx.lead=g.fx.aimOffset=0
 }
 function raceControl(g,key){
@@ -9148,7 +9219,7 @@ function crossDrive(g,point,dt){
   }
   p.h=h;p.i=w.to;p.left=w.len-s;p.cross=false;p.lane=clamp(lane,-extent,extent);
   if(p.lane!==lane)point=offset(point,a,p.lane-lane);
-  p.aim=g.sim?p.lane:laneCentre(p.lane);p.queued=0;p.slide=false;g.key='';
+  p.aim=g.sim?p.lane:prClassNearest(p.lane,direction(p).road);p.queued=0;p.slide=false;g.key='';
   Object.assign(b,{x:point.x,z:point.z,y:roadPoint(h,s).y});
   if(!g.sim){p.yaw=wrap(b.a-a);p.free=null}
   return
@@ -9363,7 +9434,7 @@ function prepareDrive(g,dt){
  }
  if(p.free&&!manualDrive(g)){
   p.yaw=wrap(p.free.a-roadAngle(direction(p),p.h,direction(p).len-p.left));
-  p.free=null;p.aim=laneCentre(p.lane)
+  p.free=null;p.aim=prClassNearest(p.lane,direction(p).road)
  }
 }
 function buttonDriveToggle(g){
@@ -9407,6 +9478,12 @@ function command(g,k){
   if(g.racing)g.override=1.35;
   const d=k==='laneL'?-PR_LANE_STEP:PR_LANE_STEP;
   const e=direction(p).road;
+  if(e.prBaseLanes&&!p.arc&&!p.cross){
+   const c=e.prBaseLanes.centres,hand=roadSide(p.h,p.left),index=prClassIndex(p.aim,c)+(k==='laneL'?-1:1)*hand;
+   if(index<0||index>=c.length){event(g,'tap','この方向に車線はありません');return}
+   if(!prTrialGap(g,p,hand*c[index])){event(g,'tap','隣の車線に車がいます');return}
+   p.aim=hand*c[index];event(g,'tap');return
+  }else if(p.arc&&(e.prBaseLanes||world.ways[p.arc.prev].road.prBaseLanes)){event(g,'tap','交差点を抜けてから車線変更');return}
   const trial=prTrialInfo(p);
   if(trial){
    const target=p.aim+d,outer=Math.abs(target-trial.outer)<.05,inner=Math.abs(target-trial.inner)<.05;
@@ -10165,7 +10242,7 @@ function meetingAIStep(g,dt){
  for(const ai of g.racers){
   if(ai.finished)continue;
   const p=ai.p,s=ai.stats,geo=geometry(p),beforeJump=prJumpBefore(p,g);
-  if(g.meeting.street&&g.time>1.5&&!p.arc){const target=roadSide(p.h,p.left)*PR_LANE_OUT;p.lane+=clamp(target-p.lane,-dt*2.0,dt*2.0);p.aim=p.lane}
+  if(g.meeting.street&&g.time>1.5&&!p.arc){const target=roadSide(p.h,p.left)*prClassCentres(direction(p).road).at(-1);p.lane+=clamp(target-p.lane,-dt*2.0,dt*2.0);p.aim=p.lane}
   const cap=p.arc?.cap||Infinity;
   const e=direction(p).road,stageSurface=g.meeting.course&&!e.prCountry&&!p.arc&&!!e.prOpen&&e.prOpen!=='tarmac';
   const power=(e.prCountry&&!p.arc||stageSurface)?prGrip(e,ai.car):1;
@@ -10461,7 +10538,74 @@ function dynamics(g,dt,before,heading){
  }
  f.last={...b,pair,type}
 }
+// At a real lane-count contraction, two incoming lanes may share one outlet.
+// Reserve just that outlet, from an immutable per-tick snapshot. This doesn't
+// change a signal, steering, a traffic car's route/random draw, or other roads.
+const prClassLosingExits=new WeakMap();
+function prClassLoses(w){
+ if(!prClassLosingExits.has(w)){const source=prClassCentres(w.road).length;
+  prClassLosingExits.set(w,w.choices.some(q=>{const e=world.ways[q.h].road;
+   return (e.prBaseLanes||w.road.prBaseLanes)&&prClassCentres(e).length<source}))}
+ return prClassLosingExits.get(w)
+}
+function prClassTrafficChoice(a){
+ const u=((Math.imul(a.turnSeed??(world.seed^a.h),1664525)+1013904223)>>>0)/4294967296;
+ const c=choices(a);return u<.68?branch(a,defaultTurn(a)):c[Math.floor((u-.68)*3.125*c.length)]
+}
+function prClassMergeRoom(g){
+ if(!prLaneClassWorlds.get(world)?.length||g.traffic.length<1)return null;
+ const groups=new Map(),limit=new Map();
+ for(const a of g.traffic){
+  if(a.arc||a.cross||a.lot)continue;const w=direction(a),d=a.left-tangent(a);
+  if(d>36||!prClassLoses(w))continue;const q=prClassTrafficChoice(a),next=world.ways[q.h];
+  const from=prClassCentres(w.road),to=prClassCentres(next.road);
+  if(to.length>=from.length||!next.road.prBaseLanes&&!w.road.prBaseLanes)continue;
+  const i=prClassIndex(a.lane,from),j=Math.min(i,to.length-1),key=q.h*4+j,half=prTrialHalfLength(g,a);
+  // Only the final open lane receives multiple incoming lanes.
+  if(j!==to.length-1)continue;
+  const list=groups.get(key)||[];list.push({a,d,i,j,key,half,q,rank:(a.prRoad??a.h)*64+(a.id??0)});
+  groups.set(key,list)
+ }
+ if(!groups.size)return null;
+ const downstream=new Map();
+ const note=(key,room)=>{if(groups.has(key))downstream.set(key,Math.min(downstream.get(key)??Infinity,room))};
+ const occupy=p=>{
+  if(!p||p.lot||p.cross)return;const w=direction(p),c=prClassCentres(w.road);
+  const key=p.h*4+prClassIndex(p.lane,c);
+  if(p.arc){
+   // One junction can span many vehicle lengths. A cleared leading car
+   // need not vacate the whole junction; account for turn radius/spacing.
+   const offset=prClassCentres(world.ways[p.arc.prev].road).at(-1);
+   const swing=Math.abs(p.arc.delta)*offset*.55;
+   note(key,p.arc.s-prTrialHalfLength(g,p)-swing-4.8);return
+  }
+  const after=w.len-world.nodes[w.from].r-p.left;
+  if(after>=-.25&&after<24)note(key,after-prTrialHalfLength(g,p));
+ };
+ for(const a of g.traffic)occupy(a);occupy(g.p);
+ // A moving player keeps their right of way. This guard holds NPCs only.
+ const p=g.p;
+ if(p&&!p.arc&&!p.cross&&!p.lot&&g.go&&p.v>3&&p.left-tangent(p)<19){
+  const w=direction(p),q=branch(p,p.queued||defaultTurn(p)),c=prClassCentres(world.ways[q.h].road);
+  note(q.h*4+Math.min(c.length-1,prClassIndex(p.lane,prClassCentres(w.road))),-99)
+ }
+ for(const list of groups.values()){
+  list.sort((a,b)=>a.d-b.d||Math.abs(a.i-a.j)-Math.abs(b.i-b.j)||a.a.h-b.a.h||a.rank-b.rank);
+  const first=list[0],room=downstream.get(first.key)??Infinity;
+  const queue=new Map();
+  for(const r of list){
+   let allowance=Infinity;
+   if(r!==first||room<r.half+2.5)allowance=Math.max(0,r.d-r.half-1.8);
+   const line=r.a.h*4+r.i,lead=queue.get(line);
+   if(lead)allowance=Math.min(allowance,Math.max(0,r.d-lead.d-r.half-lead.half-1.6));
+   queue.set(line,r);if(allowance<Infinity)limit.set(r.a,allowance)
+  }
+ }
+ return limit
+}
+
 function advanceTraffic(g,dt,inLot){
+ const mergeRoom=prClassMergeRoom(g);
  if(g.prLaneTrialSession&&!g.prTrialFrame)prTrialPrepare(g);
  const p=g.p,s=g.s,car=pose(p),reserved=inLot?-1:turningNode(g),approach=p.arc?p.arc.prev:p.h;
  for(const a of g.traffic){
@@ -10473,6 +10617,8 @@ function advanceTraffic(g,dt,inLot){
   if(!close&&tick<.19){a.prStep=tick;continue}
   a.prStep=0;
   let metres=(a.cruise||12)*tick;
+  const roomAtMerge=mergeRoom?.get(a);
+  if(roomAtMerge!=null)metres=Math.min(metres,roomAtMerge,Math.sqrt(2*3.8*roomAtMerge)*tick);
   if(inLot&&!a.arc&&direction(a).road===direction(p).road){
    const l=p.lot,r=l.sample,q=l.path.plan;
    const ahead=(p.h===a.h?1:-1);
@@ -10490,7 +10636,7 @@ function advanceTraffic(g,dt,inLot){
    const edge=direction(a).road;
    const meetup=raceRoadCache.get(world)?.get(edge.id);
    const room=prHalfWidth(edge,roadAt(a))>PR_LANE_OUT+1;
-   const target=(room&&(meetup&&Math.abs(roadAt(a)-meetup.s)<55&&!g.meeting||a.row===PR_LANE_OUT)?PR_LANE_OUT:PR_LANE_IN)*roadSide(a.h,a.left);
+   const target=edge.prBaseLanes?roadSide(a.h,a.left)*edge.prBaseLanes.centres[Math.min(edge.prBaseLanes.count-1,a.prSlot??+(a.row===PR_LANE_OUT))]:(room&&(meetup&&Math.abs(roadAt(a)-meetup.s)<55&&!g.meeting||a.row===PR_LANE_OUT)?PR_LANE_OUT:PR_LANE_IN)*roadSide(a.h,a.left);
    const plan=prTrialPlan(g,a,target);
    if(edge.tollS)metres=Math.min(metres,prPermit(a,edge)*tick/3.6);
    if(plan){
@@ -16866,7 +17012,9 @@ const drawCity = (function () {
     const outerDash=prTrialDrawOuter(e,s,dashEnd)&&(!e.prTaper||
       Math.min(prHalfWidth(e,s),prHalfWidth(e,(s+dashEnd)*.5),prHalfWidth(e,dashEnd))>PR_LANE_OUT+1);
     for(const k of [-1,1]){
-     if(outerDash)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
+     if(e.prBaseLanes){
+      for(let n=1;n<e.prBaseLanes.count;n++){const x=n*e.prBaseLanes.span;paint(2,strip(lane,k*(x-.105),k*(x+.105)),white,135)}
+     }else if(outerDash)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
      paint(2,strip([p,mid,q],k*w,k*(w+.58)),wards[e.ward][4],90);
      if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,w+3),'post',1.08,0);
      if(d===5){
@@ -17087,10 +17235,11 @@ const drawCity = (function () {
     if(!i&&through)centre=line;
     if(!through&&X.road.zone!==5&&d!==4){
      const p=offset(v,X.start,0,v.r+.22);
-     for(let x=-6.98;x<7;x+=1.27){
+     const bar=X.road.prBaseLanes?X.road.width-.77:7.1;
+     for(let x=X.road.prBaseLanes?-bar+.12:-6.98;x<(X.road.prBaseLanes?bar-.62:7);x+=1.27){
       paint(2,[at(p,x),at(p,x+.62),at(p,x+.62,2.65),at(p,x,2.65)],'#fff8eb',80)
      }
-     paint(2,[at(p,.48,3.36),at(p,7.1,3.36),at(p,7.1,3.7),at(p,.48,3.7)],white,98)
+     paint(2,[at(p,.48,3.36),at(p,bar,3.36),at(p,bar,3.7),at(p,.48,3.7)],white,98)
     }
    }
    paint(0,shoulder,world.country?.snow?'#c5d8e1':wards[v.city*9+d][5]);paint(1,boundary,world.country?.snow&&[3,4,7].includes(d)?'#a8bccb':streetColor[d]);
@@ -17098,7 +17247,15 @@ const drawCity = (function () {
     paint(2,strip(centre,-.12,.12),stripe);
     for(let i=0;i<centre.length-1;i+=4){
      const segment=centre.slice(i,i+2);
-     for(const k of [-4,4])paint(2,strip(segment,k*PR_LANE_SCALE-.1,k*PR_LANE_SCALE+.1),white,102)
+     const A=world.ways[v.arms[0]].road,B=world.ways[v.arms[1]].road;
+     if(A.prBaseLanes||B.prBaseLanes){
+      const U=prClassCentres(A),V=prClassCentres(B);
+      // Only continuous dividers cross a two-arm junction. Different lane
+      // counts have no invented continuation at the entry to a narrower road.
+      if(U.length===V.length)for(let n=1;n<U.length;n++)for(const k of [-1,1]){
+       const x=(U[n]+U[n-1]+V[n]+V[n-1])/4;paint(2,strip(segment,k*x-.1,k*x+.1),white,102)
+      }
+     }else for(const k of [-4,4])paint(2,strip(segment,k*PR_LANE_SCALE-.1,k*PR_LANE_SCALE+.1),white,102)
     }
    }
   }
@@ -23172,7 +23329,7 @@ function prChooseCountry(id,seed=save.prCountrySeeds[id]??prUsualWorldSeed,renew
   try{next=country?prBuildCountry(seed,country):generate(seed)}finally{prRegion=prior}
  }
  world=prWorlds[id]=next;prRegion=country;save.prCountry=id;if(country)save.prCountrySeeds[id]=next.seed;
- if(PR_LANE_PILOT)prLaneTrialSelect(world);
+ if(PR_LANE_PILOT){prLaneTrialSelect(world);prRoadClassWorld(world)}
  prWeatherEvent=null;prWeatherDue=prHours+1.8;
 }
 if(save.prCountry!=='world'&&!civicCanTravel(save))save.prCountry='world';
@@ -27441,6 +27598,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
+  case 'roadClassNav':prRoadClassNavigate(+b);break;
   case 'kazamiTour':prKazamiTourAction(b);break;
   case 'roadLayout':try{localStorage.setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'roadCurveLayout':try{localStorage.setItem(prLaneOption+'.curve-local-v1',prTrialCurveRequested?'0':'1');prTrialCurveRequested=!prTrialCurveRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
@@ -27721,12 +27879,38 @@ function prSteerCardPosition(v,t){
  const score=([x,y])=>{const keep={left:t.x-53,right:t.x+53,top:t.y-51,bottom:t.y+65};return conflict(x,y,keep)*6+hud.reduce((sum,r)=>sum+conflict(x,y,r),0)*2+Math.abs(y-top)*.18+(x===left?t.x<W*.5:t.x>W*.5)*12};
  spots.sort((a,b)=>score(a)-score(b));box.style.left=spots[0][0]+'px';box.style.top=spots[0][1]+'px';
 }
+// Input-pixel guide only. The same steering/drag thresholds still run in driveTick.
+function prSteerWorldTargets(v,t,D,b,dr,ovReady,drReady,over,slide,dx){
+ const near=6,W=innerWidth,H=innerHeight;
+ const ox=dragOffset(3+93*b.side),tx=dragOffset(3+93*dr.side);
+ const down=q=>D.dead+(D.reach-D.dead)*Math.pow(q,1/1.28);
+ const oy=down(b.brake),ty=down(dr.brake),yFree=H-t.y;
+ const key=[t.x,t.y,W,H,ox,tx,oy,ty,ovReady,drReady,over,slide,(over||slide)?Math.sign(dx):0].join(':');
+ if(v._worldKey===key)return v._worldRoom;
+ v._worldKey=key;
+ let marks='',ov=0,dv=0,ovY=yFree>=oy+near,drY=yFree>=ty+near;
+ for(const sg of [-1,1]){
+  const allowed=sg<0?t.x:W-t.x,side=sg<0?'left':'right';
+  const mark=(x,y,name,ready,active)=>{
+   if(allowed<x+near||yFree<y+near)return 0;
+   const w=Math.min(49,allowed-x-1),h=Math.min(27,yFree-y-1),edge=sg<0?-w:0;
+   const tag=name==='drift'?'◆':'△',stamp=a=>Number(a.toFixed(2));
+   marks+='<g class="prGate" data-target="'+name+'-'+side+'" data-ready="'+(!ready?'locked':active&&Math.sign(dx)===sg?'active':'ready')+
+    '" transform="translate('+stamp(t.x+sg*x)+' '+stamp(t.y+y)+')"><rect x="'+stamp(edge)+'" width="'+stamp(w)+'" height="'+stamp(h)+'" rx="2"/>'+
+    '<path d="M0 '+stamp(h)+' V0 H'+stamp(sg*w)+'"/><text x="'+stamp(sg*Math.min(w*.56,25))+'" y="'+stamp(h*.52)+'">'+tag+'</text></g>';
+   return 1;
+  };
+  ov+=mark(ox,oy,'over',ovReady,over);dv+=mark(tx,ty,'drift',drReady,slide);
+ }
+ el('prTouchWorldZones').innerHTML=marks;
+ return v._worldRoom={ov,dv,ovY,drY};
+}
 function prShowSteerTrace(){
  const v=el('prTouchSteerViz');if(!v)return;
  const t=stick,vis=!!(t&&g?.easyDrag&&!panel&&!document.hidden&&!g.p.lot&&!g.parked&&!g.done&&!g.wait&&!g.launch&&!g.prFreight&&!g.count&&!g.intro&&g.duel?.phase!=='count');
  if(!vis){if(!v.hidden){v.hidden=true;delete v.dataset.place}return}
  if(v.hidden)v.hidden=false;prSteerCardPosition(v,t);
- const x=t.uiX??t.x,y=t.uiY??t.y,dx=x-t.x,dy=y-t.y,reach=dragReach(),D=dragBrakeLimits();
+ const x=t.uiX??t.x,y=t.uiY??t.y,dx=x-t.x,D=dragBrakeLimits();
  const line='M'+t.x+' '+t.y+'H'+x+'V'+y;
  const attr=(n,k,z)=>{const h=el(n),s=String(z);if(h.getAttribute(k)!==s)h.setAttribute(k,s)};
  const label=(n,s)=>{const h=el(n);if(h.textContent!==s)h.textContent=s};
@@ -27734,33 +27918,22 @@ function prShowSteerTrace(){
   v._line=line;attr('prTouchLine','d',line);attr('prTouchShadow','d',line);attr('prTouchChord','d','M'+t.x+' '+t.y+'L'+x+' '+y);
   for(const [id,xx,yy] of [['prTouchHome',t.x,t.y],['prTouchTip',x,y]]){attr(id,'cx',xx);attr(id,'cy',yy)}
  }
- const keep=g.p.free?.tech===2,b=PR_TOUCH_OVER,dr=dragDriftGates(g,keep),br=g.dragBrake||0;
- const sx=raw=>74*dragOffset(3+93*raw)/reach,sy=q=>5+34*(D.dead+(D.reach-D.dead)*Math.pow(q,1/1.28))/D.reach;
- const ox=sx(b.side),oy=sy(b.brake),tx=sx(dr.side),ty=sy(dr.brake);
- const brakeLock=g.brake===2,ovEnabled=g.p.v>b.speed&&!brakeLock,drEnabled=g.p.v>=dr.speed&&!brakeLock;
- const gateTag=[ox,oy,tx,ty,ovEnabled,drEnabled].map(x=>typeof x==='number'?x.toFixed(2):x).join(':');
- if(v._gates!==gateTag){
-  v._gates=gateTag;
-  let marks='';for(const side of [-1,1]){
-   const dot=(x,y,isD,enabled)=>{const c=isD?'#ee9bd3':'#ffc67a',l=(80+side*x).toFixed(2),k=y.toFixed(2),d=isD?'M0 -3.7L3.7 0 0 3.7 -3.7 0Z':'M0 -3.9L3.6 2.7H-3.6Z';
-    const end=side<0?5:155;
-    return '<path d="M'+l+' 39 V'+k+' H'+end+'" fill="none" stroke="'+c+'" stroke-width="1.2" stroke-dasharray="2 2" opacity="'+(enabled?'.88':'.38')+'"/><path transform="translate('+l+' '+k+')" d="'+d+'" fill="'+(enabled?c:'#152537')+'" stroke="'+c+'" stroke-width="1"/>'};
-   marks+=dot(ox,oy,false,ovEnabled)+dot(tx,ty,true,drEnabled);
-  }el('prTouchZones').innerHTML=marks
- }
- const xx=(80+74*clamp(dx/reach,-1,1)).toFixed(2),yy=(5+34*clamp(dy/D.reach,0,1)).toFixed(2);
- attr('prTouchVector','d','M80 5 L'+xx+' '+yy);attr('prTouchCursor','cx',xx);attr('prTouchCursor','cy',yy);
+ const keep=g.p.free?.tech===2,b=PR_TOUCH_OVER,dr=dragDriftGates(g,keep);
+ const brakeLock=g.brake===2,ovEnabled=g.go&&g.p.v>b.speed&&!brakeLock,drEnabled=g.go&&g.p.v>=dr.speed&&!brakeLock;
  const moving=!!(g.go&&g.p.v>.15),driving=moving&&manualDrive(g)&&!!g.p.free,sliding=driving&&g.p.free?.tech===2&&!brakeLock,
  over=driving&&!sliding&&(g.dragOver||0)>0&&!brakeLock,under=driving&&!over&&!sliding&&(g.dragUnder||0)>0&&!brakeLock;
  const state=sliding?'slide':over?'over':under?'under':'grip';
  if(v.dataset.state!==state)v.dataset.state=state;
  label('prTouchState',sliding?'◆ ドリフト':over?'△ オーバーステア':under?'アンダーステア':moving?'グリップ':'停車中');
  const px=Math.round(Math.abs(dx));label('prTouchTravel',px?(dx<0?'左 ':'右 ')+px+' px':'原点');
- const raw=dragRaw(g);
- const hint=brakeLock?'サイドブレーキ中':sliding?'後輪が流れています':over?'もう一段、斜め下でドリフト':under?'前輪が外へ膨らんでいます':
- raw>=dr.side&&br>=dr.brake&&!drEnabled?'ドリフトは '+Math.ceil(dr.speed)+' km/h から':
- raw>b.side&&br>b.brake&&!ovEnabled?'オーバーは 24 km/h 超':
- '白点＝指　斜め下へ引いて制動';
+ const room=prSteerWorldTargets(v,t,D,b,dr,ovEnabled,drEnabled,over,sliding,dx);
+ const driftSpeed=Math.ceil(dr.speed);
+ const hint=brakeLock?'サイドブレーキ中':sliding?'◆ の内側でドリフト維持':!g.go?'アクセルで発進してから':
+ !room.ovY?'下に引く余白なし。離して上から':!room.dv&&!room.drY?'◆ は余白不足。離して上から':
+ !room.dv?'横に引く余白なし。離して中央から':
+ !ovEnabled?'△ は 24 km/h 超｜◆ '+driftSpeed+' km/h から':
+ !drEnabled?'△ へ引く｜◆ '+driftSpeed+' km/h から':over?'さらに外・下へ。◆ からドリフト':
+ under?'前輪が外へ膨らんでいます':(room.dv===1?'見えている側へ、斜め下に引く':'斜め下へ引く。色の角より外・下');
  label('prTouchHint',hint);
 }
 
@@ -28081,11 +28254,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.98';
+  document.title='ポケットラリー WORLD 2.10.99';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.98',button=el('worldUpdate');
+   const here='2.10.99',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -28463,11 +28636,22 @@ function prRoadLayoutUI(){
   '<div class="rangeLine">道幅に沿ったカーブ<button id="prRoadCurveLayout" class="pill" data-act="roadCurveLayout" role="switch" aria-label="道幅に沿ったカーブ" aria-checked="'+prTrialCurveRequested+'">'+(prTrialCurveRequested?'オン':'オフ')+'</button></div>'+
   '<p class="small" id="prRoadLayoutNote">'+(prLaneDeferred?'配送の旧進捗を優先。配送終了後、次回起動で適用。':prLaneRequested!==PR_LANE_PILOT||prLaneRequested&&prTrialCurveRequested!==prTrialCurveActive?'次回起動で適用します。':'対象は条件に合う一般道。スマホの観光ナビから区間を選べます。')+'</p>';
 }
+function prRoadClassNavigate(id){
+ if(!g||g.mode!=='free'||g.launch||g.prFreight||g.prTask||g.rolling||g.duel||g.prPropertyGoal)return false;
+ const e=prLaneClassWorlds.get(world)?.find(e=>e.id===id&&e.city===direction(g.p).road.city);
+ if(!e)return false;
+ const best=[e.id,e.id+1].map(h=>{const to=world.ways[h].to,path=route(g.p,to,h,true);return {h,to,d:path.length?remaining(g.p,path):Infinity}}).sort((a,b)=>a.d-b.d||a.h-b.h)[0];
+ if(!Number.isFinite(best.d)||!setDestination(g,best.to,best.h,prLocalWard(e.ward)+'・片側'+e.prBaseLanes.count+'車線'))return false;
+ close();hud(true);return true
+}
 function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
- if(!selected.length)return '';
- return phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),
+ const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
+ const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n)).filter(Boolean);
+ const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,prLocalWard(e.ward)+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
+ if(!selected.length)return catalogue;
+ return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),
   selected.map(e=>{
    const allowed=e.city===0||prCivicCanTravel(g.prWallet),t=prTrialShapes.get(e);
    const label=t?'｜'+(t.edgeType==='apron'?'舗装の余白':'両脇の柵')+'・'+t.title+'・'+(t.bands.length===1?'2→1→2':'2→1→2→1→2'):'';
@@ -28485,7 +28669,7 @@ function prRoadTrialNavigate(city){
  if(!Number.isFinite(b.d)||!setDestination(g,b.id,b.h,cities[city][1]+'・車線試走区間')){toast('現在地から案内できる経路がありません');return false;}
  close();hud(true);return true;
 }
-if(PR_LANE_PILOT)prLaneTrialSelect();
+if(PR_LANE_PILOT){prLaneTrialSelect();prRoadClassWorld(world)}
 setup();soundState();money();resize();prInitRenderer();requestAnimationFrame(frame);
 })();
 </script>

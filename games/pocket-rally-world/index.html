@@ -6283,7 +6283,7 @@ function createWorld(seed,city){
 }
 // Public service areas are attached to existing directed roads; their ID
 // is appended after all existing facility IDs, never replacing a facility.
-const PR_REST={type:6,gate:10.8,outGate:21.6,merge:34,half:26,lane:13.4,bay:22.7,end:36};
+const PR_REST={type:6,gate:10.8,outGate:21.6,merge:34,half:26,lane:13.4,bay:22.7,end:36,entryReach:38};
 function prRestTravel(site,x){return site.s+(site.enterH&1?-x:x)}
 function prRestOpening(site,s){
  return site?.prRestArea&&[-PR_REST.gate,PR_REST.outGate].some(x=>Math.abs(s-prRestTravel(site,x))<4.8)
@@ -6370,7 +6370,16 @@ function prParkingCanEnter(game,site){
  const delta=p.left-siteLeft(site,p.h);
  // Entry is from the near lane before the turning nose, never by reversing on
  // the active roadway or by crossing the carriageway.
- return delta>=-.65&&delta<=38&&p.lane*site.side*(p.h&1?-1:1)>.35
+ return delta>=-.65&&delta<=PR_REST.entryReach&&prParkingEntrySide(p,site)
+}
+function prParkingEntrySide(p,site){return p.lane*site.side*(p.h&1?-1:1)>.35}
+function prParkingApproachText(game,site){
+ const p=game.p,d=p.left-siteLeft(site,p.h);
+ // The icon appears early; do not ask the driver to stop outside the entry range.
+ if(d>PR_REST.entryReach)return 'あと'+Math.ceil(d-PR_REST.entryReach)+' m進む';
+ if(!prParkingEntrySide(p,site))return '入口側の車線へ';
+ if(p.v>.25)return '減速・停車';
+ return '駐車場へ'
 }
 function prParkingPath(plan,out){
  const {gate,outGate,entryX,entryY,exitY,lane,bay}=plan;
@@ -30077,7 +30086,7 @@ function showEntry(){
  btn._meet=null;btn.hidden=!s;
  if(!s||btn._site===s&&!s.prRestArea)return;
  btn._site=s;btn.lastElementChild.textContent=prService(s)[0];
- btn.firstElementChild.textContent=s.prRestArea?(prParkingCanEnter(g,s)?'駐車場へ':g.p.v>.25?'減速・停車':'外側車線へ'):s.type===5?'給油':s.type===0?'入庫':'入店';
+ btn.firstElementChild.textContent=s.prRestArea?prParkingApproachText(g,s):s.type===5?'給油':s.type===0?'入庫':'入店';
  if(s.prRestArea)btn.setAttribute('aria-disabled',String(!prParkingCanEnter(g,s)));else btn.removeAttribute('aria-disabled')
 }
 function enterNearby(){
@@ -30300,11 +30309,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.27';
+  document.title='ポケットラリー WORLD 2.11.28';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.27',button=el('worldUpdate');
+   const here='2.11.28',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

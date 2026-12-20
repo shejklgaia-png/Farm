@@ -5586,10 +5586,43 @@ const prResolutionChoices=[100,75,50,25];
 // The old 60% preset no longer exists; map it to the nearer new 50%.
 const prResolutionPercent=n=>n===60?50:prResolutionChoices.includes(n)?n:100;
 const orbitDegrees=percent=>Math.round(percent*90/400*2)/2;
+// Passenger routes in this fictional driving world, not real timetables.
+// US city nodes are distinct: both ends must be reachable without using an ocean bridge.
+const prTransitCities=Object.freeze({jp:['world',0,'日本・青葉'],us:['world',1,'米国・リバティ'],ve:['world',5,'米国・ラスベガス'],gb:['world',2,'英国・ロンドン'],fr:['world',3,'フランス・ベルリーヴ'],nl:['world',4,'オランダ・ハーヴェン'],ru:['ru',0,'ロシア・北西部'],za:['za',0,'南アフリカ']});
+// Every pair is explicitly authored, reversible; air includes connecting services.
+const prTransitPairs=Object.freeze({
+ 'jp:us':'air sea','jp:ve':'air','jp:gb':'air','jp:fr':'air','jp:nl':'air','jp:ru':'air sea','jp:za':'air',
+ 'us:ve':'air','us:gb':'air','us:fr':'air','us:nl':'air','us:ru':'air','us:za':'air',
+ 've:gb':'air','ve:fr':'air','ve:nl':'air','ve:ru':'air','ve:za':'air',
+ 'gb:fr':'air sea','gb:nl':'air sea','gb:ru':'air','gb:za':'air',
+ 'fr:nl':'air land','fr:ru':'air','fr:za':'air','nl:ru':'air','nl:za':'air','ru:za':'air'
+});
+const prTransitCityAt=(m,city)=>Object.keys(prTransitCities).find(k=>prTransitCities[k][0]===(m.country?.id||'world')&&prTransitCities[k][1]===city);
+function prTransitModes(a,b){return (prTransitPairs[a+':'+b]||prTransitPairs[b+':'+a]||'').split(' ').filter(Boolean)}
+function prTransitRoadOpen(e){return !e.link||e.link[0]===3&&e.link[1]===4||e.link[1]===3&&e.link[0]===4||cities[e.link[0]][0]===cities[e.link[1]][0]}
+const prTransitTerminals=new WeakMap();
+function prTransitTerminal(m,id,mode){
+ if(!m||!Object.hasOwn(prTransitCities,id)||!['air','sea'].includes(mode))return null;
+ const [region,city,label]=prTransitCities[id];if(region!==(m.country?.id||'world'))return null;
+ if(!Object.keys(prTransitCities).some(k=>prTransitModes(id,k).includes(mode)))return null;
+ let cache=prTransitTerminals.get(m);if(!cache){cache={};prTransitTerminals.set(m,cache)}
+ const key=id+':'+mode;if(Object.hasOwn(cache,key))return cache[key];
+ const other=mode==='air'?prTransitTerminal(m,id,'sea'):null;
+ const candidates=m.roads.filter(e=>e.city===city&&!e.link&&!e.site&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prScenic&&!e.prRailCrossing&&e.id!==other?.h&&e.run>48&&m.ways[e.id].choices.some(q=>!m.ways[q.h].road.link));
+ const score=e=>(mode==='sea'?(e.kind==='shore'?2400:0)+(e.zone===7?330:0):(e.zone===8?860:e.zone===3?500:e.zone===7?-330:0))+Math.min(220,e.run)-100*e.high;
+ const e=candidates.sort((a,b)=>score(b)-score(a)||a.id-b.id)[0];if(!e)return cache[key]=null;
+ const s=e.lo+.52*e.run;
+ return cache[key]={id,mode,h:e.id,node:e.b,left:e.len-s,point:sampleRoad(e,e.id,s,0),name:label.split('・').at(-1)+(mode==='air'?'空港・車両受付':'港・フェリー受付')};
+}
+function prTransitStoredCity(save,m){
+ const id=save?.prTransitCity,entry=Object.hasOwn(prTransitCities,id)?prTransitCities[id]:null;
+ return entry&&entry[0]===(m.country?.id||'world')&&(id==='jp'||prCivicCanTravel(save))?entry[1]:0
+}
+
 const prCivicCanTravel=s=>!!s?.prCivic&&(s.prCivic.legacy||s.prCivic.passport);
 const prCivicBlocked=(p,h)=>{
  const link=world.ways[h].road.link;
- return !!(link&&(p.prIntlService&&!prFreightIntlEdge(world.ways[h].road)||p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)&&cities[link[0]][0]!==cities[link[1]][0]))
+ return !!(link&&(p.prTravelFree&&!prTransitRoadOpen(world.ways[h].road)||p.prIntlService&&!prFreightIntlEdge(world.ways[h].road)||p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)&&cities[link[0]][0]!==cities[link[1]][0]))
 };
 function profile(data={}){
  const cars=readCollection(data);
@@ -5600,7 +5633,7 @@ function profile(data={}){
   Number.isInteger(data.n)&&cars[data.n]?data.n:0;
  const valid=(x,d)=>Number.isSafeInteger(x)&&x>=0?x:d;
  const percent=x=>Number.isFinite(x)?clamp(Math.round(x),0,400):100;
- return {cars,n,prCountry:prCountries[data.prCountry]?.id||'world',prCountrySeeds:Object.fromEntries(['ru','za'].filter(k=>Number.isInteger(data.prCountrySeeds?.[k])&&data.prCountrySeeds[k]>=0&&data.prCountrySeeds[k]<=4294967295).map(k=>[k,data.prCountrySeeds[k]])),prRaceXP:Math.min(100000,valid(data.prRaceXP,0)),prStreetXP:Math.min(100000,valid(data.prStreetXP,0)),prHours:Number.isFinite(data.prHours)&&data.prHours>=0?data.prHours:15.5,rest:Math.min(420,Math.max(0,Number(data.rest)||0)),prRestChats:Array.isArray(data.prRestChats)?data.prRestChats.filter(k=>typeof k==='string'&&/^(?:(?:world|ru|za):)?\d+:\d+:\d+:[0-2]$/.test(k)).slice(-48):[],social:data.social&&typeof data.social==='object'?data.social:{},lot:valid(data.lot,0),lotSeed:valid(data.lotSeed,sessionLotSeed),
+ return {cars,n,...(Object.hasOwn(prTransitCities,data.prTransitCity)?{prTransitCity:data.prTransitCity}:{}),prCountry:prCountries[data.prCountry]?.id||'world',prCountrySeeds:Object.fromEntries(['ru','za'].filter(k=>Number.isInteger(data.prCountrySeeds?.[k])&&data.prCountrySeeds[k]>=0&&data.prCountrySeeds[k]<=4294967295).map(k=>[k,data.prCountrySeeds[k]])),prRaceXP:Math.min(100000,valid(data.prRaceXP,0)),prStreetXP:Math.min(100000,valid(data.prStreetXP,0)),prHours:Number.isFinite(data.prHours)&&data.prHours>=0?data.prHours:15.5,rest:Math.min(420,Math.max(0,Number(data.rest)||0)),prRestChats:Array.isArray(data.prRestChats)?data.prRestChats.filter(k=>typeof k==='string'&&/^(?:(?:world|ru|za):)?\d+:\d+:\d+:[0-2]$/.test(k)).slice(-48):[],social:data.social&&typeof data.social==='object'?data.social:{},lot:valid(data.lot,0),lotSeed:valid(data.lotSeed,sessionLotSeed),
   round:Math.min(80,valid(data.round,0)),bidder:valid(data.bidder,0),cash:valid(data.cash,600),owned:Array.isArray(data.owned)?data.owned:[],
   medals:data.medals||{},records:data.records||{},stars:valid(data.stars,0),km:valid(data.km,0),
   buttonDrive:data.buttonDrive===true,
@@ -7296,7 +7329,7 @@ function exitDriveway(g){
  startLot(g,siteById(g.parked),true)
 }
 function garageOpening(save){
- const site=world.sites.find(s=>s.city===0&&s.type===0)||world.sites.find(s=>s.type===0);
+ const site=world.sites.find(s=>s.city===prTransitStoredCity(save,world)&&s.type===0)||world.sites.find(s=>s.type===0);
  if(!site)return newGame('free',save);
  // Exit on the near side, avoiding a cross-traffic U-turn.
  const h=site.side===drivingSide(site.city)?site.h:site.h^1;
@@ -8864,7 +8897,7 @@ function route(p,target,end=null,shortest=false){
  if(!target)return [];
  let pair=searches.get(world);
  if(!pair){pair=[];searches.set(world,pair)}
- const model=+shortest+(p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)?2:0)+(p.prDistrictService?4:0)+(p.prIntlService?8:0);
+ const model=+shortest+(p.prCivicWallet&&!prCivicCanTravel(p.prCivicWallet)?2:0)+(p.prDistrictService?4:0)+(p.prIntlService?8:0)+(p.prTravelFree?16:0);
  let tree=pair[model];
  if(!tree||tree.start!==p.h){
   const cost=[],prev=[],open=[p.h],first=[],done=[];cost[p.h]=0;
@@ -9075,10 +9108,10 @@ function startGuidance(g){
 function setSite(g,id){
  const site=siteById(id);
  if(!site||!prCivicCanTravel(g.prWallet)&&(!siteRoute(g.p,site)||cities[site.city][0]!==cities[0][0]))return false;
- g.prPropertyGoal=null;g.via=id;g.passedShop=null;startGuidance(g);return true
+ delete g.prTransitTrip;g.prPropertyGoal=null;g.via=id;g.passedShop=null;startGuidance(g);return true
 }
 function clearNavigation(g){
- g.prPropertyGoal=null;
+ delete g.prTransitTrip; g.prPropertyGoal=null;
  if(g.via)g.via=null;
  else if(g.mode==='free'){g.prKazamiTour=null;g.goal=null;g.finishRoad=null;g.destinationName=''}
  if(!mapTarget(g)&&g.navGas){
@@ -9088,7 +9121,8 @@ function clearNavigation(g){
 }
 function setDestination(g,id,h=null,title=''){
  if(g.mode!=='free'||!world.nodes[id]||!prCivicCanTravel(g.prWallet)&&cities[world.nodes[id].city][0]!==cities[0][0])return false;
- g.prKazamiTour=null;g.prPropertyGoal=null;g.goal=id;g.finishRoad=h;g.destinationName=title;g.via=null;
+ if(g.p.prTravelFree&&world.nodes[id].city!==direction(g.p).road.city&&!route(g.p,id,h,true).length)return false;
+ delete g.prTransitTrip;g.prKazamiTour=null;g.prPropertyGoal=null;g.goal=id;g.finishRoad=h;g.destinationName=title;g.via=null;
  startGuidance(g);
  return true
 }
@@ -9252,6 +9286,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  if(regularTaxi&&mode==='taxi'&&s.body!=='bus')g.prRegularTaxi={};
  const sampler=missionSampler(g),target=sampler.target;
  Object.defineProperty(g,'prWallet',{value:save});
+ Object.defineProperty(p,'prTravelFree',{configurable:true,get:()=>g.mode==='free'&&!g.meeting&&!g.rolling&&!g.prFreight});
  if(names[mode]){
   target(115,315);if(g.prBusPilot)target(140,320);if(!g.prRegularTaxi)target(335,610);g.clock=Math.ceil((mode==='rescue'?28:40)+sampler.total/(mode==='rescue'?18:16));
   if(mode==='delivery'&&s.body==='food')g.clock+=12;
@@ -22492,6 +22527,15 @@ function drawMap(c,g,large=false){
   }
   c.restore()
  }
+ if(large&&g.mode==='free'&&!g.meeting){
+  const near=prTransitCityAt(world,direction(g.p).road.city);
+  for(const id of Object.keys(prTransitCities))for(const mode of ['air','sea']){
+   if(z<2&&id!==near)continue;
+   const t=prTransitTerminal(world,id,mode);if(!t)continue;const x=X(t.point),y=Y(t.point);
+   if(x<8||y<8||x>W-8||y>W-8)continue;
+   type(c,mode==='air'?'空':'港',x,y,W*.025,mode==='air'?'#deedff':'#b6fff0','#172d45');
+  }
+ }
  if(large)for(const [name,city,code,x,z] of (world.country?[[world.country.name,...cities[0].slice(1)]]:cities)){
   const pt={x,z:z+320*CITY_STRETCH};type(c,name,X(pt),Y(pt),W*.031,white,ink)
  }
@@ -24379,7 +24423,7 @@ function civicHomeBook(s){
 }
 function civicPhone(){
  const s=save.prCivic,main=s.homes.find(h=>h.id===s.primary);
- const intro=phCard('パスポート',s.legacy?'従来の海外移動は利用できます。':s.passport?(s.first?'初めての海外ドライブ達成！':(world.country?'旅券発行済み。地図のワールド移動で地域を選べます。':'旅券発行済み。既存の連絡道路で海外へ行けます。')):main?'主住所は登録済みです。市役所で住所を確認し、申請料 '+CIVIC_FEE+' C を支払うと海外への旅券が発行されます。':'まずは海外に出られる旅券を目指します。市役所は登録住所で申請者を確認するため、仕事やレースで資金を貯め、青葉で最初の自宅を買いましょう。住宅 '+CIVIC_HOME.toLocaleString('ja-JP')+' C ＋ 申請料 '+CIVIC_FEE+' C ＝ '+(CIVIC_HOME+CIVIC_FEE).toLocaleString('ja-JP')+' C が目安です。配達なら約8件、公式レースで優勝なら約6回分です。',phBtn('app.jobs','仕事を探す')+phBtn('app.events','レースを探す')+(s.passport&&!s.first&&!world.country?phBtn('civicTravel','初めての海外へナビ','phGo'):''));
+ const intro=phCard('パスポート',s.legacy?'従来の海外移動は利用できます。':s.passport?(s.first?'初めての海外ドライブ達成！':(world.country?'旅券発行済み。地図の「国・都市間の移動」から行き先を選べます。':'旅券発行済み。青葉からは空港または港を利用できます。')):main?'主住所は登録済みです。市役所で住所を確認し、申請料 '+CIVIC_FEE+' C を支払うと海外への旅券が発行されます。':'まずは海外に出られる旅券を目指します。市役所は登録住所で申請者を確認するため、仕事やレースで資金を貯め、青葉で最初の自宅を買いましょう。住宅 '+CIVIC_HOME.toLocaleString('ja-JP')+' C ＋ 申請料 '+CIVIC_FEE+' C ＝ '+(CIVIC_HOME+CIVIC_FEE).toLocaleString('ja-JP')+' C が目安です。配達なら約8件、公式レースで優勝なら約6回分です。',phBtn('app.jobs','仕事を探す')+phBtn('app.events','レースを探す')+(s.passport&&!s.first&&!world.country?phBtn('civicTravel','初めての海外へ','phGo'):''));
  const location=civicLocation(),local=civicFacilities().filter(x=>civicVisitable(x,location));
  const homes=local.filter(x=>x.kind==='home'),offices=local.filter(x=>x.kind==='office');
  const area=x=>x.city+':'+x.zone;
@@ -24411,13 +24455,82 @@ function civicNav(id){
 window.prCivicOnPropertyArrive=(game,record)=>{if(game!==g||panel||g.civicTarget!==record.id)return;
  const x=civicFacilities().find(f=>f.id===record.id);if(x&&civicAt(x)){g.civicTarget=null;civicDesk(x.id)}
 };
-function civicTravel(){
- if(!phFree()||!save.prCivic.passport)return;
- const road=world.links.find(e=>e.link.includes(0)&&cities[e.link[0]][0]!==cities[e.link[1]][0]);
- const way=road&&world.ways[road.id+(road.link[0]===0?0:1)];
- const h=way?.choices.find(q=>!world.ways[q.h].road.link)?.h;
- if(h!=null&&setDestination(g,world.ways[h].to,h,'初めての海外へ'))navReady('初めての海外へ');
+const prTransitLabel={air:'空港',sea:'フェリー',land:'陸路'};
+function prTransitHere(){return g?prTransitCityAt(world,civicLocation().city):null}
+function prTransitFree(){
+ return !!(g&&g.mode==='free'&&!g.meeting&&!g.done&&!g.rolling&&!g.duel&&!g.prFreight&&!prFreightPending(save.social)&&!g.prTask&&!g.prBusLease&&!g.launch&&!g.p.lot&&!g.parked&&!prPriorRaceWorld&&!direction(g.p).road.link);
 }
+function prTransitOK(a,b,mode){return prTransitFree()&&a===prTransitHere()&&civicCanTravel(save)&&prTransitModes(a,b).includes(mode)}
+function prTransitWorld(id){
+ const region=prTransitCities[id][0];if(prWorlds[region])return prWorlds[region];
+ const ctx=prCountries[region];if(!ctx)return null;
+ const old=prRegion;try{prRegion=ctx;return prWorlds[region]=prBuildCountry(save.prCountrySeeds[region]??prUsualWorldSeed,ctx)}finally{prRegion=old}
+}
+function prTransitAt(t){
+ return !!(g&&t&&!g.p.arc&&!g.p.cross&&!g.p.lot&&g.p.h>>1===t.h>>1&&Math.abs(roadAt(g.p)-(world.ways[t.h].len-t.left))<=14)
+}
+function prTransitGate(a,b){
+ const [region,from]=prTransitCities[a],dest=prTransitCities[b][1];if(region!=='world'||world.country||!prTransitModes(a,b).includes('land'))return null;
+ const e=world.links.find(e=>e.link.includes(from)&&e.link.includes(dest)&&prTransitRoadOpen(e));
+ if(!e)return null;const h=e.id+(e.link[0]===from?0:1);
+ const q=world.ways[h].choices.find(q=>{const r=world.ways[q.h].road;return !r.link&&r.city===dest});
+ return q?{h:q.h,node:world.ways[q.h].to,name:prTransitCities[b][2]+'方面・欧州連絡道路'}:null
+}
+function prTransitPanel(dest='',note=''){
+ if(!g)return false;const origin=prTransitHere();if(!origin)return false;
+ const back=btn('map.zone','地図に戻る','action wide');
+ if(!prTransitFree()||!civicCanTravel(save)){sheet('travel','国・都市間の移動','<p>'+(!civicCanTravel(save)?'海外へはパスポートが必要です。':'仕事や競走を終え、一般道に出てから利用できます。')+'</p>'+back,'slim');return false}
+ const header='<p class="small">出発地　'+prTransitCities[origin][2]+'</p>';
+ if(!Object.hasOwn(prTransitCities,dest)||!prTransitModes(origin,dest).length){
+  let rows='';for(const [id,v] of Object.entries(prTransitCities)){const modes=prTransitModes(origin,id);if(!modes.length)continue;
+   rows+=btn('travelDest.'+id,v[2]+' <small>　'+modes.map(k=>prTransitLabel[k]).join(' / ')+'　›</small>','action wide')}
+  sheet('travel','国・都市間の移動',header+'<h3>どこへ行きますか？</h3>'+rows+back,'slim');return true
+ }
+ const modes=prTransitModes(origin,dest);
+ const actions=modes.map(k=>{const t=k==='land'?prTransitGate(origin,dest):prTransitTerminal(world,origin,k);if(!t)return '';
+ const explain=k==='land'?'連絡道路を自分で走る':k==='air'?'車両輸送付きの航空便':'愛車を船に載せる';
+ return btn('travelPlan.'+dest+'.'+k,prTransitLabel[k]+'　'+explain+'<small> ›</small>','action wide')
+ }).join('');
+ sheet('travel','移動方法を選択',header+'<h3>'+prTransitCities[dest][2]+' へ</h3>'+(note?'<p role="status">'+note+'</p>':'')+actions+'<p class="small">ゲーム内の架空の交通網です。航空・船便は乗り継ぎを含みます。車の所有・装備は変わりません。</p>'+btn('travel','行き先を選び直す','action wide')+back,'slim');return true
+}
+function prTransitPlan(dest,mode){
+ const from=prTransitHere();if(!prTransitOK(from,dest,mode))return false;
+ const t=mode==='land'?prTransitGate(from,dest):prTransitTerminal(world,from,mode);if(!t)return false;
+ if(!route(g.p,t.node,t.h,true).length){prTransitPanel(dest,'この場所から受付まで走れる経路がありません。');return false}
+ if(mode==='land'){if(!setDestination(g,t.node,t.h,t.name))return false;navReady(t.name);return true}
+ const prior=g.prTransitTrip?.prior||{via:g.via,goal:g.goal,finishRoad:g.finishRoad,destinationName:g.destinationName,navGas:g.navGas,gas:g.gas,go:g.go,prPropertyGoal:g.prPropertyGoal,prKazamiTour:g.prKazamiTour};
+ const ticket={from,dest,mode,terminal:t,prior,world};
+ if(!prTransitAt(t)){if(!setDestination(g,t.node,t.h,t.name))return false;
+  g.prTransitTrip=ticket;navReady(t.name);return true}
+ g.prTransitTrip=ticket;prTransitCheckIn();return true
+}
+function prTransitCancel(){
+ if(!g?.prTransitTrip)return false;const t=g.prTransitTrip;delete g.prTransitTrip;
+ if(t.prior){Object.assign(g,t.prior);g.key='';if(prTransitAt(t.terminal)){g.gas=0;g.go=false;g.navGas=false}}
+ if(panel==='travelDesk')close();return true
+}
+function prTransitCheckIn(){
+ const t=g?.prTransitTrip;if(!t||t.world!==world||!prTransitOK(t.from,t.dest,t.mode)||!prTransitAt(t.terminal))return false;
+ g.go=false;g.p.v=0;g.gas=g.brake=0;g.navGas=false;
+ if(panel==='travelDesk')return true;
+ sheet('travelDesk',t.terminal.name,'<p class="small">'+prTransitLabel[t.mode]+'　｜　車両受付</p><h3>'+prTransitCities[t.from][2]+' → '+prTransitCities[t.dest][2]+'</h3><p>同乗する車両：'+phTxt(carName(g.car))+'</p><p>運賃：無料</p>'+btn('travelBoard.'+t.dest+'.'+t.mode,t.mode==='air'?'搭乗する':'乗船する','action gold wide')+btn('travelCancel','移動をやめる','action wide'),'slim');return true
+}
+function prTransitBoard(dest,mode){
+ const t=g?.prTransitTrip;
+ if(panel!=='travelDesk'||!t||t.world!==world||t.dest!==dest||t.mode!==mode||mode==='land'||!prTransitOK(t.from,dest,mode)||!prTransitAt(t.terminal)||g.p.v>.5)return false;
+ let m,arr;try{m=prTransitWorld(dest);arr=prTransitTerminal(m,dest,mode)}catch(_){return false}
+ if(!arr)return false;
+ // Consume the ticket before clearing the modal: a repeated input cannot traverse twice.
+ delete g.prTransitTrip;saveNow();
+ const region=prTransitCities[dest][0];if(world!==m)prChooseCountry(region);
+ const car=save.cars[save.n],arrival=driver(arr.h,arr.left);
+ start('free',false,false,false,arrival);
+ if(g.car!==car)throw Error('travel vehicle changed');
+ save.prTransitCity=dest;saveNow();
+ sheet('travelArrived',arr.name,'<h3>'+prTransitCities[dest][2]+' に到着</h3><p>'+phTxt(carName(car))+'は'+(mode==='sea'?'下船口':'車両引渡口')+'で停車中です。</p>'+btn('close','愛車に戻る','action gold wide'),'slim');return true
+}
+
+function civicTravel(){if(phFree())prTransitPanel()}
 
 try{
  const raw=JSON.parse(prStorage().getItem(storage)||'{}');
@@ -24863,6 +24976,7 @@ function money(){
  document.querySelectorAll('.money').forEach(b=>{b.textContent=save.cash.toLocaleString('ja-JP')});
 }
 function saveNow(){
+ if(save.prTransitCity&&g?.mode==='free'&&g.p&&!g.meeting&&!g.prFreight&&!g.p.arc&&!g.p.lot&&previousWorld===world&&!direction(g.p).road.link){const where=prTransitHere();if(where)save.prTransitCity=where}
  if(g?.prFreight&&save.social.prFreightActive===g.prFreight&&prFreightPending(save.social)){
   const j=g.prFreight,p=g.p;
   // Only serialize a straight, walkable checkpoint. Arcs resume at their entrance.
@@ -25048,6 +25162,7 @@ function sheet(key,name,html,cls=''){
  }
 }
 function close(){
+ if(panel==='travelDesk'&&g?.prTransitTrip){const t=g.prTransitTrip;delete g.prTransitTrip;Object.assign(g,t.prior);g.key='';g.gas=g.brake=0;g.go=g.navGas=false}
  if(panel==='freightFilm')prFreightStreetShot=null;
  prSpeechStop();prFocusMode();
  if(panel==='freightBreak')prFreightBreakRun=null;
@@ -25059,8 +25174,8 @@ function close(){
 let stoppedAt=null,previousWorld=world,openingPreview=null;
 function getOpening(){
  const car=save.cars[save.n];
- if(!openingPreview||openingPreview.world!==world||openingPreview.game.car!==car){
-  openingPreview={world,game:garageOpening(save)}
+ if(!openingPreview||openingPreview.world!==world||openingPreview.game.car!==car||openingPreview.city!==prTransitStoredCity(save,world)){
+  openingPreview={world,city:prTransitStoredCity(save,world),game:garageOpening(save)}
  }
  const q=openingPreview.game;
  q.drawDistance=save.drawDistance;q.orbit=save.orbit;q.tilt=save.tilt;q.cornerShift=save.cornerShift;q.follow=save.follow;q.ahead=save.ahead;
@@ -25081,12 +25196,12 @@ function departGarage(){
  clearInput();g.launch.phase='merge';g.launch.gas=g.buttonDrive?2:1;g.p.lot.stopped=false;g.go=true;
  launchUI();hud(true);radio.enable();radio.play('start');dirty=true
 }
-function start(mode,opening=false,busTrial=false,regularTaxi=false){
+function start(mode,opening=false,busTrial=false,regularTaxi=false,travelOrigin=null){
  if(!prFreightChanging&&(g?.prFreight||prFreightPending(save.social))){
   if(!g?.prFreight)prFreightResume();
   if(g?.prFreight){prFreightBrief();return}
  }
- saveNow();close();visible('toast',false);
+ if(!travelOrigin)saveNow();close();visible('toast',false);
  let circuitTrip=null;
  if(prPriorRaceWorld){
   const prev=prPriorRaceGame;
@@ -25103,7 +25218,7 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false){
  if(previousWorld!==world){stoppedAt=null;previousWorld=world}
  else if(g)stoppedAt=g.p;
  const resumeTrip=circuitTrip||(mode==='free'&&previousWorld===world&&(g?.prBusLeaseOrigin||g?.rolling&&g.duel?.trip));
- g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,stoppedAt?district(stoppedAt):0,stoppedAt,busTrial,regularTaxi)):null;
+ g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,travelOrigin?district(travelOrigin):stoppedAt?district(stoppedAt):0,travelOrigin||stoppedAt,busTrial,regularTaxi)):null;
  if(opening&&g?.launch){g.s=tune(g.car);g.launch.phase='turn';g.launch.t=0;openingPreview=null;cameraView=0}
  if(g&&resumeTrip){
   Object.assign(g,resumeTrip);
@@ -25163,6 +25278,7 @@ function syncDuel(){
  if(count)set('duelLaunch',Math.ceil(d.sec));
 }
 function handle(){
+ if(!panel&&g.prTransitTrip&&prTransitCheckIn())return;
  if(g.prFreight&&(prFreightContract(g)&&g.prFreightDock!==g.prFreight.docked||g.time-(g.prFreight.savedAt??0)>=8)&&!g.p.arc&&!g.p.cross){g.prFreight.savedAt=g.time;saveNow()}
  for(const e of g.events){
   radio.play(e.kind);
@@ -26344,10 +26460,7 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city){
  '<h3>'+(active?'案内中　'+active:'最寄りをナビに追加')+
  (g.via||free&&g.goal?btn('clear',g.via?'寄り道を解除':'ナビを解除','pill'):'')+'</h3>'+
  '<div class="tabs navtabs">'+[['site','施設'],['zone','地区'],['drive','地形']].filter(x=>free||x[0]==='site').map(([k,v])=>btn('map.'+k,v,kind===k?'sel':'')).join('')+'</div>'+
- (free?'<h3>ワールド移動</h3><div class="regions">'+[['world','従来マップ'],['ru','ロシア'],['za','南アフリカ共和国']].map(([k,n])=>{
-  const control=btn('country.'+k,n,save.prCountry===k?'sel':'');
-  return k!=='world'&&!civicCanTravel(save)?control.replace('<button ','<button disabled aria-describedby="worldTravelGate" '):control
- }).join('')+'</div>'+(!civicCanTravel(save)?'<p id="worldTravelGate" class="small">海外へ移動するにはパスポートが必要です。</p>':''):'')+
+ (free?'<h3>国・都市間の移動</h3>'+btn('travel','行き先・移動方法を選ぶ　›','action wide')+(g.prTransitTrip?btn('travelCancel','乗り場への案内を取り消す','pill'):'')+(!civicCanTravel(save)?'<p class="small">海外へ移動するにはパスポートが必要です。</p>':''):'')+
  (world.country&&free?'<p class="small">現地を参考にした架空のエリアです。</p><div class="grid2">'+world.excursions.map((v,i)=>btn('countryTerrain.'+i,v.name,'pill')).join('')+'</div>':'')+
  (kind==='zone'&&!world.country?'<div class="regions">'+cities.map(([name,town,code,x,z,tint],i)=>
  '<button data-act="region.'+i+'" aria-pressed="'+(i===region)+'" style="--color:'+tint+'">'+(i===1||i===5?town:name)+'</button>').join('')+'</div>':'')+
@@ -29746,10 +29859,11 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
     mapPanel();
    }
    break;
-  case 'country':
-   if(g?.mode!=='free'||g.p.lot||g.parked||!['world','ru','za'].includes(b)||b===save.prCountry||b!=='world'&&!civicCanTravel(save))break;
-   try{prChooseCountry(b,undefined,b==='world'&&prWorlds.world.seed!==prUsualWorldSeed);start('free');mapPanel('zone')}catch(e){console.warn(e)}
-   break;
+  case 'country':case 'travel':prTransitPanel();break;
+  case 'travelDest':prTransitPanel(b);break;
+  case 'travelPlan':prTransitPlan(b,c);break;
+  case 'travelBoard':prTransitBoard(b,c);break;
+  case 'travelCancel':prTransitCancel();if(panel==='map')mapPanel();break;
   case 'countryTerrain':{
    const v=world.country&&world.excursions[+b];
    if(v&&setDestination(g,world.ways[v.h].to,v.h,v.name))navReady(v.name);
@@ -30095,6 +30209,8 @@ function driveTick(dt){
 const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL','driftR'];
 let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
 function showEntry(){
+ el('enterSite')._transit=false;
+ if(g.mode==='free'&&prTransitFree()&&civicCanTravel(save)){const id=prTransitHere(),stop=['sea','air'].map(k=>prTransitTerminal(world,id,k)).find(prTransitAt);if(stop&&g.p.v<1&&!g.prTransitTrip){const b=el('enterSite');b._site=b._meet=null;b._transit=true;b.hidden=false;b.removeAttribute('aria-disabled');b.firstElementChild.textContent=stop.mode==='sea'?'港':'空港';b.lastElementChild.textContent='行き先を選ぶ';return}}
  if(g.prFreight&&g.prFreightDock){const b=el('enterSite');b._site=b._meet=null;b.hidden=false;
   b.removeAttribute('aria-disabled');b.firstElementChild.textContent='業務';b.lastElementChild.textContent=prFreightNames(g.prFreight,true)[g.prFreight.stage];return}
  const btn=el('enterSite'),meet=nearbyRace(g),s=entrySite(g);
@@ -30106,6 +30222,7 @@ function showEntry(){
  if(s.prRestArea)btn.setAttribute('aria-disabled',String(!prParkingCanEnter(g,s)));else btn.removeAttribute('aria-disabled')
 }
 function enterNearby(){
+ if(!panel&&g?.mode==='free'&&prTransitFree()&&civicCanTravel(save)&&g.p.v<1){const id=prTransitHere(),t=['air','sea'].map(k=>prTransitTerminal(world,id,k)).find(prTransitAt);if(t){prTransitPanel();return}}
  if(g.prFreight&&g.prFreightDock){if(!panel)prFreightDock();return}
  const meet=nearbyRace(g);if(!panel&&meet&&el('enterSite')._meet===meet){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput();raceVenue(meet);return}
  const s=entrySite(g);
@@ -30114,9 +30231,11 @@ function enterNearby(){
 }
 el('enterSite').addEventListener('pointerdown',e=>{
  if(e.button!==0||g?.prFreight)return;
+ // Opening a full sheet during pointerdown can retarget the same tap.
+ if(e.currentTarget._transit){e.stopPropagation();return}
  e.preventDefault();e.stopPropagation();enterNearby()
 });
-el('enterSite').onclick=e=>{if(g?.prFreight||!e.detail)enterNearby()};
+el('enterSite').onclick=e=>{if(e.currentTarget._transit){e.stopPropagation();enterNearby();return}if(g?.prFreight||!e.detail)enterNearby()};
 function prRoadBrakeLabel(game){
  const reverse=!!(game?.prBack||prRoadReverseReady(game)),button=el('brake'),label=reverse?'バック':'ブレーキ';
  set('prBrakeLabel',label);
@@ -30223,10 +30342,11 @@ function hud(force){
  if(names[g.mode])info=g.prBusPilot?'停留所 '+Math.min(3,g.stage+1)+' / 3 ・ 車内 '+g.prBusRiders+'人 ・ 快適 '+g.quality+'%':g.mode==='fire'?'鎮火 '+g.stage+' / 2':(g.mode==='delivery'?'荷物 ':'快適 ')+g.quality+'%';
  if(g.prFreight)info=prFreightLabel(g.prFreight)+'　'+(g.prFreight.stage+1)+'/3 ・ '+(g.prFreightDock?'業務ボタンで引き渡し':prFreightHauling(g)?'正規便／巡航上限'+prFreightLimit(g,direction(p).road)+' km/h':'集荷へ／自車で走行');
  if(g.clock)info+='　残り '+Math.ceil(g.clock)+' 秒';
- if(g.prCivicHint>g.time)info+=g.p.prIntlService&&civicCanTravel(save)?'\n指定の国際運行区間を使用':'\n海外へはパスポートが必要';
+ if(g.prCivicHint>g.time)info+=g.p.prIntlService&&civicCanTravel(save)?'\n指定の国際運行区間を使用':civicCanTravel(save)?'\n海を越えるには地図で空港・港を選択':'\n海外へはパスポートが必要';
  if(queued)info+=(g.racing?'\n予告　':'\n予約　')+queued;
  else if(p.aim*roadSide(p.h,p.left)<0)info+='\n対向車線';
  else if(mapTarget(g))info+=g.easyDrag?'\nナビ　経路表示':g.navGas?'\nナビ　自動走行':'\nナビ　自動右左折';
+ if(!g.meeting&&g.mode==='free'&&!g.p.lot&&!g.p.arc){const id=prTransitHere();for(const k of ['air','sea']){const t=prTransitTerminal(world,id,k);if(t&&(g.p.h>>1)===(t.h>>1)){const d=Math.round(Math.abs(roadAt(g.p)-(world.ways[t.h].len-t.left)));if(d<=85)info+='\n'+t.name+(d>14?'　'+d+' m':'　受付')}}}
  set('score',info);
  set('speed',Math.round(p.v));
  const geo=geometry(p,false),slope=Math.round(geo.grade*100);
@@ -30325,11 +30445,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.30';
+  document.title='ポケットラリー WORLD 2.11.31';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.30',button=el('worldUpdate');
+   const here='2.11.31',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

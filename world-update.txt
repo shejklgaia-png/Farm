@@ -1,5 +1,5 @@
-iPqtKmhKkE3inYOB6h50fBpQAEWrVL0U2SZ5290NPzGX4ftpstfmrDHgiIBnjGiTD3mfhtkqfwdoEbDjynELt189EwCZMXshOM7iWxMGO4y0Ce8ITKYc0XdQc42I0EZGnreI4Bf1D77xleiMZD08bc+itkjuVd3jfUnMLE3JhJ+W5rv3AQwAuaVlaK3r/0wvqJtoJ3w2SVjqVCHRJRPYGB4l7plSFspDlUzkuKe438IrDTXX9wag7St4q0vGkJ1DqeEDGUDnFSZBFcbp+DCFlU4CuHDQWtpHuFQhYDa8l0wXbiPgbOaMi4N1KxWBPxB9tEIdyazfMmB6hA2cS2vpuFfF4JgFV85MzZhEb7TMZnmA4dzAEk/YI8vawV1MA0RS+x0spnSi8LRTJu/RV8/5hl7rMpqOjnergNtw684vTi5dUmRLZD0uglrtQrHxdSR8UlzTKbox6RDvvaKW8y/hX4WVh/ptOQ+LOdKKDiBE+hRBMQl/TYLYEi4FUyY8EZgH
-WORLD2 2.10.79
+hqpFYg3bHIszL6wVhUGJrmCvt5yeZwcB/XKD8mbI5EyRyr2SVmahhj9qydg3otrNjTNcYrmppbeHmmCB3ILoW48ndxCxOHyNU5j/pMI7tXA9b58uaYeqBSYoB7Fz/DaVKCTE5BzLvLy7xdHkw+AYFcKNCoILCI9Q4kApGcP9tnbCxh6tkiM740rUtGMjpoqb1v9eS+vFWJOeLmxDy3IW2k6RdObFQ5LKAGwGnZ2QmU0N7z0lbyLq7k8LIsgcGyzZC5BXwEkqm81r7X8uwoPdmkjo23wTCyDC4i1XIcHozePaJ8G6F4LDJf4oP+SW71RtODrZAzPc0PwcR/XOYkjIZ2lOXDsMwt0d54krqEszzdNlt7/4GzkzrAARTs589qgosuM5AIePMUK1pqKauCK/MJ0r0LDL36DIo+FSnzMXCYhpa1RhxkXILtdIU9LUGIPuHf1+57VLWjk82gJKnmaOcFx/fBDYm6626e+CJhpLDdIPKXDUi9CYlKmJ8yWVP71g
+WORLD2 2.10.80
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1615,6 +1615,64 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .prMix .mxTrack .mxCover{width:32px}.prMix .mxTrack[aria-pressed=true]{color:#ffb997}.prMix .mxTrack b{display:block;font-size:13px}
 .prMix .mxFooter{padding-block:2px 7px;color:#d4bdbb;font-size:11px}
 .prMix button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+</style>
+<style>
+#overlay:has(#prFreightFilm){background:radial-gradient(ellipse at 50% 44%,#182c33 0,#0b1419f7 72%);padding:clamp(8px,2.1vmin,22px);overflow:auto;overscroll-behavior:contain}
+#prFreightFilm,#prFreightFilm *{box-sizing:border-box}
+#prFreightFilm{--base:#101a21;--card:#22312c;--ink:#ecf5e6;--soft:#a3b8ac;--edge:#50675b;--map:#192823;--roads:#667e5e;--route:#68ff8b;--glow:#39d97279;--accent:#95fbad;isolation:isolate;width:min(940px,100%);min-height:0;max-height:100%;overflow:auto;color:var(--ink);background:var(--base);border:1px solid #6e898078;border-radius:14px;box-shadow:0 22px 56px #02070bb0;font:600 13px/1.3 system-ui,sans-serif}
+#prFreightFilm .ff-head,#prFreightFilm .ff-foot{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px clamp(12px,3vw,26px);background:#111c23}
+#prFreightFilm .ff-company{font-size:clamp(12px,2.2vw,16px);font-weight:750}
+#prFreightFilm .ff-kicker,#prFreightFilm .ff-mono{font:750 10px/1.2 ui-monospace,monospace;letter-spacing:.16em;color:var(--accent)}
+#prFreightFilm .ff-title{font-weight:780;font-size:clamp(13px,2.4vw,19px);text-align:right;white-space:normal}
+#prFreightFilm .ff-deck{position:relative;padding:clamp(9px,2.2vw,20px);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(8px,2vw,18px);background:radial-gradient(ellipse at 82% 48%,#3c5863,#132129 53%,#0b171d)}
+#prFreightFilm .ff-sheet{position:relative;z-index:1;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:10px}
+#prFreightFilm .ff-maphead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 11px;border-bottom:1px solid var(--edge);font-weight:800}
+#prFreightFilm .ff-maphead span:last-child{font:750 11px/1.2 ui-monospace,monospace;white-space:nowrap}
+#prFreightFilm .ff-svg{display:block;width:100%;height:min(32dvh,292px);min-height:94px;background:var(--map)}
+#prFreightFilm .ff-context{fill:none;stroke:var(--roads);stroke-width:1.1;opacity:.55;stroke-linejoin:round}
+#prFreightFilm .ff-target{fill:none;stroke:var(--roads);stroke-width:3.8;stroke-linejoin:round;stroke-linecap:round;opacity:.92}
+#prFreightFilm .ff-tape{fill:none;stroke:var(--route);stroke-width:4.6;stroke-linejoin:round;stroke-linecap:round}
+#prFreightFilm .ff-tip{fill:var(--route);stroke:var(--map);stroke-width:1.75}
+#prFreightFilm .ff-point{fill:var(--map);stroke:var(--ink);stroke-width:2}
+#prFreightFilm .ff-point[data-lit]{fill:var(--route);stroke:var(--route)}
+#prFreightFilm .ff-roadpoints{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:7px;padding:8px 11px;border-top:1px solid var(--edge);font-size:clamp(10px,1.8vw,13px);line-height:1.22;overflow-wrap:anywhere}
+#prFreightFilm .ff-roadpoints b{display:block;font-weight:800}
+#prFreightFilm .ff-roadpoints div:last-child{text-align:right}
+#prFreightFilm .ff-roadpoints small{display:block;font-size:10px;font-weight:790;letter-spacing:.12em;color:var(--soft);margin-bottom:2px}
+#prFreightFilm .ff-roadpoints>span{align-self:center;color:var(--soft)}
+#prFreightFilm .ff-art{position:relative;display:grid;isolation:isolate;grid-template-rows:minmax(0,1fr) auto;min-width:0;align-items:center;justify-items:center}
+#prFreightFilm .ff-art:before{content:'';position:absolute;z-index:-1;width:87%;height:48%;top:33%;left:6.5%;border-radius:50%;transform:rotate(-9deg);background:radial-gradient(ellipse,#adc5ce40 0,#5e7d8640 55%,transparent 56%);border:1px solid #bee6de38;box-shadow:0 3px 32px #8dd2df22}
+#prFreightFilm .ff-canvas{width:104%;max-width:365px;max-height:min(29dvh,235px);object-fit:contain}
+#prFreightFilm .ff-car{display:block;z-index:1;padding:5px 7px;text-align:center;font-weight:750;font-size:clamp(11px,1.8vw,14px);color:#fff;max-width:100%}
+#prFreightFilm .ff-car .ff-mono{display:block;margin-bottom:3px;font-size:9px}
+#prFreightFilm .ff-foot{min-height:61px;gap:13px}
+#prFreightFilm .ff-progress{flex:1;height:4px;background:#456159;border-radius:4px;overflow:hidden}
+#prFreightFilm .ff-progress span{display:block;height:100%;background:#71f3a7;transform:scaleX(0);transform-origin:left}
+#prFreightFilm .ff-skip{min-height:43px;padding:5px 13px;cursor:pointer;appearance:none;border:1px solid #8faea6;border-radius:6px;color:#f2f8f6;background:#18262d;font:750 12px/1.15 system-ui,sans-serif;white-space:nowrap;touch-action:manipulation}
+#prFreightFilm .ff-skip:focus-visible{outline:3px solid #a8fb9d;outline-offset:2px}
+#prFreightFilm[data-form="paper"] .ff-sheet,#prFreightFilm[data-form="dispatch"] .ff-sheet{--card:#ece5d0;--map:#e3e6cd;--roads:#58715c;--edge:#a09e83;--ink:#28362a;--soft:#4d604b;--route:#137143;--glow:#76d574a0;border-radius:3px}
+#prFreightFilm[data-form="paper"] .ff-maphead{background:repeating-linear-gradient(0deg,#afa17a1c 0 1px,transparent 1px 8px)}
+#prFreightFilm[data-form="dispatch"] .ff-sheet{--card:#edf0ee;--map:#dbe6df;--edge:#9bafa6;border-left:4px solid #7b9d8b}
+#prFreightFilm[data-form="tablet"] .ff-sheet{border:3px solid #799385;border-left-width:7px;border-radius:10px;box-shadow:inset 0 0 0 1px #0c1b17}
+#prFreightFilm[data-form="tablet"] .ff-maphead:before{content:'●';color:#79ff9d;margin-right:auto;font-size:8px}
+#prFreightFilm[data-form="tablet"] .ff-maphead{justify-content:flex-end}
+@media(max-width:590px) and (orientation:portrait){
+ #prFreightFilm .ff-deck{grid-template-columns:1fr;grid-template-rows:auto minmax(108px,17dvh)}
+ #prFreightFilm .ff-head{padding-block:8px}
+ #prFreightFilm .ff-svg{height:clamp(135px,31dvh,270px)}
+ #prFreightFilm .ff-art{margin-top:-7px}
+ #prFreightFilm .ff-canvas{width:min(70%,245px);max-height:calc(17dvh - 15px)}
+ #prFreightFilm .ff-art:before{width:62%;left:19%;top:18%;height:54%}
+ #prFreightFilm .ff-car{padding-block:0}
+ #prFreightFilm .ff-car .ff-mono{display:inline-block;margin-right:5px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #prFreightFilm .ff-head,#prFreightFilm .ff-foot{padding-block:5px}
+ #prFreightFilm .ff-foot{min-height:49px}
+ #prFreightFilm .ff-deck{padding-block:6px}
+ #prFreightFilm .ff-svg{height:clamp(82px,40dvh,164px);min-height:0}
+ #prFreightFilm .ff-canvas{max-height:clamp(84px,35dvh,170px)}
+}
 </style>
 </head>
 <body>
@@ -21922,12 +21980,107 @@ function prFreightDock(){
  const pickup=j.stage===0;j.stage++;j.docked=false;g.prFreightDock=false;g.p.queued=0;g.p.slide=false;
  if(pickup){j.fuel=100;j.hp=100;prFreightLoan(j)}
  prFreightTarget();saveNow();dirty=true;hud(true);
- if(j.v===3){sheet('freightHandoff','ポンプを積み込みました','<p>クレールは運送状を見せ、荷台の固定ベルトを最後に確認した。「受領印が押されるまで、この控えをなくさないで」</p>'+btn('close','ハーヴェンへ運ぶ','action gold wide'),'slim');return}
+ if(j.v===3){sheet('freightHandoff','ポンプを積み込みました','<p>クレールは運送状を見せ、荷台の固定ベルトを最後に確認した。「受領印が押されるまで、この控えをなくさないで」</p>'+btn('freight.departFilm','ハーヴェンへ運ぶ','action gold wide'),'slim');return}
  if(j.v===2){
-  sheet('freightHandoff','資材を積み込みました','<p>真壁が貸与箱車の輪止めを抜き、荷室の木箱を指しました。「重いのは右奥。荷受け口で飯島さんに伝票を渡して」</p>'+btn('close','こむぎ市へ運ぶ','action gold wide'),'slim');return
+  sheet('freightHandoff','資材を積み込みました','<p>真壁が貸与箱車の輪止めを抜き、荷室の木箱を指しました。「重いのは右奥。荷受け口で飯島さんに伝票を渡して」</p>'+btn('freight.departFilm','こむぎ市へ運ぶ','action gold wide'),'slim');return
  }
- sheet('freightHandoff',pickup?'荷物を積みました' :'受領票を受け取りました',pickup?'<p>舟橋が軽バンの荷室に小箱を留め、助手席に伝票を置きました。「段差で跳ねるから、箱の矢印を上にね」</p>'+btn('close','工場へ運ぶ','action gold wide'):'<p>青葉工機・瀬田「これだ。試作車のドア、今日こそ閉まるぞ」　控えに検品印が押されました。空車を返すと精算です。</p>'+btn('close','窓口に戻る','action gold wide'),'slim')
+ sheet('freightHandoff',pickup?'荷物を積みました' :'受領票を受け取りました',pickup?'<p>舟橋が軽バンの荷室に小箱を留め、助手席に伝票を置きました。「段差で跳ねるから、箱の矢印を上にね」</p>'+btn('freight.departFilm','工場へ運ぶ','action gold wide'):'<p>青葉工機・瀬田「これだ。試作車のドア、今日こそ閉まるぞ」　控えに検品印が押されました。空車を返すと精算です。</p>'+btn('close','窓口に戻る','action gold wide'),'slim')
 }
+// UI-only first departure. Reopening a persisted contract cannot replay this cut.
+function prFreightFilmChart(game){
+ const p=game.p,path=getPath(game).slice();
+ if(!path.length||path[0]!==p.h||path.at(-1)!==game.finishRoad||p.arc||p.cross)return null;
+ const pts=[];
+ path.forEach((h,i)=>{
+  const w=world.ways[h],end=world.nodes[w.to],from=i?world.nodes[w.from].r:clamp(w.len-p.left,0,w.len);
+  const to=Math.max(from,w.len-end.r),n=Math.max(1,Math.min(52,Math.ceil((to-from)/18)));
+  for(let j=0;j<=n;j++)pts.push(roadPoint(h,from+(to-from)*j/n));
+  const next=path[i+1],q=next==null?null:w.choices.find(x=>x.h===next);
+  if(q)for(let j=1;j<7;j++)pts.push(arcPoint(end,w.end,q.delta,0,j/7));
+ });
+ let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;
+ for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
+ if(!Number.isFinite(x0+x1+z0+z1)||Math.max(x1-x0,z1-z0)<1)return null;
+ const k=Math.min(422/Math.max(1,x1-x0),222/Math.max(1,z1-z0));
+ const xy=p=>[+(240+(p.x-(x0+x1)/2)*k).toFixed(1),+(134+((z0+z1)/2-p.z)*k).toFixed(1)];
+ const pathD=pts=>'M'+pts.map(xy).map(([x,z])=>x+' '+z).join(' L');
+ const d=pathD(pts),used=new Set(path.map(h=>h&~1)),near=[];
+ const dx=246/k,dz=141/k,mx=(x0+x1)/2,mz=(z0+z1)/2;
+ for(let h=0;h<world.ways.length;h+=2){
+  if(used.has(h))continue;
+  const w=world.ways[h],r=w.road;
+  if(r.tunnel||r.prOpen)continue;
+  const b=r.points;
+  if(!b?.length)continue;
+  const box=b.reduce((a,p)=>[Math.min(a[0],p.x),Math.max(a[1],p.x),Math.min(a[2],p.z),Math.max(a[3],p.z)],[Infinity,-Infinity,Infinity,-Infinity]);
+  if(box[1]<mx-dx||box[0]>mx+dx||box[3]<mz-dz||box[2]>mz+dz)continue;
+  near.push([Math.hypot((box[0]+box[1])*.5-mx,(box[2]+box[3])*.5-mz),b]);
+ }
+ near.sort((a,b)=>a[0]-b[0]);
+ const context=near.slice(0,58).map(([,points])=>pathD(points.filter((_,i)=>i===0||i===points.length-1||i%Math.max(1,Math.ceil(points.length/13))===0))).join(' ');
+ const [sx,sy]=xy(pts[0]),[ex,ey]=xy(pts.at(-1));
+ return {d,context,sx,sy,ex,ey,path,metres:remaining(p,path)};
+}
+function prFreightFilmStart(){
+ if(panel!=='freightHandoff'||g?.prFreight?.stage!==1)return;
+ const chart=prFreightFilmChart(g);
+ if(!chart){close();return}
+ const j=g.prFreight,[from,to]=prFreightNames(j),loan=g.car;
+ const [form,company,kind,medium]=j.v===3?['tablet','ベルリーヴ工房','国際正規便','業務タブレット']:j.v===2?['dispatch','みなと共同配送所','国内正規便','配車地図']:['paper','青葉部品窓口','地区内正規便','紙の運行地図'];
+ const {d,context,sx,sy,ex,ey,metres}=chart;
+ const label=metres>=1000?(metres/1000).toFixed(1)+' km':Math.round(metres)+' m';
+ const staticMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ panel='freightFilm';overlay.hidden=false;overlay.classList.remove('inStore');
+ overlay.innerHTML='<section id="prFreightFilm" role="dialog" aria-modal="true" aria-label="配送開始・運行ルート" data-form="'+form+'" data-progress="0" data-vehicle="'+Number(loan.prid??loan.id??-1)+'">'+
+  '<header class="ff-head"><div><span class="ff-kicker">'+kind+'</span><div class="ff-company">'+company+'</div></div><div class="ff-title">'+phTxt(prFreightLabel(j))+'</div></header>'+
+  '<div class="ff-deck"><div class="ff-sheet"><div class="ff-maphead"><span>'+medium+'</span><span>'+label+'</span></div>'+
+  '<svg class="ff-svg" viewBox="0 0 480 268" role="img" aria-label="'+phTxt(from+'から'+to+'までの道路ルート')+'"><defs><pattern id="prFreightFilmGrid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="var(--roads)" stroke-opacity=".26" stroke-width=".65"/></pattern></defs>'+
+  '<path fill="url(#prFreightFilmGrid)" d="M0 0H480V268H0Z"/><path class="ff-context" d="'+context+'"/>'+
+  '<path class="ff-target" d="'+d+'"/><path class="ff-tape" visibility="hidden" d="'+d+'"/>'+
+  '<circle class="ff-point" cx="'+sx+'" cy="'+sy+'" r="5.3"/><circle class="ff-point ff-dest" cx="'+ex+'" cy="'+ey+'" r="5.8"/><circle class="ff-tip" cx="'+sx+'" cy="'+sy+'" r="4.7"/></svg>'+
+  '<div class="ff-roadpoints"><div><small>出発</small><b>'+phTxt(from)+'</b></div><span aria-hidden="true">→</span><div><small>到着</small><b>'+phTxt(to)+'</b></div></div></div>'+
+  '<div class="ff-art"><canvas class="ff-canvas" width="276" height="176" aria-hidden="true"></canvas><div class="ff-car"><span class="ff-mono">貸与車</span>'+phTxt(carName(loan))+'</div></div></div>'+
+  '<footer class="ff-foot"><div class="ff-progress" aria-hidden="true"><span></span></div><button class="ff-skip" type="button">スキップ</button></footer></section>';
+ const cut=el('prFreightFilm'),tape=cut.querySelector('.ff-tape'),tip=cut.querySelector('.ff-tip'),dest=cut.querySelector('.ff-dest'),meter=cut.querySelector('.ff-progress span'),car=cut.querySelector('canvas'),skip=cut.querySelector('.ff-skip');
+ const length=tape.getTotalLength();
+ if(!(length>0)){close();return}
+ tape.style.strokeDasharray=length+' '+length;
+ let lastPaint=-100,first=null,raf=0,finished=false;
+ const duration=staticMotion?1150:2630;
+ const advance=amount=>{
+  const l=length*amount,pt=tape.getPointAtLength(l);
+  tape.style.strokeDashoffset=length-l;
+  tape.setAttribute('visibility',amount>0?'visible':'hidden');
+  tip.setAttribute('cx',pt.x);tip.setAttribute('cy',pt.y);
+  dest.toggleAttribute('data-lit',amount>=.999);
+  meter.style.transform='scaleX('+amount+')';
+  cut.dataset.progress=amount.toFixed(3);
+ };
+ const stop=()=>{
+  if(finished)return;
+  finished=true;cancelAnimationFrame(raf);
+  if(panel==='freightFilm'&&cut.isConnected)close();
+ };
+ const paint=yaw=>{
+  try{prPreview(car,loan,yaw,.27)}catch(_){
+   const ctx=car.getContext('2d');
+   if(ctx){ctx.clearRect(0,0,car.width,car.height);vehicle(ctx,car.width*.5,car.height*.82,car.width*.53,yaw,{...loan,pitch:.27});}
+  }
+ };
+ const frame=now=>{
+  if(panel!=='freightFilm'||!cut.isConnected){finished=true;return}
+  if(first===null)first=now;
+  const time=now-first;
+  advance(staticMotion?1:clamp((time-115)/2170,0,1));
+  if(!staticMotion&&time-lastPaint>=50){paint(2.45+time*.00145);lastPaint=time;}
+  if(time>=duration)stop();else raf=requestAnimationFrame(frame);
+ };
+ paint(2.45);advance(staticMotion?1:0);
+ skip.onclick=stop;skip.focus({preventScroll:true});
+ cut.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stop()}};
+ raf=requestAnimationFrame(frame);
+}
+
 let prFreightSettling=false;
 async function prFreightLeave(success){
  if(prFreightSettling)return;
@@ -25038,7 +25191,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
  if(g?.p.lot&&!g.parked&&!['pause','music','sfx','close','home'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  switch(a){
-  case 'freight':if(b==='park')prFreightParkTo(+c);else if(b==='faintResume')prFreightFaintResume();else if(b==='sleepConfirm')prFreightSleepConfirm();else if(b==='take')prFreightTake();else if(b==='through')prFreightThroughBrief();else if(b==='takeThrough')prFreightThroughTake();else if(b==='intl')prFreightIntlBrief();else if(b==='takeIntl')prFreightIntlTake();else if(b==='breakStart'||b==='breakFinish')prFreightBreak(b==='breakStart');else if(b==='cancel')prFreightCancelConfirm();else if(b==='leave'&&panel==='freightCancel')prFreightLeave(false);else if(b==='dock')prFreightDock();else prFreightBrief();break;
+  case 'freight':if(b==='park')prFreightParkTo(+c);else if(b==='faintResume')prFreightFaintResume();else if(b==='departFilm')prFreightFilmStart();else if(b==='sleepConfirm')prFreightSleepConfirm();else if(b==='take')prFreightTake();else if(b==='through')prFreightThroughBrief();else if(b==='takeThrough')prFreightThroughTake();else if(b==='intl')prFreightIntlBrief();else if(b==='takeIntl')prFreightIntlTake();else if(b==='breakStart'||b==='breakFinish')prFreightBreak(b==='breakStart');else if(b==='cancel')prFreightCancelConfirm();else if(b==='leave'&&panel==='freightCancel')prFreightLeave(false);else if(b==='dock')prFreightDock();else prFreightBrief();break;
   case 'raceNavigate':navigateRace(raceMeeting(+b));break;
   case 'raceEnter':launchRace(raceMeeting(+b));break;
   case 'raceOpen':raceVenue(raceMeeting(+b));break;
@@ -25635,11 +25788,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.79';
+  document.title='ポケットラリー WORLD 2.10.80';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.79',button=el('worldUpdate');
+   const here='2.10.80',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

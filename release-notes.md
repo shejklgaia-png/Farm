@@ -1,3 +1,3 @@
-# Pocket Rally WORLD+ 2.10.86
-Preserve navigation to a different destination while stopping in a parking area during free driving. Lodging cards show parking-rest terms, and hotel and motel cards keep price, rest length and stop timing legible.
-Checked portrait/landscape with entry, conversations, rest cancellation, exit, old save and lawful freight. No Xperia hardware test.
+# Pocket Rally WORLD+ 2.10.87
+Parking-area conversation history no longer leaks across countries. Existing history is migrated without duplicating ambiguous legacy entries.
+Verified in desktop Chromium with actual map navigation between Japan and South Africa, in both directions and orientations; existing saves, rewards, parking navigation, lodging, and freight retained. Not tested on Xperia hardware.

@@ -1,5 +1,5 @@
-mVoohujGKu/ha3rwf6afwdTUh9E2NxHK/cvl8MIfB0D88YU46k4WW2us6IXzN6FHdV8yqFvECan++hnZKGRLM7hY37occLue712+/Lj4LK6GNlTt485kKU5xFmU0lmu4t/7sBCyXckmgeqdtcgzUOrLWd4Pd70BE1zhrnTcF7CUCABhn3TGSUzveESvqlWIIiVcDn2/9gRRafMcKqDCwFFCPjDf5tUqz12IAcn4h2OzLMJibhcGfG1f9PjJT0Wf7ENmLEGj5PU9d4a4RRtFqDjviBiNpNIVHET5Kzt0qZ/wWby7n5UAMW4i8QA1T7gpAS2+UOXuL8DHJ+ssn/ipOJVFWwOzPOnzVnHG6Wl6jOBwdhxgVtSMX11Xsg2kPa3YrRLbl22uOo9xqtUJ+Rvbudsy1vzp1poY247u9i+CHkeqQkUd32hLV06nLog4uPeSQRhdmrFUmDQexgYUB8+vgkWH3jBokRRhwQp8O0b5pQDT0xMLL7qIFYzjdjJxYlyP2
-WORLD2 2.10.86
+FZcRWUFhQWG0AmLbMCSgvCxz+7sq/HpPzVOEnOn8Ncd5LER+G+UwaL48OWFh2UjZJTkXKrlKCjyE8SJcLKIE12M+fwfyaRMyf8vKxpSVq2c7+T39Sg0t9EPl0Tl5E6oi1rYhF0XgzCMDsCt2poaBn7KOEObNCKExUWT1O6fk1YfdFktSFLgZHzc2QU141mUIV/RBGzPE0k0fXrA8s+Qr2CI5uEDLtIQn7Gjaf3LpeGZBvdSiXhl7jD/+5k65Au4TKgAhU8GbcunoqSkWAaSzL1dRTHc3U2shPPgfz6Mkh7KzyktyuAfZONQh8V3gLQtM9wW1arg04geIZsq20hEA8PBJyUjoLPSWaf+7Nk/qpSVLKN/pnejg76Ko7b+Tny+sS1A1iHvFaPi1okPRJGeWBkvqPWfUNRhaRS7f9Qa9g18kd8xfCWYVj5X0npTtz16hXZVI+knXxx91h/rhIBK3L5zU/nitaxUjeXB7d61ZaIfJQuPOEjHP61ppkBl0czHg
+WORLD2 2.10.87
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5045,7 +5045,7 @@ function profile(data={}){
   Number.isInteger(data.n)&&cars[data.n]?data.n:0;
  const valid=(x,d)=>Number.isSafeInteger(x)&&x>=0?x:d;
  const percent=x=>Number.isFinite(x)?clamp(Math.round(x),0,400):100;
- return {cars,n,prCountry:prCountries[data.prCountry]?.id||'world',prCountrySeeds:Object.fromEntries(['ru','za'].filter(k=>Number.isInteger(data.prCountrySeeds?.[k])&&data.prCountrySeeds[k]>=0&&data.prCountrySeeds[k]<=4294967295).map(k=>[k,data.prCountrySeeds[k]])),prRaceXP:Math.min(100000,valid(data.prRaceXP,0)),prStreetXP:Math.min(100000,valid(data.prStreetXP,0)),prHours:Number.isFinite(data.prHours)&&data.prHours>=0?data.prHours:15.5,rest:Math.min(420,Math.max(0,Number(data.rest)||0)),prRestChats:Array.isArray(data.prRestChats)?data.prRestChats.filter(k=>typeof k==='string'&&/^\d+:\d+:\d+:[0-2]$/.test(k)).slice(-48):[],social:data.social&&typeof data.social==='object'?data.social:{},lot:valid(data.lot,0),lotSeed:valid(data.lotSeed,sessionLotSeed),
+ return {cars,n,prCountry:prCountries[data.prCountry]?.id||'world',prCountrySeeds:Object.fromEntries(['ru','za'].filter(k=>Number.isInteger(data.prCountrySeeds?.[k])&&data.prCountrySeeds[k]>=0&&data.prCountrySeeds[k]<=4294967295).map(k=>[k,data.prCountrySeeds[k]])),prRaceXP:Math.min(100000,valid(data.prRaceXP,0)),prStreetXP:Math.min(100000,valid(data.prStreetXP,0)),prHours:Number.isFinite(data.prHours)&&data.prHours>=0?data.prHours:15.5,rest:Math.min(420,Math.max(0,Number(data.rest)||0)),prRestChats:Array.isArray(data.prRestChats)?data.prRestChats.filter(k=>typeof k==='string'&&/^(?:(?:world|ru|za):)?\d+:\d+:\d+:[0-2]$/.test(k)).slice(-48):[],social:data.social&&typeof data.social==='object'?data.social:{},lot:valid(data.lot,0),lotSeed:valid(data.lotSeed,sessionLotSeed),
   round:Math.min(80,valid(data.round,0)),bidder:valid(data.bidder,0),cash:valid(data.cash,600),owned:Array.isArray(data.owned)?data.owned:[],
   medals:data.medals||{},records:data.records||{},stars:valid(data.stars,0),km:valid(data.km,0),
   buttonDrive:data.buttonDrive===true,
@@ -21621,6 +21621,7 @@ try{
    if(o.prTire===undefined&&prTires.some(([id])=>t===id))o.prTire=t;
   }
  }
+ prScopeOldRestChats(save);
  civicBoot(raw);
 }catch(e){persistent=false;save.prCivic=civicStatus(civicFresh(false),{})}
 prHours=save.prHours??15.5;
@@ -24810,7 +24811,20 @@ function prRestStation(site,speaker=-1){
  sheet('restArea','パーキングエリア',msg+welcome+'<h3>休憩中のドライバー</h3><div class="phDeck">'+people+'</div>','prMob');
  if(Number.isInteger(speaker)&&speaker>=0){const q=overlay.querySelector('.prParkAsk summary');q?.focus({preventScroll:true});q?.scrollIntoView({block:'nearest'})}
 }
-function prDriverStamp(site,i){return world.seed+':'+site.h+':'+site.enterH+':'+i}
+function prScopeOldRestChats(s){
+ // An old tuple has no region. A unique known seed identifies its map;
+ // shared seeds prefer the region the player was in when the save was made.
+ // Never duplicate an ambiguous legacy tuple across different regions.
+ const maps={world:prUsualWorldSeed,...s.prCountrySeeds},region=s.prCountry;
+ s.prRestChats=[...new Set(s.prRestChats.map(key=>{
+  if(!/^\d/.test(key))return key;
+  const seed=Number(key.split(':',1)[0]);
+  const owners=Object.keys(maps).filter(id=>maps[id]===seed);
+  const owner=owners.includes(region)?region:(owners[0]||'world');
+  return owner+':'+key
+ }))];
+}
+function prDriverStamp(site,i){return (world.country?.id||'world')+':'+world.seed+':'+site.h+':'+site.enterH+':'+i}
 function prRestTalk(i){
  const site=inShop();if(!site?.prRestArea||panel!=='restArea'||!prCanCamp(g)||!Number.isInteger(i))return;
  const person=prRestRoster(site)[i];if(!person)return;
@@ -26234,11 +26248,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.86';
+  document.title='ポケットラリー WORLD 2.10.87';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.86',button=el('worldUpdate');
+   const here='2.10.87',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

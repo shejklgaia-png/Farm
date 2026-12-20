@@ -1,5 +1,5 @@
-rjflw9EcDR+oQ4pFcbGQmL8ewB8Vn6JHQNyIZYu4ENFtVMUoeYyz+3xdYt91YK8Lcg7wzOSGPi5ObwHXL7+o1Z5T+/fMsLNAk39Q6GvUmua0AeUtl5O95E5M0SmaKGFknNC6IWDzdFmfquNBApf22T9eDjfQ4r+gmxyBBlsFMvJRrTBkJ+AStnQg1d//2IbTzNITRC0WSfp4R7lze1ZjkJ+3SrCiVm+pw/ynJN2Oo1lFJxeG58VrPm3W6WXAslf79oGfUSvBJmX7oz+RZh8eudft7YhuctmoM6eHMeZisdNlfghG1tXFG1vsOQfz8KtI/cm6IkSt0atG+j+62n/THQQZO1G00iUWvmvnz7h90StFTyeZ6bTQjaKQzssf/O41I6MX6iKXJXZ1hZgAMadrBasnP12e8IqFuk2wFoKPNwjNFCoRt2p+fM0GBSTxti6YAstLdiP28BpD95p4icaeYdcMilxMCHMJOcnEPi0GUmcSWFFtUJOZU81B1OxAs/qD
-WORLD2 2.11.12
+A7SJeRD57LQsAq++cc1W2HLyaPFgp7IMSM2mbVVTlrXsCUfE+UoXY8GMxZsDkdiDKkr/CvuBkfAoGBUzPEGNxnvBE1fAlEHrleOaKv/XQ0xioCpefq6NURfqsY0li3VRGMT1busdisiTzQSUWDn7I30aM+gKH0oeoTffYE+r9M1gc+m7D9Bmk4RqPSUFwmNtmJ4rDubzmFC+GQ1jLvu3P5SZxv0WumwnNq4t9aTeXTaMHgG+HFZxEsqEjdNFEWZHVOjm+/xRtdPFsV44QVmVEDriLUEjdBe0fUVRMYvFKiTaWrewb4BWwMhDRhQsAVHG17vD20NJ4KSa+0pdx3JZ3KXmFJD6Rck+Y9upWR9tBE0NN0r+dKFTbN/vE+twcL9TOkYz7lFPhlLh8U/JAAQ0+VHKmqYdTPuZZDHORiGlL9TOq1goTP+GeonlOsUGJppRYTPa5dLrvrVadtvSaYrhLdrh1jxK7vfeU9fwGvnwq4SHk2fQ65GxA0biXomGWIuT
+WORLD2 2.11.13
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -101,6 +101,7 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 #prefs svg{width:1.1em}
 #aheadSwitch{font-size:14px;min-width:78px;padding:7px 12px}
 #aheadSwitch[aria-checked="true"]{background:#114bb6;color:white}
+.prGfxToggle{margin:.35em 0;gap:8px}.tuning .prOptionBlock .prGfxToggle .pill{min-width:78px;min-height:44px;touch-action:manipulation}.prGfxToggle .pill[aria-checked="true"]{background:#114bb6;color:#fff}
 .tuning h3{font-size:16px;margin:0 0 5px}
 .tuning .tabs{margin-bottom:8px}
 .tuning .tabs button{flex:1}
@@ -5501,7 +5502,8 @@ function profile(data={}){
   drawDistance:drawDistancePercent(data.drawDistance),
   resolution:prResolutionPercent(data.resolution),
   renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
-  graphics:['standard','ultra','flat','middle'].includes(data.graphics)?data.graphics:'standard',
+  graphics:['standard','ultra','flat','middle'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
+  prReflections:data.prReflections!==false,prDecorFx:data.prDecorFx!==false,
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
   cornerShift:Number.isFinite(data.cornerShift)?clamp(Math.round(data.cornerShift),0,200):100,
@@ -15420,8 +15422,48 @@ const PRGPU = (() => {
   const fullVS=`#version 300 es
   precision highp float;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.,1.);}`;
   postProgram=makeProgram(fullVS,`#version 300 es
-  precision highp float;uniform sampler2D sceneColor;uniform sampler2D scenDepth;uniform float night;uniform float hazeAmount;uniform float kmax;uniform float hazeFalloff;uniform vec3 hazeTint;uniform float fatigueSoft;uniform vec4 v5Camera;uniform float v5Time;uniform float v5Film;out vec4 outColor;${glDepthCode}
+  precision highp float;uniform sampler2D sceneColor;uniform sampler2D scenDepth;uniform float night;uniform float hazeAmount;uniform float kmax;uniform float hazeFalloff;uniform vec3 hazeTint;uniform float fatigueSoft;uniform vec4 v5Camera;uniform float v5Time;uniform float v5Film;uniform float v5Reflect;
+  uniform vec4 mvNow,mvPrior,mvTR,mvExtra;uniform float mvScale;out vec4 outColor;${glDepthCode}
+  float cameraBend(float b,float d){float u=clamp(d/90.,0.,1.);return b*u*sqrt(u);}
+  vec3 prWorldMotionVector(ivec2 pos,vec3 c){
+   vec2 xy=gl_FragCoord.xy;ivec2 size=textureSize(sceneColor,0);
+   float k=sceneK(bitsAt(pos));
+   if(k<.004)return c; // Empty sky is unmodelled, not a camera-depth sample.
+   if(night>.18&&max(c.r,max(c.g,c.b))>.78)return c; // Painted emissives remain crisp, as do the later light passes.
+   float d=mvNow.x/k;
+   if(d>105.||d<1.1)return c;
+   float halfW=float(size.x)*.5;
+   float u=(xy.x-halfW-cameraBend(mvExtra.x,d))/k;
+   float h=mvNow.z+(xy.y-mvNow.y)/k;
+   float z=d*mvNow.w-u*mvPrior.w;
+   float x=d*mvPrior.w+u*mvNow.w-mvExtra.y*z;
+   z+=mvTR.y;x+=mvTR.x+mvExtra.z*z;
+   float priorD=x*mvTR.w+z*mvTR.z;
+   if(priorD<.6)return c;
+   vec2 p=vec2(halfW+(x*mvTR.z-z*mvTR.w)*mvPrior.x/priorD+cameraBend(mvExtra.w,priorD),
+    mvPrior.y+(h-mvPrior.z)*mvPrior.x/priorD);
+   vec2 v=(p-xy)*mvScale;
+   float m=length(v), cap=clamp(float(min(size.x,size.y))*.010,1.6,5.0);
+   if(m<.75)return c;
+   v*=min(1.,cap/m);
+   float blend=clamp((m-.7)*.16,0.,.76);
+   // Two extra color samples, reused depth, no history image.
+   // Reject distant-near crossings to avoid scenery leaking across outlines.
+   vec3 sum=c;float weights=1.;
+   for(int i=1;i<=2;i++){
+    // Pull present-frame colors into the trailing side of the motion vector.
+    ivec2 q=ivec2(floor(xy-v*(i==1?.51:1.)));
+    if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,size)))continue;
+    float nearK=sceneK(bitsAt(q));
+    if(abs(nearK-k)>max(.017,k*.19))continue;
+    vec3 s=texelFetch(sceneColor,q,0).rgb;
+    if(night>.18&&max(s.r,max(s.g,s.b))>.78)continue;
+    float w=blend*(i==1?.72:.40);sum+=w*s;weights+=w;
+   }
+   return sum/weights;
+  }
   void main(){ivec2 pos=ivec2(gl_FragCoord.xy);vec3 c=texelFetch(sceneColor,pos,0).rgb;
+   if(mvScale>0.)c=prWorldMotionVector(pos,c);
    if(fatigueSoft>0.){ivec2 hi=textureSize(sceneColor,0)-ivec2(1);
     vec3 a=texelFetch(sceneColor,clamp(pos-ivec2(1,1),ivec2(0),hi),0).rgb;
     vec3 b=texelFetch(sceneColor,clamp(pos+ivec2(1,1),ivec2(0),hi),0).rgb;
@@ -15435,7 +15477,7 @@ const PRGPU = (() => {
      // Search along a ray bounced off the local road tangent. The measured
      // scene depth, not a prerecorded backdrop, decides which sampled face is real.
      vec3 sum=vec3(0.);float weights=0.;ivec2 hi=textureSize(sceneColor,0)-1;
-     if(y< -1.5&&dz<108.&&dz>1.6){
+     if(y< -1.5&&dz<108.&&dz>1.6&&v5Reflect>.5){
       float rip=sin(gl_FragCoord.x*.084+v5Time*3.5)*.83+sin(gl_FragCoord.y*.139-v5Time*2.42)*.42;
       for(int n=0;n<5;n++){
        float multiple=1.12+float(n)*.48;
@@ -15454,7 +15496,7 @@ const PRGPU = (() => {
       float shimmer=.85+.15*sin(gl_FragCoord.y*.105+v5Time*6.);
       float F=mix(.19,.57,smoothstep(5.,71.,dz));
       c=mix(c*.74,sum/max(.28,weights),clamp(weights,0.,1.)*F*v5Camera.w*shimmer);
-     }else c*=mix(1.,.80,v5Camera.w);
+     }else c*=mix(1.,(y< -1.5&&dz<108.&&dz>1.6)?.74:.80,v5Camera.w);
     }
    }
    if(night>0.0){vec3 v=floor(floor(c*255.0+.5)/8.0)*8.0+4.0;float r=v.r,g=v.g,b=v.b;
@@ -15646,7 +15688,7 @@ const PRGPU = (() => {
   }
   `);
   modelLoc=locations(modelProgram,['size','kmax','origin','delta','forward','tr0','tr1','clipAlpha','stance','scenDepth','studio','basePaint','opticsEnv','opticsBody','mirrorEmitters[0]','mirrorTints[0]']);
-  postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft','v5Camera','v5Time','v5Film']);lightLoc=locations(lightProgram,['size','scenDepth','kmax','lightPremium']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
+  postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft','v5Camera','v5Time','v5Film','v5Reflect','mvNow','mvPrior','mvTR','mvExtra','mvScale']);lightLoc=locations(lightProgram,['size','scenDepth','kmax','lightPremium']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
   postVAO=gl.createVertexArray();lightVAO=gl.createVertexArray();lightVBO=gl.createBuffer();gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);[2,4,2,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,11*4,off*4);return off+n},0);
   actorVAO=gl.createVertexArray();actorVBO=gl.createBuffer();gl.bindVertexArray(actorVAO);gl.bindBuffer(gl.ARRAY_BUFFER,actorVBO);[3,2,4,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,12*4,off*4);return off+n},0);
   if(window.PR_NATIVE_TEST){directFb=gl.createFramebuffer();directTex=gl.createTexture();directDepth=gl.createRenderbuffer()}
@@ -15683,7 +15725,7 @@ const PRGPU = (() => {
   if(c.style.transform!==css)c.style.transform=css;
  }
  function hideDisplay(){if(cv?.style&&cv.style.display!=='none')cv.style.display='none';if(targetCanvas?.style)targetCanvas.style.transform='';targetCanvas=null;}
- function presentBase(night,weather,optics=null){
+ function presentBase(night,weather,optics=null,motion=null){
   opticScene=optics;
   flush();rasterMs=performance.now()-start;
   gl.bindFramebuffer(gl.FRAMEBUFFER,window.PR_NATIVE_TEST?directFb:null);
@@ -15693,8 +15735,10 @@ const PRGPU = (() => {
   gl.uniform1f(postLoc.hazeAmount,weather?weather.look.opacity*weather.level:0);
   gl.uniform1f(postLoc.fatigueSoft,window.PR_FREIGHT_SOFT||0);
   gl.uniform4f(postLoc.v5Camera,optics?.lens||0,H-(optics?.horizon??0),optics?.eye??0,optics?.wet??0);
-  gl.uniform1f(postLoc.v5Time,optics?.time||0);gl.uniform1f(postLoc.v5Film,optics?1:0);
-  if(optics)bindDepth(postLoc);
+  gl.uniform1f(postLoc.v5Time,optics?.time||0);gl.uniform1f(postLoc.v5Film,optics?1:0);gl.uniform1f(postLoc.v5Reflect,optics?.reflect?1:0);
+  gl.uniform1f(postLoc.mvScale,motion?.gain||0);
+  if(motion){gl.uniform4fv(postLoc.mvNow,motion.now);gl.uniform4fv(postLoc.mvPrior,motion.prior);gl.uniform4fv(postLoc.mvTR,motion.travel);gl.uniform4fv(postLoc.mvExtra,motion.projection);}
+  if(optics||motion)bindDepth(postLoc);
   gl.activeTexture(gl.TEXTURE0);
   if(weather){
    const {r,g,b,metres}=weather.look,shade=1-night*.54;
@@ -15711,7 +15755,7 @@ const PRGPU = (() => {
  }
  function bindDepth(loc){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,depOut);gl.uniform1i(loc.scenDepth,1);gl.uniform1f(loc.kmax,K);}
  function lightFinish(beam,optics=null){
-  if(optics?.wet&&optics.lamps.length){
+  if(optics?.reflect&&optics.wet&&optics.lamps.length){
    const wet=optics.wet,src=optics.lamps,rect=new Float32Array(src.length*66);let n=0,C=0;
    for(const L of src){
     const {screen:q,ground:g,color:col,power:v}=L;
@@ -15798,7 +15842,7 @@ const PRGPU = (() => {
   }
   modelCache.set(mesh,entry);
   const t=live.ctx.getTransform(),o=live.O;
-  const useOptics=!!(opticScene&&live.clearcoat&&actorInfo.hero&&live.optical);
+  const useOptics=!!(opticScene?.reflect&&live.clearcoat&&actorInfo.hero&&live.optical);
   const emitters=useOptics?new Float32Array(16):null,tints=useOptics?new Float32Array(16):null;
   if(useOptics){
    const {pos,theta}=live.optical,D=Math.cos(theta),S=Math.sin(theta);let n=0;
@@ -20796,8 +20840,9 @@ function prV6Architecture(o,dist,gate,img,fog){
   }
     const darkness=prNight();
   if(direct){
-   const optics=v5active?prV5OpticsList(list,cam,project,darkness,scale):null;
-   PRGPU.presentBase(darkness,cam.weather,optics?{...optics,wet:v5wet,lens:F,horizon,eye,time:t}:null);
+   const reflect=window.prVisualPreference?.('prReflections')!==false;
+   const optics=v5active?{...(reflect?prV5OpticsList(list,cam,project,darkness,scale):{lamps:[],near:[]}),reflect}:null;
+   PRGPU.presentBase(darkness,cam.weather,optics?{...optics,wet:v5wet,lens:F,horizon,eye,time:t}:null,middle?cam.motionBlur:null);
    if(darkness>.18){const power=min(1,(darkness-.18)*2.45);
     for(const o of list)if(o.type==='lamp'){
      const k=F/o.d,x=half+o.side*k,y=horizon+(eyeY-o.y)*k;
@@ -22609,6 +22654,7 @@ function prPuddleSplash(c,project,p,b,road,q){
 }
 function driveFrame(c,W,H,g,low){
  c.imageSmoothingEnabled=false;
+ const decor=window.prVisualPreference?.('prDecorFx')!==false;
  const p=g.p,t=streetTime(g),{cam,look,portrait,high,side,b}=chaseCamera(W,H,g,low);
  const h=cam.horizon,actors=[],scale=cam.freightOrbit?Math.min(.68,drawDistanceScale(g.drawDistance)):drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
  prCrowdModelBudget=8;
@@ -22856,7 +22902,7 @@ function driveFrame(c,W,H,g,low){
   // Plumes widen behind the two contact patches, with a separate shower
   // of ballistic, short-lived sparks. Grip only produces the smaller wisp.
   const fx=g.fx;
-  if(!g.rear&&fx.slip>.026){
+  if(decor&&!g.rear&&fx.slip>.026){
    const drifting=fx.trail>0||slide;
    const power=fx.slip*(drifting?1:1.06),away=look||fx.lean;
    c.save();
@@ -22928,6 +22974,7 @@ function driveFrame(c,W,H,g,low){
    c.rotate((side*.034+jolt*.024)*power);c.translate(-x,-y);
    paintPlayer();
    c.restore();
+   if(decor){
    // Short, trailing sparks on the side touching the wall.
    const sx=x+side*w*.43*Math.cos(yaw),sy=y-w*(.1-side*Math.sin(yaw)*.15);
    c.save();
@@ -22943,18 +22990,20 @@ function driveFrame(c,W,H,g,low){
     else{c.lineWidth=sw;c.strokeStyle=j%2?'#ff9f26':'#fff099';c.beginPath();c.moveTo(tx,ty);c.lineTo(X,Y);c.stroke()}
    }
    c.restore()
+   }
   }else paintPlayer();prLights(c,x,y,w,yaw,pitch,show);
  });
  cam.dir=p.h;cam.street=direction(p).road;cam.drawDistance=g.drawDistance;cam.opening=g.launch&&g.launch.phase!=='merge';cam.lot=p.lot;cam.rail={time:streetTime(g),enabled:prRailEnabled(g),cancelled:g.prRailCheck};cam.walk={time:walkTime(g),delay:g.walkDelay,nearby:false};
  cam.weather=prWeatherFrame(cam,roadAt(p));
  if(prWeatherWet(cam.weather)&&!p.lot&&!p.cross&&!p.arc)cam.wetStation=roadAt(p);
+ cam.motionBlur=window.prCameraWorldBlur?.(g,cam,W,H,t,low)||null;
  const weatherProject=drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;
- if(cam.weather){
+ if(decor&&cam.weather){
   prPuddleSplash(c,weatherProject,p,b,cam.street,cam.weather);prWeatherParticles(c,W,H,g,low,cam.weather);
   if(window.PR_V5_METRICS?.wet&&weatherProject&&!prPhoto&&p.v>18)prV5TireWash(c,weatherProject,b,p,cam.weather,streetTime(g));
  }
  if(prPhoto)return;
- if(p.v>126||p.boost){
+ if(decor&&(p.v>126||p.boost)){
   c.save();c.globalAlpha=p.boost?.58:.24;
   for(let i=0;i<(low?9:23);i++){
    const x=i%2?0:W,y=((i*71)%27)/27*H;
@@ -23682,7 +23731,30 @@ window.PR_RENDER_MODE='cpu';
 const prCanChooseUltra=()=>!prCalRunning&&save.renderer==='direct'&&window.PR_RENDER_MODE==='direct';
 const prGraphicsScene=()=>!panel||panel==='prPhoto'||panel==='prPlacement';
 window.prMiddleActive=()=>save.graphics==='middle'&&prCanChooseUltra()&&prGraphicsScene();
+const prBlurA11y=matchMedia('(prefers-reduced-motion: reduce)');
+let prBlurLast=null;
+document.addEventListener('visibilitychange',()=>{prBlurLast=null});
+window.prCameraWorldBlur=function(game,cam,W,H,t,low){
+ if(!save.motionBlur||game!==g||!window.prMiddleActive?.()||low||panel||document.hidden||prBlurA11y.matches||
+    prPhoto||prPlacement||game.p.lot||game.launch||game.done||game.intro>0||!Number.isFinite(t)||game.p.v<27){
+  prBlurLast=null;return null
+ }
+ const pitch=cam.grade||0,a=cam.a,f=cam.f;
+ const eye=(cam.alt??world.ground(cam.x,cam.z))-pitch*(cam.subjectDepth||0)+cam.eye;
+ const now={key:world,game,t,W,H,a,f,x:cam.x,z:cam.z,eye,hor:H-cam.horizon-f*pitch,skew:cam.skew||0,bend:cam.bend||0,inside:cam.inside,
+  view:game.view,rear:game.rear};
+ const prior=prBlurLast;prBlurLast=now;
+ if(!prior||prior.key!==world||prior.game!==game||prior.W!==W||prior.H!==H||prior.view!==now.view||prior.rear!==now.rear||prior.inside!==now.inside)return null;
+ const dt=t-prior.t,x=now.x-prior.x,z=now.z-prior.z,
+  da=Math.atan2(Math.sin(a-prior.a),Math.cos(a-prior.a));
+ if(dt<.004||dt>.080||Math.hypot(x,z)>5.5||Math.abs(da)>.12||Math.abs(eye-prior.eye)>.65||
+    Math.abs(now.f/prior.f-1)>.045||Math.abs(now.hor-prior.hor)>H*.042)return null;
+ return {gain:Math.min(1.05,.022/dt)*clamp((game.p.v-27)/43,0,1),now:[f,now.hor,eye,Math.cos(a)],
+  prior:[prior.f,prior.hor,prior.eye,Math.sin(a)],travel:[x,z,Math.cos(prior.a),Math.sin(prior.a)],
+  projection:[now.bend,now.skew,prior.skew,prior.bend]}
+}
 window.prV5Active=window.prMiddleActive;
+window.prVisualPreference=key=>save[key]!==false;
 window.prUltra3DActive=()=>['ultra','middle'].includes(save.graphics)&&prCanChooseUltra()&&prGraphicsScene();
 window.prFlatActive=()=>save.graphics==='flat'&&!prCalRunning&&prGraphicsScene();
 const prRenderKey=()=>['r2-gpu-specialized',navigator.userAgent,navigator.hardwareConcurrency||0,
@@ -25023,6 +25095,9 @@ function prRefreshGraphicsInfo(){
  const hint=canUltra?(save.graphics==='middle'?'高性能端末向け。車体の映り込み、雨天の路面反射、立体的な建物を描画します。':'平面・低負荷はCPUとGPUのどちらでも使えます。'):save.renderer==='direct'?
   'GPUが使えないため、3Dモードは無効です。':'3Dモードは描画設定で「GPU」を選ぶと使えます。';
  set('prGraphicsHint',hint+(blocked?' 3Dの選択は保存されています。':''));
+ const fxHint=el('prGfxFxHint');
+ if(fxHint)fxHint.textContent=canUltra&&save.graphics==='middle'?'反射は車体と濡れた路面の映り込み。演出エフェクトは雨粒・水しぶき・タイヤ煙・火花・速度線。':'反射は「ミドルポリ・高画質」で適用。演出エフェクトは現在の描画モードで適用。';
+
 }
 let prOptionGroup='controls',prOptionFromPhone=false;
 const prOptionLabels=[['controls','運転'],['display','描画'],['camera','視点'],['battle','バトル']];
@@ -25058,7 +25133,10 @@ function preferences(){
   (world.country?'<h3>タイヤ（停車中に変更）</h3><div class="tabs">'+prTires.map(([k,n])=>
    '<button data-act="snowTire.'+k+'" class="'+(prValidTire(save.cars[save.n].prTire)===k?'sel':'')+'" '+(g&&g.p.v>.5?'disabled':'')+'>'+n+'</button>').join('')+
    '</div><p class="small">冬用は圧雪・凍結向き。オールテレーンは未舗装向き。深雪や砂地では車の悪路性能も効きます。ゲーム内の挙動です。</p>':'')+
-  prRoadLayoutUI()+'</section>'+section('display','描画')+'<h3>描画設定</h3><div class="tabs driveModes">'+tab('renderer.auto','自動',save.renderer==='auto')+tab('renderer.cpu','CPU',save.renderer==='cpu')+tab('renderer.direct','GPU',save.renderer==='direct')+'</div>'+
+  prRoadLayoutUI()+'</section>'+section('display','描画')+
+  '<div class="rangeLine">モーションブラー<button type="button" class="pill" data-act="motionBlur" role="switch" aria-label="モーションブラー" aria-checked="'+save.motionBlur+'">'+(save.motionBlur?'オン':'オフ')+'</button></div>'+
+  '<p class="small">GPUのミドルポリ・高画質で、走行中の景色だけに適用します。車・ナビ・操作ボタンはそのまま。端末で動きを減らす設定のときは適用されません。</p>'+
+  '<h3>描画設定</h3><div class="tabs driveModes">'+tab('renderer.auto','自動',save.renderer==='auto')+tab('renderer.cpu','CPU',save.renderer==='cpu')+tab('renderer.direct','GPU',save.renderer==='direct')+'</div>'+
   '<p class="small" id="prRendererStatus">現在：'+prRendererStatus()+'</p>'+
   '<p class="small">自動は端末の実測に基づいて選択します。GPUは直接描画（読戻しなし）。利用できない場合はCPUに戻ります。</p>'+
   btn('renderer.retest','描画性能を再測定','action wide')+
@@ -25069,6 +25147,8 @@ function preferences(){
   '<h3 id="prGraphicsTitle">グラフィック</h3><div id="prGraphicsChoices" class="tabs driveModes graphicsModes" role="group" aria-labelledby="prGraphicsTitle" aria-describedby="prGraphicsHint">'+
   prGraphicsChoices.map(([key,title])=>tab('graphics.'+key,title,false)).join('')+
   '</div><p id="prGraphicsHint" class="small"></p>'+
+  '<h3>描画の演出</h3>'+[['prReflections','反射'],['prDecorFx','演出エフェクト']].map(([id,label])=>'<div class="rangeLine prGfxToggle">'+label+'<button type="button" class="pill" role="switch" aria-label="'+label+'" aria-checked="'+save[id]+'" data-act="gfxToggle.'+id+'">'+(save[id]?'オン':'オフ')+'</button></div>').join('')+
+  '<p id="prGfxFxHint" class="small"></p>'+
   range('drawDistance','モデル読み込み距離')+
   '<p class="small">10〜500%。100%が標準です。道路、建物、車両、人、動植物などの表示距離を調整します。高いほど処理負荷が増えます。</p>'+
   '</section>'+section('camera','視点')+'<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
@@ -28280,6 +28360,20 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
     save.graphics=b;dirty=true;saveNow();prRefreshRendererInfo()
    }
    break;
+  case 'motionBlur':{
+   if(panel!=='prefs')break;
+   save.motionBlur=!save.motionBlur;prBlurLast=null;dirty=true;saveNow();
+   const blur=overlay.querySelector('[data-act="motionBlur"]');
+   if(blur){blur.textContent=save.motionBlur?'オン':'オフ';blur.setAttribute('aria-checked',String(save.motionBlur));}
+   break;
+  }
+  case 'gfxToggle':{
+   if(panel!=='prefs'||!['prReflections','prDecorFx'].includes(b))break;
+   save[b]=!save[b];dirty=true;saveNow();
+   const sw=overlay.querySelector('[data-act="gfxToggle.'+b+'"]');
+   if(sw){sw.setAttribute('aria-checked',String(save[b]));sw.textContent=save[b]?'オン':'オフ'}
+   break
+  }
   case 'ahead':
    save.ahead=!save.ahead;
    if(g)g.ahead=save.ahead;
@@ -28916,11 +29010,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.12';
+  document.title='ポケットラリー WORLD 2.11.13';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.12',button=el('worldUpdate');
+   const here='2.11.13',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

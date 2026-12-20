@@ -1,5 +1,5 @@
-kgM6DpqGGe0AIEUXXoHCfNr0oH5/viuV63mH8eBG4aGRSL5CteQ/Egq6dsAP8aOJ75lK7IrtYhIqtKUjYg5xmdd030uAXM24Y9Jwi0GyJAcF+0wGlpWT0OCiLk0SRZzlCL/4/BQSEIa1cNKJa2qKsLlQbxVMGXW641LEViGyLUJci8aO/CKTVYP1MYbbjXiKKWxHI4vbHa436+knsa8xIAwjUjDe1BAVxoFWX3fguFxuKaqikG++UGFH2Wwe9b5VmORanif/4ERcCddSahOYlvAO6oov8xbyvCJy1+FQRxmKT47KHLd9mRhUKZmF1Oitp/tPEzqUeUZTL2unKpM31Nvsol7KVNocHB1f/F1S5DzuLm+dzFPgt3GR7nsAz5wNt4vHKJgiZFM39SlXBQ3GN1hA4QNTboc38yV9c5IGSFslfi0pYjmvgItmt6EHRoWZgqZGJx6fvxO2JyD/XkTrz/cnL+SDPCFx14qWuI9ceYotK6vMW8yKUa10LTLbenKs
-WORLD2 2.11.3
+QJKJHd5FhG5HFV9TiaJyTQzvGcO3AaEW3uJlWca0JquIdtXDOZRU2D73CdTy6ah3x/KYNmUvaklft+VXKpu9Xb2Oykq7RXhNabEY/kna8U3id2RBWSvaQNk/Wb3HxZnVIZ3Az5Cxhrh5jfm+tR/HII5CC9gftGpUClZ/DAmGWxtgj3SMDfVgDcYTk4O62lmHA/AAcqFXBGKlI/wDkjyam8JjkobfpIJGAPyLrxcSjsElz1gdw6QIeaMygCe2Dd63pH7i0wTpgpSMeWpKJF0eol5BJdaTOV3JDfIsVCvrsNMga+ctXlKYzr5+BeHEoLLi6wLu+F4LJrNAKguMo06mtJf7Im7hQbjVbBqGuL/XrxW7VkUanOW/TehcCiKkCO5DFvHZIP22IkfSNub1q+1A6E7qQd/XYjpWkBDATH1YHted+rFnGK6OyCSmI7tqYjtf4oFmQpFhPBLMYlxir2KspISPouOnKET4JS7768q/hcC8TF9AW21Cl8N8Qu/OuV42
+WORLD2 2.11.4
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -590,15 +590,23 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 @media(max-width:620px){#prCamera .prRanges{grid-template-columns:repeat(2,1fr);gap:4px 13px}#prCamera button{padding:0 .7em}#prCamera .prInfo{font-size:11px}}
 @media(max-height:470px){#prCamera .prInfo{font-size:11px;padding:.37em .9em}#prCamera input{height:25px}#prCamera .prControls{padding:.44em .7em}}
 
-#duelBar{position:absolute;top:15%;left:50%;transform:translateX(-50%);max-width:95%;width:max-content;z-index:4;pointer-events:none;background:#102847f7;color:white;border:2px solid #fff;box-shadow:0 4px #0b1b3e70;border-radius:17px;font-size:clamp(13px,2.15vmin,18px);padding:6px 8px 6px 14px}
-#duelRequest{display:flex;gap:8px;align-items:center}
-#duelHeader{color:#ffda32;white-space:nowrap}
-#duelName{display:block;max-width:min(21vw,18em);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:.88em}
-#duelBar button{background:#284972;color:white;border:1px solid #b0cae8;border-radius:10px;min-width:4em;min-height:42px;font-weight:900}
-#duelBar #duelYes{background:#ffda32;border-color:#fff;color:#102847}
-#duelLaunch{padding:5px;white-space:nowrap}
-@media(max-aspect-ratio:11/10){#duelBar{top:31%}#duelName{max-width:39vw}}
-@media(max-height:460px) and (min-aspect-ratio:11/10){#duelBar{top:17%;padding:4px 5px 4px 9px;font-size:12px}#duelBar button{min-height:38px}#duelRequest{gap:5px}}
+/* A challenge is a message, not a camera cut or an input layer. */
+#duelBar{position:absolute;top:16%;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;z-index:4;pointer-events:none;background:#142130f5;color:white;border:1px solid #8f9daf;border-left:3px solid #ffcf6f;box-shadow:0 3px 9px #0b142456;border-radius:5px;font-size:13px;padding:4px 6px}
+#duelRequest{display:flex;gap:6px;align-items:center}
+#duelRearModel{width:48px;height:33px;flex:none;object-fit:contain;background:#32475b;border-radius:3px}
+#duelRearModel[data-world-car]{visibility:hidden}
+#prDuelDetails{min-width:0;line-height:1.28}
+#prDuelStatus{display:flex;gap:6px;align-items:center;white-space:nowrap}
+#duelHeader{color:#ffda73;font-weight:850;white-space:nowrap}
+#prDuelTimer{color:#d1deec;font-size:11px;font-variant-numeric:tabular-nums}
+#duelName{display:block;max-width:min(20vw,17em);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;color:#f2f5f9;font-size:11px}
+#duelBar button{background:#283b50;color:white;border:1px solid #95abc1;border-radius:4px;min-width:44px;min-height:44px;font-size:12px;font-weight:850;white-space:nowrap;padding:0 7px;flex:none}
+#duelBar #duelYes{background:#ffcf6f;border-color:#f7dfa6;color:#172533}
+#duelBar #duelYes:disabled{background:#475670;color:#f2f5f9;border-color:#8d9bb0}
+#duelLaunch{min-width:2em;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.35;text-align:center;color:#ffe193;border-left:1px solid #5c7085}
+@media(max-aspect-ratio:11/10){#duelBar{top:clamp(116px,19vh,194px);right:8px;left:auto;transform:none}#duelName{max-width:min(33vw,16em)}}
+@media(max-width:365px){#duelBar{font-size:12px}#duelRequest{gap:4px}#duelRearModel{width:43px;height:31px}#duelBar button{padding:0 6px}}
+@media(max-height:365px) and (min-aspect-ratio:11/10){#duelBar{top:53px}}
 #big{touch-action:none;cursor:grab}
 #big:active{cursor:grabbing}
 .chartTools{display:flex;gap:5px;justify-content:center;align-items:center;margin:7px auto 0}
@@ -1837,10 +1845,11 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
  </div>
  <div id="duelBar" hidden>
   <div id="duelRequest">
-   <div><b id="duelHeader">路上バトル</b><span id="duelName"></span></div>
+   <canvas id="duelRearModel" width="96" height="66" aria-hidden="true" hidden></canvas>
+   <div id="prDuelDetails"><div id="prDuelStatus"><b id="duelHeader">路上バトル</b><span id="prDuelTimer"></span></div><span id="duelName"></span></div>
    <button id="duelNo">断る</button><button id="duelYes">受ける</button>
+   <div id="duelLaunch" role="status" hidden></div>
   </div>
-  <div id="duelLaunch" role="status" hidden></div>
  </div>
  <div id="toast" hidden></div>
 </div>
@@ -9088,24 +9097,38 @@ function junctionEdges(v){
 function dragRaw(g){return clamp((Math.abs(g.steer)-3)/93,0,1)}
 function dragUnderGate(g){
  // Front push belongs to deep lateral input, never to a deliberate pull-back.
- if(g.brake===2||(g.dragBrake||0)>=.32)return 1;
- const relief=1+.32*clamp((g.dragBrake||0)/.55,0,1);
- const limit=(86+clamp((g.s.grip-82)*.48,-18,20))*Math.sqrt(g.prGrip??1)*relief;
+ if(g.brake===2||g.dragBrake>0)return 1;
+ const limit=(86+clamp((g.s.grip-82)*.48,-18,20))*Math.sqrt(g.prGrip??1);
  return clamp(Math.pow(limit/Math.max(1,g.p.v),1.5),.60,1)
 }
 function dragUnderAmount(g){
- return clamp((dragRaw(g)/dragUnderGate(g)-1)/.72,0,1)*(1-clamp((g.dragBrake||0)/.32,0,1))
+ return clamp((dragRaw(g)/dragUnderGate(g)-1)/.72,0,1)
 }
-const PR_TOUCH_OVER=Object.freeze({brake:.32,side:.32,speed:24});
-function dragDriftGates(g,keep){
+const PR_TOUCH_OVER=Object.freeze({depth:.32,side:.32,speed:24});
+const PR_TOUCH_DRIFT=Object.freeze({entry:.93,hold:.77});
+let dragBrakeView=null;
+function dragBrakeLimits(){
+ const dimension=Math.min(innerWidth,innerHeight);
+ if(dragBrakeView?.dimension===dimension)return dragBrakeView;
+ const dead=clamp(dimension*.047,15,28),reach=clamp(dimension*.25,78,145);
+ // Align the SVG and touch thresholds to the same real CSS-pixel lines.
+ const y=depth=>Math.round(dead+(reach-dead)*Math.pow(depth,1/1.28));
+ return dragBrakeView={dimension,reach,over:y(PR_TOUCH_OVER.depth),hold:y(PR_TOUCH_DRIFT.hold),drift:y(PR_TOUCH_DRIFT.entry)};
+}
+function dragBrakeAmount(dy,D=dragBrakeLimits()){
+ // Neither braking force nor boost cancellation occurs through the △ line.
+ return Math.pow(clamp((dy-D.over)/(D.reach-D.over),0,1),1.28)
+}
+function dragDriftGates(g,keep,D=dragBrakeLimits()){
  const min=clamp(g.s.lo*.50,28,38)*(.75+.25*(g.prGrip??1));
- return {brake:keep?.62:.78,side:keep?.42:.60,speed:min*(keep?.75:1)};
+ const y=keep?D.hold:D.drift;
+ return {y,brake:dragBrakeAmount(y,D),side:keep?.42:.60,speed:min*(keep?.75:1)};
 }
 function dragOverAmount(g){
  const brake=g.dragBrake||0,raw=dragRaw(g);
  const gate=PR_TOUCH_OVER;
- if(g.brake===2||brake<=gate.brake||g.p.v<gate.speed)return 0;
- return clamp((brake-gate.brake)/.5,0,1)*clamp((raw-gate.side)/.55,0,1)*clamp((g.p.v-gate.speed)/22,0,1)
+ if(g.brake===2||brake<=0||g.p.v<gate.speed)return 0;
+ return clamp(brake*.68/.5,0,1)*clamp((raw-gate.side)/.55,0,1)*clamp((g.p.v-gate.speed)/22,0,1)
 }
 function dragTechnique(g){
  if(g.brake===2)return 0;
@@ -9976,9 +9999,11 @@ function rollingPose(g){
  const d=g.duel;
  if(!d||d.phase==='race'||g.p.lot||prDuelRoadReturn(g))return null;
  const b=pose(g.p);
- const lead=d.phase==='approach'?-8-14*(d.sec/1.35)**2:d.phase==='leave'?-8-15*(1-d.sec/1.7)**2:-8;
- return offset(b,b.a,d.side*.65,lead)
+ return offset(b,b.a,d.side*.65,-prDuelFollowGap(d))
 }
+const prDuelFollowGap=d=>d.phase==='approach'?8+14*(d.sec/1.35)**2:d.phase==='leave'?8+15*(1-d.sec/1.7)**2:8;
+// Mark only cars with enough of their body inside the driver's current shot.
+const prDuelWorldCar=new WeakMap();
 function declineDuel(g){
  g.duel.phase='leave';g.duel.sec=1.7;g.encounterTimer=20
 }
@@ -10845,7 +10870,7 @@ function step(g,dt){
  if(g.easyDrag){
   if(g.dragBrake>0&&g.brake!==2){
    const amount=g.dragBrake;
-   const requested=drag===2?Math.min(27,s.brake*(.32+.32*amount)):s.brake*(.22+.95*amount);
+   const requested=drag===2?Math.min(27,s.brake*(.32+.32*amount)):s.brake*1.17*amount;
    pedalDec=g.brake===1?Math.max(pedalDec,requested):requested;
    vMax=0;a=0;p.boost=0
   }
@@ -21769,11 +21794,7 @@ function chaseCamera(W,H,g,low){
  // original follow behavior, and leave rear/photo views independent.
  if(manualOrbit)course=b.a+wrap(course-b.a)*(1-ease(Math.abs(manualOrbit)/(8*DEG)));
  let bearing=streetBearing(course,geo.skew)-offset+(rear?Math.PI:orbit);
- const rival=g.duel;
- const towards=portrait&&!high&&!rear&&!side&&rival?rival.side*(
-  rival.phase==='approach'?ease(1-rival.sec/1.35):rival.phase==='leave'?ease(rival.sec/1.7):
-  rival.phase==='race'?1-ease(clamp((g.time-rival.start)/1.15,0,1)):1):0;
- const aim=side?Math.atan(.105*W/f):Math.atan(towards*Math.min(W*.25,2*(base-h)/eye)/f);
+ const aim=side?Math.atan(.105*W/f):0;
  // Keep the arm inside the basement landing. The focal length and
  // boom contract together, keeping the projected car size continuous.
  if(indoor&&p.lot.path.plan.ramp&&!rear){
@@ -22356,7 +22377,7 @@ function driveFrame(c,W,H,g,low){
  const h=cam.horizon,actors=[],scale=cam.freightOrbit?Math.min(.68,drawDistanceScale(g.drawDistance)):drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
  prCrowdModelBudget=8;
  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
- function addCar(pos,o,tag,source,visibility=1){
+ function addCar(pos,o,tag,source,visibility=1,offerCar=null){
   actor(pos,(cc,x,y,k,d,project)=>{
    if(d<2.5||(!cam.panorama&&k<1))return;
    const {angle,pitch}=carAspect(cam,pos);
@@ -22365,6 +22386,8 @@ function driveFrame(c,W,H,g,low){
    if(fade<1)cc.globalAlpha=fade;
    const width=k*(2.22+(tallBody(o)?1.68:1.21)*Math.abs(Math.sin(angle)));
    const w=cam.panorama?Math.max(4,width*(cam.inside?1:1.15)):width;
+   if(offerCar&&fade>.49&&w>=W*.023&&x-w*.58>=0&&x+w*.58<=W&&y<=H*.92&&
+      y-w*(.70+pitch*.26)>=H*.11)prDuelWorldCar.set(offerCar,true);
    if(window.prFlatActive?.())prRoadFlatSprite(cc,x,y,w,angle,{...o,pitch,t},false);
    else if(isBike(o)){
     if(window.PR_DIRECT_ACTOR&&window.prUltra3DActive?.())prUltraMoto(pos.x,pos.y,pos.z,pos.a,o.lean||0,o.paint,cc.globalAlpha);
@@ -22373,7 +22396,7 @@ function driveFrame(c,W,H,g,low){
    else PRmodel.road(cc,pos,{...o,t},angle,pitch,k,project,source?geometry(source,false).grade||0:0,0,false);
    if(pos.prDealerSpot)prBulbSize=null;else prLights(cc,x,y,w,angle,pitch,o);
    if(fade<1)cc.globalAlpha=1;
-   if(!prPhoto&&(tag==='RIVAL'||tag==='TARGET')&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
+   if(!offerCar&&!prPhoto&&(tag==='RIVAL'||tag==='TARGET')&&d>7)type(cc,tag,x,y-w*(.85+pitch*.35),clamp(k*.55,7,H*.057),lemon);
   });
   if(window.prV5Active?.()&&!low&&!pos.prDealerSpot&&(source||tag==='RIVAL'||tag==='TARGET'||o.roof===4)&&visibility>.2)actors.at(-1).opticCar={...pos,brake:o.brake===true,roof:o.roof};
  }
@@ -22508,8 +22531,9 @@ function driveFrame(c,W,H,g,low){
  if(g.meeting)for(let i=0;i<g.racers.length;i++){
   const ai=g.racers[i];if(!ai.finished)addCar(pose(ai.p),ai.car,'',ai.p)
  }
- const passing=rollingPose(g);
- if(passing)addCar(passing,g.duel.car,'RIVAL');
+ const passing=rollingPose(g),offerCar=g.duel;
+ if(offerCar)prDuelWorldCar.set(offerCar,false);
+ if(passing)addCar(passing,offerCar.car,'RIVAL',undefined,1,offerCar);
  if(g.rival)addCar(pose(g.rival),g.duel?.car||{body:'race',paint:'#a262ff',wing:1,stripe:1},g.mode==='race'?'RIVAL':'TARGET');
  if(g.mode==='escape'){
   const cop=pursuit(g);
@@ -23837,18 +23861,27 @@ el('duelNo').onclick=()=>replyDuel(false);
 el('duelYes').onclick=()=>replyDuel(true);
 function syncDuel(){
  if(g?.duel&&!g.go&&!g.rolling)g.duel=null;
- const d=g?.duel,show=!panel&&!g?.done&&!g?.p.lot&&g?.go&&(d?.phase==='offer'||d?.phase==='count');
+ const d=g?.duel,phase=d?.phase,show=!panel&&!g?.done&&!g?.p.lot&&g?.go&&
+  (phase==='approach'||phase==='offer'||phase==='count');
  visible('duelBar',show);
  if(!show)return;
- const offer=d.phase==='offer';
- visible('duelRequest',offer);visible('duelLaunch',!offer);
+ const offer=phase==='offer',approach=phase==='approach',count=phase==='count';
+ const roadReturn=prDuelRoadReturn(g),rear=el('duelRearModel'),seen=prDuelWorldCar.get(d)===true;
+ // Use the exact challenger’s existing model, no second viewpoint or scene.
+ // On the sidewalk the game has no follower in the street scene yet.
+ visible('duelRearModel',!roadReturn);rear.toggleAttribute('data-world-car',seen);
+ if(!roadReturn&&!seen&&rear._car!==d.car){
+  prPreview(rear,d.car,2.67,.27);rear._car=d.car;
+ }
+ visible('duelNo',offer);visible('duelYes',offer);visible('duelLaunch',count);
  if(offer){
-  const roadReturn=prDuelRoadReturn(g),yes=el('duelYes');
   if(!roadReturn)delete d.prRoadReturnHint;
-  if(yes.disabled!==roadReturn){yes.disabled=roadReturn;set('duelYes',roadReturn?'舗装路に戻る':'受ける')}
-  set('duelHeader',Math.ceil(d.sec)+' s');
-  set('duelName',d.label)
- }else set('duelLaunch',Math.ceil(d.sec))
+  const yes=el('duelYes');yes.disabled=roadReturn;set('duelYes',roadReturn?'舗装路に戻る':'受ける');
+ }
+ set('duelHeader',roadReturn?'路上バトル':approach?'後方から接近':'後方 '+Math.round(prDuelFollowGap(d))+' m');
+ set('prDuelTimer',offer?Math.ceil(d.sec)+'秒':'');
+ set('duelName',d.label);
+ if(count)set('duelLaunch',Math.ceil(d.sec));
 }
 function handle(){
  if(g.prFreight&&(prFreightContract(g)&&g.prFreightDock!==g.prFreight.docked||g.time-(g.prFreight.savedAt??0)>=8)&&!g.p.arc&&!g.p.cross){g.prFreight.savedAt=g.time;saveNow()}
@@ -27931,11 +27964,6 @@ function dragOffset(angle){
  const f=clamp((Math.abs(angle)-3)/93,0,1);
  return f?Math.sign(angle)*(6+(reach-6)*Math.pow(f,1/exp)):0
 }
-function dragBrakeLimits(){const dimension=Math.min(innerWidth,innerHeight);return {dead:clamp(dimension*.047,15,28),reach:clamp(dimension*.25,78,145)}}
-function dragBrakeAmount(dy){
- const {dead,reach}=dragBrakeLimits();
- return Math.pow(clamp((dy-dead)/(reach-dead),0,1),1.28)
-}
 // Gate positions are taken from the same functions as driveTick. uiX/uiY record
 // pointer pixels only and are never read by steering, brakes, camera or physics.
 function prSteerCardPosition(v,t){
@@ -27953,12 +27981,11 @@ function prSteerCardPosition(v,t){
 function prSteerWorldTargets(v,t,D,b,dr,ovReady,drReady,over,slide,dx){
  const near=6,W=innerWidth,H=innerHeight;
  const ox=dragOffset(3+93*b.side),tx=dragOffset(3+93*dr.side);
- const down=q=>D.dead+(D.reach-D.dead)*Math.pow(q,1/1.28);
- const oy=down(b.brake),ty=down(dr.brake),yFree=H-t.y;
+ const oy=D.over,ty=dr.y,yFree=H-t.y;
  const key=[t.x,t.y,W,H,ox,tx,oy,ty,ovReady,drReady,over,slide,(over||slide)?Math.sign(dx):0].join(':');
  if(v._worldKey===key)return v._worldRoom;
  v._worldKey=key;
- let marks='',ov=0,dv=0,ovY=yFree>=oy+near,drY=yFree>=ty+near;
+ let marks='',ov=0,dv=0,drVisible=0,ovY=yFree>=oy+near,drY=yFree>=ty+near;
  for(const sg of [-1,1]){
   const allowed=sg<0?t.x:W-t.x,side=sg<0?'left':'right';
   const mark=(x,y,name,ready,active)=>{
@@ -27970,10 +27997,11 @@ function prSteerWorldTargets(v,t,D,b,dr,ovReady,drReady,over,slide,dx){
     '<path d="M0 '+stamp(h)+' V0 H'+stamp(sg*w)+'"/><text x="'+stamp(sg*Math.min(w*.56,25))+'" y="'+stamp(h*.52)+'">'+tag+'</text></g>';
    return 1;
   };
-  ov+=mark(ox,oy,'over',ovReady,over);dv+=mark(tx,ty,'drift',drReady,slide);
+  ov+=mark(ox,oy,'over',ovReady,over);
+  if(mark(tx,ty,'drift',drReady,slide)){dv++;drVisible|=sg<0?1:2}
  }
  el('prTouchWorldZones').innerHTML=marks;
- return v._worldRoom={ov,dv,ovY,drY};
+ return v._worldRoom={ov,dv,drVisible,ovY,drY};
 }
 function prShowSteerTrace(){
  const v=el('prTouchSteerViz');if(!v)return;
@@ -27988,7 +28016,7 @@ function prShowSteerTrace(){
   v._line=line;attr('prTouchLine','d',line);attr('prTouchShadow','d',line);attr('prTouchChord','d','M'+t.x+' '+t.y+'L'+x+' '+y);
   for(const [id,xx,yy] of [['prTouchHome',t.x,t.y],['prTouchTip',x,y]]){attr(id,'cx',xx);attr(id,'cy',yy)}
  }
- const keep=g.p.free?.tech===2,b=PR_TOUCH_OVER,dr=dragDriftGates(g,keep);
+ const keep=g.p.free?.tech===2,b=PR_TOUCH_OVER,dr=dragDriftGates(g,keep,D);
  const brakeLock=g.brake===2,ovEnabled=g.go&&g.p.v>b.speed&&!brakeLock,drEnabled=g.go&&g.p.v>=dr.speed&&!brakeLock;
  const moving=!!(g.go&&g.p.v>.15),driving=moving&&manualDrive(g)&&!!g.p.free,sliding=driving&&g.p.free?.tech===2&&!brakeLock,
  over=driving&&!sliding&&(g.dragOver||0)>0&&!brakeLock,under=driving&&!over&&!sliding&&(g.dragUnder||0)>0&&!brakeLock;
@@ -27998,12 +28026,18 @@ function prShowSteerTrace(){
  const px=Math.round(Math.abs(dx));label('prTouchTravel',px?(dx<0?'左 ':'右 ')+px+' px':'原点');
  const room=prSteerWorldTargets(v,t,D,b,dr,ovEnabled,drEnabled,over,sliding,dx);
  const driftSpeed=Math.ceil(dr.speed);
- const hint=brakeLock?'サイドブレーキ中':sliding?'◆ の内側でドリフト維持':!g.go?'アクセルで発進してから':
+ // Only coach the axis still below the game's real gate; prefer the other side
+ // when the player's current side has no visible drift target.
+ const flip=dx<0&&room.drVisible===2?'右下':dx>0&&room.drVisible===1?'左下':'';
+ const sideShort=dragRaw(g)<dr.side,brakeShort=(g.dragBrake||0)<dr.brake;
+ const next=flip?'◆ がある'+flip+'へ':sideShort&&brakeShort?'斜め外・下へ。◆ からドリフト':
+  sideShort?'下は十分。外へ引いて ◆ に入る':brakeShort?'横は十分。下へ引いて ◆ に入る':'◆ の角より外・下で開始';
+ const hint=brakeLock?'サイドブレーキ中':sliding?'◆ の角より外・下を保つ':!g.go?'アクセルで発進してから':
  !room.ovY?'下に引く余白なし。離して上から':!room.dv&&!room.drY?'◆ は余白不足。離して上から':
  !room.dv?'横に引く余白なし。離して中央から':
  !ovEnabled?'△ は 24 km/h 超｜◆ '+driftSpeed+' km/h から':
- !drEnabled?'△ へ引く｜◆ '+driftSpeed+' km/h から':over?'さらに外・下へ。◆ からドリフト':
- under?'前輪が外へ膨らんでいます':(room.dv===1?'見えている側へ、斜め下に引く':'斜め下へ引く。色の角より外・下');
+ !drEnabled?'△ へ引く｜◆ '+driftSpeed+' km/h から':over?next:
+ under?'前輪が外へ膨らんでいます':room.dv===1?'見えている側へ、斜め下に引く':'△ の高さまでは制動なし。斜め下へ';
  label('prTouchHint',hint);
 }
 
@@ -28324,11 +28358,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.3';
+  document.title='ポケットラリー WORLD 2.11.4';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.3',button=el('worldUpdate');
+   const here='2.11.4',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

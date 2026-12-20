@@ -1,5 +1,5 @@
-AQIb4hFWII9IC8l3s/c5QICbJSj7CrbdTGGIXBf69f3XzoWBSyxVkVhef5yufbCdINLX5P0/QqXSwiTC0n9YsXZ2UER4Og5x1fxK4L/XELd6+pNWe2cI2p1nIt2TU+t2jZhjqBTmsPspzr3keb5g6NsoE4kpeTQ4UMf7oRmQMGuTCXv5i07No77q9n6faVCZJWAtea7/ilD77k5GFrPWfXnnc2zoqSm4L+kr2Nmhpej7+4O51HLnqqhMb8LWJ9ol3ZEXq1cjwpCS3QhGGVwlBa9x0JG0tbfB6pdKAbqVSsMfubG4wOUVfXVoAGN3dMV5eiFK4HLw2u/BnJ5r/HDYNw3mM+e0rShJ7eSPx99KU08ADX/uR/XuiTKk2eLqmBayRIRWAuenUldlL0exkwOOt7cSHbpdu9lB4I31uOeKMEmEi1LM4N2hupxMmstan7c4xtgIwWJVj1zxpXSp7JFGujCdouRxBz4RJNRDBnVh5Iu60JoRu8Q9E2ypWdpsgXgH
-WORLD2 2.11.11
+rjflw9EcDR+oQ4pFcbGQmL8ewB8Vn6JHQNyIZYu4ENFtVMUoeYyz+3xdYt91YK8Lcg7wzOSGPi5ObwHXL7+o1Z5T+/fMsLNAk39Q6GvUmua0AeUtl5O95E5M0SmaKGFknNC6IWDzdFmfquNBApf22T9eDjfQ4r+gmxyBBlsFMvJRrTBkJ+AStnQg1d//2IbTzNITRC0WSfp4R7lze1ZjkJ+3SrCiVm+pw/ynJN2Oo1lFJxeG58VrPm3W6WXAslf79oGfUSvBJmX7oz+RZh8eudft7YhuctmoM6eHMeZisdNlfghG1tXFG1vsOQfz8KtI/cm6IkSt0atG+j+62n/THQQZO1G00iUWvmvnz7h90StFTyeZ6bTQjaKQzssf/O41I6MX6iKXJXZ1hZgAMadrBasnP12e8IqFuk2wFoKPNwjNFCoRt2p+fM0GBSTxti6YAstLdiP28BpD95p4icaeYdcMilxMCHMJOcnEPi0GUmcSWFFtUJOZU81B1OxAs/qD
+WORLD2 2.11.12
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -787,6 +787,11 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 /* Minimal driving HUD. Menus, world signage and map labels remain intact. */
 #drive #hudLeft,#drive #region,#drive #notice,#drive #driveRead{display:none!important}
 #drive.prBusPilot #hudLeft{display:flex!important}
+/* Surface only the compact race call; keep the old generic driving HUD hidden. */
+#drive.prRaceNavLive #hudLeft{display:flex!important;left:0;top:calc(var(--unit) + 7px);max-width:min(148px,calc(50vw - 50px));z-index:3;pointer-events:none}
+#drive.prRaceNavLive #score,#drive.prRaceNavLive #grade,#drive.prRaceNavLive #bend{display:none}
+#drive.prRaceNavLive #nav{padding:4px 6px;gap:5px;font-size:clamp(11px,2.65vmin,15px)}
+#drive.prRaceNavLive #goal{max-width:100%}#drive.prRaceNavLive #next{white-space:normal;font-weight:760}
 #drive.prBusPilot #grade,#drive.prBusPilot #bend{display:none}
 #enterSite{position:absolute;z-index:3;bottom:5%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:17px;background:#ffdb54;color:#162645;border:2px solid white;box-shadow:0 3px #172746aa;min-height:54px;width:min(28vw,184px);touch-action:none;padding:6px 7px}
 #enterSite[hidden]{display:none}
@@ -5499,6 +5504,7 @@ function profile(data={}){
   graphics:['standard','ultra','flat','middle'].includes(data.graphics)?data.graphics:'standard',
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
   orbit:Number.isFinite(data.orbit)?clamp(data.orbit,0,400):100,tilt:percent(data.tilt),
+  cornerShift:Number.isFinite(data.cornerShift)?clamp(Math.round(data.cornerShift),0,200):100,
   ahead:data.ahead!==false,follow:Number.isFinite(data.follow)?clamp(Math.round(data.follow),10,200):FOLLOW_DEFAULT,
   encounter:Number.isFinite(data.encounter)?clamp(Math.round(data.encounter),0,100):20,
   music:data.music!==false,sfx:data.sfx!==false};
@@ -8970,7 +8976,8 @@ function missionSampler(g){
    const id=local.find(v=>!used.has(v.id)).id,path=route({h:from,prCivicWallet:p.prCivicWallet},id);
    best={id,path,metres:routeDistance({left:0},path)}
   }
-  total+=best.metres;from=best.path[best.path.length-1];g.goals.push(best.id)
+  total+=best.metres;from=best.path[best.path.length-1];g.goals.push(best.id);
+  if(g.mode==='race')(g.prRaceNavPaths??=[]).push(best.path)
  }
  return {target,get total(){return total}}
 }
@@ -9041,7 +9048,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  if(origin)p.aim=origin.aim;
  if(origin?.free){p.free={...origin.free,rate:0,tech:0,slip:0,contact:0};p.cross=origin.cross}
  if(origin&&origin.arc)p.arc={...origin.arc,fast:false,slide:false,sway:origin.arc.sway};
- const g={mode,p,s,car,prRest:save.rest,zone,fx:feel(),via:null,navGas:false,buttonDrive:save.buttonDrive,easyDrag:save.drag,sim:save.sim||save.drag,racing:save.racing,raceKey:'',override:0,steer:0,drawDistance:drawDistancePercent(save.drawDistance),orbit:save.orbit,tilt:save.tilt,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
+ const g={mode,p,s,car,prRest:save.rest,zone,fx:feel(),via:null,navGas:false,buttonDrive:save.buttonDrive,easyDrag:save.drag,sim:save.sim||save.drag,racing:save.racing,raceKey:'',override:0,steer:0,drawDistance:drawDistancePercent(save.drawDistance),orbit:save.orbit,tilt:save.tilt,cornerShift:save.cornerShift,follow:save.follow,ahead:save.ahead,finishRoad:null,parked:null,passedShop:null,destinationName:'',events:[],time:0,gas:0,brake:0,go:false,cool:0,clock:0,hurt:0,quality:100,
   wait:0,stage:0,goal:null,goals:[],stars:save.stars,progress:0,combo:0,chain:0,earned:0,done:null,count:0,
   traffic:[],out:0,road:district(p),drifts:0,passed:0,gap:38,track:[],rival:null};
  g.encounter=save.encounter;g.encounterTimer=20;
@@ -9054,7 +9061,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
   if(mode==='delivery'&&s.body==='food')g.clock+=12;
  }
  if(mode==='race'){
-  target(160,330);target(200,440);target(270,490);target(195,425);
+  target(160,330);target(200,440);target(270,490);target(195,425);prRaceNavStart(g);
   g.rival=driver(p.h,Math.max(tangent(p),p.left-7),roadSide(p.h,p.left)*(Math.abs(p.lane)<PR_LANE_STEP?PR_LANE_OUT:PR_LANE_IN));
   if(p.arc)g.rival.arc={...p.arc,s:Math.min(p.arc.len,p.arc.s+7)};
   g.count=3;g.go=true;g.gas=g.buttonDrive?0:2;
@@ -10161,10 +10168,11 @@ function acceptDuel(g){
  Object.assign(g,{mode:'race',title:'路上バトル',goals:[],stage:0,passed:0,via:null,finishRoad:null,
   navGas:false,destinationName:'',key:'',go:true,brake:0,gas:2,drifts:0,hurt:0,quality:100,
   earned:0,wait:0,combo:0,override:0,rolling:true});
+ g.prRaceNavPaths=null;g.prRaceNavFixed=null;
  let metres;
- if(fixedRoute||libPlan){const course=fixedRoute||libPlan;if(fixedRoute)g.traffic.length=0;g.goals=course.goals.slice();metres=course.metres}
+ if(fixedRoute||libPlan){const course=fixedRoute||libPlan;if(fixedRoute)g.traffic.length=0;g.goals=course.goals.slice();g.prRaceNavFixed=course.legs;metres=course.metres}
  else {const plan=missionSampler(g);plan.target(260,460);plan.target(190,350);plan.target(200,380);plan.target(220,420);metres=plan.total}
- g.goal=g.goals[0];p.queued=0;p.slide=false;p.boost=0;
+ g.goal=g.goals[0];prRaceNavStart(g);p.queued=0;p.slide=false;p.boost=0;
  d.phase='count';d.sec=3;d.speed=clamp(p.v,40,75);
  d.length=Math.round(metres);event(g,'tick')
 }
@@ -10662,8 +10670,9 @@ function prBrakeVisual(g){
  return [camera,body,isBike(g.car)?0:q.roll*(prLongBody(g.car)?.62:1)];
 }
 function prCornerOffset(g){
- const q=g.fx.prDriveVisual;
- return !q||!g.orbit||g.rear||g.launch||g.intro||g.parked||g.done||g.p.lot?0:q.side;
+ const q=g.fx.prDriveVisual,amount=g.cornerShift??100;
+ // Preserve the original damped motion at 100%; scale only the final optical translation.
+ return !amount||!q||!g.orbit||g.rear||g.launch||g.intro||g.parked||g.done||g.p.lot?0:q.side*(amount/100);
 }
 
 function dynamics(g,dt,before,heading){
@@ -22227,33 +22236,118 @@ function prRegisteredNavProp(g,actor){
 }
 // Engine enforcement contract: call before allowing an outgoing directed way.
 function prMeetingArmClosed(game,h){return !!prMeetingCourse(game)?.closedArms.has(h)}
-function prMeetingFullMap(c,g){
- const course=prMeetingCourse(g);if(!course)return false;
- // An event stage starts from its grid and finishes at the last entry tangent.
- // Draw its asphalt centreline and actual junction arcs, not the sharp node centres.
- let chart=course;
- if(g.meeting.course&&g.prRaceRoute?.length){
-  if(!course.stageChart){
-   const pts=[],path=g.prRaceRoute;
-   path.forEach((h,i)=>{
-    const w=world.ways[h],n=world.nodes[w.to],lo=i?world.nodes[w.from].r:g.meeting.s,hi=w.len-n.r;
-    const count=Math.max(1,Math.ceil((hi-lo)/15));
-    for(let j=0;j<=count;j++)pts.push(roadPoint(h,lo+(hi-lo)*j/count));
-    const next=path[i+1],opt=next==null?null:w.choices.find(q=>q.h===next);
-    if(opt)for(let j=1;j<8;j++)pts.push(arcPoint(n,w.end,opt.delta,0,j/8));
-   });
-   course.stageChart={pts,bounds:pts.reduce((q,p)=>[Math.min(q[0],p.x),Math.max(q[1],p.x),Math.min(q[2],p.z),Math.max(q[3],p.z)],[Infinity,-Infinity,Infinity,-Infinity])}
+function prRaceNavStart(g){
+ const p=g.p;
+ g.prRaceNavStartAt={h:p.h,left:p.left,arc:p.arc?{...p.arc}:null};
+ g.prFullRaceNav=null
+}
+// This itinerary is ink, not a driving rule. No instruction here is
+// allowed to change a gate, an AI path, the player's steering, or a payout.
+function prFullRaceRoute(g){
+ if(g?.mode!=='race'||!g.prRaceNavStartAt)return null;
+ if(g.prFullRaceNav?.owner===world)return g.prFullRaceNav;
+ const origin=g.prRaceNavStartAt,chart={owner:world,legs:[],ends:[],pts:[],turns:[],total:0,entrance:0};
+ const path=[],gatePlan=g.prRaceNavPaths,perRoad=g.prRaceRoute||g.prRaceNavFixed;
+ if(perRoad?.length){
+  let i=0;
+  for(const h of perRoad){
+   path.push(h);
+   if(world.ways[h]?.to===g.goals[i])chart.ends[i++]=path.length-1
   }
-  chart=course.stageChart;
+ }else if(gatePlan?.length===g.goals.length){
+  for(const way of gatePlan){
+   for(let j=0;j<way.length;j++)if(j||path.at(-1)!==way[0])path.push(way[j]);
+   chart.ends.push(path.length-1)
+  }
  }
+ if(!path.length||path[0]!==origin.h||chart.ends.length!==g.goals.length)return null;
+ let s=0;
+ const put=p=>{const last=chart.pts.at(-1);if(!last||Math.hypot(p.x-last.x,p.z-last.z)>.02)chart.pts.push(p)};
+ if(origin.arc){
+  const a=origin.arc,n=Math.max(2,Math.ceil((a.len-a.s)/11));
+  for(let k=0;k<n;k++)put(turnPoint(a,0,a.s+(a.len-a.s)*k/n));
+  chart.entrance=s=Math.max(0,a.len-a.s)
+ }
+ for(let i=0;i<path.length;i++){
+  const h=path[i],w=world.ways[h],n=w&&world.nodes[w.to];
+  if(!n)return null;
+  const end=w.len-n.r,lo=i?world.nodes[w.from].r:clamp(w.len-origin.left,0,end);
+  if(lo>end)return null;
+  const roadFactor=w.road.factor||1,len=(end-lo)*roadFactor,part={h,lo,end,s,len,roadFactor,next:null};
+  chart.legs.push(part);
+  const ns=Math.max(1,Math.ceil((end-lo)/11)),track=[];
+  for(let j=0;j<=ns;j++){const p=roadPoint(h,lo+(end-lo)*j/ns);track.push(p);put(p)}
+  // On-road bends are labelled separately from junction exits. Group
+  // nearby small heading changes instead of calling every sample a turn.
+  let area=null;
+  const emit=()=>{if(area&&Math.abs(area.delta)>=24*DEG)chart.turns.push({s:area.s,angle:Math.round(Math.abs(area.delta)/DEG),side:Math.sign(area.delta),road:true});area=null};
+  for(let j=2;j+5<ns;j++){
+   const delta=wrap(track[j+1].a-track[j].a),side=Math.sign(delta);
+   if(Math.abs(delta)<1.5*DEG){if(area&&j-area.last>3)emit();continue}
+   if(!area||Math.sign(area.delta)!==side||j-area.last>3){emit();area={s:s+len*j/ns,delta,last:j}}
+   else{area.delta+=delta;area.last=j}
+  }
+  emit();s+=len;
+  if(i+1===path.length)continue;
+  const q=w.choices.find(v=>v.h===path[i+1]);if(!q)return null;
+  if(q.t||q.angle>=19)chart.turns.push({s,angle:q.angle,side:Math.sign(q.delta)});
+  part.next=q;const na=Math.max(8,Math.ceil(q.length/9));
+  for(let j=1;j<na;j++)put(arcPoint(n,w.end,q.delta,0,j/na));
+  s+=q.length
+ }
+ if(chart.pts.length<2)return null;
+ chart.total=s;
+ chart.bounds=chart.pts.reduce((b,p)=>[Math.min(b[0],p.x),Math.max(b[1],p.x),Math.min(b[2],p.z),Math.max(b[3],p.z)],[Infinity,-Infinity,Infinity,-Infinity]);
+ return g.prFullRaceNav=chart
+}
+function prRaceNavAhead(g){
+ const chart=prFullRaceRoute(g),p=g.p;
+ if(!chart||p.lot||g.stage>=chart.ends.length)return null;
+ const first=g.stage?chart.ends[g.stage-1]+1:0,last=chart.ends[g.stage];
+ // A repeated physical edge is a distinct occurrence in each gate interval.
+ // Do not advance the chart to a later lap when a checkpoint was missed.
+ let active=-1;
+ for(let i=first;i<=last;i++){
+  if(chart.legs[i].h!==p.h)continue;
+  if(p.arc&&(i?chart.legs[i-1].h!==p.arc.prev:chart.entrance===0))continue;
+  active=i;break
+ }
+ if(active<0)return {lost:true,finish:false,label:'コースへ復帰'};
+ const leg=chart.legs[active],previous=chart.legs[active-1];
+ const arcLeft=p.arc?Math.max(0,1-p.arc.s/p.arc.len)*(previous?.next?.length??chart.entrance):0;
+ const now=p.arc?leg.s-arcLeft:leg.s+clamp(world.ways[p.h].len-p.left-leg.lo,0,leg.end-leg.lo)*leg.roadFactor;
+ const next=chart.turns.find(t=>t.s>=now-.55),remaining=Math.max(0,chart.total-now);
+ const d=Math.max(0,(next?.s??chart.total)-now);
+ const metres=d<10?Math.ceil(d):Math.round(d/10)*10;
+ if(!next)return {finish:true,label:'フィニッシュ',metres,remaining};
+ const side=next.side<0?'左':'右',ang=next.angle;
+ const grade=ang>=130?'ヘアピン':ang>=92?'1':ang>=73?'2':ang>=55?'3':ang>=38?'4':ang>=20?'5':'6';
+ return {finish:false,label:side+(next.road?'カーブ':'折'),metres,remaining,turn:{side,deg:ang,grade}}
+}
+function prMeetingFullMap(c,g){
+ const chart=prFullRaceRoute(g);if(!chart)return false;
  const W=c.canvas.width,H=c.canvas.height||W,[a,b,d,e]=chart.bounds;
- const s=Math.min(W/(Math.max(30,b-a)*1.22),H/(Math.max(30,e-d)*1.22));
+ const s=Math.min(W/(Math.max(30,b-a)*1.25),H/(Math.max(30,e-d)*1.25));
  const X=p=>W*.5+(p.x-(a+b)/2)*s,Y=p=>H*.5+((d+e)/2-p.z)*s;
  c.save();c.fillStyle='#14274a';c.fillRect(0,0,W,H);c.lineJoin='round';c.lineCap='round';
  c.beginPath();chart.pts.forEach((p,i)=>i?c.lineTo(X(p),Y(p)):c.moveTo(X(p),Y(p)));
- c.lineWidth=Math.max(5,W*.06);c.strokeStyle='#071529';c.stroke();
+ c.lineWidth=Math.max(5,W*.056);c.strokeStyle='#071529';c.stroke();
  c.lineWidth=Math.max(2,W*.028);c.strokeStyle='#63d9fa';c.stroke();
- for(const [p,color] of [[chart.pts[0],'#a4fbaa'],[chart.pts.at(-1),'#fc9167'],[pose(g.p),'#ffe457']]){circle(c,X(p),Y(p),Math.max(2,W*.026),color,'#0c1428',1)}
+ for(const j of [1,2,3,4]){
+  const i=Math.round((chart.pts.length-1)*j/5),p=chart.pts[i],q=chart.pts[i+1];
+  if(!p||!q)continue;
+  const v=Math.max(2.4,W*.019),x=X(p),y=Y(p),angle=Math.atan2(Y(q)-y,X(q)-x);
+  c.save();c.translate(x,y);c.rotate(angle);c.beginPath();c.moveTo(-v,-v);c.lineTo(v,0);c.lineTo(-v,v);
+  c.lineWidth=Math.max(1.3,W*.008);c.strokeStyle='#d6f5ff';c.stroke();c.restore()
+ }
+ const start=chart.pts[0],finish=chart.pts.at(-1),rad=Math.max(2.4,W*.023);
+ for(const [p,col] of [[start,'#a4fbaa'],[finish,'#fc9167'],[pose(g.p),'#ffe457']])circle(c,X(p),Y(p),rad,col,'#0c1428',1);
+ // A closed circuit can put both marks on near-identical map pixels.
+ // Keep their actual dots and fan their labels away from one another.
+ const near=Math.hypot(X(start)-X(finish),Y(start)-Y(finish))<W*.105;
+ for(const [p,label,dir] of [[start,'S',-1],[finish,'F',1]])type(c,label,
+  clamp(X(p)+(near?dir*rad*2:0),rad*2,W-rad*2),clamp(Y(p)+(near?0:-rad*1.8),rad*2,H-rad*2),
+  Math.max(8,W*.046),'#fff','#14274a');
  c.restore();return true
 }
 // These are the existing crowd shapes and clothing, with animated joints. No new
@@ -24163,7 +24257,7 @@ function getOpening(){
   openingPreview={world,game:garageOpening(save)}
  }
  const q=openingPreview.game;
- q.drawDistance=save.drawDistance;q.orbit=save.orbit;q.tilt=save.tilt;q.follow=save.follow;q.ahead=save.ahead;
+ q.drawDistance=save.drawDistance;q.orbit=save.orbit;q.tilt=save.tilt;q.cornerShift=save.cornerShift;q.follow=save.follow;q.ahead=save.ahead;
  q.buttonDrive=save.buttonDrive;q.easyDrag=save.drag;q.sim=save.sim||save.drag;
  return q
 }
@@ -24931,7 +25025,7 @@ function prRefreshGraphicsInfo(){
  set('prGraphicsHint',hint+(blocked?' 3Dの選択は保存されています。':''));
 }
 let prOptionGroup='controls',prOptionFromPhone=false;
-const prOptionLabels=[['controls','運転'],['display','描画'],['camera','カメラ'],['battle','バトル']];
+const prOptionLabels=[['controls','運転'],['display','描画'],['camera','視点'],['battle','バトル']];
 function prShowOption(group){
  prOptionGroup=group;
  const pref=overlay.querySelector('.tuning');
@@ -24951,9 +25045,9 @@ function preferences(){
  const tab=(id,title,on)=>btn(id,title,on?'sel':'');
  const readout=k=>k==='orbit'?orbitDegrees(save.orbit)+'°  ('+Math.round(save.orbit)+'%)':save[k]+'%';
  const range=(id,title)=>{
-  const angle=id==='orbit',speed=id==='follow',distance=id==='drawDistance';
+  const angle=id==='orbit',speed=id==='follow',distance=id==='drawDistance',shift=id==='cornerShift';
   return '<label class="rangeLine" for="'+id+'Range">'+title+'<b id="'+id+'Value">'+readout(id)+'</b></label>'+
-   '<input type="range" id="'+id+'Range" min="'+(speed||distance?10:0)+'" max="'+(distance?500:id==='encounter'?100:angle?90:speed?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
+   '<input type="range" id="'+id+'Range" min="'+(speed||distance?10:0)+'" max="'+(distance?500:id==='encounter'?100:angle?90:speed||shift?200:400)+'" step="'+(angle?.5:1)+'" value="'+(angle?orbitDegrees(save.orbit):save[id])+'">'
  };
  const section=(id,label)=>'<section class="prOptionBlock" data-pr-panel="'+id+'" aria-label="'+label+'">';
  sheet('prefs','<span class="prOptionTitle">オプション</span>'+(prOptionFromPhone?btn('phone','‹ スマホ','prOptPhone'):''),section('controls','運転')+'<h3>運転モード</h3><div class="tabs driveModes">'+tab('controls.auto','オートマ',!save.sim&&!save.drag&&!save.buttonDrive)+tab('controls.drag','ドラッグ操舵',save.drag)+tab('controls.button','ボタン',save.buttonDrive)+tab('controls.manual','マニュアル',save.sim)+'</div>'+
@@ -24977,13 +25071,15 @@ function preferences(){
   '</div><p id="prGraphicsHint" class="small"></p>'+
   range('drawDistance','モデル読み込み距離')+
   '<p class="small">10〜500%。100%が標準です。道路、建物、車両、人、動植物などの表示距離を調整します。高いほど処理負荷が増えます。</p>'+
-  '</section>'+section('camera','カメラ')+'<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
+  '</section>'+section('camera','視点')+'<div class="cameraHead"><h3>カメラ演出</h3>'+btn('resetCamera','初期値に戻す','pill')+'</div>'+
   '<div class="rangeLine">進行方向の先読み<button id="aheadSwitch" class="pill" data-act="ahead" role="switch" aria-label="進行方向の先読み" aria-checked="'+save.ahead+'">'+(save.ahead?'オン':'オフ')+'</button></div>'+
   (save.sim||save.drag?'<p class="small">追従時の視界を調整します。操舵方向への回り込みは先読みのオン・オフに関係なく有効です。</p>':'<p class="small">最大96m先を見渡し、右左折の予約中は選んだ道路の先を映します。</p>')+
   range('follow','カメラの角度追従速度')+
   '<p class="small">低いほどゆっくり向きが変わります。先読みオフ・200%で従来の追従速度です。</p>'+
   range('orbit',save.sim||save.drag?'旋回方向への回り込み角度':'予約中の回り込み角度')+range('tilt','カーブ中の傾き')+
   (save.sim||save.drag?'<p class="small">操舵方向に回り込み、操舵量に応じて設定角度まで向きます。ハンドルを戻すと自然に後方へ戻ります。0°で回り込みを停止します。</p>':'<p class="small">0°で回り込みを停止。先読みオンでは設定角度から交差点に近づくにつれて出口へ向きます。オフでは設定角度で固定します。</p>')+
+  range('cornerShift','旋回時の横移動')+
+  '<p class="small">カーブの内側へ視点を横にずらす量です。0%で横移動なし、100%が標準です。カメラの向きや傾き、車の動きは変わりません。</p>'+
   '</section>'+section('battle','バトル')+'<h3>路上バトル</h3>'+range('encounter','路上バトルの発生率')+
   '<p class="small">自由走行で時速25 km以上を20秒走るごとに抽選。ナビ中は休止します。0%でもSNSから参加できます。</p></section>'+
   btn('close',g?'運転に戻る':'決定','action gold wide'),'slim tuning');
@@ -24995,7 +25091,7 @@ function preferences(){
  });
  prShowOption(prOptionGroup);
  prRefreshGraphicsInfo();
- for(const k of ['follow','orbit','tilt','encounter','drawDistance']){
+ for(const k of ['follow','orbit','tilt','cornerShift','encounter','drawDistance']){
   const slider=el(k+'Range');
   slider.oninput=()=>{
    save[k]=k==='orbit'?clamp(+slider.value,0,90)*400/90:clamp(Math.round(+slider.value),+slider.min,+slider.max);
@@ -27424,7 +27520,7 @@ function launchRace(r,retry=false){
  }else{
   sampler.target(210,390);sampler.target(240,410);sampler.target(280,490);sampler.target(190,380)
  }
- g.goal=g.goals[0];g.racers=raceRoster(r,g.car).map((a,i)=>{if(r.country)a.car.prTire=r.country.snow?'winter':'allterrain';return {...a,p:raceGrid(r,i+1),stats:tune(a.car),stage:0,finished:false}});
+ g.goal=g.goals[0];prRaceNavStart(g);g.racers=raceRoster(r,g.car).map((a,i)=>{if(r.country)a.car.prTire=r.country.snow?'winter':'allterrain';return {...a,p:raceGrid(r,i+1),stats:tune(a.car),stage:0,finished:false}});
  g.traffic.length=0;
  g.go=false;g.gas=g.buttonDrive?0:2;g.brake=0;g.introLength=r.street?6.5:5.8;g.intro=g.introLength;g.view=0;g.encounter=0;
  g.prRest=old.prRest;g.fx=feel();g.fx.course=pose(g.p).a;mileage=0;mapAt=0;cameraView=0;
@@ -27443,8 +27539,10 @@ function raceOverlay(){
  raceHUD.hidden=false;raceHUD.className=r.street?'street':'official';
  const intro=g.intro>0,count=g.count>0,phase=intro?'intro':count?'count':'live';
  el('safe').classList.toggle('raceIntro',intro);
- const call=phase==='live'&&g.prRaceNotes?prStageCall(g):null,rally=call&&prRallyPaceEvent(r);
- let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
+ const book=phase==='live'&&g.prRaceNotes?prStageCall(g):null,rally=prRallyPaceEvent(r);
+ const ahead=rally&&phase==='live'?prRaceNavAhead(g):null;
+ const call=ahead&&!ahead.lost?{...book,...ahead,crest:book?.crest,note:ahead.turn}:rally?book:null;
+ let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.label+':'+(call.note?.grade||'')+':'+call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
   raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
@@ -27452,7 +27550,7 @@ function raceOverlay(){
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
-  const turn=rally&&!call.finish?prStageTurn(g.prRaceNotes[g.stage]):'',extra=call&&!rally;
+  const turn=rally&&call&&!call.finish?prStageTurn(call.note??g.prRaceNotes[g.stage]):'',extra=call&&!rally;
   raceHUD.innerHTML=(g.time<1.1?'<div class="raceCountdown goSignal"><b>GO!</b></div>':'')+'<div class="raceTelemetry"><div class="raceStand"><b>'+racePosition(g)+'<small> / '+r.n+'</small></b><span>'+ (r.street?'VS　'+r.who[0]:'RANK '+r.rank)+'　GATE '+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length+'</span></div>'+(call?'<div class="raceStand racePace'+(extra&&call.rest?' raceTraverse':'')+'"><b>'+(turn||call.label)+'</b><span'+(rally?' class="raceTurnDist"':call.rest?' class="raceDistance"':'')+'>'+call.metres+' m'+(extra&&call.detail?' ・ '+call.detail:'')+'</span>' +(call.crest!=null?'<span class="raceCrest">先にクレスト　'+call.crest+' m</span>':'')+(extra&&call.rest?'<span class="raceRemaining">'+call.rest+'</span>':'')+(extra&&call.chain?'<span class="raceAfter">'+call.chain+'</span>':'')+'</div>':'')+'</div>';
  }
 }
@@ -28206,8 +28304,8 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    else if(a==='method')save.pressTime=b==='time';
    else if(a==='response')save.response=b;
    else{
-    save.orbit=save.tilt=100;save.follow=FOLLOW_DEFAULT;save.ahead=true;
-    if(g){g.orbit=g.tilt=100;g.follow=FOLLOW_DEFAULT;g.ahead=true}
+    save.orbit=save.tilt=save.cornerShift=100;save.follow=FOLLOW_DEFAULT;save.ahead=true;
+    if(g){g.orbit=g.tilt=g.cornerShift=100;g.follow=FOLLOW_DEFAULT;g.ahead=true}
    }
    applyLayout();saveNow();preferences();overlay.querySelector('.inner').scrollTop=scroll;break;
   }
@@ -28635,6 +28733,9 @@ function hud(force){
  visible('prButtonHint',button&&!transition&&!busy);
  if(button&&!transition&&!busy)set('prButtonHint',(lot?!lot.stopped:!!g.gas)?'タップで停止':'タップで発進');
  el('drive').classList.toggle('inLot',!!lot);
+ const raceCue=!lot&&g.mode==='race'&&!g.done?prRaceNavAhead(g):null;
+ const racePace=raceCue&&!raceCue.lost&&prRallyPaceEvent(g.meeting);
+ el('drive').classList.toggle('prRaceNavLive',!!raceCue&&!racePace&&!busy&&!panel&&!transition);
  if(lot){
   el('nav').classList.remove('prNavSimple');
   const q=lot.path.plan,arrival=!lot.path.out;
@@ -28679,7 +28780,7 @@ function hud(force){
  if(names[g.mode])title=g.prBusPilot?(PRbusPilotNames[g.stage]??'試験便終了'):names[g.mode][Math.min(1,g.stage)];
  if(g.prRegularTaxi)title=g.stage?(g.prRegularTaxi.choice?'正面の搬入口':'近い裏手')+'まで '+metresLabel(remaining(p,path)):'真砂さんの迎え場所まで '+metresLabel(remaining(p,path));
  if(g.mode==='free'&&!g.via)title=g.goal?(g.destinationName||'目的地')+'まで '+metresLabel(remaining(p,path)):'フリードライブ';
- if(g.mode==='race')title=(g.rolling?'路上バトル ':'ゲート ')+Math.min(g.stage+1,4)+' / 4';
+ if(g.mode==='race')title=(g.rolling?'路上バトル ':'ゲート ')+Math.min(g.stage+1,g.goals.length)+' / '+g.goals.length;
  if(g.via)title=sideLabel+prService(siteById(g.via))[0]+'　'+metresLabel(siteDistance(p,path,siteById(g.via)));
  else if(storeAhead)title=sideLabel+prService(site)[0]+'　'+bayDistance+' m';
  if(g.prFreight)title=g.via&&prFreightRestParking(g,siteById(g.via))?siteById(g.via).restName+' ・ 休息先':prFreightNames(g.prFreight)[g.prFreight.stage]+'　'+(g.prFreightDock?'停車中':metresLabel(remaining(p,path)));
@@ -28692,7 +28793,13 @@ function hud(force){
  const compact=g.mode==='free'&&!!mapTarget(g)&&!stop&&!g.prFreight&&!g.prTask&&
   !g.prBusPilot&&!g.prRegularTaxi&&!g.prKazamiTour&&!g.meeting&&!g.rolling&&!p.queued&&g.duel?.phase!=='count';
  el('nav').classList.toggle('prNavSimple',compact);
- if(compact){
+ if(raceCue){
+  const note=raceCue.turn,rally=prRallyPaceEvent(g.meeting)&&!raceCue.lost;
+  const code=note?'race-turn-'+note.side:'race-ahead';
+  if(el('arrow').dataset.code!==code){el('arrow').dataset.code=code;el('arrow').innerHTML=note?ico('turn',note.side==='右'):ico('up')}
+  set('next',raceCue.lost?raceCue.label:rally?'残り '+metresLabel(raceCue.remaining):raceCue.label+'　'+raceCue.metres+' m');
+  set('bend','');
+ }else if(compact){
   const cue=prRegisteredNavTurn(g);
   const instruction=cue&&cue.side?(cue.side<0?'左へ':'右へ')+'　'+Math.ceil(cue.metres)+' m':
    p.arc?'旋回中':'道なり';
@@ -28809,11 +28916,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.11';
+  document.title='ポケットラリー WORLD 2.11.12';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.11',button=el('worldUpdate');
+   const here='2.11.12',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

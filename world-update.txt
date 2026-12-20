@@ -1,5 +1,5 @@
-Lqah32Os0DuqYDKsOezajPdJWIwlp7xKGB3Ml5BqsfPbBWWUfaFFNGdr5MrUyS6lyEkb1oG7YT/4HOdOqmI3QPAR7zxQZxbvzA7OuQiR1P7Wo6aRoXDhCNVEg5Bgv5kfx9CVnyZng4zh5vZoIHFep0hMSaB0fHxOj5fNVNqng4XXP2N3uXVRLO9eKn8uKtV3DI5r7VgtH+fEqx5SN2b85YV6NuR6hH9YK1NmChFEEYdjkuK5fMhWj1SzM0emao6VMJ0g6YCsdTJoKVLRcFHzhhjVY1bxoMZGZEQr6wF9dlM1KwzGMxj5gIANRG9MUZ0Zgg2DVDpoIwsN/+2u+pPW2XMKoZ7xvwoMKKQWENFpa3MFmbNDOKXNjgbJ87Cnu7RRn9E3JSLBN8oFcVGLaBnaDsobD4fDzxDrfxLOU8Tkonm+T04V2zi64eXBlAl/NyuzjJz0bPeCpbW++JuEkFhtzRv+6D1/738RDxoE88OTNKYqMfwb07XfEkN6kd4jBeFv
-WORLD2 2.11.28
+TB7SkP6Fy3lc1/EkSDCwkr8/T2xtD1BMPZGgoNcG3NplxtTVRFBN3Vbpmu5Io9AZqM5hUIbNGWAqLlXmdsHof8sDFjfeMBAaNIawg5tdOXZg7dYsuB5ioc2y7rZsyhYVCM1sBhmqt2Qpdq2no71euKgE1SOUiMI4QVplVGH/ZnMmp4wzinDQjfUknnr7sWBQ18iizVR7olDCGVVGfiUgHemwZwIgVAVeih+5Qoyo1XxG7+eu9Nxf9lQjooj8h1G2pE2RoOjxyMP772sFRC5eyR/6cJAbLO35Jr02ZuaGjmfWd2/nU+PLOAn18RiSJud07S1rdjxC87sxaZqD0oOdQMKK9K4aCe/0CodVlQ0SOrU5QBM4Uh5s9t+mXngWQT1XMzP1qwUknjSjzmqcYq2ZQ95ZQzu2s9JjAXfTO1LXlmiwYPqbvWQaWkTIFwyQvNwxa7wydmQ9zOC4hPj3zOjCSNXE5oHe2bO/ir0GMKkUUxCjofUGnZhW8i48L3AiaEK5
+WORLD2 2.11.29
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -27,6 +27,7 @@ body[data-pr-drive-fatigue="heavy"]:not([data-pr-fatigue-direct]) #scene{filter:
 /* Keep the delivery clock and endurance together, above the world effects and outside the phone. */
 #prDeliveryCluster{position:absolute;top:calc(var(--unit) + 40px);right:6px;display:grid;justify-items:end;gap:4px;z-index:2;pointer-events:none}
 #prFreightDueHud{padding:.25em .42em;background:#142130ef;color:#fff4df;border-radius:5px;font-size:clamp(10px,2.5vmin,13px);max-width:46vw;text-align:right}#prFreightDueHud[data-late="yes"]{border:1px solid #efc796}
+#prFreightWakeDue[data-late="yes"]{color:#8b271e;font-weight:700}
 #prDriveFatigueHelp{--fuel:#83e2c6;display:grid;gap:3px;width:clamp(106px,28vmin,148px);min-height:44px;padding:5px 8px;color:#f5f7f9;background:#142130f7;border:1px solid #8c9eae;border-radius:5px;font-size:clamp(11px,2.5vmin,14px);line-height:1.1;text-align:left;align-content:center;font-variant-numeric:tabular-nums;justify-content:stretch}
 #prDriveFatigueHelp[data-stage="warning"]{--fuel:#fbd373}#prDriveFatigueHelp:is([data-stage="blur"],[data-stage="heavy"],[data-stage="empty"]){--fuel:#ffa074}#prDriveFatigueHelp[data-stage="black"]{--fuel:#ffa5a8}
 body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
@@ -25426,6 +25427,15 @@ function prFreightRestContext(site){
  }
  return j.stage===1&&g.prFreightDock&&atGoal(g)&&g.p.v<.1&&!g.p.lot?'receiving':null
 }
+function prFreightWakeDueHTML(j,hours){
+ // Preview only; the player's existing sleep action owns the clock and save.
+ const wake=prFreightTiming(j,prClock()+hours);
+ if(!wake)return '';
+ const h=Math.floor(wake.mins/60),m=wake.mins%60;
+ const duration=(h?h+'時間':'')+(m||!h?m+'分':'');
+ const line=wake.late?'締切を '+duration+'超過':wake.mins?'締切まであと '+duration:'締切ちょうど';
+ return '<p class="small" id="prFreightWakeDue" data-late="'+(wake.late?'yes':'no')+'">起床時点：'+line+'</p>'
+}
 function prFreightRestSheet(site=null,note=''){
  const ctx=prFreightRestContext(site),j=g?.prFreight;if(!ctx)return;
  prFreightRestVisit={g,j,ctx};
@@ -25436,7 +25446,7 @@ function prFreightRestSheet(site=null,note=''){
  const title=parked?ctx.restName:night?'納品完了・工房の宿舎':'荷卸し・整備組合';
  const main=settled?'必要な'+task+'は済んでいます。'+(parked?'荷受けへ向かえます。':'復荷を積めます。'):
   '必要な'+task+'のタイミングを選べます。時間は自動で進みません。';
- const recovery=sleep?btn('freight.sleepConfirm',sleep+'時間眠る'+(settled?' ・ 疲労回復':''),'action gold wide'):'';
+ const recovery=sleep?prFreightWakeDueHTML(j,sleep)+btn('freight.sleepConfirm',sleep+'時間眠る'+(settled?' ・ 疲労回復':''),'action gold wide'):'';
  const step=settled?(recovery+(parked?'':btn('freight.breakFinish',night?'交換用モーターを積み、出発':'空ラックを積み、港へ出発','action gold wide'))):
   remaining?(running?'':btn('freight.breakStart',night?'睡眠の準備を始める':'短休憩を始める','action gold wide')):
   recovery;
@@ -30311,11 +30321,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.28';
+  document.title='ポケットラリー WORLD 2.11.29';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.28',button=el('worldUpdate');
+   const here='2.11.29',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

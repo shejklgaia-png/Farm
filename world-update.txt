@@ -1,5 +1,5 @@
-Nw3b0l9OHA91wRmZYXzQth30B8XvzJjB/2GMhqnT0ppMTC+1Jxlvd5JrMYkMpAzKN/3UR7Vt7H3mpbfF3IM57y3OVTMMDri9zC97pC3ObdRM2GWzqhx8c9lxRe/cbdrNzcjxT4cvyWLsP7sp8iu7LkyHEAw6bFGX0BVHzS3SA3qIpiK6cOMb4NbopNcrYTmoLFgZEnDY3t0mVRNrGiIIzbMdmI9zGTsgEFgAjaw9UsRAbKkc+QCZF4wrUkQOLCPBReaOkLiiXo1wJnEHHI9wxM9yBUllRchJAsTsv3qGiVTu6vvSxAxI3pzXvCrOS+HZHf0cj40TMkSETz/nix0a4uXsy2UwwXIBxMh+L9qJcsP6P5u2RCNZ9bR7FC7x7UcD2YiPytS/EmD7piuBz5dflc2RgOhr0JdUy3JH6le2gq3AGYMJc9XMo2tDppbWLmXoobK8ITEhFp/utxjJksatOW56HuZVCl+sadSqVMeKAcjOgKMHFDCQdu7owiZiG5Sk
-WORLD2 2.10.82
+BzRSD6zwHcDH3MMlucbYz1YLUKK6Y4LyUluq8A+djzNjbXu4cqI5hYJcYQArCymtBPHehFB6XGBy+aN1z/CBFMoBb+vdF11T264NlY9D5S/oluqDhWUisUWbfXxVDxKGjohD1qw+PZP+H5bkp3mdEmF7oRn2Hjb6b7+O0QhuwsjkmAdTgu6sDrOG9JaXGyJj6cL3IclnpEDmFX3Db+ZLQiHIR7VEzxOzrgqkGltS/wOE4LmD3knUjE2wjbeNGbdjyGVb5z7HyqF6CivTnD3fUlnaIMlzQgY7TGPGI3y9jxDgn2OBnmBo0n95q7CFe0A/jiEXfTpb/t3ciZhRR4gxLWKgwtX1ZmvXE8/qGcaQGv0vHRrPKAEU6uoM/NuXVuSYqQSGR3NSpwsCAhJ41J81k7LaJF/Z8ywv4se0tyM4ofdHBalHJRo49F7yft0mg2sMjMh81KBD8A377zQOxbpyv5XKAzLas4tmmZI0jT3j24r91gv6UyxGUSF6BQ4owraX
+WORLD2 2.10.83
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1334,6 +1334,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #prClock{color:#ffcf6f}
 #drive #gps,#drive.manualHUD #gps{border-radius:8px;border:1px solid #dae2e6;box-shadow:0 2px 9px #090d19a0}
 #nav,#score,#grade,#serviceHud{background:#142130ed;color:#f5faff;border-radius:5px;border-left:3px solid #b2c0ce}
+/* Route guidance has one arrow in the scene. Keep destination and the
+   actionable turn without a second boxed corner instrument. */
+#nav.prNavSimple{background:transparent;border:0;box-shadow:none;padding:.16em .28em;gap:0;text-shadow:0 1px 2px #071421,0 0 5px #0b1a2a}
+#nav.prNavSimple #arrow,#nav.prNavSimple #bend{display:none}
+#nav.prNavSimple #next{font-weight:800}
+#nav.prNavSimple #goal{color:#bcf0ff}
+
 #enterSite{border:1px solid #f9e6bc;background:#ffcf6f;color:#1e2631}
 #buttons button{border:1px solid #adbcc9;background:#172638f0;color:#fff;box-shadow:0 2px 0 #0f1726}
 #buttons #gas{background:#194a62;border-color:#79c3df}
@@ -6696,6 +6703,7 @@ function prLegacyOwnedMap(raw,id){
 }
 const prFreightTracked=j=>j?.v===2||j?.v===3;
 function prFreightContract(g){return prFreightTracked(g?.prFreight)}
+function prFreightHauling(g){return g?.prFreight?.stage>0}
 function prFreightRestParking(g,s){
  const j=g?.prFreight,road=s&&world.ways[s.enterH]?.road;
  return !!(prFreightTracked(j)&&j.stage>=1&&s?.prRestArea&&road&&(j.v===3?prFreightIntlEdge(road):prFreightAobaRoad(road)))
@@ -10212,11 +10220,11 @@ function step(g,dt){
    vMax=0;a=0;p.boost=0
   }
  }
- // Formal delivery, never the original speed-delivery mission: a company limiter,
- // and a stop-line before the junction when the oncoming signal is red.
+ // Formal delivery, never the original speed-delivery mission. The stop-line
+ // still applies en route to collection; the company limiter starts with the load.
  const freightRed=g.prFreight&&!p.arc&&!p.cross&&!atGoal(g)&&signal(p.h,streetTime(g))<0;
  const freightMargin=freightRed?Math.max(0,p.left-r-2.2):Infinity;
- if(g.prFreight){p.boost=0;vMax=Math.min(prFreightLimit(g,surface),vMax)}
+ if(prFreightHauling(g)){p.boost=0;vMax=Math.min(prFreightLimit(g,surface),vMax)}
  if(g.prLaneTrialSession)prTrialPrepare(g);
  const trialMove=prTrialPlan(g,p,p.aim);
  if(trialMove?.speedCap!=null)vMax=Math.min(vMax,trialMove.speedCap);
@@ -22081,7 +22089,7 @@ function prFreightIntlBrief(message=''){
   '<p>ベルリーヴの工房長 クレール・ヴァラン</p><h3>「明け方に水門を開けないと、朝市の運搬船が入れない」</h3><p>整備ポンプを北の工房へ。会社の箱車と運送状を受け取り、ハーヴェンで受領確認。途中の指定休憩所か工房の宿舎で8時間眠り、修理済みの交換用モーターを積み、会社へ箱車を返します。</p>'+
   '<p>フランス → オランダ → フランス。途中国を地図上で圧縮した架空経路です。EU域内輸送を参考にしており、関税イベントはありません。パスポートはゲーム内の渡航条件です。</p>'+
   (q?'<p>距離の目安 '+km+' km。締切は配車の申込みからゲーム内 '+prFreightDeadlineHours(3,q.metres)+' 時間後です。</p>':'')+
-  '<p>会社が標準燃料・通行料を負担。巡航55 km/h以下、赤信号で停車。返庫精算 42,000 C（一回限定）。</p>'+
+  '<p>会社が標準燃料・通行料を負担。集荷までは愛車、運送開始後は巡航55 km/h以下。赤信号で停車。返庫精算 42,000 C（一回限定）。</p>'+
   (note?'<p>'+note+'</p>':btn('freight.takeIntl','運送状を受け取り、配車を申し込む','action gold wide'))+btn('close','閉じる','action wide'),'slim')
 }
 async function prFreightIntlTake(){
@@ -22137,7 +22145,7 @@ function prFreightThroughBrief(message=''){
  sheet('freightThrough','国内正規便：'+prFreightThrough,(message?'<p role="alert">'+phTxt(message)+'</p>':'')+
   '<p>みなと共同配送所・配車主任 真壁 誠</p><h3>「明朝に試運転。治具が着かなきゃ、始動すらできない」</h3>'+
   '<p>青葉工機がまとめた穴あけ治具を、こむぎ市の整備組合へ。貸与箱車のエルフで納品し、往路か荷受け後に休憩を済ませ、空の輸送ラックを積み、港へ返します。</p>'+plan+
-  '<p>国内・地区間便。巡航55 km/h以下（市街・悪天候は制限低下）、赤信号で自動停止。安全な駐車場、または荷受け口で、お好きなタイミングに10秒休憩します。貸与無料、貸与車の標準燃料・通行料は会社負担。返庫後の手取り <b>12,500 C</b>（一回限定）。パスポート不要。</p>'+
+  '<p>国内・地区間便。集荷までは愛車、運送開始後は巡航55 km/h以下（市街・悪天候ではさらに低下）。赤信号で自動停止。安全な駐車場、または荷受け口で、お好きなタイミングに10秒休憩します。貸与無料、貸与車の標準燃料・通行料は会社負担。返庫後の手取り <b>12,500 C</b>（一回限定）。パスポート不要。</p>'+
   (done?'<p>精算済み。治具は翌朝の試運転に間に合いました。</p>':!unlock?'<p>先に地区内便「最後の部品」の精算を済ませてください。</p>':profile.prFreightActive?'<p>先に進行中の運行票を完了または取りやめてください。</p>':!ok?'<p>青葉の道路へ戻り、他の依頼を終えて停車すると受付できます。</p>':!quote?'<p>この地点から往復できる経路が見つかりません。青葉市街の別の道路から開き直してください。</p>':btn('freight.takeThrough','契約して共同配送所へ','action gold wide'))+
   btn('close','閉じる','action wide'),'slim')
 }
@@ -22285,10 +22293,10 @@ function prFreightBrief(){
  const j=g?.prFreight,done=!!save.social.prFreightFirstPaid,valid=!world.country&&(!g||world.nodes[g.p.i]?.city===0)&&(!g||g.mode==='free'&&!g.launch&&!g.p.lot&&!g.prTask&&!g.duel&&!g.parked);
  if(j?.v===3){sheet('freight','運行票：'+prFreightIntl,'<h3>'+prFreightIntlPlaces[j.stage]+'</h3><p>'+prFreightIntlActs[j.stage]+'。運送状を携帯し、赤信号と指定停車を守ってください。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
  if(j?.v===2){
-  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>巡航55 km/h以下。信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
+  sheet('freight','運行票：'+prFreightThrough,'<h3>'+prFreightThroughPlaces[j.stage]+'</h3><p>'+prFreightThroughNotes[j.stage]+'</p><p>'+(!j.stage?'集荷までは愛車で走行。会社の速度制限は運送開始後です。':'巡航55 km/h以下。')+'信号と停車位置は運転補助に従います。途中で閉じても自動保存されます。</p>'+prFreightTimingHTML(j)+prFreightRestLinks()+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return
  }
- if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>巡航上限55 km/h。信号と停車位置は運転補助に従います。</p>'+prFreightTimingHTML(j)+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
- sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。勤務中は巡航上限55 km/h、赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
+ if(j){sheet('freight','運行票：最後の部品','<h3>'+prFreightPlaces[j.stage]+'</h3><p>'+['貸与車と箱は部品窓口にあります。愛車で受付へ。','監督の瀬田が工場の検品口で小箱を待っています。','代車はまだ勤務中です。窓口まで空車で戻り、鍵を返してください。'][j.stage]+'</p><p>'+(!j.stage?'集荷までは愛車で走行。会社の速度制限は運送開始後です。':'巡航上限55 km/h。')+'信号と停車位置は運転補助に従います。</p>'+prFreightTimingHTML(j)+btn('close','走行へ戻る','action gold wide')+btn('freight.cancel','契約を取りやめる','action wide'),'slim');return}
+ sheet('freight','地区内正規便：最後の部品', '<p>青葉部品窓口・配車係　舟橋 澄</p><h3>「あの小箱がないと、工場のシャッターが閉められないの」</h3><p>試作車のドアヒンジが一個。愛車で窓口へ行き、会社の軽バンで青葉工機へ。検品票を受け取ったら、空車で窓口へ戻ります。</p><p>地区内／普通便。集荷までは愛車、運送開始後は巡航上限55 km/h。赤信号で自動停止。急ぐ必要はありません。目安4～6分（街の形と現在地で変動）。受付からゲーム内23時間が締切。貸与無料、燃料・修理は会社負担。返庫精算 <b>4,200 C</b>（一回限定）。</p>'+
   (done?'<p>納品済み。青葉工機の試作車にドアが付きました。</p>':valid?btn('freight.take','契約して窓口へ','action gold wide'):'<p>青葉で別の仕事・ナビ依頼を終え、フリードライブの道路から受け付けます。</p>')+btn('close','閉じる','action wide'),'slim')
 }
 function prFreightRestPos(p){return {h:p.h,left:p.left,lane:p.lane}}
@@ -25989,6 +25997,7 @@ function hud(force){
  if(button&&!transition&&!busy)set('prButtonHint',(lot?!lot.stopped:!!g.gas)?'タップで停止':'タップで発進');
  el('drive').classList.toggle('inLot',!!lot);
  if(lot){
+  el('nav').classList.remove('prNavSimple');
   const q=lot.path.plan,arrival=!lot.path.out;
   set('goal',(q.site.prRestArea?(arrival?'駐車　':'本線へ　'):arrival?'入庫　':'出庫　')+prService(q.site)[0]);
   set('next',lot.action);set('bend',q.label);
@@ -26037,9 +26046,24 @@ function hud(force){
  if(g.prFreight)title=g.via&&prFreightRestParking(g,siteById(g.via))?siteById(g.via).restName+' ・ 休息先':prFreightNames(g.prFreight)[g.prFreight.stage]+'　'+(g.prFreightDock?'停車中':metresLabel(remaining(p,path)));
  set('goal',title);
  const red=!(storeAhead&&g.via)&&signal(p.h,streetTime(g))<0;
- const hint=autoStop?'自動停車':stop?(inBay?'ブレーキ！':'停車'):(guide?(guide<0?'左 ':'右 ')+q.angle+'°':q.angle>=14?'道なり '+(q.delta>0?'↗':'↖')+q.angle+'°':'直進');
- set('next',hint+'　'+arrival+' m'+(red?'  ●':''));
- set('bend',stop||q.angle<14?'':'カーブ '+Math.round(q.length-p.lane*q.delta)+' m ・ グリップ '+bendLimit(g.s,q)+' km/h');
+ // A registered free-drive route needs only the upcoming instruction.
+ // Actual turn distance comes from the same directed path as the world cue,
+ // not from the nearest intersection if the route first goes straight.
+ // Parking, racing, delivery, manual reserved turns and other HUDs are unchanged.
+ const compact=g.mode==='free'&&!!mapTarget(g)&&!stop&&!g.prFreight&&!g.prTask&&
+  !g.prBusPilot&&!g.prRegularTaxi&&!g.prKazamiTour&&!g.meeting&&!g.rolling&&!p.queued&&g.duel?.phase!=='count';
+ el('nav').classList.toggle('prNavSimple',compact);
+ if(compact){
+  const cue=prRegisteredNavTurn(g);
+  const instruction=cue&&cue.side?(cue.side<0?'左へ':'右へ')+'　'+Math.ceil(cue.metres)+' m':
+   p.arc?'旋回中':'道なり';
+  set('next',instruction+(red?'  ●':''));
+  set('bend','');
+ }else{
+  const hint=autoStop?'自動停車':stop?(inBay?'ブレーキ！':'停車'):(guide?(guide<0?'左 ':'右 ')+q.angle+'°':q.angle>=14?'道なり '+(q.delta>0?'↗':'↖')+q.angle+'°':'直進');
+  set('next',hint+'　'+arrival+' m'+(red?'  ●':''));
+  set('bend',stop||q.angle<14?'':'カーブ '+Math.round(q.length-p.lane*q.delta)+' m ・ グリップ '+bendLimit(g.s,q)+' km/h');
+ }
  const color=red?'#ff9980':stop?'#ffde48':'#fff';
  if(el('next')._color!==color)el('next').style.color=el('next')._color=color;
  const freeTurn=g.racing&&racingZone(p);
@@ -26050,7 +26074,7 @@ function hud(force){
  if(g.mode==='escape')info='逃走 '+Math.round(g.gap)+' / 100 m';
  if(g.mode==='chase')info='距離 '+Math.round(g.gap)+' m　確保 '+Math.round(g.progress*100)+'%';
  if(names[g.mode])info=g.prBusPilot?'停留所 '+Math.min(3,g.stage+1)+' / 3 ・ 車内 '+g.prBusRiders+'人 ・ 快適 '+g.quality+'%':g.mode==='fire'?'鎮火 '+g.stage+' / 2':(g.mode==='delivery'?'荷物 ':'快適 ')+g.quality+'%';
- if(g.prFreight)info=prFreightLabel(g.prFreight)+'　'+(g.prFreight.stage+1)+'/3 ・ '+(g.prFreightDock?'業務ボタンで引き渡し':'正規便／巡航上限'+prFreightLimit(g,direction(p).road)+' km/h');
+ if(g.prFreight)info=prFreightLabel(g.prFreight)+'　'+(g.prFreight.stage+1)+'/3 ・ '+(g.prFreightDock?'業務ボタンで引き渡し':prFreightHauling(g)?'正規便／巡航上限'+prFreightLimit(g,direction(p).road)+' km/h':'集荷へ／自車で走行');
  if(g.clock)info+='　残り '+Math.ceil(g.clock)+' 秒';
  if(g.prCivicHint>g.time)info+=g.p.prIntlService&&civicCanTravel(save)?'\n指定の国際運行区間を使用':'\n海外へはパスポートが必要';
  if(queued)info+=(g.racing?'\n予告　':'\n予約　')+queued;
@@ -26146,11 +26170,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.82';
+  document.title='ポケットラリー WORLD 2.10.83';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.82',button=el('worldUpdate');
+   const here='2.10.83',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

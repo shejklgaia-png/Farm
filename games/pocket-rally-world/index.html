@@ -730,6 +730,32 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 .prCornerCard{display:flex;align-items:center;gap:6px;background:white;padding:5px;border-inline-start:3px solid var(--ink);color:var(--ink);min-width:0}
 .prCornerCard svg{display:block;flex:0 0 48px;width:48px;height:48px}.prCornerCard strong,.prCornerCard span{display:block}.prCornerCard strong{font-size:13px}.prCornerCard span,.prCornerGuide p{font-size:12px;line-height:1.5;color:#314658}.prCornerGuide p{margin:7px 0 0}
 #dragMeter.brakeSlide i{background:#ffebc1}
+/* Live input mirror, never an input surface. */
+#prTouchSteerViz,#prTouchSteerViz *{pointer-events:none!important;user-select:none;touch-action:inherit}
+#prTouchSteerViz{position:fixed;inset:0;z-index:12}
+#prTouchSteerViz[hidden]{display:none!important}
+#prTouchTrace{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#prTouchTrace path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#prTouchShadow{stroke:#09131e;stroke-width:4.2;opacity:.68}
+#prTouchLine{stroke:#c4f2ff;stroke-width:1.5;stroke-dasharray:4 4;opacity:.93}
+#prTouchHome{fill:#152630aa;stroke:#c4f2ff;stroke-width:2}
+#prTouchTip{fill:#fff;stroke:#102332;stroke-width:1.8}
+#prTouchCard{position:absolute;box-sizing:border-box;width:min(180px,49vw);padding:6px 8px 5px;background:linear-gradient(112deg,#101e2ff5,#172638ee);border:1px solid #7596a9;border-radius:7px;box-shadow:0 2px 6px #07131d7a;color:#edf4f8;font:500 11px/1.2 system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+.prTouchTitle,.prTouchLegend{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.prTouchTitle{padding-left:5px;border-left:3px solid #74cacf}.prTouchTitle b{font-size:12px;white-space:nowrap}#prTouchTravel{color:#d7e2e8}
+#prTouchGraph{display:block;width:100%;height:35px;margin:1px 0}
+.prTouchLegend{font-size:10px;white-space:nowrap}.prTouchLegend span:first-child{color:#ffc882}.prTouchLegend span:nth-child(2){color:#f5b5dc}.prTouchLegend span:last-child{color:#afc0cd}
+#prTouchHint{font-size:10px;color:#d4e3e8;margin-top:4px;white-space:nowrap}
+#prTouchSteerViz[data-state="over"] .prTouchTitle{border-color:#ffb857}#prTouchSteerViz[data-state="slide"] .prTouchTitle{border-color:#f599d3}
+#prTouchSteerViz[data-state="under"] .prTouchTitle{border-color:#8bbdf8}
+#dragMeter:has(+ #prTouchSteerViz:not([hidden])){visibility:hidden}
+@media(max-height:440px){#prTouchCard{width:min(170px,42vw);padding:4px 7px}#prTouchGraph{height:28px}#prTouchHint{margin-top:2px}}
+#prTouchCard{width:min(205px,53vw)}
+#prTouchTravel{white-space:nowrap;flex:0 0 auto;font-size:11px}
+.prTouchTitle{gap:5px}.prTouchLegend{font-size:11px}
+#prTouchChord{stroke:#d2f3ff;stroke-width:1;opacity:.45}
+@media(max-height:440px){#prTouchCard{width:min(189px,45vw)}}
+
 #dragMeter:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid white}
 #dragMeter i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:#ffd654;border:2px solid #18274b;border-radius:100%;box-shadow:0 0 0 1px #fff;z-index:1}
 @media(orientation:portrait){#buttons.dragMode #pedals button{height:clamp(43px,7.5vh,70px)}}
@@ -1763,6 +1789,14 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
   <button id="launchCar" class="action gold" hidden>発車</button>
   <button id="enterSite" hidden><strong>入店</strong><span></span></button>
   <div id="dragMeter" hidden><i></i></div>
+  <div id="prTouchSteerViz" hidden aria-hidden="true">
+   <svg id="prTouchTrace" aria-hidden="true"><path id="prTouchShadow"/><path id="prTouchLine"/><path id="prTouchChord"/><circle id="prTouchHome" r="8"/><circle id="prTouchTip" r="4.4"/></svg>
+   <div id="prTouchCard"><div class="prTouchTitle"><b id="prTouchState">グリップ</b><span id="prTouchTravel">原点</span></div>
+   <svg id="prTouchGraph" viewBox="0 0 160 44" aria-hidden="true">
+    <path d="M5 5H155 M80 2V41" fill="none" stroke="#8498ab" stroke-width=".8" stroke-dasharray="2 2"/>
+    <g id="prTouchZones"></g><path id="prTouchVector" stroke="#f6f9fc" stroke-width="1.5" fill="none"/><circle cx="80" cy="5" r="2.3" fill="#90e6f2"/><circle id="prTouchCursor" r="3.2" fill="white" stroke="#112335" stroke-width="1.4"/>
+   </svg><div class="prTouchLegend"><span>△ オーバー</span><span>◆ ドリフト</span><span>↓ 制動</span></div><div id="prTouchHint">左右に操舵</div></div>
+  </div>
   <div id="buttons">
    <div id="steer"></div>
    <div id="thumb">
@@ -8735,16 +8769,22 @@ function dragUnderGate(g){
 function dragUnderAmount(g){
  return clamp((dragRaw(g)/dragUnderGate(g)-1)/.72,0,1)*(1-clamp((g.dragBrake||0)/.32,0,1))
 }
+const PR_TOUCH_OVER=Object.freeze({brake:.32,side:.32,speed:24});
+function dragDriftGates(g,keep){
+ const min=clamp(g.s.lo*.50,28,38)*(.75+.25*(g.prGrip??1));
+ return {brake:keep?.62:.78,side:keep?.42:.60,speed:min*(keep?.75:1)};
+}
 function dragOverAmount(g){
  const brake=g.dragBrake||0,raw=dragRaw(g);
- if(g.brake===2||brake<=.32||g.p.v<24)return 0;
- return clamp((brake-.32)/.5,0,1)*clamp((raw-.32)/.55,0,1)*clamp((g.p.v-24)/22,0,1)
+ const gate=PR_TOUCH_OVER;
+ if(g.brake===2||brake<=gate.brake||g.p.v<gate.speed)return 0;
+ return clamp((brake-gate.brake)/.5,0,1)*clamp((raw-gate.side)/.55,0,1)*clamp((g.p.v-gate.speed)/22,0,1)
 }
 function dragTechnique(g){
  if(g.brake===2)return 0;
  const p=g.p,keep=p.free?.tech===2,brake=g.dragBrake||0;
- const minimum=clamp(g.s.lo*.50,28,38)*(.75+.25*(g.prGrip??1));
- return brake>=(keep?.62:.78)&&p.v>=minimum*(keep?.75:1)&&dragRaw(g)>=(keep?.42:.60)?2:0
+ const gate=dragDriftGates(g,keep);
+ return brake>=gate.brake&&p.v>=gate.speed&&dragRaw(g)>=gate.side?2:0
 }
 function freeSteering(g,dt,ds){
  const p=g.p;
@@ -26215,12 +26255,69 @@ function dragOffset(angle){
  const f=clamp((Math.abs(angle)-3)/93,0,1);
  return f?Math.sign(angle)*(6+(reach-6)*Math.pow(f,1/exp)):0
 }
+function dragBrakeLimits(){const dimension=Math.min(innerWidth,innerHeight);return {dead:clamp(dimension*.047,15,28),reach:clamp(dimension*.25,78,145)}}
 function dragBrakeAmount(dy){
- const dimension=Math.min(innerWidth,innerHeight);
- const dead=clamp(dimension*.047,15,28),reach=clamp(dimension*.25,78,145);
+ const {dead,reach}=dragBrakeLimits();
  return Math.pow(clamp((dy-dead)/(reach-dead),0,1),1.28)
 }
+// Gate positions are taken from the same functions as driveTick. uiX/uiY record
+// pointer pixels only and are never read by steering, brakes, camera or physics.
+function prSteerCardPosition(v,t){
+ const token=[innerWidth,innerHeight,t.x,t.y,t.id].join(':');if(v.dataset.place===token)return;
+ v.dataset.place=token;
+ const box=el('prTouchCard'),w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;
+ const left=8,right=Math.max(left,W-w-8),top=clamp(H*.15,43,103),mid=clamp(t.y-h-51,top,Math.max(top,H*.64-h));
+ const spots=[[left,mid],[right,mid],[left,top],[right,top],[left,Math.min(H-h-8,mid+94)],[right,Math.min(H-h-8,mid+94)]];
+ const hud=['header','#buttons button','#gps','#prDrivePhone','#enterSite','#raceHUD','#serviceHud','#prFreightDueHud'].flatMap(sel=>[...document.querySelectorAll(sel)].filter(n=>n.offsetWidth&&!n.hidden).map(n=>n.getBoundingClientRect()));
+ const conflict=(x,y,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top));
+ const score=([x,y])=>{const keep={left:t.x-53,right:t.x+53,top:t.y-51,bottom:t.y+65};return conflict(x,y,keep)*6+hud.reduce((sum,r)=>sum+conflict(x,y,r),0)*2+Math.abs(y-top)*.18+(x===left?t.x<W*.5:t.x>W*.5)*12};
+ spots.sort((a,b)=>score(a)-score(b));box.style.left=spots[0][0]+'px';box.style.top=spots[0][1]+'px';
+}
+function prShowSteerTrace(){
+ const v=el('prTouchSteerViz');if(!v)return;
+ const t=stick,vis=!!(t&&g?.easyDrag&&!panel&&!document.hidden&&!g.p.lot&&!g.parked&&!g.done&&!g.wait&&!g.launch&&!g.prFreight&&!g.count&&!g.intro&&g.duel?.phase!=='count');
+ if(!vis){if(!v.hidden){v.hidden=true;delete v.dataset.place}return}
+ if(v.hidden)v.hidden=false;prSteerCardPosition(v,t);
+ const x=t.uiX??t.x,y=t.uiY??t.y,dx=x-t.x,dy=y-t.y,reach=dragReach(),D=dragBrakeLimits();
+ const line='M'+t.x+' '+t.y+'H'+x+'V'+y;
+ const attr=(n,k,z)=>{const h=el(n),s=String(z);if(h.getAttribute(k)!==s)h.setAttribute(k,s)};
+ const label=(n,s)=>{const h=el(n);if(h.textContent!==s)h.textContent=s};
+ if(v._line!==line){
+  v._line=line;attr('prTouchLine','d',line);attr('prTouchShadow','d',line);attr('prTouchChord','d','M'+t.x+' '+t.y+'L'+x+' '+y);
+  for(const [id,xx,yy] of [['prTouchHome',t.x,t.y],['prTouchTip',x,y]]){attr(id,'cx',xx);attr(id,'cy',yy)}
+ }
+ const keep=g.p.free?.tech===2,b=PR_TOUCH_OVER,dr=dragDriftGates(g,keep),br=g.dragBrake||0;
+ const sx=raw=>74*dragOffset(3+93*raw)/reach,sy=q=>5+34*(D.dead+(D.reach-D.dead)*Math.pow(q,1/1.28))/D.reach;
+ const ox=sx(b.side),oy=sy(b.brake),tx=sx(dr.side),ty=sy(dr.brake);
+ const brakeLock=g.brake===2,ovEnabled=g.p.v>b.speed&&!brakeLock,drEnabled=g.p.v>=dr.speed&&!brakeLock;
+ const gateTag=[ox,oy,tx,ty,ovEnabled,drEnabled].map(x=>typeof x==='number'?x.toFixed(2):x).join(':');
+ if(v._gates!==gateTag){
+  v._gates=gateTag;
+  let marks='';for(const side of [-1,1]){
+   const dot=(x,y,isD,enabled)=>{const c=isD?'#ee9bd3':'#ffc67a',l=(80+side*x).toFixed(2),k=y.toFixed(2),d=isD?'M0 -3.7L3.7 0 0 3.7 -3.7 0Z':'M0 -3.9L3.6 2.7H-3.6Z';
+    const end=side<0?5:155;
+    return '<path d="M'+l+' 39 V'+k+' H'+end+'" fill="none" stroke="'+c+'" stroke-width="1.2" stroke-dasharray="2 2" opacity="'+(enabled?'.88':'.38')+'"/><path transform="translate('+l+' '+k+')" d="'+d+'" fill="'+(enabled?c:'#152537')+'" stroke="'+c+'" stroke-width="1"/>'};
+   marks+=dot(ox,oy,false,ovEnabled)+dot(tx,ty,true,drEnabled);
+  }el('prTouchZones').innerHTML=marks
+ }
+ const xx=(80+74*clamp(dx/reach,-1,1)).toFixed(2),yy=(5+34*clamp(dy/D.reach,0,1)).toFixed(2);
+ attr('prTouchVector','d','M80 5 L'+xx+' '+yy);attr('prTouchCursor','cx',xx);attr('prTouchCursor','cy',yy);
+ const moving=!!(g.go&&g.p.v>.15),driving=moving&&manualDrive(g)&&!!g.p.free,sliding=driving&&g.p.free?.tech===2&&!brakeLock,
+ over=driving&&!sliding&&(g.dragOver||0)>0&&!brakeLock,under=driving&&!over&&!sliding&&(g.dragUnder||0)>0&&!brakeLock;
+ const state=sliding?'slide':over?'over':under?'under':'grip';
+ if(v.dataset.state!==state)v.dataset.state=state;
+ label('prTouchState',sliding?'◆ ドリフト':over?'△ オーバーステア':under?'アンダーステア':moving?'グリップ':'停車中');
+ const px=Math.round(Math.abs(dx));label('prTouchTravel',px?(dx<0?'左 ':'右 ')+px+' px':'原点');
+ const raw=dragRaw(g);
+ const hint=brakeLock?'サイドブレーキ中':sliding?'後輪が流れています':over?'もう一段、斜め下でドリフト':under?'前輪が外へ膨らんでいます':
+ raw>=dr.side&&br>=dr.brake&&!drEnabled?'ドリフトは '+Math.ceil(dr.speed)+' km/h から':
+ raw>b.side&&br>b.brake&&!ovEnabled?'オーバーは 24 km/h 超':
+ '白点＝指　斜め下へ引いて制動';
+ label('prTouchHint',hint);
+}
+
 function updateDragMeter(){
+ prShowSteerTrace();
  const meter=el('dragMeter'),show=!!(g?.easyDrag&&!g.p.lot&&!g.parked&&!g.done);
  meter.hidden=!show;
  if(!show)return;
@@ -26250,6 +26347,7 @@ function dragMove(e){
  const foot=feet.get(e.pointerId);
  if(!stick&&foot&&Math.hypot(e.clientX-foot.x,e.clientY-foot.y)>7){resetDrag();stick=foot}
  if(!stick||stick.id!==e.pointerId)return;
+ stick.uiX=e.clientX;stick.uiY=e.clientY;
  const x=e.clientX-stick.x,reach=dragReach();
  const f=clamp((Math.abs(x)-6)/(reach-6),0,1);
  const dx=Math.sign(x)*Math.pow(f,dragExponent());
@@ -26267,7 +26365,7 @@ function bindDrag(){
    e.preventDefault();
    if(area===canvas){
     if(g.p.lot||stick)return;
-    resetDrag();stick=finger;
+    resetDrag();stick=finger;prShowSteerTrace();
    }
    radio.enable();area.setPointerCapture(e.pointerId);
    if(area!==canvas){feet.set(finger.id,finger);trigger(finger.key,finger.id)}
@@ -26535,11 +26633,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.94';
+  document.title='ポケットラリー WORLD 2.10.95';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.94',button=el('worldUpdate');
+   const here='2.10.95',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

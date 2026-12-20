@@ -1,5 +1,5 @@
-XVpBg2seBQWGRfy3IwOJ+1ib12sEsv6IfzfsytKWAlyCAcZoTok9ojLyJBcldM1fKu+4tR9hbdoZ/Rg6M82H0fKkiqnj6aC3JrywUb8orONTSPMEN4DDm8sy8Nl8JCZwlJahq20RXr1UWlUNRyaKxEvUrB75gximHW8AMCUbwb1V/sA0+AUPYWY66vDqo82PZSTBaKolE1WQd2jdOnv4u4ZVSjThSAh5xhUbtBisRL0qDo0di7eTZrPno8Mvqr6dzqItv6OzWOLit1egUIVdkxjxk0jHifr/iTKVPWj7cVPDPzOwIzfgn96z42k65lH8uVq1y6jLQlA74RSQOOAUxj6fAn5pdrH9GXmzK6BEPUTC6U3vEtiZ2sgq48RkguFmrG05qlQBZe6+E0X7n+ulu9C52PDnXW4v2C6EDK6sU7wtFL+Ww7kw5YUXsTD5rxysXXGLoMRnTB0Ih+tDqzvCZ3C6ZzVjANm5keElCdRmJeQ3ae0dekFqqXNPiXqRHGQb
-WORLD2 2.11.16
+DQ+cqFe9FAxfQKzNMBdxgkZEIePBosLKXsUKCVyagMd+buym9RhEpCI2lJ3dRIUx5mxzG67uUzmMhmgimbQPvdpp6SIngv62rGz8f3m0Txh2CSE0cPI2AbIWLP568+Mk+qCrbKYxJ6x1c+z6JijwWsnvqq7/HJgmYu6OOiooGQti4fs8Bdtz4kDnc6MbN7Ae2viHfFevcad4+Lr30tBF4n5k3CYoSLmJ6m9tAv7LUlSST8nVmhp2TnMpvs82S+yh30HmS/iUQUKWSbcfmd7YjiLHwohrsnbZBId+Rv57pQkfmQOjKpSY24f4fasH+XHuj+JN/QZLnKDSNNftezogL725gt9bRaUsvX1faE0G5aVOwpz4feI3gFhy0mScpHm8gGDDd4SEZm8j3bbkYyZsLR0St+KahHfk/yOgVcb/VSyjYAOAzTLLjCKUdENJ7XRLXHa+WeBuoZi1flwD1IWsOOo1fdcXR4f1yRA+rn9UCZOLsUHip6bUCSq6x31SBUKB
+WORLD2 2.11.17
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -6428,6 +6428,7 @@ function prPavedWidth(e,s){
 }
 // This optional road layout is selected before the initial renderer bake.
 let PR_LANE_PILOT=false,prLaneRequested=false,prLaneDeferred=false;
+let prLondonLanesRequested=false,prLondonLanesActive=false;
 const prTrialWorlds=new WeakMap(),prTrialRoads=new WeakSet();
 const prTrialEdge=e=>PR_LANE_PILOT&&prTrialRoads.has(e);
 const PR_LANE_SINGLE_EDGE=5.65,PR_LANE_MERGE_LOOK=36;
@@ -6510,7 +6511,39 @@ function prRoadClassWorld(m){
   e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
   selected.push(e)
  }
+ if(prLondonLanesActive&&m===world&&!m.country)prLondonLaneProfiles(m,block,selected);
  prLaneClassWorlds.set(m,Object.freeze(selected))
+}
+function prLondonLaneProfiles(m,blocked,selected){
+ const protectedRoads=new Set(blocked);
+ for(const a of PRatlas.filter(a=>a.city===2&&prAtlasWorld(a)))
+  for(const r of prLibPlans(false,a)?.fixed||[])for(const h of r?.legs||[])protectedRoads.add(h&~1);
+ const common=m.roads.filter(e=>e.city===2&&!e.prBaseLanes&&!protectedRoads.has(e.id)&&e.sight<0&&
+  !e.site&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.tollS&&!e.prRoadSurface&&!m.prRailCrossing?.has(e.id)&&
+  e.high<.105&&[e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1))));
+ const profile=(e)=>{
+  let bend=0,minRadius=Infinity;
+  for(let i=1;i<e.points.length;i++){
+   const p=e.points[i],prev=e.points[i-1];if(prev.s<e.lo||p.s>e.hi)continue;
+   const da=Math.abs(wrap(p.a-prev.a));bend+=da/DEG;if(da>.0001)minRadius=Math.min(minRadius,(p.s-prev.s)/da)
+  }
+  return {e,bend,minRadius}
+ };
+ // Separate side street and arterial, not a lane painted out. Either class
+ // is omitted if a seed cannot fit it inside its already-authored right of way.
+ for(const n of [1,3]){
+  const eligible=common.filter(e=>n===1?e.zone===6&&e.run>=145:e.run>=205&&[2,8].includes(e.zone)&&e.width>=11.65)
+   .map(profile).filter(v=>v.bend>=(n===1?16:8)&&v.minRadius>(n===1?20:27))
+   .sort((a,b)=>b.bend-a.bend||prDistrictRoadKey(m.seed,a.e)-prDistrictRoadKey(m.seed,b.e)||a.e.id-b.e.id);
+  const e=eligible[0]?.e;if(!e)continue;
+  const variant=prDistrictRoadKey(m.seed^0x3e1a15,e)%4;
+  const span=n===1?3.21+variant*.045:3.38+variant*.04;
+  const verge=n===1?.64+variant*.04:1.06+variant*.04,half=n*span+verge;
+  if(half>=e.width)continue;
+  e.prBaseLanes=Object.freeze({count:n,span,centres:Object.freeze(Array.from({length:n},(_,i)=>(i+.5)*span)),oldHalf:e.width,curvedClass:true,londonClass:true});
+  e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+  selected.push(e)
+ }
 }
 
 function prTrialNearShape(e,city,seed,profile=null){
@@ -28732,6 +28765,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
   case 'roadHillNav':prHillRoadNavigate(+b);break;
   case 'kazamiTour':prKazamiTourAction(b);break;
   case 'roadLayout':try{localStorage.setItem(prLaneOption,prLaneRequested?'0':'1');prLaneRequested=!prLaneRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
+  case 'roadLondonLayout':try{localStorage.setItem(prLaneOption+'.london-v1',prLondonLanesRequested?'0':'1');prLondonLanesRequested=!prLondonLanesRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'roadCurveLayout':try{localStorage.setItem(prLaneOption+'.curve-local-v1',prTrialCurveRequested?'0':'1');prTrialCurveRequested=!prTrialCurveRequested;preferences()}catch(_){toast('設定を保存できませんでした');}break;
   case 'prefs':prOptionGroup='controls';prOptionFromPhone=panel==='phone';preferences();break;
   case 'renderer':{
@@ -29410,11 +29444,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.16';
+  document.title='ポケットラリー WORLD 2.11.17';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.16',button=el('worldUpdate');
+   const here='2.11.17',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -29756,10 +29790,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)idle()});
 prMailArchive();
 // Preserve a job accepted by a prior app session on its original lanes.
 // This is evaluated once, so no road changes under an already-moving car.
-try{const lane=localStorage.getItem(prLaneOption),curve=localStorage.getItem(prLaneOption+'.curve-local-v1');prLaneRequested=lane!=='0';prTrialCurveRequested=curve===null?lane===null:curve==='1'}catch(_){}
+try{const lane=localStorage.getItem(prLaneOption),curve=localStorage.getItem(prLaneOption+'.curve-local-v1');prLaneRequested=lane!=='0';prTrialCurveRequested=curve===null?lane===null:curve==='1';prLondonLanesRequested=localStorage.getItem(prLaneOption+'.london-v1')==='1'}catch(_){}
 prLaneDeferred=prLaneRequested&&prFreightPending(save.social);
 PR_LANE_PILOT=prLaneRequested&&!prLaneDeferred;
 prTrialCurveActive=PR_LANE_PILOT&&prTrialCurveRequested;
+prLondonLanesActive=PR_LANE_PILOT&&prLondonLanesRequested;
 function prLaneTrialSelect(m=world){
  if(!PR_LANE_PILOT||m.country||m.prEventOnly)return [];
  if(prTrialWorlds.has(m))return prTrialWorlds.get(m);
@@ -29874,7 +29909,8 @@ function prHillRoadNavigate(id){
 function prRoadLayoutUI(){
  return '<div class="rangeLine">地域ごとの可変車線<button id="prRoadLayout" class="pill" data-act="roadLayout" role="switch" aria-label="地域ごとの可変車線" aria-checked="'+prLaneRequested+'">'+(prLaneRequested?'オン':'オフ')+'</button></div>'+
   '<div class="rangeLine">道幅に沿ったカーブ<button id="prRoadCurveLayout" class="pill" data-act="roadCurveLayout" role="switch" aria-label="道幅に沿ったカーブ" aria-checked="'+prTrialCurveRequested+'">'+(prTrialCurveRequested?'オン':'オフ')+'</button></div>'+
-  '<p class="small" id="prRoadLayoutNote">'+(prLaneDeferred?'配送の旧進捗を優先。配送終了後、次回起動で適用。':prLaneRequested!==PR_LANE_PILOT||prLaneRequested&&prTrialCurveRequested!==prTrialCurveActive?'次回起動で適用します。':'対象は条件に合う一般道。スマホの観光ナビから区間を選べます。')+'</p>';
+  '<div class="rangeLine">ロンドンの細道・幹線<button id="prRoadLondonLayout" class="pill" data-act="roadLondonLayout" role="switch" aria-label="ロンドンの細道・幹線" aria-checked="'+prLondonLanesRequested+'" '+(prLaneRequested?'':'disabled')+'>'+(prLondonLanesRequested?'オン':'オフ')+'</button></div>'+
+  '<p class="small" id="prRoadLayoutNote">'+(prLaneDeferred?'配送の旧進捗を優先。配送終了後、次回起動で適用。':prLaneRequested!==PR_LANE_PILOT||prLaneRequested&&(prTrialCurveRequested!==prTrialCurveActive||prLondonLanesRequested!==prLondonLanesActive)?'次回起動で適用します。':'対象は条件に合う一般道。スマホの観光ナビから区間を選べます。')+'</p>';
 }
 function prRoadClassNavigate(id){
  if(!g||g.mode!=='free'||g.launch||g.prFreight||g.prTask||g.rolling||g.duel||g.prPropertyGoal)return false;
@@ -29889,7 +29925,7 @@ function prRoadTrialNavCard(g){
  const selected=prLaneTrialSelect();
  const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
  const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass));
- const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
+ const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.londonClass?(e.prBaseLanes.count===1?'ロンドン旧市街の細道':'ロンドン都心の幹線'):(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward)))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
  if(!selected.length)return catalogue;
  return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),
   selected.map(e=>{

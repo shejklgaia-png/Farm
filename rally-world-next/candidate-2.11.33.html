@@ -5865,7 +5865,7 @@ function profile(data={}){
   drag:data.buttonDrive!==true&&data.drag===true&&!data.sim&&!data.oneHand,racing:false,hand:data.hand==='left'?'left':'right',
   drawDistance:drawDistancePercent(data.drawDistance),
   resolution:prResolutionPercent(data.resolution),
-  renderer:prFormerUpper(data.graphics)?'direct':['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
+  renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
   graphics:prFormerUpper(data.graphics)?'ultra':['standard','ultra','flat'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
   prReflections:data.prReflections!==false,prDecorFx:data.prDecorFx!==false,
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
@@ -24750,7 +24750,7 @@ try{
  civicBoot(raw);
  if(prFormerUpper(raw?.graphics)){
   // Do not serialize, re-normalize or drop any other fields in this one-time migration.
-  try{prStorage().setItem(storage,JSON.stringify({...raw,graphics:save.graphics,renderer:save.renderer}))}catch(_){}
+  try{prStorage().setItem(storage,JSON.stringify({...raw,graphics:save.graphics}))}catch(_){}
  }
 }catch(e){persistent=false;save.prCivic=civicStatus(civicFresh(false),{})}
 prHours=save.prHours??15.5;

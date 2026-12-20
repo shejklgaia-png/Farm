@@ -15,7 +15,7 @@ def validate(raw,ver):
 baseline=validate(old,b'2.11.32')
 assert hashlib.sha256(baseline).hexdigest()=='fba8be354df74d9f8c9d662ce5f1f529771834153dab70c5f9e0c2522e2ee43d'
 html=Path(candidate).read_bytes()
-assert hashlib.sha256(html).hexdigest()=='b3d082896f9dfa82b81b8174cd55f66da302de5e4edba4e70f2a96594c97bbe6'
+assert hashlib.sha256(html).hexdigest()=='e240e6d629f5fd4315861292a9f05e97a02744f4b3592d1cf48ff22ba1b117e9'
 assert len(html)+530<8388608 and b'</html>' in html
 assert 21133 > 21132
 html.decode('utf-8')

@@ -821,7 +821,7 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 /* Phone-only; no race engine, HUD, desktop catalog or driving styles changed. */
 .wxApp{--wx-ink:#203b45;--wx-accent:#006360;color:var(--wx-ink);display:block;margin:0 auto;max-width:680px;min-width:0;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;line-height:1.55;background:#f3f7f4;padding:0 6px 12px;box-sizing:border-box}
 .wxApp *{box-sizing:border-box}.wxApp h2,.wxApp h3,.wxApp h4,.wxApp p,.wxApp figure{margin:0}.wxApp .wxHead{padding:13px 12px 14px;margin:0 -6px 10px;background:var(--wx-accent);color:#fff}
-.wxApp .wxHead span,.wxApp .wxSect,.wxApp .wxFacts>span,.wxApp .wxTour>span{font-weight:750;letter-spacing:.085em;font-size:11px}.wxApp .wxHead h2{font-size:clamp(21px,4.4vw,29px);line-height:1.3;color:inherit;letter-spacing:.01em;margin:2px 0}.wxApp .wxHead p,.wxApp article p,.wxApp q{font-size:13px;line-height:1.55}.wxApp .wxHead p{opacity:.92;color:inherit}.wxApp .wxSect{color:var(--wx-accent);font-size:14px;border-left:4px solid currentColor;padding-left:8px;margin:15px 3px 7px}
+.wxApp .wxHead span,.wxApp .wxSect,.wxApp .wxFacts>span,.wxApp .wxTour>span{font-weight:750;letter-spacing:.085em;font-size:11px}.wxApp .wxHead h2{font-size:clamp(21px,4.4vw,29px);line-height:1.3;color:inherit;letter-spacing:.01em;margin:2px 0}.wxApp .wxHead p,.wxApp article p{font-size:13px;line-height:1.55}.wxApp .wxHead p{opacity:.92;color:inherit}.wxApp .wxSect{color:var(--wx-accent);font-size:14px;border-left:4px solid currentColor;padding-left:8px;margin:15px 3px 7px}
 .wxApp .wxAction{border:0;min-height:42px;padding:7px 12px;background:var(--wx-accent);color:#fff;border-radius:7px;font-size:13px;line-height:1.3;text-shadow:none;font-weight:750}.wxApp button:focus-visible,.wxApp input:focus-visible{outline:3px solid #ed9614;outline-offset:2px}
 .wxApp .wxJob{display:grid;grid-template-columns:clamp(55px,19%,92px) 1fr;column-gap:8px;row-gap:5px;align-items:center;padding:11px;background:#fff;border:1px solid #cedbd8;border-left:4px solid #42817b;border-radius:5px;margin-bottom:8px;overflow-wrap:anywhere}
 .wxApp .wxThumb{display:block;width:100%;height:auto;aspect-ratio:104/64;border-radius:3px}
@@ -833,11 +833,11 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 .wxjobs .wxWorkMedia>figure{margin:0;min-width:0}.wxjobs .wxWorkMedia>figure canvas{display:block;width:100%;height:clamp(45px,22cqi,78px);object-fit:contain}
 .wxjobs .wxWorkMedia>figure:last-child{border-left:1px solid #59696a35}
 .wxjobs .wxWorkMedia figcaption{min-width:0;background:#f7f9f8bf;padding:2px 4px;font-size:10px;line-height:1.3;color:#304742;font-weight:760}
-.wxjobs .wxClient{padding:5px 7px;background:#eef5f2;border-left:2px solid #57867b;border-radius:3px}
-.wxjobs .wxClient cite{font-style:normal;display:block;font-size:11px;font-weight:780;color:#2f554e;line-height:1.35}
-.wxjobs .wxJob .wxClient q{padding:0;background:none;color:#31504d}
+.wxjobs .wxJob button.wxClient{display:grid;gap:1px;width:100%;min-height:44px;padding:5px 7px;border:1px solid #c5dcd5;border-left:3px solid #57867b;border-radius:5px;background:#eef5f2;color:#214f49;text-align:left;white-space:normal;text-shadow:none;box-shadow:none}
+.wxjobs button.wxClient span,.wxjobs button.wxClient b{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+.wxjobs button.wxClient span{font-size:10px;font-weight:700;color:#365e58}.wxjobs button.wxClient b{font-size:12px}
 .wxjobs .wxPay{display:flex;gap:.42em;align-items:baseline;flex-wrap:wrap;color:#32554c;font-size:11px}.wxjobs .wxPay b{font-size:13px;white-space:nowrap}
-.wxApp .wxJob p,.wxApp .wxJob q,.wxApp .wxJob .wxAction{grid-column:1/-1}.wxApp .wxJob h4,.wxApp .wxTour h4{font-size:15px;color:var(--wx-ink);line-height:1.35}.wxApp .wxFacts>span{color:#35605a;display:block;letter-spacing:.02em;line-height:1.4}.wxApp .wxJob q{display:block;background:#eef5f2;border-radius:3px;padding:4px 7px;color:#305550;quotes:"「" "」"}.wxApp .wxJob .wxAction{justify-self:stretch}
+.wxApp .wxJob p,.wxApp .wxJob .wxAction{grid-column:1/-1}.wxApp .wxJob h4,.wxApp .wxTour h4{font-size:15px;color:var(--wx-ink);line-height:1.35}.wxApp .wxFacts>span{color:#35605a;display:block;letter-spacing:.02em;line-height:1.4}.wxApp .wxJob .wxAction{justify-self:stretch}
 .wxApp .wxLive{border:1px solid #d9bd73;color:#513e16;background:#fff4d6;border-radius:6px;padding:8px;margin:6px 0;font-size:13px}.wxApp .wxLive>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.wxApp .wxLive .wxAction{min-height:40px}
 .wxApp.wxtasks{--wx-accent:#805149;--wx-ink:#452e2b;background:#fcf5ec}.wxtasks .wxHead{background:#efdbbf;color:#503534;border-bottom:2px dashed #b68f6d}.wxApp .wxNote{background:#fffcf7;border:1px solid #eadccc;border-radius:12px;box-shadow:0 2px 0 #dfcfbd;padding:10px;margin-bottom:9px}
 .wxApp .wxBy,.wxApp .wxNote footer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.wxApp .wxAv{display:grid;place-items:center;width:28px;height:28px;line-height:1;background:#7f5857;color:#fff;font-size:14px;font-weight:800;border-radius:50%}.wxApp .wxAv1{background:#4e7276}.wxApp .wxAv2{background:#785469}.wxApp .wxBy b{font-size:14px}.wxApp .wxBy small{color:#725a51;font-size:11px;overflow-wrap:anywhere}.wxApp .wxNote p{margin:8px 0}.wxApp .wxNote figure{display:grid;grid-template-columns:minmax(52px,32%) 1fr;border:1px solid #e7d6c9;gap:8px;align-items:center;padding:4px;margin:7px 0;border-radius:6px;color:#76594c;font-size:12px}.wxApp .wxNote footer{justify-content:space-between;border-top:1px dashed #ddc7ac;padding-top:6px;font-size:13px}.wxApp .wxNote footer .wxAction{border-radius:18px}
@@ -6344,6 +6344,14 @@ function prRoadClassWorld(m){
  for(const e of prTrialWorlds.get(m)||[]){protect(e.id);for(const n of [e.a,e.b])for(const h of m.nodes[n].arms)protect(h)}
  if(m===world)for(let n=0;n<3;n++)for(const h of prKazamiRoute(n,m.country?.id==='ru',m.country?.id==='za')?.legs||[])protect(h);
  const selected=[];
+ // Added separately so existing per-city priorities and route numbers are unchanged.
+ const curved={},fixedLegs=new Set();
+ if(m===world&&!m.country){
+  for(const a of PRatlas.filter(prAtlasWorld)){
+   if(a.city!==0)continue;
+   for(const r of prLibPlans(false,a)?.fixed||[])for(const h of r?.legs||[])fixedLegs.add(h&~1);
+  }
+ }
  for(const city of (m.country?[0]:[0,1,2,3,4,5])){
   for(const [n,zones] of [[1,[4,3,6]],[3,[2,8]]]){
    // Three real traffic lanes fit inside an existing wide urban right of way.
@@ -6364,7 +6372,27 @@ function prRoadClassWorld(m){
     e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
     selected.push(e);zonesUsed.add(e.zone);used++
    }
+   if(m!==world||m.country||city!==0)continue;
+   // Use a naturally winding right of way, not a transverse offset or temporary taper.
+   // Keep the established fixed-rival routes and legacy rival districts unchanged.
+   const bend=e=>{
+    let turn=0;for(let i=1;i<e.points.length;i++){const p=e.points[i],q=e.points[i-1];
+     if(q.s>=e.lo&&p.s<=e.hi)turn+=Math.abs(wrap(p.a-q.a))/DEG}
+    return turn
+   };
+   const extra=pool.filter(e=>!e.prBaseLanes&&e.run>=145&&e.sight<0&&
+     !fixedLegs.has(e.id)&&!prShowRoad(m.ways[e.id])&&!prLibRoad(m.ways[e.id]))
+     .map(e=>({e,turn:bend(e)})).filter(x=>x.turn>=(n===1?16:8))
+     .sort((a,b)=>b.turn-a.turn||a.e.id-b.e.id)[0];
+   if(extra)curved[n]=extra.e;
   }
+ }
+ for(const n of [1,3]){
+  const e=curved[n];if(!e)continue;
+  const old=e.width,half=n===1?4.68:Math.min(old,12.1),span=n===1?4.30:(half-.72)/3;
+  e.prBaseLanes=Object.freeze({count:n,span,centres:Object.freeze(Array.from({length:n},(_,i)=>(i+.5)*span)),oldHalf:old,curvedClass:true});
+  e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+  selected.push(e)
  }
  prLaneClassWorlds.set(m,Object.freeze(selected))
 }
@@ -27800,12 +27828,14 @@ function prWorkApps(){
   return '<svg aria-hidden="true" class="wxThumb" viewBox="0 0 104 64" preserveAspectRatio="xMidYMid slice"><path fill="'+sky+'" d="M0 0h104v64H0z"/><path d="M0 22h11v-5h17v13h12V9h7v22h20V17h17v14h20v33H0z" fill="'+ground+'" opacity=".33"/><path d="M0 42l104-7v29H0z" fill="'+ground+'"/><path d="M0 56l104-12" stroke="#fff" opacity=".22" stroke-width="2"/>'+ink+'</svg>';
  };
  const header=(eyebrow,title,desc)=>'<header class="wxHead"><span>'+eyebrow+'</span><h2>'+title+'</h2><p>'+desc+'</p></header>';
+ const dispatchNotes=new Map();
  const job=(pic,tag,title,body,speaker,voice,pay,action)=>{
+  dispatchNotes.set(pic,[speaker,'「'+voice+'」']);
   const d=PRworkDispatch[pic],cash=pay!=null?'<div class="wxPay"><span>報酬</span><b>'+credit(pay)+'</b>'+(d?'<span>・ 返庫精算</span>':'')+'</div>':'';
   const art=d?'<div class="wxWorkMedia" data-wx-theme="'+d.theme+'"><figure><canvas width="184" height="75" role="img" aria-label="貸与車 '+E(d.label)+'" data-wx-loan="'+pic+'"></canvas><figcaption>貸与車 ・ '+E(d.label)+'</figcaption></figure>'+
    '<figure><canvas width="65" height="75" role="img" aria-label="'+E(d.name)+'の写真" data-wx-client="'+pic+'"></canvas><figcaption>担当</figcaption></figure></div>':draw(pic);
   return '<article class="wxJob">'+art+'<div class="wxFacts'+(d?' wxWorkHeader':'')+'"><span>'+E(tag)+'</span><h4>'+E(title)+'</h4></div><p>'+E(body)+'</p>'+
-   '<div class="wxClient"><cite>'+E(speaker)+'</cite><q>'+E(voice)+'</q></div>'+cash+action+'</article>';
+   '<button type="button" class="wxClient" data-work-note="'+E(pic)+'" aria-label="'+E(speaker+'からのメッセージを読む')+'"><span>'+E(speaker)+'</span><b>メッセージを読む</b></button>'+cash+action+'</article>';
  };
  const active=g.prTask,helpKey=/^help/;
  const activeBar=(help)=>active&&helpKey.test(active.key||'')===help?'<aside class="wxLive"><b>引き受け中</b> '+E(active.name)+'<div>'+go('resume','ナビ再開')+go('cancel','依頼を解除')+'</div></aside>':'';
@@ -27850,7 +27880,24 @@ function prWorkApps(){
   }
  }
  phShell('<main class="wxApp wx'+kind+'">'+content+'</main>',{jobs:'しごと便',events:'GRID',tasks:'たすけ帖'}[kind]);
- if(kind==='jobs')prWorkDispatchPaint();
+ if(kind==='jobs'){
+  prWorkDispatchPaint();
+  // Keep the mounted list, dispatch controls, and scroll position unchanged.
+  for(const button of overlay.querySelectorAll('.wxjobs [data-work-note]')){
+   button.addEventListener('click',()=>{
+    const note=dispatchNotes.get(button.dataset.workNote);
+    if(!note||overlay.dataset.prFocus)return;
+    const list=button.closest('.inner'),scroll=list.scrollTop;
+    radio.enable();radio.play('select');
+    prFocusAttach([note],()=>{list.scrollTop=scroll;button.focus({preventScroll:true})},{last:'仕事一覧に戻る'});
+    overlay.querySelector('.prSpeechStage').addEventListener('keydown',e=>{
+     if(e.key!=='Escape')return;
+     e.preventDefault();e.stopPropagation();
+     if(!prSpeechSkip(overlay,e.target))prSpeechEnd?.()
+    });
+   });
+  }
+ }
  if(kind==='events'){
   const rows=overlay.querySelectorAll('.wxevents [data-event-search]');
   const eventById=new Map([...prActiveCircuits(),...raceMeets().filter(r=>!r.street)].map(r=>[r.id,r]));
@@ -28719,11 +28766,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.8';
+  document.title='ポケットラリー WORLD 2.11.9';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.8',button=el('worldUpdate');
+   const here='2.11.9',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -29197,8 +29244,8 @@ function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
  const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
- const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n)).filter(Boolean);
- const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,prLocalWard(e.ward)+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
+ const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass));
+ const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
  if(!selected.length)return catalogue;
  return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),
   selected.map(e=>{

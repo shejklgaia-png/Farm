@@ -1830,7 +1830,7 @@ body[data-pr-placement] #safe{visibility:hidden}
  .prPlacementPad{min-height:105px;height:105px}
 }
 @media(orientation:landscape) and (max-height:350px){#prPlacement .prPlacementTabs button{min-height:29px}.prPlacementHeading small{display:none}}
-@media(max-width:360px){.prPlacementFine span,.prPlacementFine output{font-size:9px}.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="t"],.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="b"]{min-height:33px}}
+@media(max-width:360px){#prPlacementOpen{width:44px}#prPlacementOpen span{display:none}.prPlacementFine span,.prPlacementFine output{font-size:9px}.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="t"],.prPlacementPad .prPlacementAxisButton[data-pr-pad-side="b"]{min-height:33px}}
 </style>
 </head>
 <body>
@@ -1904,7 +1904,7 @@ body[data-pr-placement] #safe{visibility:hidden}
   <div id="driveRead"><b id="turnValue">直進</b>　<span id="pedalValue">停止</span></div>
   <div id="notice" hidden></div>
  </div>
- <button type="button" id="prPlacementOpen" data-act="cameraPlacement" aria-label="カメラの正規配置" title="カメラの正規配置 (J)" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 6.5v2m0 7v2m-5.5-5.5h2m7 0h2"/></svg>視点調整</button>
+ <button type="button" id="prPlacementOpen" data-act="cameraPlacement" aria-label="カメラの正規配置" title="カメラの正規配置 (J)" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 6.5v2m0 7v2m-5.5-5.5h2m7 0h2"/></svg><span>視点調整</span></button>
  <div id="duelBar" hidden>
   <div id="duelRequest">
    <canvas id="duelRearModel" width="96" height="66" aria-hidden="true" hidden></canvas>
@@ -23830,14 +23830,37 @@ function prPlacementOpen(){
   '<div class="prPlacementFoot"><button id="prPlacementReset" type="button">この視点を初期化</button><button id="prPlacementCommit" type="button">この視点を保存</button></div>'+
   '<div class="prPlacementNotes"><span id="prPlacementState"></span><span id="prPlacementStatus" role="status">保存しない調整は戻ると消えます</span></div></div>';
  document.body.appendChild(root);
- q.root.addEventListener('click',e=>{
-  const button=e.target.closest('button');if(!button)return;
-  if(q.suppressPadClick?.target===button){const x=q.suppressPadClick;q.suppressPadClick=null;if(performance.now()<x.until)return}
+ function activate(button){
+  if(prPlacement!==q||!button||button.disabled)return;
   if(button.id==='prPlacementCancel'){prPlacementExit();return}
   if(button.id==='prPlacementCommit'){prPlacementCommit();return}
   if(button.id==='prPlacementReset'){q.drafts.set(q.which,prPlacementNormalize());prPlacementUpdate('初期状態をプレビュー中');return}
   if(button.dataset.prPlacementView!==undefined){prPlacementReleasePad();q.which=+button.dataset.prPlacementView;prPlacementUpdate('');return}
   const k=button.dataset.prPlacementAxis;if(k)prPlacementChange({[k]:+button.dataset.prDelta})
+ }
+ // Native touch buttons must work immediately after a captured pad drag.
+ // Some WebViews suppress the following compatibility click, so process the
+ // actual release and deduplicate the compatibility event if it does arrive.
+ const releases=new Map(), last=new WeakMap();
+ q.root.addEventListener('pointerdown',e=>{
+  const button=e.target.closest('button');
+  if(!button||button.disabled||e.button!==0)return;
+  releases.set(e.pointerId,{button,x:e.clientX,y:e.clientY})
+ });
+ q.root.addEventListener('pointerup',e=>{
+  const r=releases.get(e.pointerId);if(!r)return;releases.delete(e.pointerId);
+  const hit=e.target.closest('button');
+  const moved=Math.hypot(e.clientX-r.x,e.clientY-r.y)>10||q.suppressPadClick?.target===r.button;
+  last.set(r.button,{id:e.pointerId,until:performance.now()+450});
+  if(q.suppressPadClick?.target===r.button)q.suppressPadClick=null;
+  if(!moved&&r.button===hit)activate(r.button)
+ });
+ q.root.addEventListener('pointercancel',e=>releases.delete(e.pointerId));
+ q.root.addEventListener('lostpointercapture',e=>releases.delete(e.pointerId));
+ q.root.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const done=last.get(b);if(done&&done.until>performance.now()&&(e.pointerId===done.id||e.detail>0))return;
+  activate(b)
  });
  prPlacementPads(q);prev=0;prPlacementUpdate();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})
 }

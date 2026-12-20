@@ -14,7 +14,7 @@ def validate(raw,ver):
  return msg.split(b'\n',1)[1]
 baseline=validate(old,b'2.11.4')
 html=Path(candidate).read_bytes()
-assert hashlib.sha256(html).hexdigest()=='2d95178a0f054b93839cc4f7576af23d8bd970c89dc1da8f2c61586c5fa36341'
+assert hashlib.sha256(html).hexdigest()=='a294cc0b38d3e4fc47f1cb9726728a6a5d69ee9d9a96509d5edfe0b0516fe839'
 assert len(html)+530<8388608 and b'</html>' in html
 assert 21105 > 21104
 html.decode('utf-8')

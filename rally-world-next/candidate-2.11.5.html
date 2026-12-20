@@ -1772,7 +1772,7 @@ body:has(#prFreightFilm) #safe{visibility:hidden}
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="prMidUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;white-space:nowrap">GPU利用不可：標準描画に切り替えました</div>
+<div id="prMidUnavailable" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:14%;z-index:20;pointer-events:none;padding:6px 10px;border-radius:6px;background:#302537;color:#fff4e4;font:600 12px system-ui;text-align:center;max-width:90vw" role="status">GPU利用不可：標準描画に切り替えました<br>平面表示は描画設定から選べます</div>
 <div id="prDriveFatigueShade" aria-hidden="true"></div>
 <div id="safe">
  <header id="top">
@@ -23475,7 +23475,11 @@ function prRendererStatus(){
 function prRefreshRendererInfo(){
  const e=el('prRendererStatus');if(e)e.textContent='現在：'+prRendererStatus();
  const notice=document.getElementById('prMidUnavailable');
- if(notice)notice.hidden=save.graphics!=='middle'||window.PR_RENDER_MODE==='direct';
+ if(notice){
+  const show=['ultra','middle'].includes(save.graphics)&&window.PR_RENDER_MODE!=='direct';
+  notice.hidden=!show;
+  if(show)notice.firstChild.nodeValue=prRendererError?'GPU利用不可：標準描画に切り替えました':'標準描画で動作中：3DモードにはGPUが必要です';
+ }
  prRefreshGraphicsInfo()
 }
 window.PR_RENDER_FAILURE=reason=>{
@@ -23568,8 +23572,8 @@ async function prCalibration(){
  }
 }
 function prInitRenderer(){
- if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;return}
- const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;return}
+ if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;prRefreshRendererInfo();return}
+ const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;prRefreshRendererInfo();return}
  prCalibration()
 }
 
@@ -27740,7 +27744,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    const scroll=overlay.querySelector('.inner').scrollTop;
    if(b==='retest'){save.renderer='auto';save.renderAuto=null;saveNow();preferences();overlay.querySelector('.inner').scrollTop=scroll;prCalibration()}
    else{
-    prChooseRender(b);preferences();overlay.querySelector('.inner').scrollTop=scroll;
+    prChooseRender(b);preferences();prRefreshRendererInfo();overlay.querySelector('.inner').scrollTop=scroll;
     if(['auto','cpu','direct'].includes(b))overlay.querySelector('[data-act="renderer.'+b+'"]')?.focus({preventScroll:true});
    }
    break
@@ -27759,7 +27763,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
   }
   case 'graphics':
    if(panel==='prefs' &&prGraphicsChoices.some(([id])=>id===b)&&(!['ultra','middle'].includes(b)||prCanChooseUltra())){
-    save.graphics=b;dirty=true;saveNow();prRefreshGraphicsInfo()
+    save.graphics=b;dirty=true;saveNow();prRefreshRendererInfo()
    }
    break;
   case 'ahead':

@@ -1,3 +1,3 @@
-# Pocket Rally WORLD+ 2.10.89
-The actual delivery vehicle now rotates across a full-screen presentation, with the route map overlaid in front. Province-dependent paper/tablet styling, green route drawing, and skip remain.
-Verified through actual local, domestic and international delivery starts, mobile portrait and landscape, save/reload and reduced motion. No Xperia hardware test.
+# ポケットラリー WORLD+ 2.10.90
+会話中は話し手・セリフ・会話操作だけを表示。所持金、走行HUD、報酬や案内とは分離しました。
+ブラウザ縦横で会話・配送と報酬の順序を確認。セーブ互換を維持。Xperia実機は未確認。

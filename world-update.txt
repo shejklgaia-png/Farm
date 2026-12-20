@@ -1,5 +1,5 @@
-RPh81dLvpDjBsk0SqOrL8Rf3ZZz21YRoM+7b0piqBFBK7b0h/+f7lnl/j3dfKH6WBS3nWOPmm8pCX/H8ouLM1Qd+bX8bGh3gJ78CCOs/ON+iCjFN5tDRFl12xSMFPw4WyXvShcOhbWzkwEUYvCK+dPAVzEAe2mgr/V9Ah9bNaGLOUL34WGFmchpspQyPVEQqaOA3BC1x1dwEgozEe5lkpmzX4Y7YkvDK4CNGr3aKZK7td8iDdrAkMAA6sOBXT2oTsq1x6k6a5ygBmQah8dsZGinlqhCVb9OlsWVp6TvS7qC+Vh0frTTQGtZV0EXC7MxHZgNaLFKuipn952Fk/TjxthjT3iJAKNeLFgQ112+1pvxUYBqwe1eTM20/RPGrFcnWzGA1GCNcwnHQD5plo4BxLCRsoVARerbXKeL9LVlnkjnz234YfwUchNJzADySlKqi9Vk51jaPGIPJbUDohdz77jMZuX2D+R+U64i84qZ21mhKhGn1sCxMl1asi//5ye9d
-WORLD2 2.11.23
+N/hPFTyaASM5TiHpm7su4KVOFIaOiyW73jx3pRx/VlEVcU03ym4vqBgNtQGASy8ceUnlGLUg4CHH8CirFKuWsSur6TxaRDQXWYzYQdfy8fRbB4Wshg/v+BbLpR/OM4U7cHMCn36FSRpzDinRUz6vDsT3qWBT53jPW+xFxhMcglMSBSzETU9S5Y3QiCGr5v+iUfIhL8S5PgAcunNLLcbd5NU+MFaLrdbRNWwDQKkdmMQONY4n8R2kp8x602E1oUpf7nhKKLsuR2hsgIxPu5QuDBMcLhpejqW7DyYCt2PjJ5au+m3gZqLmcJw8C5BvIUMAQBTnqqAn7nETTN2VoNgGxEBx8aBhBj8HuC1CnY82GXHlKYLQ9WJMg440qVArlqpJvQj5PuC5QQ39RPGc8Hp96FzzJKd1RSYMAys8ONq1SPJ1Ad102zS9wOjru/V4bk9gjYLuWPFzNlkx+732GyvP5fhx1IZcqXxxJgGW57Wag27o38SbXYqUO9W2eQIbtFi/
+WORLD2 2.11.24
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -9742,6 +9742,30 @@ function prepareDrive(g,dt){
   p.free=null;p.aim=prClassNearest(p.lane,direction(p).road)
  }
 }
+// Reverse is a temporary lease owned by the freshly pressed brake.
+// Forward physics and the compound's authored exit/parking paths keep
+// their original commands; changing the label never starts movement.
+function prRoadReverseReady(g){
+ const p=g?.p;
+ return !!(p&&!g.buttonDrive&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&!p.prAir&&
+  !g.done&&!g.parked&&!g.wait&&!g.count&&!(g.intro>0)&&!g.prFreightDock&&!g.prFreight?.faintActive&&
+  g.duel?.phase!=='count'&&!g.gas&&p.v<=.05)
+}
+function prTryRoadReverse(g,source){
+ if(g?.prBack||!prRoadReverseReady(g))return false;
+ g.prBack={source,priorGo:g.go};
+ g.p.v=0;g.p.boost=0;g.p.aim=g.p.lane;g.gas=g.brake=0;g.navGas=false;g.sidePulse=0;g.go=true;
+ g.dragBrake=g.dragTech=g.dragUnder=g.dragOver=0;
+ if(g.p.free){g.p.free.rate=0;g.p.free.slip=0;g.p.free.tech=0}
+ return true
+}
+function prStopRoadReverse(g){
+ if(!g?.prBack)return false;
+ const {priorGo}=g.prBack;
+ g.prBack=null;g.p.v=0;g.p.boost=0;g.brake=0;
+ g.go=!!(priorGo||g.mode!=='free'||g.duel);
+ return true
+}
 function buttonDriveToggle(g){
  if(!g?.buttonDrive||g.prFreightDock||g.done||g.wait||g.count||g.intro>0||g.parked||g.duel?.phase==='count')return;
  if(g.p.lot){
@@ -9765,6 +9789,10 @@ function command(g,k){
   return
  }
  const p=g.p;
+ if(g.prBack){
+  if(k==='gas'||k==='hand')prStopRoadReverse(g);
+  else return
+ }
  if(k==='gas'||k==='brake'||k==='hand'){
   g.sidePulse=0;g.navGas=false;g.go=true;
   if(g.easyDrag){g.dragBrake=0;g.dragTech=g.dragUnder=g.dragOver=0;}
@@ -11143,6 +11171,63 @@ function advanceTraffic(g,dt,inLot){
  }
  if(g.prLaneTrialSession)g.prTrialFrame=null
 }
+// Road reverse stays on the same directed link. Advancing its distance
+// backwards may not visit a checkpoint, cross a closed gate, change links,
+// or push the car sideways into an adjacent lane.
+function prRoadReverseStep(g,dt,geo){
+ const p=g.p,w=direction(p),e=w.road,b=g.prBack;
+ if(b.blocked){p.v=0;return 0}
+ const half=prTrialHalfLength(g,p),end=w.len-world.nodes[w.from].r-half-.45;
+ const stop=reason=>{
+  if(!b.blocked)event(g,'tap',reason);
+  b.blocked=true;p.v=0
+ };
+ let limit=Math.max(0,end-p.left);
+ const rail=world.prRailCrossing?.get(p.h&~1),phase=rail&&prRailCycle(g,rail);
+ if(phase&&phase.phase>=2.9&&phase.phase<=18.33){
+  const gap=(roadAt(p)-rail.s)*(p.h&1?-1:1)-Math.max(6.4,half+3.8);
+  if(gap>=-.055)limit=Math.min(limit,Math.max(0,gap))
+ }
+ if(limit<.001){stop('これ以上はバックできません');return 0}
+ const a=w.len-p.left,prev=roadPoint(p.h,a,p.lane),here=pose(p);
+ const max=8*prGrip(e,g.car);
+ const v=Math.min(max,p.v+dt*11),ds=Math.min(limit,(p.v+v)*dt/(7.2*geo.stretch));
+ const next=roadPoint(p.h,a-ds,p.lane);
+ const x=here.x+next.x-prev.x,y=here.y+next.y-prev.y,z=here.z+next.z-prev.z;
+ const angle=wrap(here.a+wrap(next.a-prev.a));
+ // The car keeps its heading and lane; stop at narrow verges/islands instead
+ // of snapping a manually parked car to the road centre.
+ const wide=Math.min(prTrialWidth(e,roadAt(p)+(p.h&1?ds:-ds)),prHalfWidth(e,roadAt(p)+(p.h&1?ds:-ds)));
+ const yaw=Math.abs(wrap(here.a-prev.a)),width=isBike(g.car)?.57:1.13;
+ const projectedWidth=width*Math.abs(Math.cos(yaw))+half*Math.abs(Math.sin(yaw));
+ if(Math.abs(p.lane)+projectedWidth+.18>wide||e.prBaseLanes&&prRoadMedian(e,roadAt(p))>.08&&
+   Math.abs(p.lane)-projectedWidth<.45){stop('道路の端です');return 0}
+ const sx=Math.sin(angle),cx=Math.cos(angle);
+ const blocked=car=>{
+  if(!car||car===p||!world.ways[car.h]||!trafficNear(car,here,24))return false;
+  const q=pose(car),dx=q.x-x,dz=q.z-z;
+  if(Math.abs(q.y-y)>1.85)return false;
+  // Front overlap must not trap the player: the point swept is the tail.
+  const forward=dx*sx+dz*cx;
+  if(forward>.14)return false;
+  const across=dx*cx-dz*sx;
+  const a=wrap(q.a-angle),span=prTrialHalfLength(g,car),acrossSpan=Math.abs(Math.sin(a))*span+Math.abs(Math.cos(a))*1.08;
+  const alongSpan=Math.abs(Math.cos(a))*span+Math.abs(Math.sin(a))*1.08;
+  return -forward<half+alongSpan+.28&&Math.abs(across)<width+acrossSpan+.22
+ };
+ if(g.traffic.some(blocked)||blocked(g.rival)||g.racers?.some(a=>!a.finished&&blocked(a.p))){
+  stop('後方に車がいます');return 0
+ }
+ p.left+=ds;p.v=v;
+ if(p.free)Object.assign(p.free,{x,y,z,a:angle,rate:0,slip:0,tech:0});
+ const travel=ds*geo.stretch;p.dist+=travel;g.car.odo+=travel;
+ const burn=travel*(1+(v/210)**2*.42+Math.max(0,-geo.grade)*1.35)/140;
+ const fuel=g.car.fuel;
+ g.car.fuel=Math.max(0,fuel-burn*.125*g.s.fuelUse*100/g.s.tankL);
+ if(fuel>15&&g.car.fuel<=15)event(g,'tap','燃料残り15% ・ 地図から給油所へ');
+ if(fuel>0&&!g.car.fuel)event(g,'tap','予備燃料 ・ 32 km/h 制限');
+ return travel
+}
 function step(g,dt){
  if(g.done||g.parked||g.meeting&&g.intro>0)return;
  if(g.p.lot){if(g.duel&&!g.rolling)g.duel=null;tickLot(g,dt);return}
@@ -11168,6 +11253,10 @@ function step(g,dt){
   g.wait=Math.max(0,g.wait-dt);
   if(!g.wait)visit(g);
   return;
+ }
+ if(g.prBack){
+  const geo=geometry(p),before=p.v,travel=prRoadReverseStep(g,dt,geo);
+  prDriveAfterMotion(g,dt,before,travel,geo,true);return
  }
  prepareDrive(g,dt);
  const here=district(p);g.road=here;
@@ -11343,7 +11432,10 @@ function step(g,dt){
  }
  if(g.done)return;
  if(g.meeting)prRaceJumpTick(p,g,beforeJump,dt);
- const car=pose(p);
+ prDriveAfterMotion(g,dt,old,travel,geo)
+}
+function prDriveAfterMotion(g,dt,old,travel,geo,reverse=false){
+ const p=g.p,s=g.s,car=pose(p);
  advanceTraffic(g,dt,false);
  dynamics(g,dt,old,car.a);
  duelStep(g,dt);
@@ -11355,7 +11447,7 @@ function step(g,dt){
   // Patrol follows the same travelled route, losing time on sudden bends.
   const patrol=g.track.find(pt=>pt.d>=p.dist-g.gap);
   const speed=Math.min(146,s.top*.87)+g.time*.58-Math.max(0,patrol?.grade||0)*120;
-  g.gap+=travel-(speed/3.6)*(p.arc&&Math.abs(p.arc.delta)>.36?(p.arc.fast?.48:.7):1)*Math.min(1,g.time/3.5)*dt;
+  g.gap+=(reverse?-travel:travel)-(speed/3.6)*(p.arc&&Math.abs(p.arc.delta)>.36?(p.arc.fast?.48:.7):1)*Math.min(1,g.time/3.5)*dt;
   if(g.gap<3)finish(g,false,'パトカーに追いつかれた');
   if(g.gap>=100)finish(g,true,'追跡を振り切った！');
   if(!g.track.length||p.dist-g.track[g.track.length-1].d>1){
@@ -24709,6 +24801,7 @@ document.addEventListener('click',e=>{
 },true);
 function clearInput(){
  if(swipe?.button||swipe?.garage)swipe=null;
+ if(prStopRoadReverse(g))dirty=true;
  clearFeet();
  if(stick)interruptedPointer=stick.id;
  endDrag()
@@ -25728,7 +25821,7 @@ function help(){
  '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
  prCornerGuide()+'<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。横ドラッグで旋回、下へ引くほど減速します。深い斜め下でブレーキングドリフト。水平へ戻すと再加速、指を離すと直進します。高速で深く切るとアンダーステアになります。</p>'+
- '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
+ '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。道路上で停止すると「バック」に変わり、押し直している間だけ後退します。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、制動でブレーキングドリフト。ハンドブレーキは急停止専用です。低速ではグリップのまま加減速します。</p>'+
  '<p>離すと走行中は元のアクセル段に戻ります。停車は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
@@ -29553,7 +29646,7 @@ function resetDrag(){
 }
 function endDrag(){resetDrag()}
 function dragMove(e){
- if(!g||panel||g.done||g.wait||g.parked||g.p.lot)return;
+ if(!g||panel||g.done||g.wait||g.parked||g.p.lot||g.prBack)return;
  const foot=feet.get(e.pointerId);
  if(!stick&&foot&&Math.hypot(e.clientX-foot.x,e.clientY-foot.y)>7){resetDrag();stick=foot}
  if(!stick||stick.id!==e.pointerId)return;
@@ -29661,7 +29754,16 @@ el('enterSite').addEventListener('pointerdown',e=>{
  e.preventDefault();e.stopPropagation();enterNearby()
 });
 el('enterSite').onclick=e=>{if(g?.prFreight||!e.detail)enterNearby()};
+function prRoadBrakeLabel(game){
+ const reverse=!!(game?.prBack||prRoadReverseReady(game)),button=el('brake'),label=reverse?'バック':'ブレーキ';
+ set('prBrakeLabel',label);
+ if(button.getAttribute('aria-label')!==label){
+  button.setAttribute('aria-label',label);
+  button.title=reverse?'押している間だけ後退':'ブレーキ';
+ }
+}
 function hud(force){
+ prRoadBrakeLabel(g);
  visible('prPlacementOpen',!!g&&!panel&&!g.done&&!g.launch&&!(g.intro>0)&&!g.prFreight?.faintActive);
  prSightCameraHud();
  launchUI();showEntry();updateDragMeter();
@@ -29776,7 +29878,7 @@ function hud(force){
   el('gas').setAttribute('aria-label','アクセル '+['停止','巡航','全開'][g.gas]);
   for(let i=0;i<2;i++)pedals.gas[i].classList.toggle('on',g.gas>i)
  }
- const pedalBrake=g.easyDrag&&g.dragBrake&&g.brake!==2?1:g.padTech>=2&&g.brake!==2?0:g.brake;
+ const pedalBrake=g.prBack?.blocked?0:g.prBack?1:g.brake===1&&prRoadReverseReady(g)?0:g.easyDrag&&g.dragBrake&&g.brake!==2?1:g.padTech>=2&&g.brake!==2?0:g.brake;
  if(lastPedal.brake!==pedalBrake){
   lastPedal.brake=pedalBrake;
   el('brake').classList.toggle('down',pedalBrake===1);
@@ -29805,6 +29907,7 @@ function hud(force){
  else if(p.slide)note='ドリフト '+g.s.lo+'～'+g.s.hi+' km/h';
  else if(p.boost>0)note='TURBO !';
  if(save.drag&&(!g.go||note==='アクセルで発進'))note='アクセルで発進 ・ 左右ドラッグで操舵';
+ if(g.prBack&&!g.prBack.blocked)note='バック中';
  visible('notice',!!note);if(note){set('notice',note);el('notice').classList.toggle('longStart',!g.go&&prLongBody(g.car))}
  if(force||stamp-mapAt>95){
   drawMap(el('mini').getContext('2d'),g);mapAt=stamp;
@@ -29825,6 +29928,11 @@ function trigger(key,source){
   radio.enable();radio.play('select');dirty=true;hud(true);return
  }
  if(g.p.lot&&!['gas','brake','hand'].includes(key))return;
+ if(key==='brake'&&prTryRoadReverse(g,source)){
+  if(hold)clearTimeout(hold.timer);hold=null;
+  radio.enable();dirty=true;hud(true);return
+ }
+ if(g.prBack&&key!=='gas'&&key!=='hand')return;
  if(g.racing&&/^(grip|drift|lane)/.test(key)){
   if(raceHold)el(raceHold.key).classList.remove('held');
   raceHold={key,source};el(key).classList.add('held');raceControl(g,key)
@@ -29845,6 +29953,7 @@ function trigger(key,source){
  }
 }
 function release(source){
+ if(g?.prBack?.source===source&&prStopRoadReverse(g))dirty=true;
  if(raceHold&&source===raceHold.source){
   el(raceHold.key).classList.remove('held');if(g)raceControl(g,'');raceHold=null
  }
@@ -29853,11 +29962,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.23';
+  document.title='ポケットラリー WORLD 2.11.24';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.23',button=el('worldUpdate');
+   const here='2.11.24',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -29910,7 +30019,7 @@ function setup(){
   }
  }
  el('pedals').innerHTML='<button id="gas">'+ico('gas')+'<span id="prAcceleratorLabel">アクセル</span><div class="level"><b></b><b></b></div></button>'+
-  '<button id="brake">'+ico('brake')+'ブレーキ</button>'+
+  '<button id="brake" aria-label="ブレーキ">'+ico('brake')+'<span id="prBrakeLabel">ブレーキ</span></button>'+
   '<button id="hand" aria-label="ハンドブレーキ" title="ハンドブレーキ">'+ico('hand')+'急停止</button>';
  for(const [id,label,color] of [['grip','グリップ','#086878f5'],['braking','制動','#984015f5']]){
   const b=document.createElement('button');
@@ -29931,7 +30040,15 @@ function setup(){
    e.preventDefault();b.setPointerCapture(e.pointerId);trigger(b.id,e.pointerId);
   });
   for(const k of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,e=>release(e.pointerId));
-  b.addEventListener('click',e=>{if((!e.detail&&!(e.pointerId>0))||!window.PointerEvent){trigger(b.id,'tap');release('tap')}});
+  b.addEventListener('click',e=>{
+   if((e.detail||e.pointerId>0)&&window.PointerEvent)return;
+   trigger(b.id,'tap');
+   // Keyboard/screen-reader click has no hold phase. Give an intentional,
+   // bounded nudge and never leave a latched reversing pedal.
+   const press=b.id==='brake'&&g?.prBack?.source==='tap'&&g.prBack;
+   if(press)setTimeout(()=>{if(g?.prBack===press)release('tap')},420);
+   else release('tap')
+  });
  }
 }
 let swipe=null;

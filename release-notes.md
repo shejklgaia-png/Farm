@@ -1,3 +1,3 @@
-# Pocket Rally WORLD+ 2.10.88
-Game dialogue reveals characters quickly; finish the current message with a tap. Results with rewards are shown only on their own screen after dialogue. Encounters without dialogue show the result immediately.
-Checked real gift, race and freight outcomes, PA/diner conversation, personal messages, Japanese/emoji graphemes, portrait/landscape, old saves and one-time rewards after a reload. No Xperia hardware test.
+# Pocket Rally WORLD+ 2.10.89
+The actual delivery vehicle now rotates across a full-screen presentation, with the route map overlaid in front. Province-dependent paper/tablet styling, green route drawing, and skip remain.
+Verified through actual local, domestic and international delivery starts, mobile portrait and landscape, save/reload and reduced motion. No Xperia hardware test.

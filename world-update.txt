@@ -1,5 +1,5 @@
-LL2+dMvAnD7jEbtC3W4cL0F92wRG5EcPKOUxRxh4rXN8268xHyJ7FQa7an/bJebB+zwUX/jw9bX7NNNcpMy7dKZWv7lFJnggeeOhFOTQJ8YogESCyBCmk1IlGSE6dCQb05q5lIyY0E+SEmDDfbGjlwC8UpKXRJsWLNN8XzSd+WTa2kPxFNnzZN8nPrc/qr3E5f6Tp/GxKUZv5CegLszLudB9nkHf/shWoOLxjo2/+fsjRBSyfVGlJiGqDn3WYqY3t5cYhnAe2rJvy2DuQN/8zc1hoo6ZMjwcf6OE5rvAoxo6JQ401XmiKcy5w82Fl073uRH9LGr8z7jLqJMqAXRx4V1TK1c6lt0WS6Y4EvrTJ+TsrgBnIQWET5cJrpF9EXJTteUO+sxcNityy0SamTvCk08LUqzTdyuwzD+gvAkOqdhucsb+QkyfSNK09hNPifKFmsdYwiX8gkTSjLCfTXfFsoGeI1Q7OylcUNCy0mtJyMZFCnlZ0xjJDOZtbIaZwZv/
-WORLD2 2.10.88
+n1ALE8ablUr1Aht+VQmtdPl+33waGExcEWHwAl6oyvsrqDT5gsW9VUSNE/7HzsYs3yPWfDdWXoLG+rydDjzGsYZNYbrt5d1g20E1PvAzRpHQOq8KYwbZg1uTWDIJImwyXSAdnV4nFlPJcGfsjY9oHWCE2KgWktd666pl0D8GqfQ871Q/q3JIKTFFbqHhFl67/Sw+AARnEy/yC3FCrls8KvXdZYX8LQ56wuQyy7sDx1/WVesU5GusnSEURnXEcFPPiNAnx1FGAkTPG7/N0K8LPFtUeMFYw59eUT0Q2QxQKvOYaUqN8kiJpXgkJohY3mIFDF4cQLQFUA+mU4WyFJdTeqr2mTj7319n5kO+sHcdaArw/7quwEhYlKj0ApEJMsLjezyLkG+zPRJ3oM0G9ASUDyM3QG5vjSgEjY7lh7xXB2xPMnO2WbD2XLRg2pa6dGkiHyaaSSpea83FL7o+KyqxTq29GturSiZ70cK3bSNUKBq9aC22NjGrOnsDfmqirop/
+WORLD2 2.10.89
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -1675,22 +1675,43 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #prFreightFilm[data-form="tablet"] .ff-sheet{border:3px solid #799385;border-left-width:7px;border-radius:10px;box-shadow:inset 0 0 0 1px #0c1b17}
 #prFreightFilm[data-form="tablet"] .ff-maphead:before{content:'●';color:#79ff9d;margin-right:auto;font-size:8px}
 #prFreightFilm[data-form="tablet"] .ff-maphead{justify-content:flex-end}
-@media(max-width:590px) and (orientation:portrait){
- #prFreightFilm .ff-deck{grid-template-columns:1fr;grid-template-rows:auto minmax(108px,17dvh)}
- #prFreightFilm .ff-head{padding-block:8px}
- #prFreightFilm .ff-svg{height:clamp(135px,31dvh,270px)}
- #prFreightFilm .ff-art{margin-top:-7px}
- #prFreightFilm .ff-canvas{width:min(70%,245px);max-height:calc(17dvh - 15px)}
- #prFreightFilm .ff-art:before{width:62%;left:19%;top:18%;height:54%}
- #prFreightFilm .ff-car{padding-block:0}
- #prFreightFilm .ff-car .ff-mono{display:inline-block;margin-right:5px}
+/* The vehicle is the full-bleed set; the waybill is a separate foreground object. */
+#overlay:has(#prFreightFilm){padding:0;overflow:hidden;background:#101c23}
+#prFreightFilm{position:relative;width:100%;height:100%;max-height:none;overflow:hidden;border:0;border-radius:0;box-shadow:none;--fg-pad:clamp(12px,3.2vmin,34px);--left:max(var(--fg-pad),env(safe-area-inset-left));--right:max(var(--fg-pad),env(safe-area-inset-right));--top:max(9px,env(safe-area-inset-top));--bottom:max(8px,env(safe-area-inset-bottom))}
+#prFreightFilm .ff-deck,#prFreightFilm .ff-art{position:absolute;inset:0;display:block;padding:0;margin:0;min-width:0;min-height:0}
+#prFreightFilm .ff-deck{background:none}
+#prFreightFilm .ff-art{z-index:0;overflow:hidden;pointer-events:none;--fx:51%;--fy:36%;--ground:51%;background:radial-gradient(ellipse at var(--fx) 10%,#63838f85,transparent 60%),linear-gradient(170deg,#131d27 0%,#263b49 51%,#334650 64%,#11212b 100%)}
+#prFreightFilm .ff-art:before{inset:var(--ground) -22% auto;width:144%;height:57%;border:0;border-radius:50%;box-shadow:none;transform:none;background:radial-gradient(ellipse at 50% 0%,#71929e63 0%,#3f626c50 24%,transparent 68%)}
+#prFreightFilm .ff-canvas{position:absolute;left:var(--fx);top:var(--fy);transform:translate(-50%,-50%);display:block;width:99%;height:49%;max-width:none;max-height:none;object-fit:fill}
+#prFreightFilm .ff-head,#prFreightFilm .ff-foot{position:absolute;z-index:3;left:0;right:0;padding-inline:var(--left) var(--right);color:#eff9f7}
+#prFreightFilm .ff-head{top:0;align-items:flex-start;padding-top:var(--top);padding-bottom:14px;background:linear-gradient(#09141de6,#0d1e2600)}
+#prFreightFilm .ff-title{max-width:56%;text-wrap:balance}
+#prFreightFilm .ff-foot{bottom:0;min-height:0;padding-top:6px;padding-bottom:var(--bottom);background:linear-gradient(0deg,#07141dee,#0c1c2800)}
+#prFreightFilm .ff-progress{height:3px;background:#71928c7a}
+#prFreightFilm .ff-skip{min-height:44px;min-width:66px}
+#prFreightFilm .ff-car{position:absolute;z-index:1;left:var(--left);top:56.5%;max-width:88%;margin-top:7px;padding:3px 0 4px 9px;border-left:2px solid #8cd9b0;text-align:left;text-shadow:0 1px 4px #10242e;letter-spacing:.02em}
+#prFreightFilm .ff-car .ff-mono{margin-bottom:2px}
+#prFreightFilm .ff-sheet{position:absolute;z-index:2;left:var(--left);bottom:calc(var(--bottom) + 54px);width:clamp(160px,79vw,370px);max-width:calc(100% - var(--left) - var(--right));max-height:34%;grid-template-rows:auto minmax(0,1fr) auto;box-shadow:0 3px 5px #0003,0 10px 28px #06131ca6}
+#prFreightFilm .ff-svg{height:clamp(82px,17dvh,180px);min-height:0}
+#prFreightFilm .ff-maphead,#prFreightFilm .ff-roadpoints{padding:5px 9px}
+#prFreightFilm .ff-roadpoints small{margin-bottom:1px}
+#prFreightFilm[data-form="tablet"] .ff-sheet{box-shadow:inset 0 0 0 1px #0c1b17,0 9px 22px #060e17a8}
+@media(orientation:landscape){
+ #prFreightFilm .ff-art{--fx:64%;--fy:50%;--ground:77%;background:radial-gradient(ellipse at 65% 28%,#65808e95,transparent 65%),linear-gradient(162deg,#14212a,#2b404e 57%,#3b515c 70%,#10222c)}
+ #prFreightFilm .ff-canvas{width:70%;height:92%}
+ #prFreightFilm .ff-sheet{width:clamp(200px,31vw,405px);max-height:calc(100% - 115px)}
+ #prFreightFilm .ff-svg{height:clamp(78px,23dvh,185px)}
+ #prFreightFilm .ff-car{left:auto;right:var(--right);top:auto;bottom:calc(var(--bottom) + 50px);border:0;border-right:2px solid #8cd9b0;padding:2px 8px 2px 0;text-align:right}
 }
-@media(max-height:430px) and (orientation:landscape){
- #prFreightFilm .ff-head,#prFreightFilm .ff-foot{padding-block:5px}
- #prFreightFilm .ff-foot{min-height:49px}
- #prFreightFilm .ff-deck{padding-block:6px}
- #prFreightFilm .ff-svg{height:clamp(82px,40dvh,164px);min-height:0}
- #prFreightFilm .ff-canvas{max-height:clamp(84px,35dvh,170px)}
+@media(orientation:portrait) and (max-height:680px){
+ #prFreightFilm .ff-sheet{bottom:calc(var(--bottom) + 48px);width:min(73vw,315px)}
+ #prFreightFilm .ff-svg{height:clamp(66px,14dvh,96px)}
+ #prFreightFilm .ff-car{top:49%}
+}
+@media(max-height:340px) and (orientation:landscape){
+ #prFreightFilm .ff-sheet{bottom:calc(var(--bottom) + 42px);width:31vw;max-height:calc(100% - 86px)}
+ #prFreightFilm .ff-svg{height:16dvh}
+ #prFreightFilm .ff-head,#prFreightFilm .ff-foot{padding-block:2px}
 }
 </style>
 </head>
@@ -22513,17 +22534,26 @@ function prFreightFilmStart(){
  };
  const stop=()=>{
   if(finished)return;
-  finished=true;cancelAnimationFrame(raf);
+  finished=true;cancelAnimationFrame(raf);window.removeEventListener('resize',onResize);
   if(panel==='freightFilm'&&cut.isConnected)close();
  };
+ let lastYaw=2.45;
  const paint=yaw=>{
+  lastYaw=yaw;
+  // Render at the actual display aspect, including after an orientation change. A cap
+  // bounds the short cinematic's backing store independently of device pixel density.
+  const box=car.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,1.5,1024/Math.max(1,box.width),768/Math.max(1,box.height));
+  const w=Math.max(1,Math.round(box.width*d)),h=Math.max(1,Math.round(box.height*d));
+  if(car.width!==w||car.height!==h){car.width=w;car.height=h}
   try{prPreview(car,loan,yaw,.27)}catch(_){
    const ctx=car.getContext('2d');
    if(ctx){ctx.clearRect(0,0,car.width,car.height);vehicle(ctx,car.width*.5,car.height*.82,car.width*.53,yaw,{...loan,pitch:.27});}
   }
  };
+ const onResize=()=>{if(cut.isConnected&&!finished)paint(lastYaw)};
+ window.addEventListener('resize',onResize);
  const frame=now=>{
-  if(panel!=='freightFilm'||!cut.isConnected){finished=true;return}
+  if(panel!=='freightFilm'||!cut.isConnected){finished=true;window.removeEventListener('resize',onResize);return}
   if(first===null)first=now;
   const time=now-first;
   advance(staticMotion?1:clamp((time-115)/2170,0,1));
@@ -26318,11 +26348,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.88';
+  document.title='ポケットラリー WORLD 2.10.89';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.88',button=el('worldUpdate');
+   const here='2.10.89',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

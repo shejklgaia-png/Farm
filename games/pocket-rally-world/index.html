@@ -798,6 +798,17 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 .prSpeakGrid>.prSpeakSr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 .prSpeakCard{padding:clamp(10px,3vw,24px);max-width:36rem;margin:auto}.prSpeakCard strong{color:#27708b}.prSpeakCard p{font-size:clamp(16px,4vw,22px);line-height:1.6;min-height:2.4em}
 #raceHUD .raceVs [data-pr-say]{pointer-events:auto}
+
+#overlay[data-pr-focus]{background:#0f1823;isolation:isolate}
+body:has(#overlay[data-pr-focus]) #safe{visibility:hidden}
+#overlay[data-pr-focus] .sheet[hidden]{display:none!important}
+#overlay .prSpeechStage{width:min(94vw,560px);max-height:calc(100dvh - 16px);overflow:auto;border:1px solid #56677a;border-radius:16px;background:#152435;color:#eef3f9;box-shadow:none}
+#overlay .prSpeechStage .prSpeakCard{box-sizing:border-box;width:100%;padding:clamp(16px,4vmin,30px)}
+#overlay .prSpeechStage strong{color:#a3ded3;font-size:clamp(14px,3.6vmin,18px)}
+#overlay .prSpeechStage p{margin:8px 0 20px;min-height:3.1em;font-weight:700}
+#overlay .prSpeechStage nav{display:grid;gap:8px;margin-top:12px}
+#overlay .prSpeechStage button{min-height:44px;margin:0}
+#overlay[data-pr-focus="phone"] .prHeldPhone .prSys,#overlay[data-pr-focus="phone"] .prHeldPhone .prDeviceStatus{display:none!important}
 </style>
 <style id="prSocialPhoneV1">
 .prDriveUI,.prTalkUI{color:#192a32;text-align:left;font:500 13px/1.5 system-ui,sans-serif;}
@@ -21900,7 +21911,12 @@ function prSpeechSkip(root,near){
 }
 const prSpeechMotion=matchMedia('(prefers-reduced-motion: reduce)');
 prSpeechMotion.addEventListener?.('change',e=>{if(e.matches)for(const state of [...prSpeechFrames.values()])state.finish()});
-overlay.addEventListener('keydown',e=>{if(panel==='prDialogue'&&e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation()}},true);
+overlay.addEventListener('keydown',e=>{if(overlay.dataset.prFocus==='stage'&&e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopImmediatePropagation()}},true);
+overlay.addEventListener('keydown',e=>{
+ if(overlay.dataset.prFocus!=='stage'||e.key!=='Tab')return;
+ const buttons=[...overlay.querySelectorAll('.prSpeechStage button')],edge=e.shiftKey?buttons[0]:buttons.at(-1);
+ if(!buttons.includes(document.activeElement)||document.activeElement===edge){e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0])?.focus()}
+},true);
 overlay.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)prSpeechMount(e.target)},true);
 overlay.addEventListener('click',e=>{
  const control=e.target.closest('button,a,summary');
@@ -21908,20 +21924,73 @@ overlay.addEventListener('click',e=>{
  if(!prSpeechSkip(overlay,e.target))return;
  e.preventDefault();e.stopImmediatePropagation()
 },true);
-function prAfterSpeech(speeches,showResult){
- const lines=speeches.filter(x=>x&&x[1]);if(!lines.length){showResult();return}
+function prFocusMode(mode=''){
+ if(mode){overlay.dataset.prFocus=mode;overlay.setAttribute('aria-label',mode==='phone'?'個別の会話':'会話')}
+ else{delete overlay.dataset.prFocus;overlay.removeAttribute('aria-label')}
+ el('safe').inert=!!mode
+}
+// Suspend the surrounding screen without replacing its notes, actions, or state.
+function prFocusAttach(speeches,onExit,{last='会話を閉じる',question=null}={}){
+ const lines=speeches.filter(x=>x&&x[1]);if(!lines.length){onExit();return}
+ const original=overlay.firstElementChild;
+ original.hidden=true;original.inert=true;
+ const stage=document.createElement('section');stage.className='sheet prSpeechStage';
+ overlay.append(stage);prFocusMode('stage');
  let i=0;
+ const exit=()=>{
+  if(!stage.isConnected)return;
+  prSpeechStop();stage.remove();original.inert=false;original.hidden=false;prFocusMode();onExit()
+ };
+ const action=(mark,label,style='gold')=>'<button type="button" '+mark+' class="action '+style+' wide">'+phTxt(label)+'</button>';
+ function choose(){
+  stage.innerHTML='<article class="prSpeakCard"><strong>'+phTxt(lines[0][0])+'</strong><nav aria-label="会話の選択肢">'+action('data-pr-question',question[0])+action('data-pr-close',last,'')+'</nav></article>';
+  stage.querySelector('[data-pr-question]').onclick=()=>{lines.push([lines[0][0],question[1]]);i=lines.length-1;show()};
+  stage.querySelector('[data-pr-close]').onclick=exit;stage.querySelector('[data-pr-question]').focus({preventScroll:true});prSpeechEnd=exit
+ }
  function show(){
-  const [name,line]=lines[i];sheet('prDialogue','会話','<article class="prSpeakCard">'+(name?'<strong>'+phTxt(name)+'</strong>':'')+'<p>'+prSpoken(line)+'</p><button type="button" data-pr-next class="action gold wide">'+(i+1===lines.length?'リザルトへ':'次へ')+'</button></article>','slim');
-  const done=()=>{if(panel!=='prDialogue'||prSpeechEnd!==done)return;if(++i<lines.length)show();else showResult()};
-  prSpeechEnd=done;const next=overlay.querySelector('[data-pr-next]');next.dataset.afterReveal=next.textContent;if(overlay.querySelector('[data-pr-typing]'))next.textContent='全文を表示';next.onclick=done;next.focus({preventScroll:true});
-  const x=overlay.querySelector('.close');if(x)x.hidden=true;
+  const [name,line]=lines[i],decision=i===0&&question&&lines.length===1;
+  const label=i+1<lines.length||decision?'次へ':last;
+  stage.innerHTML='<article class="prSpeakCard">'+(name?'<strong>'+phTxt(name)+'</strong>':'')+'<p>'+prSpoken(line)+'</p><nav aria-label="会話の進行">'+action('data-pr-next',label)+'</nav></article>';
+  prSpeechMount(stage);
+  const done=()=>{if(prSpeechEnd!==done||!stage.isConnected)return;if(decision)choose();else if(++i<lines.length)show();else exit()};
+  prSpeechEnd=done;const next=stage.querySelector('[data-pr-next]');next.dataset.afterReveal=label;
+  if(stage.querySelector('[data-pr-typing]'))next.textContent='全文を表示';
+  next.onclick=done;next.focus({preventScroll:true});
  }
  show()
 }
+function prAfterSpeech(speeches,showResult,options){
+ const lines=speeches.filter(x=>x&&x[1]);if(!lines.length){showResult();return}
+ sheet('prDialogue','会話','','slim');
+ prFocusAttach(lines,showResult,options||{last:'リザルトへ'})
+}
+// Job briefs/handoffs already mark exact authored quotes; show them first
+// without the underlying form, then reveal the original actions without repeats.
+function prFocusJob(key){
+ const people={
+  freight:['舟橋 澄'],freightThrough:['真壁 誠'],freightIntl:['クレール・ヴァラン'],
+  freightHandoff:['ヨースト','飯島','クレール','真壁','舟橋','瀬田'],
+  regularTaxiDrop:['真砂 澪'],brief:['真砂 澪','宮原']
+ }[key];
+ if(!people)return;
+ const sheet=overlay.firstElementChild,quotes=[...sheet.querySelectorAll('[data-pr-say]')];if(!quotes.length)return;
+ const lines=quotes.map(q=>{
+  const p=q.parentElement,text=q.textContent;
+  const story=p.textContent.replace(text,'');
+  let name=people.find(person=>((key==='brief'?p.parentElement:p).textContent).includes(person))||people[0];
+  // Speaker captions already present in a dedicated title paragraph are kept
+  // there; remove the duplicate speech, never the instructions around it.
+  q.remove();
+  if(!story.trim()||key==='regularTaxiDrop')p.remove();
+  if(key==='freightHandoff'&&story.trim()==='青葉工機・瀬田')p.remove();
+  else if(key==='freightHandoff'&&story.trim().startsWith('青葉工機・瀬田'))p.textContent=story.trim().slice('青葉工機・瀬田'.length).trimStart();
+  return [name,text]
+ });
+ prFocusAttach(lines,()=>sheet.querySelector('.inner button:not([disabled])')?.focus({preventScroll:true}),{last:key==='regularTaxiDrop'?'行き先を選ぶ':key==='freightHandoff'?'受け渡し内容を見る':'依頼の詳細を見る'})
+}
 
 function sheet(key,name,html,cls=''){
- prSpeechStop();
+ prSpeechStop();prFocusMode();
  if(panel==='freightBreak'&&key!=='freightBreak')prFreightBreakRun=null;
  if(panel==='civicRest'&&key!=='civicRest')civicRestVisit=null;
  prMailStopSpot();
@@ -21933,14 +22002,14 @@ function sheet(key,name,html,cls=''){
   '<div class="tool wallet">'+coin+'<span class="money"></span></div>'+
   '<a class="prFarmBack" href="../../index.html">広場へ</a>'+btn('close','×','close')+'</div><div class="inner">'+html+'</div></section>';
  overlay.querySelector('.prFarmBack').addEventListener('click',()=>saveNow());
- money();overlay.hidden=false;prSpeechMount(overlay);
+ money();overlay.hidden=false;prFocusJob(key);prSpeechMount(overlay);
  if(key==='catalog'&&inShop()){
   const head=document.createElement('div');head.className='staffCatalog';
   head.append(shopBackdrop(inShop().type,inShop().city));overlay.querySelector('.inner').prepend(head);staffMount(head,venueRole(),true)
  }
 }
 function close(){
- prSpeechStop();
+ prSpeechStop();prFocusMode();
  if(panel==='freightBreak')prFreightBreakRun=null;
  civicRestVisit=null;prMailStopSpot();
  if(panel==='camp')prDisposeCampCabin();
@@ -22615,9 +22684,9 @@ function prFreightSettle(success){
  if(v.via&&siteById(v.via))g.via=v.via;
  if(v.prPropertyGoal?.id){const site=civicFacilities().find(x=>x.id===v.prPropertyGoal.id);if(site)g.prPropertyGoal=site}
  g.key='';saveNow();hud(true);dirty=true;
- const deliveryLines=!success||j.v===3?[]:through?[['','翌朝、飯島から「一発で始動した。錆びそうだった車、やっと動かせる」と写真が届きました。']]:[['瀬田から短い連絡。','「ドア、ぴったり閉まったよ」']];
+ const deliveryLines=!success||j.v===3?[]:through?[['飯島','「一発で始動した。錆びそうだった車、やっと動かせる」']]:[['瀬田','「ドア、ぴったり閉まったよ」']];
  prAfterSpeech(deliveryLines,()=>sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+(timeResult?'<p>'+(timeResult.late?'遅配 ・ '+timeResult.text:'時間内に完了 ・ '+timeResult.text)+'</p>':'')+
-  (j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':!through?'<p>仕事検索に、次の国内正規便が入りました。</p>':''):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim'))
+  (j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':through?'<p>翌朝、飯島から写真が届きました。</p>':'<p>瀬田から短い連絡が届きました。</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim'))
 }
 let pending='free';
 function prRegularTaxiEligible(){
@@ -24835,21 +24904,20 @@ function prDineLeads(s,key){
 
 }
 let prDineVisit=null;
-function prDineRender(s,reveal=false){
+function prDineRender(s,reveal=false,offset=null){
  const d=prDineVisit,profile=prDineProfiles[d.key],dish=profile.dishes[d.dish];
  const text=phTxt,block=g.prTask?'依頼中のため、行き先は変更できません。':'';
  const heading='<header class="prDineRoom">'+prDineRoom(d.key,s)+'<div><small>'+text(profile.mark)+'</small><h2>'+text(profile.name)+'</h2><p>'+text(profile.sub)+'</p></div></header>';
  const choices=profile.dishes.map(([name],i)=>btn('dine.dish.'+i,name,'prDineBtn'+(d.dish===i?' selected':''))).join('');
  const plate='<div class="prDineDish"><nav aria-label="食事を選ぶ">'+choices+'</nav>'+prDineFood(d.key,d.dish)+'<div><h3>'+text(dish[0])+'</h3><p>'+text(dish[1])+'</p></div></div>';
- const room='<div class="prDinePeople"><small>LOCAL NOTES</small><h3>この辺りの話</h3>'+profile.sources.map(([prompt,who,quote],i)=>{
+ const room='<div class="prDinePeople"><small>LOCAL NOTES</small><h3>この辺りの話</h3>'+profile.sources.map(([prompt],i)=>{
   const lead=d.leads[i],isOpen=d.talk===i,row=btn('dine.talk.'+i,text(prompt),'prDineBtn'+(isOpen?' selected':''));
-  if(!isOpen)return row;
-  const line=lead?(lead.line||quote).replace('{name}',lead.name):'この街番号だと、今はここから案内できる行き先が見当たらないよ。';
-  return row+'<div class="prDineAnswer" role="status"><b>'+text(who)+'</b><p>'+prSpoken(line,reveal)+'</p>'+
+  if(!isOpen||(!lead&&!block))return row;
+  return row+'<div class="prDineAnswer"><b>教えてもらった場所</b>'+
    (lead&&!block?btn('dine.guide.'+i,text(lead.name)+'へナビ','prDineBtn guide'):(block?'<small>'+text(block)+'</small>':''))+'</div>'
  }).join('')+'</div>';
  const aid=btn('dine.back','‹ 駐車場に戻る','prDineBtn')+'<small>自由な寄り道。時間や所持金、走行性能は変わりません。</small>';
- const before=overlay.querySelector('.prDining .inner')?.scrollTop||0;
+ const before=offset??(overlay.querySelector('.prDining .inner')?.scrollTop||0);
  sheet('dining','道路沿いの食事処','<div class="prDineGrid" data-theme="'+d.key+'">'+heading+'<div class="prDineColumns">'+plate+room+'</div><footer>'+aid+'</footer></div>','prDining');
  const scroller=overlay.querySelector('.prDining .inner');
  scroller.scrollTop=before;
@@ -24874,7 +24942,11 @@ function prDineAction(action,id){
  const i=Number(id);
  if(action==='back'){prDineVisit=null;prRestStation(s);return}
  if(action==='dish'&&[0,1].includes(i)){d.dish=i;prDineRender(s)}
- if(action==='talk'&&[0,1,2].includes(i)){d.talk=i;prDineRender(s,true)}
+ if(action==='talk'&&[0,1,2].includes(i)){
+  const lead=d.leads[i],[,who,quote]=prDineProfiles[d.key].sources[i],scroll=overlay.querySelector('.prDining .inner')?.scrollTop||0;
+  const line=lead?(lead.line||quote).replace('{name}',lead.name):'この街番号だと、今はここから案内できる行き先が見当たらないよ。';
+  prAfterSpeech([[who,line]],()=>{if(prDineVisit===d&&prDineAllowed(s)){d.talk=i;prDineRender(s,true,scroll)}},{last:'食事処に戻る'})
+ }
  if(action==='guide'&&i===d.talk&&!g.prTask){
   const lead=d.leads[i];if(!lead)return;
   const departure=prDineExitPose(s);
@@ -24893,20 +24965,11 @@ function prRestStation(site,speaker=-1){
  const roster=prRestRoster(site),seen=new Set(save.prRestChats);
  const welcome=phCard(site.restName,'無料駐車場・24時間 ／ 駐車区画 A01 ／ トイレ・休憩ベンチ',
   phBtn('sleep.0','車中泊 ・ 4時間','phGo',!prCanCamp(g))+(prDineAllowed(site)?btn('dine.open','併設の食事処へ','prDineEntry'):'')+btn('close','本線へ出る','phBtn'));
- const people=roster.map((driver,i)=>{
-  const chatting=i===speaker&&prCanCamp(g);
-  let card=phCard(phTxt(driver.name),phTxt(driver.status),
-   phBtn('restTalk.'+i,seen.has(prDriverStamp(site,i))?'もう一度話す':'話しかける','phGo'),phTxt(driver.topic));
-  if(chatting){
-   const [question,answer]=prParkFollowup(site,i);
-   card=card.slice(0,-6)+'<p class="prParkLine" role="status">'+prSpoken('「'+driver.line+'」')+'</p>'+
-    '<details class="prParkAsk"><summary>'+phTxt(question)+'</summary><p>'+prSpoken('「'+answer+'」')+'</p></details></div>';
-  }
-  return card
- }).join('');
+ const people=roster.map((driver,i)=>phCard(phTxt(driver.name),phTxt(driver.status),
+   phBtn('restTalk.'+i,seen.has(prDriverStamp(site,i))?'もう一度話す':'話しかける','phGo'),phTxt(driver.topic))).join('');
  const msg=typeof speaker==='string'?'<p class="phInfo" role="status">'+phTxt(speaker)+'</p>':'';
  sheet('restArea','パーキングエリア',msg+welcome+'<h3>休憩中のドライバー</h3><div class="phDeck">'+people+'</div>','prMob');
- if(Number.isInteger(speaker)&&speaker>=0){const q=overlay.querySelector('.prParkAsk summary');q?.focus({preventScroll:true});q?.scrollIntoView({block:'nearest'})}
+ if(Number.isInteger(speaker)&&speaker>=0){const q=overlay.querySelector('[data-ph="restTalk.'+speaker+'"]');q?.focus({preventScroll:true});q?.scrollIntoView({block:'nearest'})}
 }
 function prScopeOldRestChats(s){
  // An old tuple has no region. A unique known seed identifies its map;
@@ -24929,7 +24992,8 @@ function prRestTalk(i){
  if(!save.prRestChats.includes(key)){
   save.prRestChats=[...save.prRestChats.slice(-47),key];saveNow()
  }
- prRestStation(site,i)
+ const [prompt,answer]=prParkFollowup(site,i);
+ prAfterSpeech([[person.name,'「'+person.line+'」']],()=>prRestStation(site,i),{last:'会話を終える',question:[prompt,'「'+answer+'」']})
 }
 function phRest(){
  const d=prStore(inShop()),h=d?.kind==='hotel',inn=h||d?.kind==='motel',pay=h?100:45;
@@ -25162,6 +25226,10 @@ let raceHudKey='';
 raceHUD.addEventListener('click',e=>{if(prSpeechSkip(raceHUD,e.target)){e.preventDefault();e.stopPropagation()}});
 function raceOverlay(){
  const r=g?.meeting;
+ if(r?.street&&g.intro>0&&!panel&&!g.done&&!g.prStreetIntroSpeech&&r.who?.[2]){
+  g.prStreetIntroSpeech=true;
+  prAfterSpeech([[r.who[0],'「'+r.who[2]+'」']],()=>{close();raceHudKey='';dirty=true},{last:'スタートへ'});
+ }
  if(!r||panel||g.done){raceHUD.hidden=true;raceHudKey='';el('safe').classList.remove('raceIntro');return}
  raceHUD.hidden=false;raceHUD.className=r.street?'street':'official';
  const intro=g.intro>0,count=g.count>0,phase=intro?'intro':count?'count':'live';
@@ -25170,8 +25238,8 @@ function raceOverlay(){
  let key=phase+':'+r.id+(count?Math.ceil(g.count):'')+(phase==='live'?racePosition(g)+':'+g.stage+':'+(g.time<1.1)+':'+(call?call.metres+':'+(call.crest??'')+(rally?'':':'+call.detail+':'+(call.chain||'')+':'+(call.rest||'')):''):'');
  if(key===raceHudKey)return;raceHudKey=key;
  if(intro){
-  raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small><p>'+prSpoken('「'+r.who[2]+'」')+'</p></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
-  if(r.street){prSpeechMount(raceHUD);staffArt(el('rivalFace').getContext('2d'),160,180,2,npcLook(r.city,world.seed^Math.imul(r.id+1,8039),2),0,'idle');prPreview(el('rivalRide'),g.racers[0].car,2.45)}
+  raceHUD.innerHTML=r.street?'<div class="raceVs"><canvas id="rivalFace" width="160" height="180"></canvas><canvas id="rivalRide" width="224" height="142"></canvas><div><strong>'+r.who[0]+'　Lv.'+r.level+'</strong><small>'+phTxt(carName(g.racers[0].car))+'</small></div></div>':'<div class="raceTitle"><small>WORLD RACING SERIES</small><b>RANK '+r.rank+'</b><span>'+phTxt(r.title)+'　'+r.n+'台</span></div>';
+  if(r.street){staffArt(el('rivalFace').getContext('2d'),160,180,2,npcLook(r.city,world.seed^Math.imul(r.id+1,8039),2),0,'idle');prPreview(el('rivalRide'),g.racers[0].car,2.45)}
  }else if(count){
   const n=Math.ceil(g.count);raceHUD.innerHTML=r.street?'<div class="raceCountdown"><small>ONE ON ONE</small><b>'+n+'</b><span>READY</span></div>':'<div class="raceLights"><small>STARTING GRID</small><div>'+[1,2,3].map(i=>'<i class="'+(i<=4-n?'lit':'')+'"></i>').join('')+'</div><b>'+n+'</b></div>';
  }else {
@@ -25446,11 +25514,19 @@ function prTalkRoster(){
 }
 function prTalkPhone(){
  const list=prTalkRoster(),who=list.find(x=>x.id===ph.talkId),reply=who?.friend?(save.social['prTalkChoice:'+who.id]||0):0;
+ const details=who&&!who.friend&&ph.talkDetails;
  const balloon=(s,mine=false,live=!mine)=>'<p class="prTalkBubble'+(mine?' mine':'')+'">'+prSpoken(s,live)+'</p>';
  let view='';
  if(who){
-  view='<div class="prTalkThread"><small>'+phTxt(who.role)+'</small>';
-  if(who.friend){
+  view='<div class="prTalkThread">';
+  if(details){
+   const template=document.createElement('template');template.innerHTML=who.card(who.i);
+   for(const quote of template.content.querySelectorAll('[data-pr-say]'))quote.remove();
+   for(const note of template.content.querySelectorAll('.phCard>small')){
+    while(note.firstChild?.nodeName==='BR')note.firstChild.remove()
+   }
+   view+='<small>'+phTxt(who.role)+'</small>'+template.innerHTML+prSocBtn('message','会話に戻る');
+  }else if(who.friend){
    view+=balloon(who.first,false,!reply);
    view+=reply&&who.choices[reply-1]?balloon(who.choices[reply-1],true)+balloon(who.last[reply-1]):'<nav>'+who.choices.map((s,i)=>prSocBtn('reply.'+i,phTxt(s))).join('')+'</nav>'
   }else{
@@ -25463,19 +25539,25 @@ function prTalkPhone(){
    }
    if(!who.tip&&!won&&story?.received&&save.social[prKazamiMeet(r)]===1)view+=balloon(story.received);
    if(won&&story?.follow)view+='<small>'+phTxt(r.connector)+' ・ 観測小屋から</small>'+balloon(story.follow);
-   view+=who.card(who.i);
+   view+=balloon(who.first);
+   if(!who.tip)view+=balloon('「'+r.challenge+'」');
+   view+=prSocBtn('details','対戦・集合情報');
+
   }
   view+='</div>'
  }else{
   view='<div class="prTalkList">'+list.map(x=>'<button data-ph="soc.talk.'+x.id+'"><i>'+phTxt(x.mark)+'</i><span><b>'+phTxt(x.name)+'</b><small>'+phTxt(x.role)+'</small><p>'+phTxt(x.friend&&save.social['prTalkChoice:'+x.id]?x.last[save.social['prTalkChoice:'+x.id]-1]||x.first:x.first)+'</p></span><em>›</em></button>').join('')+'</div>'
  }
- phShell('<section class="prTalkUI"><header class="prTalkMast"><small>KOTOZUTE / PRIVATE</small><strong>'+phTxt(who?who.name:'ことづて')+'</strong><span>'+phTxt(who?'個別の会話':'会話　'+list.length)+'</span></header>'+view+'</section>',who?'ことづて':'ことづて',who?'soc.threads':'home')
+ phShell('<section class="prTalkUI"><header class="prTalkMast">'+(who&&!details?'':'<small>KOTOZUTE / PRIVATE</small>')+'<strong>'+phTxt(who?who.name:'ことづて')+'</strong>'+(who&&!details?'':'<span>'+phTxt(details?'対戦・集合情報':'会話　'+list.length)+'</span>')+'</header>'+view+'</section>','ことづて',who?(details?'soc.message':'soc.threads'):'home');
+ if(who&&!details)prFocusMode('phone')
 }
 function prSocialPhone(){if(ph.app==='sns'){prDriveFeed();return true}if(ph.app==='chat'){prTalkPhone();return true}return false}
 function prSocialAction(a,z){
  if(a==='fresh'){prPhone('sns');return}
  if(ph.app==='chat'){
-  if(a==='threads')ph.talkId='';else if(a==='talk')ph.talkId=String(z);
+  if(a==='threads'){ph.talkId='';ph.talkDetails=false}
+  else if(a==='talk'){ph.talkId=String(z);ph.talkDetails=false}
+  else if(a==='details')ph.talkDetails=true;else if(a==='message')ph.talkDetails=false;
   else if(a==='reply'){const x=prTalkFriends.find(q=>q.id===ph.talkId);if(!x||!['0','1'].includes(z)||save.social['prTalkChoice:'+x.id])return;save.social['prTalkChoice:'+x.id]=+z+1;saveNow()}
   else return;prTalkPhone();return
  }
@@ -25764,7 +25846,7 @@ function runAction(k){if(prCalRunning)return;if(prPhoto){if(k==='close')prPhotoE
    if(b==='confirm')prConfirmCamp();
    else if(b==='cancel')prCancelCamp();
    break;
-  case 'close':if(panel==='prDialogue'){if(!prSpeechSkip(overlay,null))prSpeechEnd?.();break}if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
+  case 'close':if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
@@ -26346,11 +26428,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.10.89';
+  document.title='ポケットラリー WORLD 2.10.90';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.10.89',button=el('worldUpdate');
+   const here='2.10.90',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

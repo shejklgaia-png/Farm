@@ -27146,11 +27146,14 @@ function prMailRead(id){
  saveNow();
  const abroad=r.country||cities[r.city][0]!==cities[0][0];
  const note=abroad&&!prCivicCanTravel(save)?'<br>出走にはパスポートが必要です。':'';
- const available=!r.roadInvite&&prActiveCircuits().some(x=>x.id===id);
+ const course=!r.roadInvite&&prActiveCircuits().find(x=>x.id===id);
  const road=r.roadInvite&&!world.country&&!world.prEventOnly&&raceMeets().some(x=>x.id===id);
  const venue=r.roadInvite?'<br>公道開催です。出走受付は現地で行います。':'';
- const action=road?phBtn('raceInfo.'+id,'GRIDのイベント詳細を見る','phGo'):available?
-  phBtn('app.events','GRIDで開催情報を見る','phGo'):'<small>開催地域の公式イベントからエントリーできます。</small>';
+ // The active course card is the same official entry used by GRID.
+ // Keep the normal vehicle/mode/rank checks and do not enter on reading.
+ const action=road?phBtn('raceInfo.'+id,'GRIDのイベント詳細を見る','phGo'):course?
+  '<details class="prDirFold prRaceMailCourse"><summary>この大会の参加条件・エントリー</summary>'+raceCard(course)+'</details>':
+  '<small>開催地域の公式イベントからエントリーできます。</small>';
  const body='<article class="prRaceLetter">'+prRaceMailHeading('正式招待状','差出人：'+phTxt(prMailOrganizer(r)))+'<div class="prRaceMailCopy"><h3>'+phTxt(r.title)+'</h3><div class="prRaceMailRule">ドライバー '+phTxt(PRrankName[prRaceRequirement(r)])+' 以上の方を、公式競技にご招待します。'+venue+note+'</div>'+action+'</div></article>';
  phShell(body,'レース便','mailBack')
 }
@@ -29442,11 +29445,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.18';
+  document.title='ポケットラリー WORLD 2.11.19';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.18',button=el('worldUpdate');
+   const here='2.11.19',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -1,5 +1,5 @@
-H65xH6yV2PjMJscMwJpuW8dHeXm5FDArPl8xAG+dGF48M06iCv964MVZlH+kT8ctEV6cGciK59rkQb6/b9hnVrxGM3XiFXT8rKDvoar7EQmbMy7x6sMsI3+NypO6r5xKFlbUCoT378eJLewVo0TRGyJ7TeXwLn8jm7Ql/Y4Ld1ayqvtEmxTUHaYzx/HAJvD1Phr7ZyCv397EnY1NudeR1jK5kDcOYvd3ZiqtMCPKbnjx5DGB4cVHpkHMTx9651QQmAkzF5Kgdt4vAzHDCQO/+h8w7mGOP68PvD5yONmcDwLtWoV6kiFKpeuXH1I2yMA0x7OUpAg6U9oUNaKY3YeDBH4k86/Lej8rmo/BfDiWbVhPq7U54HdMCAmyKRtlOI7vTcfccZ04ASIKmmpwI/8zeCCmu7rndJl2s3q2+l3dv3RBQGxuxAJ+4/KAX5rIZHIF60dzEvzMS3mXntSmvlprrhbkbOX3G6RcyylFPB5i57sGsChUogPWZUF1DNdZZj4V
-WORLD2 2.11.49
+nF1a0m8f/Gg+bvH9vBm4ZkEN06F0+/C7AeoKlw8UIGK0N/znaIvBd2b7QZaeq+eE2nZ+oObXHBQ6tpy/3OzU08zwZHRnVHuk6cEUWC6Jho9YMAroorhMUJcC8sf84yyFxRALy9bBmr0Tuw+CxU25w4Bx090MKq1FP/Dntk9/0upvymJVsu/KJjRGFKVLwZV9QLe+nzBNMDTu6pKQZKBE94EkaWi4naLx5z0WsQ5LGVTfVzlfuuI/FsqQww9k6AeHE/dURHdJUeGcYCBfS6ELpDu+VVnUjOklMxmv8K/ds85faOz/WJNzGkoyIQx2F4VfyzPLmJG/83OxpBXsXAp9lx8InctzXJJXZlcSConQ9Rm0GL3Srn9ZDfP2zswTo6zNl+MXBNN80W7ONCRK8sx494VDtCJKKiJvmLd3yXnkWMndHZcz2Mh4YuacSDwCHqCjiX76fU1qvYB4Ds66dYhMn01ESCFjCgn9bZQQ3kHTAl7QsybHeNnIvHC/EiLpMh/2
+WORLD2 2.11.50
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5521,9 +5521,9 @@ function defaults(n){
 function tune(o){
  const f=o.prid!=null?prStats(o):fleet.find(v=>v[0]===o.body);
  const top=(o.prNeonGate?-2:0)+(o.prSohoPick?-2:0)+(o.prSkyLink?-3:0)+(o.prDuneClutch?-3:0)+(o.prGautDial?-2:0)+(o.prAzurStep?-2:0)+(o.prVegasSlugs?-2:0)+(o.prVeldGears?-3:0)+(o.prRoyalCam?-2:0)+(o.prGrachtReed?2:0)+(o.prLibRatio?-4:0)+(o.prZaDrySump?-3:0)+(o.prKazamiGear?8:0)+f[3]+[0,23,-5][o.engine]+[0,-11,16][o.gear]+[0,10,4][o.intake]+[0,-7,5][o.wing];
- const accel=(o.prEtoileSynchroRing?2:0)+(o.prNoordIndexCollar?2:0)+(o.prFremontPawl?3:0)+(o.prNeonGate?3:0)+(o.prHubCounter?3:0)+(o.prSohoPick?3:0)+(o.prPierRack?2:0)+(o.prSkyLink?4:0)+(o.prDuneClutch?4:0)+(o.prGautDial?3:0)+(o.prAzurStep?4:0)+(o.prYunaHub?2:0)+(o.prVegasSlugs?3:0)+(o.prVeldGears?3:0)+(o.prVeldBeads?1:0)+(o.prRoyalCam?3:0)+(o.prGrachtReed?2:0)+(o.prFleursRim?1:0)+(o.prShowPulley?4:0)+(o.prLibRatio?3:0)+(o.prZaDrySump?4:0)+(o.prWinterIntake?2:0)+(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
+ const accel=(o.prMarketLinedIntake?2:0)+(o.prEtoileSynchroRing?2:0)+(o.prNoordIndexCollar?2:0)+(o.prFremontPawl?3:0)+(o.prNeonGate?3:0)+(o.prHubCounter?3:0)+(o.prSohoPick?3:0)+(o.prPierRack?2:0)+(o.prSkyLink?4:0)+(o.prDuneClutch?4:0)+(o.prGautDial?3:0)+(o.prAzurStep?4:0)+(o.prYunaHub?2:0)+(o.prVegasSlugs?3:0)+(o.prVeldGears?3:0)+(o.prVeldBeads?1:0)+(o.prRoyalCam?3:0)+(o.prGrachtReed?2:0)+(o.prFleursRim?1:0)+(o.prShowPulley?4:0)+(o.prLibRatio?3:0)+(o.prZaDrySump?4:0)+(o.prWinterIntake?2:0)+(o.prKazamiGear?-3:0)+f[4]+[0,-2,9][o.engine]+[0,7,-5][o.gear]+[0,-1,3][o.intake];
  const brake=(o.prEtoilePedalCam?3:0)+(o.prNoordFloatingShim?3:0)+(o.prAobaReturnSpring?3:0)+(o.prSnowLatch?4:0)+(o.prCanyonDuct?4:0)+(o.prWheatHeel?4:0)+(o.prBelPlunger?4:0)+(o.prMarketBand?3:0)+(o.prOldGlaze?4:0)+(o.prSkyPad?4:0)+(o.prCoastReturn?3:0)+(o.prDockShim?3:0)+(o.prLakeVent?5:0)+(o.prYunaVane?4:0)+(o.prGautShoe?4:0)+(o.prVegasBrake?4:0)+(o.prStationTabs?3:0)+(o.prRoyalFelt?4:0)+(o.prFleursValve?3:0)+(o.prLibStops?3:0)+(o.prKazamiBrake?3:0)+f[5]+[0,7,15][o.brake]+[0,3,-2][o.wheels];
- const grip=(o.prFremontCrowns?3:0)+(o.prAobaSidewall?3:0)+(o.prSnowCleat?3:0)+(o.prCanyonSeal?3:0)+(o.prWheatCushion?3:0)+(o.prNeonRim?2:0)+(o.prBelSpacer?2:0)+(o.prHubStar?3:0)+(o.prSohoSeat?2:0)+(o.prMarketDrum?2:0)+(o.prOldSleeve?3:0)+(o.prPierGauge?2:0)+(o.prCoastFins?3:0)+(o.prDockInsert?2:0)+(o.prDuneBrush?3:0)+(o.prLakeBezel?3:0)+(o.prYunaHub?1:0)+(o.prAzurRay?4:0)+(o.prStationLip?4:0)+(o.prVeldBeads?3:0)+(o.prGrachtSpokes?3:0)+(o.prFleursRim?2:0)+(o.prShowRadials?5:0)+(o.prWinterDampers?6:0)+f[6]+[0,12,-8][o.wheels]+[0,8,-6][o.wing];
+ const grip=(o.prMarketCrescentCollar?2:0)+(o.prFremontCrowns?3:0)+(o.prAobaSidewall?3:0)+(o.prSnowCleat?3:0)+(o.prCanyonSeal?3:0)+(o.prWheatCushion?3:0)+(o.prNeonRim?2:0)+(o.prBelSpacer?2:0)+(o.prHubStar?3:0)+(o.prSohoSeat?2:0)+(o.prMarketDrum?2:0)+(o.prOldSleeve?3:0)+(o.prPierGauge?2:0)+(o.prCoastFins?3:0)+(o.prDockInsert?2:0)+(o.prDuneBrush?3:0)+(o.prLakeBezel?3:0)+(o.prYunaHub?1:0)+(o.prAzurRay?4:0)+(o.prStationLip?4:0)+(o.prVeldBeads?3:0)+(o.prGrachtSpokes?3:0)+(o.prFleursRim?2:0)+(o.prShowRadials?5:0)+(o.prWinterDampers?6:0)+f[6]+[0,12,-8][o.wheels]+[0,8,-6][o.wing];
  const lo=64+[0,7,-12][o.wheels], hi=146+[0,-13,17][o.wheels]+[0,6,-3][o.wing];
  return {top:top+(o.series===1?16:o.series===2?5:0),accel:accel+(o.series===1?3:o.series===2?5:0),
   brake,grip:grip+(o.series===2?9:0),lo,hi,shield:f[7],body:o.body,fuelUse:prFuelUse(o),tankL:prVehicleService(o)[0]};
@@ -6042,7 +6042,7 @@ function prRestoreCarSetup(o,record){
  if(record.prWinterIntake===true)o.prWinterIntake=true;
  if(record.prZaSealedHubs===true)o.prZaSealedHubs=true;
  if(record.prZaDrySump===true)o.prZaDrySump=true;
- for(const k of ['prEtoileSynchroRing','prEtoilePedalCam','prNoordIndexCollar','prNoordFloatingShim','prFremontPawl','prFremontCrowns','prAobaReturnSpring','prAobaSidewall','prSnowLatch','prSnowCleat','prCanyonDuct','prCanyonSeal','prWheatHeel','prWheatCushion','prNeonGate','prNeonRim','prBelSpacer','prBelPlunger','prHubStar','prHubCounter','prSohoPick','prSohoSeat','prMarketDrum','prMarketBand','prOldGlaze','prOldSleeve','prPierGauge','prPierRack','prSkyPad','prSkyLink','prCoastFins','prCoastReturn','prDockShim','prDockInsert','prDuneBrush','prDuneClutch','prLakeVent','prLakeBezel','prYunaHub','prYunaVane','prAzurRay','prAzurStep','prGautShoe','prGautDial','prVegasSlugs','prVegasBrake','prStationLip','prStationTabs','prVeldGears','prVeldBeads','prRoyalCam','prRoyalFelt','prFleursRim','prFleursValve','prGrachtSpokes','prGrachtReed'])if(record[k]===true)o[k]=true;
+ for(const k of ['prMarketCrescentCollar','prMarketLinedIntake','prEtoileSynchroRing','prEtoilePedalCam','prNoordIndexCollar','prNoordFloatingShim','prFremontPawl','prFremontCrowns','prAobaReturnSpring','prAobaSidewall','prSnowLatch','prSnowCleat','prCanyonDuct','prCanyonSeal','prWheatHeel','prWheatCushion','prNeonGate','prNeonRim','prBelSpacer','prBelPlunger','prHubStar','prHubCounter','prSohoPick','prSohoSeat','prMarketDrum','prMarketBand','prOldGlaze','prOldSleeve','prPierGauge','prPierRack','prSkyPad','prSkyLink','prCoastFins','prCoastReturn','prDockShim','prDockInsert','prDuneBrush','prDuneClutch','prLakeVent','prLakeBezel','prYunaHub','prYunaVane','prAzurRay','prAzurStep','prGautShoe','prGautDial','prVegasSlugs','prVegasBrake','prStationLip','prStationTabs','prVeldGears','prVeldBeads','prRoyalCam','prRoyalFelt','prFleursRim','prFleursValve','prGrachtSpokes','prGrachtReed'])if(record[k]===true)o[k]=true;
  if(record.prShowRadials===true)o.prShowRadials=true;
  if(record.prShowPulley===true)o.prShowPulley=true;
  if(record.prLibStops===true)o.prLibStops=true;
@@ -10610,10 +10610,11 @@ PRatlas.push({"key":"aobatown","region":"JP-AOBA/AVENUE","city":0,"zone":0,"dome
 PRatlas.push({"key":"fremontfixed","region":"US-LAS/FREMONT","city":5,"zone":6,"district":"フリーモント通り","town":"ラスベガス","counts":[2,4,7],"wins":[1,3,5],"levels":[2,5,9],"boost":1.15,"rows":[{"id":"US-LAS/FREMONT/01","tier":1,"rival":"シェイ・アーベロ","connector":"ダルシー・ホルヴェン","voice":"乾いた実況口調。自分の失敗だけ大げさに数える","personality":"取り返しがつく失敗を面白がる。約束した相手を置いていかない","skill":"街路が切り替わる直前の減速を揃えて、立ち上がりで慌てず先へ出る","hobby":"古いピンボール筐体をばらし、点灯しないランプの列を追う","relationship":"試運転中のピンボール台を開店前に貸してくれる共同経営者","cue":"direct","route":"direct","ride":344,"slot":"gear","part":"prFremontPawl","prize":"アーベロの折返しシフト爪","setup":{"paint":"#ffd43e","gear":1,"brake":1,"wheels":1,"stripe":2,"prFremontPawl":true},"connector_line":"一晩預かった黄色のゴルフ、朝になったら駐車場の端をメジャーで測ってた。板金の位置じゃないよ。出発んとき、隣にもう一台入るか確かめたのさ。","first":"一回目、俺は曲がる前にシフトを二度も数えた。お前は一度だったな。ピンボールなら俺が負けてる。短い道で、もう一球だけ付き合え。","challenge":"鳴らすのは一度でいい。並んだら、目を上げよう。","player_win":"完敗。お前が一度で済ませたところ、俺はまた二度やった。次はあの棚の予備を使ってみろよ。ちょっと戻りが速い。","player_lose":"俺がうまかったのは一か所だけ。二人ともそこだけ覚えて、あとは忘れるのが健康だ。","rematch":"ご機嫌な台は客に譲ってきた。俺のほうは空いてる。次の球はそっちから出してくれ。","contact":"筐体の試運転を見届ける","enter":"黄色のゴルフと短い勝負","aside":["点が出ない台を直して、また自分がハイスコアを取ったらずるくない？","消えてたのは十万の桁だけだ。俺の点はずっと正しく低かった。","満点まで待つの？","直った音がしたら終わり。俺があの台に勝つ用事はない。"],"handover":"引き出しのラッチ、壊れてるから横に引かず、いっぺん上げて。手前の銀色の爪があの子の予備です。"},{"id":"US-LAS/FREMONT/02","tier":2,"rival":"リヴ・ペンサ","connector":"コービン・テイル","voice":"短い言い切りの間に、独りで納得したような笑いが入る","personality":"初対面では距離を置くが、本人を直接見てから意見を変えられる","skill":"片方が詰まる曲がりを抜けるときに、次の入口まで操舵を返す量を小さくする","hobby":"舞台衣装の裾に、客席から見えない印を色違いの糸で残す","relationship":"衣装工房の裏口で修繕品を受け付ける元踊り手。依頼票に客の名前をよく書き忘れる","cue":"message","route":"tip","ride":334,"slot":"wheels","part":"prFremontCrowns","prize":"ペンサの偏芯おさえリング","setup":{"paint":"#ff81b8","gear":1,"brake":1,"wheels":1,"wing":1,"prFremontCrowns":true},"connector_line":"あなたの名前が裏返しの依頼票に縫い込まれていました。衣装を直してほしいわけじゃありません。リヴは口で誘うと逃げ道を用意しすぎるので、今回は俺が送ります。","first":"取れない糸でしょう。車のほうも似てます。私がひと針戻すところ、あなたは戻さない。それが本当に楽なのか、通りで見たい。","challenge":"二つ目の曲がりは譲らない。隣で見えたら、縫い目がどうなるか教えて。","player_win":"戻したくなる場所で我慢したね。おかげで脇の縫い目が見えた。今夜は私がほどく番。その輪は、持って帰っていい。","player_lose":"火花が見えたのは本気で見に来た証拠。気を取られた場所だけ教えて。次の縫い方を考える。","rematch":"同じ依頼票はもう使わない。あなたの名前ぐらい、表に書けるようになったので。","contact":"依頼票の送り先を確かめる","enter":"ピンクのソルスティスに並ぶ","aside":["裏地まで目立つ色なんですね。","客席は見ない。着替える人が暗いところで袖を探す時に見るの。","名前があった糸、切った方がいい？","切って。あの人に見せる用事がなくなっても、自分で縫った場所はもう分かる。"]},{"id":"US-LAS/FREMONT/03","tier":3,"rival":"ウェント・サビーノ","connector":"エイダ・ムラク","voice":"単語が少なく、時間の話だけ一人称が増える","personality":"誰に急かされても手を抜かない。譲ると決めたものに別れの儀式を足さない","skill":"目を奪う明暗や幅の違いを無視し、長い街路の最後まで視線を出口に保つ","hobby":"交換で外した看板の数字を、修理日を書き添えて小箱に取っておく","relationship":"閉店後の通りで切れた看板の電球を受け取る夜間倉庫の番人","cue":"marker","route":"tip","ride":312,"slot":null,"part":null,"prize":"残光号・フルカスタム コルベットC4","setup":{"paint":"#303955","engine":2,"gear":1,"brake":2,"wheels":1,"intake":2,"wing":1,"seat":2,"steering":2,"cabin":2,"stripe":3,"prTire":"road","prFremontPawl":true,"prFremontCrowns":true},"connector_line":"ウェントから借りた数字が一枚あります。『点かない方は七』。着いたらそう送って。倉庫ではなく、本人の待つ場所を載せておきます。","first":"あの七は、開店までの時間を数えるために毎朝替えた。もう降ろしてもいい。先に、この通りの端から端まで一度だけ、俺より速く帰ってくれないか。","challenge":"光が途切れても道路は続く。最後に一回、振り返らずに来てくれ。","player_win":"着いたか。なら次は俺の鍵で来てくれ。その車にも、誰かを先に帰してやる番がある。","player_lose":"あの曲がりで俺のテールを見すぎた。自分が行きたい先を一つ選べ。残りは覚えなくていい。","rematch":"七は棚のいちばん手前にある。車は付け替えてきた。今度も、鍵の色には関係ない。","contact":"現地から「点かない方は七」と送る","enter":"残光号と通りの端まで競う","aside":["数字の裏に時刻まで残してる。","俺が仕事を終わらせた時間ではない。店の最初の客が入った時刻だ。","最後に交換した灯りはどれ？","今朝は一つも替えてない。誰も気づかなければ、そのままでいい。"]}]});
 PRatlas.push({"key":"havennoord","region":"NL-HAV/NOORD","city":4,"zone":2,"district":"北の新都心","town":"ハーヴェン","counts":[2,4,7],"wins":[1,3,5],"levels":[2,5,9],"boost":1.15,"rows":[{"id":"NL-HAV/NOORD/01","tier":1,"rival":"エルス・デウィット","connector":"ワウテル・ブリンク","voice":"一言ずつ数字で置き、都合が悪いときほど訂正を先に言う","personality":"先頭に立つより、他人の見方が変わる瞬間が好きな観察役","skill":"広い道の緩いカーブを、何度も踏み直さず一つの速度で抜ける","hobby":"使い終わった交通観測票の裏に、見かけた車のシルエットを描く","relationship":"観測資料に綴じ穴を開ける同僚で、欄外の落書きをいつも残す","cue":"message","route":"tip","ride":364,"slot":"gear","part":"prNoordIndexCollar","prize":"デウィットの段付きシフトカラー","setup":{"paint":"#3455df","gear":1,"wheels":1,"brake":1,"stripe":1,"prNoordIndexCollar":true},"connector_line":"今日の表は、最後の一台だけ車名が空欄です。エルスは分からなかったんじゃなくて、本人から聞く欄だって。差し支えなければ、エルスにこの連絡先を渡します。","first":"訂正。あなたの車を調べたいわけじゃない。あの曲がりで一度も迷わなかったのが気になっただけ。短いところ、もう一回だけ隣で見せて。","challenge":"一つ目は数えなくていい。終わったら、どこが一番楽だったか一つ教えて。","player_win":"三つ考えてる間に、もうあなたは出口にいた。私の集計はやり直し。次は、試作用のカラーをそっちで使ってみて。","player_lose":"私は初めから通る場所を決めてた。あなたの迷いは悪くない。次は決める時刻だけ先にしよう。","rematch":"別の紙を持ってきた。今度は順位の欄が広い。ほかは前より狭い。","contact":"空欄の観測票について返事する","enter":"青いフィエスタと短い区間へ","aside":["観測票の裏まで使うの？","裏だけ役に立たないって決めた人はいないでしょ。","似た形の車は一緒にならない？","絵はそう。余白に曲がり方を書いて、あとで分ける。"]},{"id":"NL-HAV/NOORD/02","tier":2,"rival":"ミース・ドンゲン","connector":"リースベト・トル","voice":"案内のときは地名をゆっくり言い、自分の希望だけ何気なく早口","personality":"相談には乗るが、近道を勧める前には遠回りの楽しさも伝える","skill":"重さを前後へ移すタイミングを変え、急な角と広い道路を無理なくつなぐ","hobby":"撤去された建物から譲り受けた色タイルの欠片を、地図の方角順に並べる","relationship":"共有階段の管理人。幼い頃にミースへ最初のタイル片を渡した人","cue":"marker","route":"tip","ride":135,"slot":"brake","part":"prNoordFloatingShim","prize":"ドンゲンの浮動ブレーキ座金","setup":{"paint":"#ff861e","gear":1,"brake":2,"wheels":1,"seat":1,"prNoordFloatingShim":true},"connector_line":"お預かりしていた欠片を返す日なんです。ミースから急がなくていいと言われてまして。待ち合わせの道路に着いたら知らせてください。本人に、あなたも一緒だと伝えます。","first":"リースベトがそう言ったなら、来る途中も見てくれたんだね。あそこから先は、最初は広いけど気持ちだけで走ると忙しくなる。よければ私と、同じ帰り道を。","challenge":"速いところで慌てないで。あなたが一番覚えてる角を、終わってから聞きたい。","player_win":"その角を選ぶとは思わなかった。私の欠片の並べ方、変えるかも。あなたのブレーキ用に、一組だけ余分があるよ。","player_lose":"最後まで急がせてしまったね。追いつくことより、自分の区間を一つ決める方が楽な日もあるよ。","rematch":"一枚だけ裏返して並べた。今日は道も逆から覚えられるつもりで来たんだけど、速さはごまかせないね。","contact":"待ち合わせに着いたことを知らせる","enter":"スピードスターと帰り道へ","aside":["違う色なのに同じ場所のもの？","濡れているところと庇の下では、同じ色でも削れ方が違うから。","全部揃ったら終わり？","空いてるところは残すの。思い出せない場所を、似たもので埋めたくない。"]},{"id":"NL-HAV/NOORD/03","tier":3,"rival":"ルド・フェルハーヘン","connector":"サーネ・レーンホフ","voice":"声を張らず、相手に頼む時しか敬語を使わない。必要なら同じ言葉を繰り返す","personality":"手放した資材の使い道は口出ししない。他人のうまくできたところを一つだけ言う","skill":"区画が広くなる場所でも焦って飛ばさず、長い区間のブレーキ・旋回・加速を同じ手順でつなぐ","hobby":"端材で小さな建築模型を作り、模型の端に人が通れる空白だけ残す","relationship":"模型工房の整理を引き継いだ元見習い。教わった寸法を家具の修理に転用している","cue":"direct","route":"direct","ride":132,"slot":null,"part":null,"prize":"余白号・アルファ4C（フルカスタム）","setup":{"paint":"#fffdf5","engine":2,"gear":1,"brake":2,"wheels":1,"intake":2,"wing":1,"seat":2,"steering":2,"cabin":2,"stripe":3,"prTire":"road","prNoordIndexCollar":true,"prNoordFloatingShim":true},"connector_line":"模型の端に余らせる六ミリを、先生は必ず塗らないの。掃除の人が通る場所を決めてないうちは、太い線を引くなと言って。","first":"道は私より、あなたの方が気分よく走るそうだ。二人に言われた。余った時間で、こちらの長い方にも付き合っていただけないか。","challenge":"最後までいい道だと覚えていたい。先でも後ろでも、ゴールには来てくれ。","player_win":"一番目の道で無理に前へ出ず、最後には先に着いた。私はあの車を、こういう走り方をする人に渡してみたかった。","player_lose":"最初の二人が言ったことは分かった。次も来てくれ。出だしを揃えたら、こっちももっと面白くなる。","rematch":"渡した車をどう直したかは聞かない。走れば、聞く前に分かることもある。","contact":"模型工房の引き継ぎを読む","enter":"白い4Cと長い区間を走る","aside":["その模型、空いたところが広くない？","そこを埋める手本は渡さない。広すぎたら作る人が削ればいい。","4Cの鍵にも余分なテープがついてる。","受け取った人用に貼った。字はまだ書いてない。"],"handover":"札の空欄は整備の続きに来る人の名前。あなたの分、書くなら鉛筆をどうぞ。"}]});
 PRatlas.push({"key":"etoile","region":"FR-BEL/ETOILE","city":3,"zone":2,"ward":29,"district":"新凱旋街","town":"ベルリーヴ","counts":[2,4,7],"wins":[1,3,5],"levels":[2,5,9],"boost":1.15,"rows":[{"id":"FR-BEL/ETOILE/01","tier":1,"rival":"ノエ・ラクロワ","connector":"サビーヌ・クーロン","voice":"最初に見えた事実を一つだけ置き、少し黙ってから話す","personality":"初対面でも運転を評価せず、観察の細部だけは譲らない","skill":"海側の長い緩曲線で不必要な修正を入れず速度をつなぐ","hobby":"閉店した店の看板を、最後の一文字まで撮りためる","relationship":"古看板を修復するサビーヌに、塗り直す前の記録写真を渡している","cue":"message","route":"tip","ride":362,"slot":"gear","part":"prEtoileSynchroRing","prize":"ラクロワの面取りシンクロリング","setup":{"paint":"#98aac5","engine":2,"gear":1,"brake":1,"wheels":1,"stripe":1,"prEtoileSynchroRing":true},"keepsake":["塗り直す前の採寸メモ","金物店。看板の右端が八ミリ欠けている。欠けたままなら、通りの向こうからも読める。"],"connector_line":"看板を外したら、裏に店主の字が残っていたの。ノエなら通り全体がどう見えていたか知ってる。今日の海側の枠に、あなたの名前を一つ足してもいい？","first":"交差点を抜けると、右の看板だけもう光らない。覚えておいて。着いたら、あとはそっちの見え方を聞きたい。","challenge":"光らない看板を通り過ぎたら、ゴールまで。そこから先はカメラを置いて走る。","player_win":"先に着いたね。僕は一度だけハンドルを直した。写真なら撮り直せるけど、あれはそのまま残したい。","player_lose":"先着は僕。景色まで僕のものになるわけじゃない。次は、あの文字を見ないで走ってみる。","rematch":"金物店の看板が戻ってきた。前と同じ枠なのに、今日は光の端が違う。確かめに行こう。","contact":"サビーヌに参加の印を返す","enter":"海側の通りで並ぶ","aside":["採寸の八ミリ、そんなに大事？","遠目では誤差。店主には、毎日開けた戸の幅と同じくらい大事だった。","看板が戻った日も撮る？","撮らない。帰り道に見る。写真がなくても覚えたか試したい。"]},{"id":"FR-BEL/ETOILE/02","tier":2,"rival":"イリス・ペルノ","connector":"バス・ケルヴェン","voice":"会話を短い手順に区切り、要らない前置きは勢いよく切る","personality":"先延ばしは嫌いだが、待たせている相手には真っ先に連絡する","skill":"広い車道から内街へ折れる深い交差点で、折り返し後に車体を早く整える","hobby":"昔の巡回バスで使われた切符を穴の位置と図案で分類","relationship":"配車係のバスティアン・ケルヴェン（通称バス）に折り図の書き直しを最初に頼む友人","cue":"marker","route":"tip","ride":354,"slot":"brake","part":"prEtoilePedalCam","prize":"ペルノの段差付きペダルカム","setup":{"paint":"#ff4056","engine":1,"gear":1,"brake":2,"wheels":1,"seat":1,"prEtoilePedalCam":true},"connector_line":"折り図の赤い筋は近道じゃない。曲がった先で巡回車と顔を合わせないように引いた線だよ。口では向きが逆になるから、集合地点で図を指して教える。","first":"折り図は受け取った？　よし。畳んでしまう。次に、内街へ折れる角だけ忘れない。見せたいのは時計じゃなくて、そこからの一息。","challenge":"深い角は一つ。抜けてから置き去りにするから、直線だけのつもりで来ないで。","player_win":"負けた。言い訳を挟む時間で、あの角をもう一つ回れる。これ、試したカム。踏み直さずに曲げるには使える。","player_lose":"こっちが先。角へ入る前の顔は悪くなかったよ。曲がった直後に何をしたか、次だけ変えてみて。","rematch":"折り図の印は消した。居場所は同じ。今度は角を抜けたところで、きっちり差を見よう。","contact":"現地で折り図を合わせる","enter":"内街に入る勝負を始める","aside":["切符、同じ色ばっかりに見える。","穴を見て。これは往復、こっちは早朝便。色の話はそのあと。","折り図を覚えてたら紙はいらない？","乗る人には渡す。覚えてるのは私で、迷うのは別の人だから。"]},{"id":"FR-BEL/ETOILE/03","tier":3,"rival":"ヴィクトル・セヴラン","connector":"カミーユ・リュッセル","voice":"比喩を重ねず、記憶している街の変化だけを低い調子で話す","personality":"勝負は淡々と引き受けるが、使われなくなったものを捨てられない","skill":"高低差と右左が続く旧区画の接続で速さのリズムを崩さない","hobby":"市界の消えかけた標石を紙に拓本として写す","relationship":"街区整備の記録を預かるカミーユに、車に残った旧道の記録を託していた","cue":"direct","route":"direct","ride":355,"part":null,"slot":null,"prize":"凱旋線・クリオV6（フルカスタム）","setup":{"paint":"#303955","engine":2,"gear":1,"brake":2,"wheels":1,"intake":2,"wing":1,"seat":2,"steering":2,"cabin":2,"stripe":3,"prTire":"road","prEtoileSynchroRing":true,"prEtoilePedalCam":true},"connector_line":"保管票には持ち主と走った道だけを書いた。勝ち負けは紙の外に置くと、ヴィクトルと話を決めていたの。","first":"ノエとイリスの結果を読んだ。こちらから頼みたい。新しい道につながる手前で、旧区画を一度だけ通しで走ろう。","challenge":"右と左のあとに高さが変わる。区切って練習した動きではなく、一続きのまま見せてくれ。","player_win":"渡すよ。車を忘れたいわけじゃない。あの裏通りで、私にはもう選ばない線を選んだ人を見つけただけだ。","player_lose":"今日は私が先だった。最初の折れ方じゃない。その次の上りまで同じ音だったか、思い出してみてくれ。","rematch":"標石はまだ残っていた。前と同じ道で、同じ人が同じ音を立てるかは別の話だ。","contact":"セヴランの申込みを読む","enter":"セヴランの申込みに応じる","aside":["顔を知らなくても挑むの？","勝負が終わってから名前と顔を合わせる。それで記録が逆にならない。","その紙、字がほとんど見えない。","読めないところまで持って帰る。台帳には空白のまま綴じてある。"],"handover":"凱旋線のクリオ、保管票は車内へ。運転した日を書き足すなら、新しい紙より裏面がまだ空いてる。"}]});
+PRatlas.push({"key":"zamarket","region":"ZA-HV/MARKET","country":"za","city":0,"zone":1,"ward":1,"district":"商業地区","town":"南アフリカ","routePolicy":"protected","counts":[2,4,7],"wins":[1,3,5],"levels":[2,5,9],"boost":1.15,"rows":[{"id":"ZA-HV/MARKET/01","tier":1,"rival":"ノムサ・マベナ","connector":"レティ・ンコシ","voice":"静かで短い。物を扱うときの段取りで話す","personality":"古い秤の修理を引き受け、空の計りでも毎回ゼロから点検する。趣味は路面の模様を版画に起こすこと","skill":"ひとつの大きな曲がり角をきれいに抜ける2ゲート戦","hobby":"路面模様の版画","relationship":"服の繕い屋。帳面を仲立ちにする","first":"帳面、預かってる。レティの書いた人と走るのは初めてだ。一つ目の角を抜けたら、あとは言葉で確かめなくていい。","connector_line":"返しそびれた帳面、ノムサが持ってるよ。最後の行に私があなたの名前を書いた。貸しを作ったと思わないで。あの子をいつも一人で帰したくなかっただけ。","ride":494,"route":"direct","cue":"direct","slot":"wheels","part":"prMarketCrescentCollar","prize":"マベナの半月カラー","setup":{"paint":"#917650","engine":1,"gear":1,"brake":1,"wheels":1,"stripe":2,"prMarketCrescentCollar":true},"enclosure":"レティが添えた帳面のこと","challenge":"曲がり始めに一度だけ手を入れる。曲がっているあいだは、もう足さない。","contact":"帳面に残った伝言を読む","enter":"ノムサと最初の角へ","player_win":"曲がり終わってから音が揃った。私より早く元の線に戻ったね。","player_lose":"私は一度、あなたは二度。違ったのは速さより、角で手を入れた回数。","rematch":"帳面は返した。次に何を書くかはまだ決めていない。短い方をまた走ろう。","handover":"カラーは帳面の下の茶袋。左右で一組だから、片方だけ置いていかないで。","aside":["帳面には何が書いてある？","直した秤の重さ。読んで面白くないから、返すのを忘れたのかも。","版画には色をつけるの？","角のところだけ。曲がってから見えた色を使う。"]},{"id":"ZA-HV/MARKET/02","tier":2,"rival":"ヤコ・ファンウェイク","connector":"シポ・マセコ","voice":"冗談のあとで具体的な一言を足す","personality":"電装店で配線ずれを見つけるのが得意。休みの日は空き缶の打楽器を組む","skill":"距離が長く、深い角が来るまでリズムを崩さない中距離。2～3ゲート","hobby":"空き缶で作る打楽器","relationship":"店先に鉢を置いているパン職人。普段の挨拶を先に交わす","first":"花が無事なら、俺の当番も無事だ。今夜は踏み始めじゃなくて、その勢いをどこまで残せるか見たい。","connector_line":"やあ。朝の風で鉢があちこち向いたよ。ヤコに会うなら『花は無事』って言って。顔を見て話す前から、仕事の話で力まなくていい。","ride":377,"route":"tip","cue":"local","slot":"intake","part":"prMarketLinedIntake","prize":"ファンウェイクの二層消音ダクト","setup":{"paint":"#dee2cc","engine":1,"gear":2,"brake":1,"wheels":2,"stripe":1,"prMarketLinedIntake":true},"challenge":"少し長く走る。勢いを使い切るのは最後の角を越えてからだ。","contact":"シポに「花は無事」と返す","enter":"ヤコの合図で走り出す","player_win":"端まで音が細くならなかった。拍子の方が先にくたびれたのは、こっち。","player_lose":"俺が先。ただ、最後の角で鳴らした音は好きじゃなかった。あそこだけやり直したい。","rematch":"空き缶を一枚増やしてきた。変わるのは音だけか、今度は確かめよう。","aside":["缶ならどれでも同じ音？","違う。へこんだままのやつは、まっすぐ叩いても機嫌が読めない。","花の当番はもう済んだ？","水をやったらシポに先にやったと言われた。明日は遠くから見る。"]},{"id":"ZA-HV/MARKET/03","tier":3,"rival":"タリ・モコエナ","connector":"アニカ・フィッセル","voice":"一文ごとに間を置く。普段は淡々としている","personality":"市場の録音機を直せるが、傷を消しすぎるのを嫌う。壊れたテープの無音に鉛筆で印をつけて保存する","skill":"つなぎ方の違う複数の角と最長の走行を通して間合いを保つ。3～4ゲート","hobby":"音の途切れを残したテープ修復","relationship":"中古音響店の店員。市場の忘れ物棚の取り次ぎ役","first":"切れたテープをつなぐと、一拍だけ空く。速く走るのは得意な人がいる。私はその一拍を、曲がり角に持ち越さない。","connector_line":"忘れ物のカセット、返却先を書き間違えた。棚じゃなくてあなた宛てだった。タリが曲そのものより、途切れたところを先に聴いてほしいって。","ride":1251,"route":"tip","cue":"message","slot":null,"part":null,"prize":"「継ぎ目」シエラRSコスワース（フルカスタム）","setup":{"paint":"#245a60","engine":2,"gear":1,"brake":2,"wheels":1,"intake":2,"wing":1,"seat":2,"cabin":2,"steering":2,"stripe":1,"prTire":"road","prMarketCrescentCollar":true,"prMarketLinedIntake":true},"challenge":"角が続く。ひとつ目の出来で、もう着いたつもりにならないで。","contact":"アニカに返却先を確認する","enter":"タリと最後まで通して走る","player_win":"次の角に前の角を引きずってなかった。シエラの鍵は、カセットに結んでおいた。","player_lose":"こちらが先。長い区間は、悪かった一か所に気を取られる時間も長い。","rematch":"テープの余白はまだ残っている。同じ道をもう一度、今度の音で埋めよう。","aside":["傷をきれいに消さないの？","消しすぎると、その前から録音されてた声まで薄くなる。","録音したもの、聞かせてくれる？","エンジン音より先に、開店前の床を掃く音が入ってる。それでもよければ。"]}]});
 const prAtlasWorld=a=>!!a&&(world.country?.id||'world')===(a.country||'world');
 const prAtlasGear=(o,a,i)=>a?.country==='ru'?prWinterTyres(o):a?.key==='veld'?prZaTyres(o,i):true;
 const prAtlasCondition=(a,i)=>a?.country==='ru'?'必要装備：冬用タイヤ':a?.key==='veld'&&i===2?'必要装備：オールテレーンタイヤ':'';
-const prAtlasLocal=(w,a)=>!!w&&prAtlasWorld(a)&&w.road.city===a.city&&w.road.zone===(a.zone||0)&&(a.key!=='etoile'||w.road.ward===a.ward)&&!w.road.link&&!w.road.tunnel&&!w.road.prOpen&&!w.road.prTaper;
+const prAtlasLocal=(w,a)=>!!w&&prAtlasWorld(a)&&w.road.city===a.city&&w.road.zone===(a.zone||0)&&(a.ward==null||w.road.ward===a.ward)&&!w.road.link&&!w.road.tunnel&&!w.road.prOpen&&!w.road.prTaper;
 const prAtlasDone=(a,k)=>'district:'+a.region+':'+k;
 const prAtlasKing=(s,a)=>!!a&&s.social[prKazamiWin(a.rows[2])]===1;
 const prAtlasPermit=(s,a)=>!!a?.domestic||prCivicCanTravel(s);
@@ -10676,6 +10677,66 @@ function prEtoileFixedRoutes(pool){
  }
  return [];
 }
+// The protected policy is data-selected; established atlases keep their already assigned stages.
+function prAtlasProtectedStages(atlas,pool){
+ if(!Number.isInteger(atlas.ward)||raceMeets(world).some(r=>r.city===atlas.city))return [];
+ const blocked=new Set(),reserve=h=>{if(Number.isInteger(h)&&h>=0)blocked.add(h&~1)};
+ const land=prHousingCatalog(world);
+ for(const x of [...land.homes,...land.offices])reserve(x.frontage?.h);
+ for(const x of [...world.sites,...(world.excursions||[]),...(world.prPhotoStops||[]),...Object.values(world.prSights||{})]){
+  reserve(x.h);reserve(x.enterH);
+ }
+ for(const x of prTransitFacilityList(world)){reserve(x.h);reserve(x.site?.h);reserve(x.site?.enterH)}
+ // The ordinary public-road mission sampler is not a fixed reservation. Only
+ // stage sources with explicit, inspectable public road itineraries are eligible.
+ for(const stage of prActiveCircuits().filter(x=>x.prPublicStage)){
+  if(stage!==prZaHighbeltLong)return [];
+  const r=prZaHighbeltLongRoute(world);if(!r)return [];
+  for(const h of r.legs)reserve(h)
+ }
+ for(let i=0;i<3;i++)for(const h of prKazamiRoute(i,world.country?.id==='ru',world.country?.id==='za')?.legs||[])reserve(h);
+ for(const x of PRatlas.filter(x=>x!==atlas&&x.routePolicy!=='protected'&&prAtlasWorld(x)))
+  for(const r of prLibPlans(false,x)?.fixed||[])for(const h of r?.legs||[])reserve(h);
+ // A legacy district without the named policy does not add new reservations.
+ // Protected rosters must use distinct wards, so they never recurse into one another.
+ if(PRatlas.some(x=>x!==atlas&&x.routePolicy==='protected'&&prAtlasWorld(x)&&x.ward===atlas.ward))return [];
+ for(const e of world.roads)
+  if(e.prBaseLanes||prTrialRoads.has(e)||world.prRailCrossing?.has(e.id))reserve(e.id);
+ const entries=new Map();
+ function reachable(h){
+  if(!entries.has(h)){
+   const w=world.ways[h],v=world.nodes[w.from];
+   entries.set(h,v.arms.map(out=>out^1).some(i=>{
+    const p=world.ways[i],e=p.road;
+    return i!==(h^1)&&!blocked.has(e.id)&&!e.link&&!e.prOpen&&!e.tollS&&!e.tunnel&&p.len>v.r+75&&
+     p.choices.some(q=>q.h===h&&branch(driver(i),q.t)?.h===h)
+   }));
+  }
+  return entries.get(h)
+ }
+ const candidates=[];
+ for(const r of pool){
+  if(!reachable(r.h)||r.legs.some(h=>{
+   const e=world.ways[h].road;
+   return e.ward!==atlas.ward||blocked.has(e.id)||e.site||e.tollS||e.bridge||e.prRoadSurface;
+  }))continue;
+  if(r.legs.slice(1).some((h,i)=>{
+   const prev=r.legs[i],q=world.ways[prev].choices.find(q=>q.h===h);
+   return !q||q.radius<12||branch(driver(prev),q.t)?.h!==h;
+  }))continue;
+  candidates.push({r,roads:new Set(r.legs.map(h=>h&~1))})
+ }
+ const gap=(a,b)=>[...a.roads].every(h=>!b.roads.has(h));
+ const score=(r,i)=>i===0?Math.abs(r.metres-600)+Math.abs(r.turns-135)*.65:
+  i===1?Math.abs(r.metres-850)-r.turns:-r.metres;
+ const ranked=[0,1,2].map(i=>candidates.slice().sort((a,b)=>score(a.r,i)-score(b.r,i)||a.r.h-b.r.h));
+ for(const a of ranked[0])for(const b of ranked[1]){
+  if(b.r.metres<=a.r.metres||!gap(a,b))continue;
+  const c=ranked[2].find(c=>c.r.metres>b.r.metres&&gap(a,c)&&gap(b,c));
+  if(c)return [a.r,b.r,c.r]
+ }
+ return []
+}
 function prLibPlans(show=false,atlas=null){
  if(atlas?!prAtlasWorld(atlas):!!world.country)return null;
  const local=atlas?w=>prAtlasLocal(w,atlas):show?prShowRoad:prLibRoad,memo=atlas?prAtlasCaches.get(atlas.key):show?prShowCache:prLibCache;
@@ -10708,7 +10769,8 @@ function prLibPlans(show=false,atlas=null){
  });
  const fixedPool=atlas?.key==='havennoord'?pool.filter(fixedAllowed):pool;
  const etoile=atlas?.key==='etoile';
- const fixed=etoile?prEtoileFixedRoutes(fixedPool):[], physical=x=>x.legs.map(h=>h>>1).sort((a,b)=>a-b).join(':');
+ const useProtected=atlas?.routePolicy==='protected';
+ const fixed=etoile?prEtoileFixedRoutes(fixedPool):useProtected?prAtlasProtectedStages(atlas,fixedPool):[], physical=x=>x.legs.map(h=>h>>1).sort((a,b)=>a-b).join(':');
  if((atlas?.key==='veld'||atlas?.key==='snowsettlement'||['havennoord','fremontfixed','aobatown','yunagi','azur','gauten','quay','dune','ladoga','aobapier','midtown','eastshore','soho','markt','rusold','aobaneon','belold','zalog','wheat','redcanyon'].includes(atlas?.key))&&new Set(fixedPool.map(physical)).size<3){
   const king=fixedPool.slice().sort((x,y)=>y.legs.length-x.legs.length||y.metres-x.metres||x.h-y.h)[0];
   if(king){
@@ -10718,7 +10780,7 @@ function prLibPlans(show=false,atlas=null){
   }
  }
  const longFinal=['havennoord','fremontfixed','aobatown','snowsettlement','quay','dune','ladoga','aobapier','midtown','eastshore','soho','markt','rusold','aobaneon','belold','zalog','wheat','redcanyon'].includes(atlas?.key);
- const indices=etoile?[]:longFinal&&fixed.length===0?[2,0,1]:[0,1,2].slice(fixed.length);
+ const indices=etoile||useProtected?[]:longFinal&&fixed.length===0?[2,0,1]:[0,1,2].slice(fixed.length);
  for(const i of indices){
   const overlap=x=>Math.max(0,...fixed.filter(Boolean).map(f=>x.legs.filter(h=>f.legs.some(y=>(y>>1)===(h>>1))).length));
   const showScore=x=>{
@@ -31006,11 +31068,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.49';
+  document.title='ポケットラリー WORLD 2.11.50';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.49',button=el('worldUpdate');
+   const here='2.11.50',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -1,5 +1,5 @@
-foAcnrKij1cvMNJ265Tjku8Oftj015fk3VrYiDgcmrKHKYl2Hv9ZuVeu2NYSB6io2JOPI9/w+GREE7G9jFArMKEaCPVWxdklhf1oGQbFSi9gZV4VeAn1sG7Hk65jx9rvSCZrI3YRIj1w7WXjNmXv89NxuqopBPYBDcpnwRT3Kl7b6BKDuhveALagdR6A010jMB2P1gpeDGNTH7GkcJymx+VkZOTmfRYZ0/C+HVZvUJwjwpdP/5IYOZ74z8TJrWmlfVlAUIN2HuMmO2ADjYFow3tPx1f1piiKNzX8+tD5+TWUvg2AL5FLYEJN1kbEEr4uuC3E8YK6wsEGjCsE3fbffQo/D6mo+mgIIhwNk1eGELqgTHZ5vcHmkTJDAUf40mnzLE0OrWrdBYrHUr6jS6J6UTSELY5zjZolczHvO0pCNtSZW/ia7qJcGODFO27im19kEPvehyJt0ScdeeLH0Zp/d//6i+wyS7G5CRr67DvKmfZ93Xy3CF6SRyTdjyMcRV2f
-WORLD2 2.11.60
+qbLAP4mDKJUl9MLs+LzMw9W/jh2XomFX67WnYDEZv3FLrXODc2zWNKP3BnaSvpvsm3UoDp5+zcRuNDZnAaRLUqcrs9Zd7oTCNzjEYjLJAp/px7xObBQVKw6l20SIjvxSEBtN+sm6aRE1e9JQKnh+c3L/aoI4Q4fFaJLGHroIXYEfJ50Hi56WR2WnuulXhQQZ2a/yJDHnaEaw0XHVzF2unw9AvIEWx6+nHqCn/eeHkf1WRHvIalqfgLCHO1gagm239cc3/TwdFFXQ96e2nbHFzSiC+UfkXSOuPjQ6CTxRaWJNSSIPQv4BA6r9Hxr1x1NUM91PPRDlF3ZRZPhBbvluNaoH73jd2MiM+gnEV/Jfe6MAoXhLRf3ZS+yaE4o+DiFNbiQXZEUOh/hep9PaeugZecsnsxCgjtbzj13BpPUSyabs0plclYmFMkTNjZDP7SxWzIt6lafCVZG+l7qo4MMatKCWMhcyiLY2onx0dAWu5bTRzSyYYArcOYvPQR2fK7A7
+WORLD2 2.11.61
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11500,7 +11500,8 @@ function prRaceCategories(r){
  return r.rank==='D'&&!r.street&&!r.course?[...new Set([...r.cats,2])]:r.cats;
 }
 function prRaceVehicle(r,o){
- return !!o&&(r.bike?(isBike(o)&&(!r.trail||o.body==='motoTrail')):!isBike(o)&&prRaceCategories(r).includes(raceCat(o)));
+ return !!o&&(r.bike?(isBike(o)&&(!r.trail||o.body==='motoTrail')):!isBike(o)&&(prRaceCategories(r).includes(raceCat(o))||
+  (r.id===0&&r.city===0&&r.rank==='D'&&!r.street&&!r.course&&o.prid==null&&o.garageId==='fleet:5:0')));
 }
 function raceEligible(r,o,s={}){
  return !!r&&prRaceGate(r,s)&&prRaceVehicle(r,o)
@@ -31333,9 +31334,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.60';
+  document.title='ポケットラリー WORLD 2.11.61';
   */
-  const here='2.11.60',button=el('worldUpdate');
+  const here='2.11.61',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

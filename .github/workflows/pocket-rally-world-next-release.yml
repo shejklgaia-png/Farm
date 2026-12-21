@@ -2,7 +2,7 @@ name: Pocket Rally WORLD Next release
 on:
   push:
     branches: [pocket-rally-world-next-signer]
-    paths: [rally-world-next/release-2.11.45.trigger]
+    paths: [rally-world-next/release-2.11.46.trigger]
   workflow_dispatch:
     inputs:
       source_sha:
@@ -14,13 +14,13 @@ concurrency:
   group: pocket-rally-world-next-initial-release
   cancel-in-progress: false
 env:
-  PREVIOUS: 5de4a9de9c3f0e513fc46088c7f32995f20ccec8
-  PREVIOUS_FEED: d82fff2fd32441d7f869e1844fe6f22ee89202808273a746606d8551de44e341
+  PREVIOUS: 2182fb38772aced389f529455665d3df9b9ee713
+  PREVIOUS_FEED: 8173e55fa2b88696367e6083e172cb3b2b24c86b6944285def9886a9cdc19917
   PUBLIC_KEY: f4150b39d27b353ba45d15bff190d019d1a308c318e9efffa644ec27eda2962f
-  GAME: 52ec1f54fb94a786b5d6fa2b937aada05e4a969154d8e83dee11a0120a3236ad
+  GAME: f65c239ce2b2b36a50eabf26fb3a30cf816a2cb2d97694053d6a7888a2ad54c1
 jobs:
   sign:
-    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == '86bc090348493b70db717de853c2fbc5b97280b1' && github.event.after == github.sha))
+    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == '6a20b550a0b01ac07ec5f2585a6202f42f9efccf' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pocket-rally-world-next-signing
@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' 'WORLD2 2.11.45' 'b1d79a3642dafbe1c05a5272b771fda983189b97' '52ec1f54fb94a786b5d6fa2b937aada05e4a969154d8e83dee11a0120a3236ad' | cmp - "$GITHUB_WORKSPACE/rally-world-next/release-2.11.45.trigger"
+          printf '%s\n' 'WORLD2 2.11.46' 'b18e9265f32d0fded912910c9b4f36abf997e332' 'f65c239ce2b2b36a50eabf26fb3a30cf816a2cb2d97694053d6a7888a2ad54c1' | cmp - "$GITHUB_WORKSPACE/rally-world-next/release-2.11.46.trigger"
           prev="$RUNNER_TEMP/previous"
           mkdir "$prev"
           cd "$prev"
@@ -43,7 +43,7 @@ jobs:
           done
           printf '%s\n' "$PREVIOUS_FEED  world-update.txt" "$PUBLIC_KEY  world-next-public.txt" | sha256sum -c -
           cd "$GITHUB_WORKSPACE/rally-world-next"
-          cp candidate-2.11.45.html "$RUNNER_TEMP/candidate.html"
+          cp candidate-2.11.46.html "$RUNNER_TEMP/candidate.html"
           printf '%s\n' "$GAME  $RUNNER_TEMP/candidate.html" | sha256sum -c -
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" --disable-pip-version-check install 'cryptography==44.0.3'
@@ -56,13 +56,13 @@ jobs:
           umask 077
           cd "$GITHUB_WORKSPACE/rally-world-next"
           mkdir "$RUNNER_TEMP/verified"
-          "$RUNNER_TEMP/venv/bin/python" sign-data-2.11.45.py sign "$RUNNER_TEMP/previous/world-update.txt" "$RUNNER_TEMP/previous/world-next-public.txt" "$RUNNER_TEMP/candidate.html" "$RUNNER_TEMP/verified/world-update.txt"
-          install -m 644 release-2.11.45.md "$RUNNER_TEMP/verified/release-notes.md"
+          "$RUNNER_TEMP/venv/bin/python" sign-data-2.11.46.py sign "$RUNNER_TEMP/previous/world-update.txt" "$RUNNER_TEMP/previous/world-next-public.txt" "$RUNNER_TEMP/candidate.html" "$RUNNER_TEMP/verified/world-update.txt"
+          install -m 644 release-2.11.46.md "$RUNNER_TEMP/verified/release-notes.md"
           cd "$RUNNER_TEMP/verified"
           sha256sum world-update.txt release-notes.md > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pocket-rally-world-next-data-21145
+          name: pocket-rally-world-next-data-21146
           path: ${{ runner.temp }}/verified/
           if-no-files-found: error
           retention-days: 14

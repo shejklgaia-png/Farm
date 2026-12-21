@@ -1,0 +1,24 @@
+--- a/games/pocket-rally-world/index.html
++++ b/games/pocket-rally-world/index.html
+@@ -11498,7 +11498,8 @@
+  return r.rank==='D'&&!r.street&&!r.course?[...new Set([...r.cats,2])]:r.cats;
+ }
+ function prRaceVehicle(r,o){
+- return !!o&&(r.bike?(isBike(o)&&(!r.trail||o.body==='motoTrail')):!isBike(o)&&prRaceCategories(r).includes(raceCat(o)));
++ return !!o&&(r.bike?(isBike(o)&&(!r.trail||o.body==='motoTrail')):!isBike(o)&&(prRaceCategories(r).includes(raceCat(o))||
++  (r.id===0&&r.city===0&&r.rank==='D'&&!r.street&&!r.course&&o.prid==null&&o.garageId==='fleet:5:0')));
+ }
+ function raceEligible(r,o,s={}){
+  return !!r&&prRaceGate(r,s)&&prRaceVehicle(r,o)
+@@ -31331,9 +31332,9 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.11.60';
++  document.title='ポケットラリー WORLD 2.11.61';
+   */
+-  const here='2.11.60',button=el('worldUpdate');
++  const here='2.11.61',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{

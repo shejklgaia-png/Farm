@@ -12,7 +12,7 @@ def validate(raw,ver):
  assert len(sig)==512 and len(raw)<=8388608 and msg.startswith(b'WORLD2 '+ver+b'\n')
  pub.verify(b.b64decode(sig,validate=True),msg,padding.PKCS1v15(),hashes.SHA256())
  return msg.split(b'\n',1)[1]
-baseline=validate(old,b'2.11.46')
+baseline=validate(old,b'2.11.47')
 assert hashlib.sha256(baseline).hexdigest()=='f65c239ce2b2b36a50eabf26fb3a30cf816a2cb2d97694053d6a7888a2ad54c1'
 html=Path(candidate).read_bytes()
 assert hashlib.sha256(html).hexdigest()=='6b31792213fbdd9507b84443be5673ae60048b6d3b958285a17bab5db55aa11a'

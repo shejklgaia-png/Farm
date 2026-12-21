@@ -1,5 +1,5 @@
-W6dtBDVwAyhCz6ysmix3f1BNaWG0CS0PaVBGi7lMknQbSdRWMeWQ+zLhFnDfZMgNJ9bvhP3qnAPPSAVn3/g9zdN8uZJPpTUcXFrumreBTWAL9WKVNPmhOaM04V4VSmJ9k9VwJAc0Y2end97AQST53dUjbu+NxOXy57pNtLAH+zg0NajQAiZO1SmF3vGmhbLlvFp716LPLCWb+R4TBXeCojJ0e36l8P9qwU44yojiHGuJg4qSDrvv1OQRRQMzcHaRbdANdWErvSttPf4t62g25IndTzuX/AdJpxBhE4P/jpa4o6gua8+q4sUFdCz+psv5YLdmSaLH4Yo2Q0IGGM32u39z/wWhYDBwQnIBff9aMt60Q6TTThDWM7+nsZPY3tbBgf+NIgwYavok3W+3iDTDLOfyzATGeCU5S4Jx660vGrFOqy7oEIoBSihlVybm/eHJOg+cd8zpuxK6S+TeFMZ572gRXiCNMTV6/eWWP34bfRohK1l+W2JBY0xeVaxTKR4l
-WORLD2 2.11.46
+fGPuf5Vb9YiKDgDoim9Jv4Y2mcF/nOXfMb/QYd2aFs2Y2NKio5WKmC7/UmXiho0JM7l0AYUK85zW66e4ZcOH5d+1ECVNuyaezLONJhXSWEAgQmLIB3ed8vWVtdGz02PsP9wYyd7ntwC9TPddBDg5EjjM32X/EuhSx7VkNNrHU+mvcnDa6PZ/pve60bvCELjRn20y3OzVehI9VYGCyUBifDM9wd5Pk86wy55zQR5bcRrUrSSPasU4FX2RMtn6nahwY30JO6A0pS1x+o8voPu8kIm/CwGNHB4vACXfchf9eYVV3F08C6iWU3emoRw4qYY1W0o8fPuL0BjPIHpdYRpfESFR2vUTQiTHW3N1wSWQLjBkCgZGJmhLG4KCYBBGwY2Y14txh0s3qpbuSFokWQnJ7E/WJMrkLJ8j+SNtl5KubUQbmKOIFjwVVrsXs5sG5Bs+kGaoi/wg9WUQ163LLYVL56IPRBqXLMFeQKQ0U5qJYcZj1r/uoci5CDMCYX5DJgVG
+WORLD2 2.11.47
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -24866,7 +24866,10 @@ function civicHomeBook(s){
 }
 function civicPhone(){
  const s=save.prCivic,main=s.homes.find(h=>h.id===s.primary);
- const intro=phCard('パスポート',s.legacy?'従来の海外移動は利用できます。':s.passport?(s.first?'初めての海外ドライブ達成！':(world.country?'旅券発行済み。地図の「国・都市間の移動」から行き先を選べます。':'旅券発行済み。青葉からは空港または港を利用できます。')):main?'主住所は登録済みです。市役所で住所を確認し、申請料 '+CIVIC_FEE+' C を支払うと海外への旅券が発行されます。':'まずは海外に出られる旅券を目指します。市役所は登録住所で申請者を確認するため、仕事やレースで資金を貯め、青葉で最初の自宅を買いましょう。住宅 '+CIVIC_HOME.toLocaleString('ja-JP')+' C ＋ 申請料 '+CIVIC_FEE+' C ＝ '+(CIVIC_HOME+CIVIC_FEE).toLocaleString('ja-JP')+' C が目安です。配達なら約8件、公式レースで優勝なら約6回分です。',phBtn('app.jobs','仕事を探す')+phBtn('app.events','レースを探す'));
+ const target=CIVIC_HOME+CIVIC_FEE,left=Math.max(0,target-save.cash);
+ const budget='青葉で自宅を買い、主住所を登録してから市役所で旅券を申請します。<br>費用の目安：住宅 '+credit(CIVIC_HOME)+' ＋ 申請料 '+credit(CIVIC_FEE)+' ＝ '+credit(target)+'。'+(left?' あと '+credit(left)+'です。':' 目安の資金は貯まっています。');
+ const earn=!s.homes.length&&!save.social.prFreightFirstPaid?'<br>資金が足りなければ「しごと便」→「地区内配送」へ。無料の貸与車を返庫して精算すると、初回のみ '+credit(prFreightPay)+' を受け取れます。':left?'<br>足りない分は「しごと便」の通常の仕事で貯めましょう。':'';
+ const intro=phCard('パスポート',s.legacy?'従来の海外移動は利用できます。':s.passport?(s.first?'初めての海外ドライブ達成！':(world.country?'旅券発行済み。地図の「国・都市間の移動」から行き先を選べます。':'旅券発行済み。青葉からは空港または港を利用できます。')):main?'主住所は登録済みです。市役所で住所を確認し、申請料 '+CIVIC_FEE+' C を支払うと海外への旅券が発行されます。':budget+earn,phBtn('app.jobs','仕事を探す')+phBtn('app.events','レースを探す'));
  const location=civicLocation(),local=civicFacilities().filter(x=>civicVisitable(x,location));
  const homes=local.filter(x=>x.kind==='home'),offices=local.filter(x=>x.kind==='office');
  const area=x=>x.city+':'+x.zone;
@@ -30988,11 +30991,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.46';
+  document.title='ポケットラリー WORLD 2.11.47';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.46',button=el('worldUpdate');
+   const here='2.11.47',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

@@ -1,5 +1,5 @@
-cmBYETlcHcbhpwn7Mi6NTVFw+oEUfnwbxQB3Z37+dzbb+V4+fK2qJKauVQjOVhD+Rt80IY0SQ7zBsG1pKAKdpZHMv3XZug3w8mWrdxQYk9bGsSunmU/TEmNIE5wcwtX76lJqswkyZzujVrm+a4GeOyDs/rQFOv+H9y7mMgWA8nYym1TwOPGCRKxZpraosurSvHpuVA/Mt05ZQoH12PmNemq0b3XzxjHya2U+T8VH3LBiJPC6tn6OuGHmHFSig6mRZEsUEMLRTBOg6xJI4xQw2bJpR8FmgzlJQqdl4V1bzV/P5MFL+QmRDSjf/tF8/ZQhnZHOcW79Xd2EGyuCrse/3kfcdE2kYaHOAU7WWmdcvZWnp+aAkK/JvKx4a2IpbILoZ5AWHZl6v1j3vks6oj5jP0zSxm9bks4o3z6fD86jVri8wy5VkJtKq9tlqiU+RcmY/lMb9lr2O60STsFWPJ4+tLvSWfSSREKL39Vc4n1CDKy4FarN5K5FLqSPollRRITJ
-WORLD2 2.11.41
+SwIBoflcMfeoNY6EVXosX3vaPf9rbD2TQqQz1Ypql/Gnu+kSkI91ehVxRzRaxwynqU8NXEWQemg82W8oqbyXLKgC4+Sc2r6xsXxw/FjRZt7KiCRUotPn1GFBdtC24GysNLlZcwuLkcFsf+gxvjgs2PkcwAvAn16C5+Ffd5kEWYkmiWrW94A2QifjT8X6wjc1bkpQSyiexmUQy2V1i7Nk875NVxefFHihJCSPt/gIKz2h8h+v2Ksd6yqQpY0lLz19PBEkoXUfYHcfyhe4g2aDo/puGAb+jiGoidKqLULxkhnrVZtgEmhtmC36KtM8dlgE4k4YGLOzk9SJKJqYL3zChQQzSTDZHyfePF5rmJazsD0sfa9wWLeGQ4ET8piauADYPwQH5ZPg3EcQ82XmNDURjIZRWvwO2z3UkO2PitgqDy7Hz3g6VVHs6f/SIW8kV8/ZOTtw+8pzObLFFYE2ff6Fi8Tcj5Wh6zA+8IOY13N3PlurniCDS7pxQise0BgARHkD
+WORLD2 2.11.42
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -821,6 +821,11 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 #drive:has(#buttons:not(.dragMode)) #enterSite{bottom:36%}
 @media(orientation:portrait){#enterSite{left:5%;transform:none;width:38vw}#drive:has(.leftHand) #enterSite{left:auto;right:5%}#drive:has(#buttons:not(.dragMode)) #enterSite{bottom:29%}}
 
+/* Border guidance is separate from the intentionally hidden generic HUD. */
+#drive #prBorderCue{position:absolute;inset-inline-start:0;top:calc(var(--unit) + 54px);z-index:3;display:grid;grid-template-columns:max-content auto;column-gap:7px;row-gap:2px;max-width:min(58vw,244px);padding:5px 7px;font-size:clamp(11px,2.5vmin,14px);line-height:1.25;color:#f5faff;background:#142130f5;border:1px solid #a6bbcb;border-inline-start:3px solid #79d2c5;border-radius:5px;pointer-events:none}
+#drive.prButtonDrive #prBorderCue{top:calc(var(--unit) + var(--mapSize) + 16px)}
+#prBorderCue>small{grid-column:1/-1;font-size:1em}
+#prBorderCue[data-state="blocked"]{border-inline-start-color:#f5bf72}
 /* Keep the low corners for the map and thumb controls, not the race view. */
 #drive{--mapSize:clamp(92px,25vh,186px)}
 #drive #gps,#drive.manualHUD #gps{position:absolute;left:0;right:auto;top:auto;bottom:5px;width:var(--mapSize);height:var(--mapSize);border-radius:19%;z-index:2}
@@ -1933,6 +1938,7 @@ body:has(#overlay:not([hidden])) #prDebugHud,body:has(#prCamera) #prDebugHud,bod
    <div id="nav"><span id="arrow"></span><div><div id="goal"></div><div id="next"></div><div id="bend"></div></div></div>
    <div id="score"></div><div id="grade"></div>
   </div>
+  <div id="prBorderCue" role="note" hidden><b id="prBorderTitle"></b><span id="prBorderRange"></span><small id="prBorderRule"></small></div>
   <div id="hudRight">
    <button class="tool" id="region" data-act="map.zone"></button>
    <button id="serviceHud" data-act="map"></button>
@@ -30345,7 +30351,7 @@ function prSteerCardPosition(v,t){
  const box=el('prTouchCard'),w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;
  const left=8,right=Math.max(left,W-w-8),top=clamp(H*.15,43,103),mid=clamp(t.y-h-51,top,Math.max(top,H*.64-h));
  const spots=[[left,mid],[right,mid],[left,top],[right,top],[left,Math.min(H-h-8,mid+94)],[right,Math.min(H-h-8,mid+94)]];
- const hud=['header','#buttons button','#gps','#prDrivePhone','#enterSite','#raceHUD','#serviceHud','#prFreightDueHud'].flatMap(sel=>[...document.querySelectorAll(sel)].filter(n=>n.offsetWidth&&!n.hidden).map(n=>n.getBoundingClientRect()));
+ const hud=['header','#buttons button','#gps','#prDrivePhone','#enterSite','#raceHUD','#serviceHud','#prFreightDueHud','#prBorderCue'].flatMap(sel=>[...document.querySelectorAll(sel)].filter(n=>n.offsetWidth&&!n.hidden).map(n=>n.getBoundingClientRect()));
  const conflict=(x,y,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top));
  const score=([x,y])=>{const keep={left:t.x-53,right:t.x+53,top:t.y-51,bottom:t.y+65};return conflict(x,y,keep)*6+hud.reduce((sum,r)=>sum+conflict(x,y,r),0)*2+Math.abs(y-top)*.18+(x===left?t.x<W*.5:t.x>W*.5)*12};
  spots.sort((a,b)=>score(a)-score(b));box.style.left=spots[0][0]+'px';box.style.top=spots[0][1]+'px';
@@ -30562,8 +30568,42 @@ function prRoadBrakeLabel(game){
   button.title=reverse?'押している間だけ後退':'ブレーキ';
  }
 }
+// Display-only. Passport eligibility and the actual road gate stay in the route/drive code.
+function prBorderHudCue(game){
+ if(!game||panel||game.mode!=='free'||game.meeting||game.duel||game.rolling||game.prFreight||game.prTask||game.prBusLease||game.launch||game.done||game.p.lot)return null;
+ const p=game.p,gate=prTransitBorder(world),w=direction(p);
+ if(!gate||!w)return null;
+ const wallet=game.prWallet||save,pass=prCivicCanTravel(wallet);
+ const show=(range,rule,blocked=false)=>({range,rule,blocked});
+ const denied='海外へはパスポートが必要';
+ if((p.h&~1)===gate.h&&!p.arc&&!p.cross){
+  const delta=(p.h===gate.h?1:-1)*(gate.s-roadAt(p));
+  if(delta<0||delta>145)return null;
+  const range=Math.ceil(delta)+' m';
+  return pass?show(range,wallet.prCivic.passport?'旅券あり・停車不要':'通行可・停車不要'):show(range,denied,true)
+ }
+ if(pass)return null;
+ const bw=world.ways[gate.h],a=world.nodes[bw.from],b=world.nodes[bw.to];
+ // Keep the existing denial legible even after the controller takes a legal exit.
+ if(game.prCivicHint>game.time){
+  const local=pose(p);
+  if(Math.min(distance(local,a),distance(local,b))<=100)return show('',denied,true)
+ }
+ if(p.arc||p.cross||!w.choices.some(q=>(q.h&~1)===gate.h)||p.left-tangent(p)>84)return null;
+ const turn=selectedExit(game)||branch(p,defaultTurn(p));
+ return (turn?.h&~1)===gate.h?show('',denied,true):null
+}
+function prBorderHud(game){
+ const cue=prBorderHudCue(game),elCue=el('prBorderCue');
+ visible('prBorderCue',!!cue);
+ if(!cue)return;
+ if(elCue.dataset.state!==(cue.blocked?'blocked':'allowed'))elCue.dataset.state=cue.blocked?'blocked':'allowed';
+ set('prBorderTitle','国境ゲート');
+ set('prBorderRange',cue.range);
+ set('prBorderRule',cue.rule);
+}
 function hud(force){
- prRoadBrakeLabel(g);
+ prRoadBrakeLabel(g);prBorderHud(g);
  visible('prPlacementOpen',!!g&&!panel&&!g.done&&!g.launch&&!(g.intro>0)&&!g.prFreight?.faintActive);
  prSightCameraHud();
  launchUI();showEntry();updateDragMeter();
@@ -30763,11 +30803,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.41';
+  document.title='ポケットラリー WORLD 2.11.42';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.41',button=el('worldUpdate');
+   const here='2.11.42',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

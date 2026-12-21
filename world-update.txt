@@ -1,5 +1,5 @@
-ZU9+Ca/qIofmLIdDGsaCmUVn8yQNyO+yK+h5N9zFfVUeSxOqc22ueDwhuB23AoU74wFPdYfmtd9gpu1oJiHJeAX+PajowmvbV6R7bM9jiPvKiVxeHqSPJ+pupsB7vD4mdZuvDOArIPLEqpAJkxAf0TfHvpaAj5Xp0uJZ4aCUjSBDB7tE9olWKsJgq2TCB5BT0+mSerN0Niao0AtOqmi9wQTHyACKY6x5nN/8+OMP4ImUXy415Rxfra8flM2MrTVnzqKcB1NIHDigBZ5pxEnOk45g28M9WMGlgOdNT7QdAzcsDaMvFFH3dymckwfOnQmDE9SfJMZPkifU46/LJX6aEx/Q/0DDJi1E9dfBi/FZ0uvnDiKR2XoLfUB/63+9nkdSMi5+UD2LXLclvIkoadZcif5n4e4ZcAOd166nhO3J//Ibo3gQfEn053XvRnFyZbHjhWZHULOMIxmPc7NQUnFBbTrFqumMnTKer1jM9B6bZTNFAz4iF6FjKWoIQDjc6yqa
-WORLD2 2.11.39
+CWMF5bDURGe2UCOj94o3/bwly1Li/PSEovNVk0TV2IsTWmoeKJlVXOPjfmh73ICcsdjeHmjbdHKhxQY/0jBSk7AP98wo4sk6rL0erTQzp/c65F9reByCnllA31fW3RI9YlhgXBIZqOieDKpx9XeMjcdXsP/ANpxbzznV1GAFl+dqd0+4XhK5D8FxIkvAo5cx909Kka5qaFxE41YGwkbKD0HGtbJx14jG7OkcMOaOpf6m34S9sJel7cQJIslH0lOjiU8qubx9BQb/Oq22aZAtsiC9p9c8OOv8VUVbk7IShJCmEjNnEwL/sd7GX+3Svhf9R2OmggFD7yOh6VAm921Q00siZQRh8QLrAe+o7GukWxXX8duaPMWRjBwZ/ewuDoUFsmq1r1aeCyDanLA8PKYLAq8MJCO8SSr7NsRdls9f8wrtD2Epmn8x8Bj3iAWFHo2kWIqDBrlboeMYWlZAuPX9RDx9B7/gxF+sMvG2pwEs07X9w3B86U7fYeIJMz09ys+O
+WORLD2 2.11.40
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -6817,7 +6817,7 @@ function prRoadClassWorld(m){
   selected.push(e)
  }
  if(prLondonLanesActive&&m===world&&!m.country)prLondonLaneProfiles(m,block,selected);
- if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);}
+ if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);}
  prLaneClassWorlds.set(m,Object.freeze(selected))
 }
 // A quiet Flower Boulevard side street joins a wider avenue at an existing
@@ -6863,7 +6863,7 @@ function prBelleRiveLanePair(m,blocked,selected){
 }
 // Narrow just the asphalt along the old gabled canal street. Its existing
 // waterfront, sidewalk and scenery keep their surveyed frontage width.
-const prRoadFrontageHalf=e=>e.prBaseLanes?.dutchClass?e.prBaseLanes.oldHalf:e.width;
+const prRoadFrontageHalf=e=>(e.prBaseLanes?.dutchClass||e.prBaseLanes?.theatreClass)?e.prBaseLanes.oldHalf:e.width;
 function prDutchLanePair(m,blocked,selected){
  const keep=new Set(blocked);
  for(const a of PRatlas.filter(a=>a.city===4&&prAtlasWorld(a)))
@@ -6899,6 +6899,43 @@ function prDutchLanePair(m,blocked,selected){
   const span=count===1?3.72+k*.05:(oldHalf-1.12)/3;
   const half=count===1?span+.94+k*.035:oldHalf;
   e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,dutchClass:true});
+  e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+  selected.push(e)
+ }
+}
+// The Theatre District gets one linked local street and avenue pair only.
+function prTheatreLanePair(m,blocked,selected){
+ const theatre=e=>e.city===1&&e.ward===10;
+ const roads=m.roads.filter(e=>theatre(e)&&!e.prBaseLanes&&!blocked.has(e.id)&&!e.kind&&e.sight<1&&
+  !e.site&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.tollS&&!e.prRoadSurface&&!e.prRoadProfile&&
+  !m.prRailCrossing?.has(e.id)&&e.high<.128&&e.run>=140&&
+  [e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1))));
+ if(roads.length<2)return;
+ // Protect both traditional sets as well as the new named districts.
+ const keep=new Set(),protect=h=>{if(Number.isInteger(h)&&h>=0)keep.add(h&~1)};
+ for(const plans of [prLibPlans(false),prLibPlans(true),...PRatlas.filter(a=>a.city===1&&prAtlasWorld(a)).map(a=>prLibPlans(false,a))])
+  for(const r of plans?.fixed||[])for(const h of r?.legs||[])protect(h);
+ const radius=e=>{
+  let minRadius=Infinity;
+  for(let i=1;i<e.points.length;i++){
+   const a=e.points[i-1],b=e.points[i];if(a.s<e.lo||b.s>e.hi)continue;
+   const turn=Math.abs(wrap(b.a-a.a));if(turn>.0001)minRadius=Math.min(minRadius,(b.s-a.s)/turn)
+  }
+  return minRadius
+ };
+ const valid=roads.filter(e=>!keep.has(e.id)&&radius(e)>=35),wide=new Set(valid.filter(e=>e.width>=11.35&&e.run>=175)),pairs=[];
+ for(const a of valid)for(const h of [a.id,a.id^1])for(const choice of m.ways[h].choices){
+  const b=m.ways[choice.h].road;
+  if(!wide.has(b)||b.run<a.run+12||!choice.t||choice.radius<18||choice.angle<45||choice.angle>118)continue;
+  const back=m.ways[choice.h^1].choices.find(q=>q.h===(h^1));
+  if(!back?.t||back.radius<18)continue;
+  pairs.push({a,b,radius:Math.min(choice.radius,back.radius)})
+ }
+ const pair=pairs.sort((a,b)=>b.radius-a.radius||prDistrictRoadKey(m.seed,a.a)-prDistrictRoadKey(m.seed,b.a)||a.b.id-b.b.id)[0];
+ if(!pair)return;
+ for(const [e,count] of [[pair.a,1],[pair.b,3]]){
+  const oldHalf=e.width,span=count===1?3.74:(oldHalf-1.12)/3,half=count===1?4.71:oldHalf;
+  e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,theatreClass:true});
   e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
   selected.push(e)
  }
@@ -30707,11 +30744,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.39';
+  document.title='ポケットラリー WORLD 2.11.40';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.39',button=el('worldUpdate');
+   const here='2.11.40',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -31208,7 +31245,7 @@ function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
  const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
- const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass));
+ const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass&&!e.prBaseLanes.theatreClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass||e.prBaseLanes.theatreClass));
  const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.belleRiveClass?(e.prBaseLanes.count===1?'花の大通り・曲がる脇道':'花の大通り・広い幹線'):e.prBaseLanes.londonClass?(e.prBaseLanes.count===1?'ロンドン旧市街の細道':'ロンドン都心の幹線'):(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward)))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
  if(!selected.length)return catalogue;
  return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),

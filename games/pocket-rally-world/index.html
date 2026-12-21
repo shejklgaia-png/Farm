@@ -6809,7 +6809,7 @@ function prRoadClassWorld(m){
   selected.push(e)
  }
  if(prLondonLanesActive&&m===world&&!m.country)prLondonLaneProfiles(m,block,selected);
- if(m===world&&!m.country)prBelleRiveLanePair(m,block,selected);
+ if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);}
  prLaneClassWorlds.set(m,Object.freeze(selected))
 }
 // A quiet Flower Boulevard side street joins a wider avenue at an existing
@@ -6849,6 +6849,48 @@ function prBelleRiveLanePair(m,blocked,selected){
   const half=count*span+verge;
   e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),
    oldHalf,curvedClass:true,belleRiveClass:true});
+  e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+  selected.push(e)
+ }
+}
+// Narrow just the asphalt along the old gabled canal street. Its existing
+// waterfront, sidewalk and scenery keep their surveyed frontage width.
+const prRoadFrontageHalf=e=>e.prBaseLanes?.dutchClass?e.prBaseLanes.oldHalf:e.width;
+function prDutchLanePair(m,blocked,selected){
+ const keep=new Set(blocked);
+ for(const a of PRatlas.filter(a=>a.city===4&&prAtlasWorld(a)))
+  for(const route of prLibPlans(false,a)?.fixed||[])for(const h of route?.legs||[])keep.add(h&~1);
+ const eligible=e=>e.city===4&&!e.prBaseLanes&&!keep.has(e.id)&&!e.kind&&e.sight<0&&
+  !e.site&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.tollS&&!e.prRoadSurface&&!m.prRailCrossing?.has(e.id)&&
+  e.high<.105&&e.run>=145&&[e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1)));
+ const roads=m.roads.filter(eligible),wide=new Set(roads.filter(e=>e.ward===38&&e.run>=210&&e.width>=11.8)),pairs=[];
+ const radius=e=>{
+  let best=Infinity;
+  for(let i=1;i<e.points.length;i++){
+   const a=e.points[i-1],b=e.points[i];if(a.s<e.lo||b.s>e.hi)continue;
+   const turn=Math.abs(wrap(b.a-a.a));if(turn>.0001)best=Math.min(best,(b.s-a.s)/turn)
+  }
+  return best
+ };
+ for(const narrow of roads){
+  if(narrow.ward!==42||narrow.width<8||radius(narrow)<34)continue;
+  for(const h of [narrow.id,narrow.id^1])for(const q of m.ways[h].choices){
+   const avenue=m.ways[q.h].road;
+   if(!wide.has(avenue)||q.radius<18||!q.t||radius(avenue)<35)continue;
+   const back=m.ways[q.h^1].choices.find(r=>r.h===(h^1));
+   if(!back?.t||back.radius<18)continue;
+   pairs.push({narrow,avenue,radius:Math.min(q.radius,back.radius)})
+  }
+ }
+ const pair=pairs.sort((a,b)=>b.radius-a.radius||
+  prDistrictRoadKey(m.seed,a.narrow)-prDistrictRoadKey(m.seed,b.narrow)||a.avenue.id-b.avenue.id)[0];
+ if(!pair)return;
+ for(const [e,count] of [[pair.narrow,1],[pair.avenue,3]]){
+  const oldHalf=e.width,k=prDistrictRoadKey(m.seed,e)%3;
+  // Three lanes fit in the original avenue; it never encroaches on land.
+  const span=count===1?3.72+k*.05:(oldHalf-1.12)/3;
+  const half=count===1?span+.94+k*.035:oldHalf;
+  e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,dutchClass:true});
   e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
   selected.push(e)
  }
@@ -7485,7 +7527,7 @@ function footPaths(e){
    if(b-a<8)return;
    const atShop=site&&a<site.s+13&&b>site.s-13;
    const count=Math.max(atShop?1:0,Math.floor((b-a)*density/100+rng()));
-   const centre=roadPoint(e.id,(a+b)/2,side*(e.width+gap));
+   const centre=roadPoint(e.id,(a+b)/2,side*(prRoadFrontageHalf(e)+gap));
    const phase=rng(),step=1.22+rng()*.45;
    for(let i=0;i<count+(atShop&&cycle?1:0);i++){
     const bike=i===count,speed=bike?3.65:step;
@@ -7513,7 +7555,7 @@ function footPaths(e){
   let start=lo;
   const n=Math.ceil((hi-lo)/2);
   for(let i=0;i<=n;i++){
-   const s=lo+(hi-lo)*i/n,p=roadPoint(e.id,s,side*(e.width+gap));
+   const s=lo+(hi-lo)*i/n,p=roadPoint(e.id,s,side*(prRoadFrontageHalf(e)+gap));
    for(const v of nodes){
     if((p.x-v.x)**2+(p.z-v.z)**2<(v.r+6.8)**2){
      span(start,s-2);start=s+2;break
@@ -9923,7 +9965,7 @@ function prSteeredOuterEdge(g,e,s,dirSide,base,cap,was,b){
  const walk=prHasCanal(e)&&sw===1?2.92:prRenderedWalkWidth(e.zone);
  // Weather and grass change speed, not which solid objects are present.
  const hasVerge=(e.zone===3||e.zone===4)&&Math.abs(ang)<.72;
- const outside=prTrialEdge(e)?(e.width+walk-shift)/Math.max(.92,Math.cos(canonBase.a-roadOld.a)):e.width+walk;
+ const outside=prTrialEdge(e)?(e.width+walk-shift)/Math.max(.92,Math.cos(canonBase.a-roadOld.a)):prRoadFrontageHalf(e)+walk;
  const packed=prPavedWidth(e,s);
  const ruralPad=hasVerge&& outside-packed>2.20?.52:0;
  const limit=sideLimit(outside+ruralPad);
@@ -9962,9 +10004,9 @@ function prDragPeople(g,road,s,from,to,dt){
  for(const w of footPaths(road)){
   if(s<w.a-16||s>w.b+16)continue;
   const now=footSample(w,at,g.walkDelay,prDragProbe);
-  const start=roadPoint(road.id,now.s,w.side*(road.width+w.v));
+  const start=roadPoint(road.id,now.s,w.side*(prRoadFrontageHalf(road)+w.v));
   const next=footSample(w,at+Math.min(.20,dt+.09),g.walkDelay,prDragNext);
-  const end=roadPoint(road.id,next.s,w.side*(road.width+w.v));
+  const end=roadPoint(road.id,next.s,w.side*(prRoadFrontageHalf(road)+w.v));
   if(prSweepGap(from,to,start,end)<guard+(w.bike?.27:0))return true
  }
  return false
@@ -17857,12 +17899,12 @@ const drawCity = (function () {
    if(++budget%2===0)yield;
    if(!e.prOpen)walks.push(...footPaths(e));
    const first=world.nodes[e.a],last=world.nodes[e.b];
-   const a=first.r,b=e.len-last.r,w=e.width,d=e.zone,stripe=e.link||e.city<2?'#ffca48':'#fff9db';
+   const a=first.r,b=e.len-last.r,w=e.width,frontage=prRoadFrontageHalf(e),d=e.zone,stripe=e.link||e.city<2?'#ffca48':'#fff9db';
    const rp=e.prRoadProfile,design=rp?.profile;
    const rural=d===3||d===4;
    const verge=d===4?15:25;
    const parts=max(1,ceil((b-a)/(e.high>.1?13:28)));
-   for(let s=0;s<e.len;s+=4)insert(centres,{...roadPoint(e.id,s),w:e.prOpen?prHalfWidth(e,s)+3:w,id:e.id});
+   for(let s=0;s<e.len;s+=4)insert(centres,{...roadPoint(e.id,s),w:e.prOpen?prHalfWidth(e,s)+3:frontage,id:e.id});
    for(let j=0;j<parts;j++){
     const lo=a+(b-a)*j/parts,hi=a+(b-a)*(j+1)/parts,p=roadPoint(e.id,(lo+hi)/2);
     const paint=batch(p,(hi-lo)*.5+(e.prOpen?41:22)),line=[roadPoint(e.id,lo)];
@@ -17908,9 +17950,9 @@ const drawCity = (function () {
     if(!e.bridge&&!e.tunnel&&!rural){
      for(const k of [-1,1]){
       const bank=line.map(p=>{
-       const q=at(p,(w+side+11)*k);q.y=Math.min(p.y+3,world.ground(q.x,q.z)-1.2);return q
+       const q=at(p,(frontage+side+11)*k);q.y=Math.min(p.y+3,world.ground(q.x,q.z)-1.2);return q
       });
-      paint(3,line.map(p=>at(p,k*(w+side-.15))).concat(bank.reverse()),e.city===5?'#d29869':k<0?'#81b86c':'#71a465')
+      paint(3,line.map(p=>at(p,k*(frontage+side-.15))).concat(bank.reverse()),e.city===5?'#d29869':k<0?'#81b86c':'#71a465')
      }
     }
     // Keep paving outside the asphalt. On a slope, a single wide strip
@@ -17924,11 +17966,11 @@ const drawCity = (function () {
     const corridor=prTrialEdge(e)&&prTrialBands(e)&&line.map((p,i)=>prTrialCorridor(e,i===0?lo:i===line.length-1?hi:p.s));
     const actual=(k)=>line.map((p,i)=>at(p,k*(corridor?.[i]?.physical[k<0?0:1]??widths[i])));
     const outerLine=prTrialBaselines.has(e)?line.map((p,i)=>prTrialOriginal(p,e,i===0?lo:i===line.length-1?hi:p.s)):line;
-    const leftWalk=paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(actual(-1).reverse()):strip(line,-w-side,-w),pavement,999,0,false,true);
-    const rightWalk=paint(0,widths?actual(1).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,w+side),pavement,999,0,false,true);
+    const leftWalk=paint(0,widths?outerLine.map(p=>at(p,-w-side)).concat(actual(-1).reverse()):strip(line,-frontage-side,-w),pavement,999,0,false,true);
+    const rightWalk=paint(0,widths?actual(1).concat(outerLine.map(p=>at(p,w+side)).reverse()):strip(line,w,frontage+side),pavement,999,0,false,true);
     if(prForestEdge(e)){leftWalk.woodTint='#3a5143';rightWalk.woodTint='#415748'}
     if(hasCanal(e)){
-     const u=w+3.2;
+     const u=frontage+3.2;
      paint(0,strip(line,u-.4,u+7.7),'#dfc5a3',999,.04);
      paint(0,strip(line,u,u+6.6),'#148ea7',999,.075);
      paint(0,strip(line,u+.23,u+6.3),'#25b9cc',999,.09);
@@ -17941,7 +17983,9 @@ const drawCity = (function () {
       paint(2,strip([edge,at(edge,0,delta)],u-.35,u+7.4),'#cc9c7e',140,.28)
      }
     }
-    paint(1,widths?actual(-1).concat(actual(1).reverse()):strip(line,-w,w),prSurfacePigment(e,streetColor[d]));
+    const asphalt=paint(1,widths?actual(-1).concat(actual(1).reverse()):strip(line,-w,w),prSurfacePigment(e,streetColor[d]));
+    // Retain the original terrain cut below the waterside walking strip.
+    if(frontage!==w)asphalt.frontageCut=strip(line,-frontage,frontage);
     // Small physical islands rendered separately from the longitudinal lane
     // line. Their noses are tapered, with a visibly open gap between them.
     const mm=line.map((p,i)=>prRoadMedian(e,i===0?lo:i===line.length-1?hi:p.s));
@@ -18061,7 +18105,7 @@ const drawCity = (function () {
       for(let n=1;n<e.prBaseLanes.count;n++){const x=n*e.prBaseLanes.span;paint(2,strip(lane,k*(x-.105),k*(x+.105)),white,135)}
      }else if(outerDash)paint(2,strip(lane,k*3.88*PR_LANE_SCALE,k*4.08*PR_LANE_SCALE),white,135);
      paint(2,strip([p,mid,q],k*w,k*(w+.58)),wards[e.ward][4],90);
-     if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,w+3),'post',1.08,0);
+     if(k===1&&hasCanal(e)&&(!e.site||separation(e.site.center,p)>18))put(at(p,prRoadFrontageHalf(e)+3),'post',1.08,0);
      if(d===5){
       if(e.site?.side!==k||!prRestOpening(e.site,s))put(at(p,k*(w+.45)),'post',1.08,0,{deck:true});
      }else if(d!==4&&d!==3)paint(2,[at(p,k*(w+.59)),at(p,k*(w+4.3)),at(p,k*(w+4.3),.08),at(p,k*(w+.59),.08)],'#67444342',55)
@@ -18478,7 +18522,7 @@ const drawCity = (function () {
     let sequence=0;
     for(let s=left+3+random()*4;s<end;s+=step*range(.86,1.18)){
      if(e.tunnel)continue;
-     const p=roadPoint(e.id,s),ed=e.width;
+     const p=roadPoint(e.id,s),ed=prRoadFrontageHalf(e);
      if(e.site&&e.site.side===side&&abs(s-e.site.s)<31)continue;
      const plant=(v,h,n,ds=0)=>{
       const q=at(p,side*v,ds);
@@ -18624,7 +18668,7 @@ const drawCity = (function () {
    // the pavements so the kerb cannot be buried by a neighbouring triangle.
    for(const tile of tiles){
     if(++budget%24===0)yield;
-    for(const mark of tile.paint[1])cutPaint(mark,6.5)
+    for(const mark of tile.paint[1]){if(mark.frontageCut)cutPoints(mark.frontageCut,6.5);else cutPaint(mark,6.5)}
    }
    // The six inter-city links are owned by sector 6, but their approaches
    // also overlap island terrain. Cut those sections in the island mesh.
@@ -20544,7 +20588,7 @@ function prV6Architecture(o,dist,gate,img,fog){
     if(!visible(mid,r))continue;
     stamp.nearby=true;
     footSample(w,stamp.time,stamp.delay,probe);
-    const pt=sampleRoad(w.e,w.e.id,probe.s,w.side*(w.e.width+w.v));
+    const pt=sampleRoad(w.e,w.e.id,probe.s,w.side*(prRoadFrontageHalf(w.e)+w.v));
     const x=pt.x-cx,z=pt.z-cz,rr=x*x+z*z;
     if(rr>=walkRange*walkRange)continue;
     const p=view(pt.x,pt.z);
@@ -24575,7 +24619,7 @@ function civicHomeBook(s){
 }
 function civicPhone(){
  const s=save.prCivic,main=s.homes.find(h=>h.id===s.primary);
- const intro=phCard('パスポート',s.legacy?'従来の海外移動は利用できます。':s.passport?(s.first?'初めての海外ドライブ達成！':(world.country?'旅券発行済み。地図の「国・都市間の移動」から行き先を選べます。':'旅券発行済み。青葉からは空港または港を利用できます。')):main?'主住所は登録済みです。市役所で住所を確認し、申請料 '+CIVIC_FEE+' C を支払うと海外への旅券が発行されます。':'まずは海外に出られる旅券を目指します。市役所は登録住所で申請者を確認するため、仕事やレースで資金を貯め、青葉で最初の自宅を買いましょう。住宅 '+CIVIC_HOME.toLocaleString('ja-JP')+' C ＋ 申請料 '+CIVIC_FEE+' C ＝ '+(CIVIC_HOME+CIVIC_FEE).toLocaleString('ja-JP')+' C が目安です。配達なら約8件、公式レースで優勝なら約6回分です。',phBtn('app.jobs','仕事を探す')+phBtn('app.events','レースを探す')+(s.passport&&!s.first&&!world.country?phBtn('civicTravel','初めての海外へ','phGo'):''));
+ const intro=phCard('パスポート',s.legacy?'従来の海外移動は利用できます。':s.passport?(s.first?'初めての海外ドライブ達成！':(world.country?'旅券発行済み。地図の「国・都市間の移動」から行き先を選べます。':'旅券発行済み。青葉からは空港または港を利用できます。')):main?'主住所は登録済みです。市役所で住所を確認し、申請料 '+CIVIC_FEE+' C を支払うと海外への旅券が発行されます。':'まずは海外に出られる旅券を目指します。市役所は登録住所で申請者を確認するため、仕事やレースで資金を貯め、青葉で最初の自宅を買いましょう。住宅 '+CIVIC_HOME.toLocaleString('ja-JP')+' C ＋ 申請料 '+CIVIC_FEE+' C ＝ '+(CIVIC_HOME+CIVIC_FEE).toLocaleString('ja-JP')+' C が目安です。配達なら約8件、公式レースで優勝なら約6回分です。',phBtn('app.jobs','仕事を探す')+phBtn('app.events','レースを探す'));
  const location=civicLocation(),local=civicFacilities().filter(x=>civicVisitable(x,location));
  const homes=local.filter(x=>x.kind==='home'),offices=local.filter(x=>x.kind==='office');
  const area=x=>x.city+':'+x.zone;
@@ -24589,7 +24633,14 @@ function civicPhone(){
   if(x.kind==='office'&&x.virtual&&x.record?.site)return phDirCard('prDirTravel',phDirPic('office',x.city,x.record.site.id,'行政窓口の外観'),x.name,x.address,'<small>パスポート申請料 '+CIVIC_FEE+' C</small>',action);
   return phCard(phTxt(x.name),phTxt(x.address)+'<br>'+(x.kind==='home'?(own?s.primary===x.id?'所有・主住所':'所有済み':x.price.toLocaleString('ja-JP')+' C'):'パスポート申請料 '+CIVIC_FEE+' C'),action)
  }).join('');
- phShell(intro+civicHomeBook(s)+(main?phInfo('主住所：'+phTxt([main.nation,main.address].filter(Boolean).join(' '))):'')+(s.due?phInfo('旧セーブとの差額：'+s.due+' C。清算するまで関連する手続きは保留されます。'):'')+
+ ph.transitPage=null;
+ const plan=g.prTransitTrip?.world===world?g.prTransitTrip:null;
+ const hereId=prTransitHere(),facility=prTransitCurrentFacility(),why=prTransitBlockedMessage(hereId);
+ const trip=plan?'<br>案内中：'+phTxt(plan.terminal.name)+' → '+phTxt(prTransitCities[plan.dest][2]):'';
+ const where=facility&&prTransitParked(g,facility)?phTxt(facility.name)+'に停車中。':'出発地：'+phTxt(prTransitCities[hereId]?.[2]||'現在地');
+ const controls=phBtn('civicTravel','行き先と移動方法を選ぶ','phGo')+(plan?phBtn('civicTravelCancel','案内を取り消す'):'');
+ const transport=phCard('国・都市間の移動',where+trip+(why?'<br>'+why:'<br>空港・港は車で受付へ。陸路はそのまま運転します。'),controls);
+ phShell(transport+intro+civicHomeBook(s)+(main?phInfo('主住所：'+phTxt([main.nation,main.address].filter(Boolean).join(' '))):'')+(s.due?phInfo('旧セーブとの差額：'+s.due+' C。清算するまで関連する手続きは保留されます。'):'')+
   phInfo((location.nation||'この地域')+'の住宅・行政窓口')+(homes.length?areaChoices:phInfo('訪問できる住宅はありません。'))+'<div class="phDeck">'+rows+'</div>','住宅・住所・パスポート');
  if(overlay.querySelector('canvas[data-ph-img="office"]'))phDirDraw();
  const areaSelect=overlay.querySelector('#civicArea');
@@ -24628,44 +24679,70 @@ function prTransitGate(a,b){
  const q=world.ways[h].choices.find(q=>{const r=world.ways[q.h].road;return !r.link&&r.city===dest});
  return q?{h:q.h,node:world.ways[q.h].to,name:prTransitCities[b][2]+'方面・欧州連絡道路'}:null
 }
-function prTransitPanel(dest='',note=''){
- if(!g)return false;const origin=prTransitHere();if(!origin)return false;
- const back=prTransitCurrentFacility()?btn('close','道路に戻る','action wide'):btn('map.zone','地図に戻る','action wide');
- if(!prTransitFree()||!civicCanTravel(save)){sheet('travel','国・都市間の移動','<p>'+(!civicCanTravel(save)?'海外へはパスポートが必要です。':'仕事や競走を終え、一般道に出てから利用できます。')+'</p>'+back,'slim');return false}
+function prTransitBlockedMessage(origin){
+ if(!civicCanTravel(save))return '海外へはパスポートが必要です。';
+ if(g?.prFreight||prFreightPending(save.social)||g?.prTask||g?.prBusLease||g&&names[g.mode])return '配達や仕事中は移動できません。仕事を終えてから使えます。';
+ if(g?.meeting||g?.mode==='race'||g?.rolling||g?.duel||prPriorRaceWorld)return '競走やバトル中は移動できません。終了してから使えます。';
+ if(!origin||!prTransitFree())return 'フリードライブの道路か、空港・港の車両受付で使えます。';
+ return '';
+}
+function prTransitBookOpen(){return panel==='phone'&&ph?.app==='civic'}
+function prTransitPanel(dest='',note='',source='map'){
+ if(!g||source==='phone'&&!prTransitBookOpen())return false;
+ const origin=prTransitHere(),phone=source==='phone',facility=prTransitCurrentFacility();
+ const local=facility&&prTransitParked(g,facility);
+ const pick=(k,label,primary=false)=>phone?phBtn('civicTravel'+k,label,primary?'phGo':''):btn('travel'+k,label,primary?'action gold wide':'action wide');
+ const back=phone?'':local?btn('close','道路に戻る','action wide')+btn('travelBook','旅の手帳を開く','action wide'):btn('map.zone','地図に戻る','action wide');
+ function show(content,title,key=null){
+  if(phone){ph.transitPage=key||'list';phShell(content,title,key&&key!=='blocked'?'civicTravel':'civicTravelBack')}
+  else sheet('travel',title,content+back,'slim');
+ }
+ const why=prTransitBlockedMessage(origin);
+ if(why){show('<p role="status">'+phTxt(why)+'</p>','国・都市間の移動','blocked');return false}
  const header='<p class="small">出発地　'+prTransitCities[origin][2]+'</p>';
  if(!Object.hasOwn(prTransitCities,dest)||!prTransitModes(origin,dest).length){
   let rows='';for(const [id,v] of Object.entries(prTransitCities)){const modes=prTransitModes(origin,id);if(!modes.length)continue;
-   rows+=btn('travelDest.'+id,v[2]+' <small>　'+modes.map(k=>prTransitLabel[k]).join(' / ')+'　›</small>','action wide')}
-  sheet('travel','国・都市間の移動',header+'<h3>どこへ行きますか？</h3>'+rows+back,'slim');return true
+   const summary=modes.map(k=>prTransitLabel[k]).join(' / ');
+   rows+=phone?phCard(phTxt(v[2]),summary,pick('Dest.'+id,'移動方法を見る',true)):
+    pick('Dest.'+id,v[2]+' <small>　'+summary+'　›</small>');
+  }
+  show(header+'<h3>どこへ行きますか？</h3>'+(phone?'<div class="phDeck">'+rows+'</div>':rows),'国・都市間の移動');return true
  }
  const modes=prTransitModes(origin,dest);
  const actions=modes.map(k=>{const t=k==='land'?prTransitGate(origin,dest):prTransitTerminal(world,origin,k);if(!t)return '';
- const explain=k==='land'?'連絡道路を自分で走る':k==='air'?'車両輸送付きの航空便':'愛車を船に載せる';
- return btn('travelPlan.'+dest+'.'+k,prTransitLabel[k]+'　'+explain+'<small> ›</small>','action wide')
+  const explain=k==='land'?'連絡道路を自分で走る':k==='air'?'車両輸送付きの航空便':'愛車を船に載せる';
+  if(!phone)return pick('Plan.'+dest+'.'+k,prTransitLabel[k]+'　'+explain+'<small> ›</small>');
+  const label=k==='land'?'陸路へナビ':prTransitAt(t)?'この受付で手続き':k==='air'?'空港へナビ':'港へナビ';
+  return phCard(prTransitLabel[k],explain+'<br>'+phTxt(t.name),pick('Plan.'+dest+'.'+k,label,true));
  }).join('');
- sheet('travel','移動方法を選択',header+'<h3>'+prTransitCities[dest][2]+' へ</h3>'+(note?'<p role="status">'+note+'</p>':'')+actions+'<p class="small">ゲーム内の架空の交通網です。航空・船便は乗り継ぎを含みます。車の所有・装備は変わりません。</p>'+btn('travel','行き先を選び直す','action wide')+back,'slim');return true
+ const body=header+'<h3>'+prTransitCities[dest][2]+' へ</h3>'+(note?'<p role="status">'+phTxt(note)+'</p>':'')+
+  (phone?'<div class="phDeck">'+actions+'</div>':actions)+
+  '<p class="small">ゲーム内の架空の交通網です。航空・船便は乗り継ぎを含みます。車の所有・装備は変わりません。</p>'+
+  (phone?'':btn('travel','行き先を選び直す','action wide'));
+ show(body,'移動方法を選択',dest);return true
 }
-function prTransitPlan(dest,mode){
+function prTransitPlan(dest,mode,source='map'){
+ if(source==='phone'&&(!prTransitBookOpen()||ph.transitPage!==dest))return false;
  const from=prTransitHere();if(!prTransitOK(from,dest,mode))return false;
  const t=mode==='land'?prTransitGate(from,dest):prTransitTerminal(world,from,mode);if(!t)return false;
- if(!route(g.p,t.node,t.h,true).length){prTransitPanel(dest,'この場所から受付まで走れる経路がありません。');return false}
+ if(!route(g.p,t.node,t.h,true).length){prTransitPanel(dest,'この場所から受付まで走れる経路がありません。',source);return false}
  if(mode==='land'){if(!setDestination(g,t.node,t.h,t.name))return false;navReady(t.name);return true}
  const prior=g.prTransitTrip?.prior||{via:g.via,goal:g.goal,finishRoad:g.finishRoad,destinationName:g.destinationName,navGas:g.navGas,gas:g.gas,go:g.go,prPropertyGoal:g.prPropertyGoal,prKazamiTour:g.prKazamiTour};
- const ticket={from,dest,mode,terminal:t,prior,world};
+ const ticket={from,dest,mode,terminal:t,prior,world,source};
  if(!prTransitAt(t)){if(!setDestination(g,t.node,t.h,t.name))return false;
   g.prTransitTrip=ticket;navReady(t.name);return true}
  g.prTransitTrip=ticket;prTransitCheckIn();return true
 }
-function prTransitCancel(){
+function prTransitCancel(stay=false){
  if(!g?.prTransitTrip)return false;const t=g.prTransitTrip;delete g.prTransitTrip;
  if(t.prior){Object.assign(g,t.prior);g.key='';if(prTransitAt(t.terminal)){g.gas=0;g.go=false;g.navGas=false}}
- if(panel==='travelDesk')close();return true
+ if(panel==='travelDesk'&&!stay)close();return true
 }
 function prTransitCheckIn(){
  const t=g?.prTransitTrip;if(!t||t.world!==world||!prTransitOK(t.from,t.dest,t.mode)||!prTransitAt(t.terminal))return false;
  g.go=false;g.p.v=0;g.gas=g.brake=0;g.navGas=false;
  if(panel==='travelDesk')return true;
- sheet('travelDesk',t.terminal.name,'<p class="small">'+prTransitLabel[t.mode]+'　｜　車両受付</p><h3>'+prTransitCities[t.from][2]+' → '+prTransitCities[t.dest][2]+'</h3><p>同乗する車両：'+phTxt(carName(g.car))+'</p><p>運賃：無料</p>'+btn('travelBoard.'+t.dest+'.'+t.mode,t.mode==='air'?'搭乗する':'乗船する','action gold wide')+btn('travelCancel','移動をやめる','action wide'),'slim');return true
+ sheet('travelDesk',t.terminal.name,'<p class="small">'+prTransitLabel[t.mode]+'　｜　車両受付</p><h3>'+prTransitCities[t.from][2]+' → '+prTransitCities[t.dest][2]+'</h3><p>同乗する車両：'+phTxt(carName(g.car))+'</p><p>運賃：無料</p>'+btn('travelBoard.'+t.dest+'.'+t.mode,t.mode==='air'?'搭乗する':'乗船する','action gold wide')+btn(t.source==='phone'?'travelPhoneCancel':'travelCancel','移動をやめる','action wide')+btn('travelBook','旅の手帳に戻る','action wide'),'slim');return true
 }
 function prTransitBoard(dest,mode){
  const t=g?.prTransitTrip;
@@ -24684,7 +24761,14 @@ function prTransitBoard(dest,mode){
  sheet('travelArrived',arr.name,'<h3>'+prTransitCities[dest][2]+' に到着</h3><p>'+phTxt(carName(car))+'は'+(mode==='sea'?'下船口':'車両引渡口')+'で停車中です。</p>'+btn('close','車で道路に戻る','action gold wide'),'slim');return true
 }
 
-function civicTravel(){if(phFree())prTransitPanel()}
+function civicTravel(){return prTransitBookOpen()&&prTransitPanel('','','phone')}
+function prTransitPhoneDismiss(){
+ if(panel!=='phone')return false;
+ const at=prTransitCurrentFacility();
+ if(!at||!prTransitParked(g,at))return false;
+ if(!prTransitCheckIn())prTransitPanel();
+ return true
+}
 
 try{
  const raw=JSON.parse(prStorage().getItem(storage)||'{}');
@@ -27806,7 +27890,7 @@ function prOsUserClose(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!el.animate)return false;
  el.dataset.stowing='1';el.inert=true;prMailStopSpot();clearInput();
  for(const a of el.getAnimations())a.cancel();
- const a=prOsMotion(el,true),finish=()=>{if(panel==='phone'&&el.isConnected){close();document.querySelector('#prDrivePhone')?.focus({preventScroll:true})}};
+ const a=prOsMotion(el,true),finish=()=>{if(panel==='phone'&&el.isConnected){if(!prTransitPhoneDismiss()){close();document.querySelector('#prDrivePhone')?.focus({preventScroll:true})}}};
  if(!a){finish();return true}
  a.onfinish=finish;setTimeout(finish,350);return true
 }
@@ -29547,6 +29631,10 @@ overlay.addEventListener('click',e=>{
   case 'mailHomeBack':if(ph.app==='mail'){const site=prMailResidence();if(site)civicDesk(site.id);else prPhone()}break;
   case 'civicNav':civicNav(civicRaw(a));break;
   case 'civicTravel':civicTravel();break;
+  case 'civicTravelBack':if(prTransitBookOpen())civicPhone();break;
+  case 'civicTravelDest':if(prTransitBookOpen()&&ph.transitPage==='list')prTransitPanel(a,'','phone');break;
+  case 'civicTravelPlan':prTransitPlan(a,z,'phone');break;
+  case 'civicTravelCancel':if(prTransitBookOpen()){prTransitCancel(true);civicPhone()}break;
   case 'raceNav':navigateRace(raceMeeting(n));break;
   case 'raceInfo':raceVenue(raceMeeting(n));break;
   case 'raceEnter':launchRace(raceMeeting(n));break;
@@ -29896,7 +29984,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    if(b==='confirm')prConfirmCamp();
    else if(b==='cancel')prCancelCamp();
    break;
-  case 'close':if(prDebugDisk&&panel==='prDebug'&&!g){prDebugLeave();break}if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&prOsUserClose())break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
+  case 'close':if(prDebugDisk&&panel==='prDebug'&&!g){prDebugLeave();break}if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&(prOsUserClose()||prTransitPhoneDismiss()))break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
@@ -30006,6 +30094,12 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
     mapPanel();
    }
    break;
+  case 'travelBook':{
+   const at=prTransitCurrentFacility();
+   if(at&&prTransitParked(g,at)&&['travel','travelDesk'].includes(panel))prPhone('civic');
+   break
+  }
+  case 'travelPhoneCancel':if(panel==='travelDesk'&&g?.prTransitTrip?.source==='phone'&&prTransitCancel(true))prPhone('civic');break;
   case 'country':case 'travel':prTransitPanel();break;
   case 'travelDest':prTransitPanel(b);break;
   case 'travelPlan':prTransitPlan(b,c);break;
@@ -30592,11 +30686,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.35';
+  document.title='ポケットラリー WORLD 2.11.36';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.35',button=el('worldUpdate');
+   const here='2.11.36',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -31093,7 +31187,7 @@ function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
  const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
- const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass));
+ const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass));
  const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.belleRiveClass?(e.prBaseLanes.count===1?'花の大通り・曲がる脇道':'花の大通り・広い幹線'):e.prBaseLanes.londonClass?(e.prBaseLanes.count===1?'ロンドン旧市街の細道':'ロンドン都心の幹線'):(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward)))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
  if(!selected.length)return catalogue;
  return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),

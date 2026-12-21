@@ -1894,6 +1894,84 @@ body:has(#overlay:not([hidden])) #prDebugHud,body:has(#prCamera) #prDebugHud,bod
 .prDebugSheet .action{margin-top:.6rem}
 .prDebugWarning{padding:8px;border-left:3px solid #a66d1d;background:#f7e8c9;color:#4b300d}
 </style>
+<style>
+#prFirstCoach{position:absolute;top:max(69px,13%);left:50%;transform:translateX(-50%);z-index:31;width:min(410px,76%);pointer-events:none;display:flex;align-items:flex-end;gap:9px;padding:10px 11px;border:1px solid #e8f4ff70;border-left:3px solid #bcd4e7;border-radius:10px;background:#111c2aeb;color:#f6fbff;box-shadow:0 8px 28px #09101f55;font-size:12px;line-height:1.4}
+#prFirstCoach[hidden],#prFirstCoach button[hidden]{display:none!important}
+#prFirstCoachText{display:grid;gap:2px;flex:1;min-width:0}
+#prFirstCoachText small{color:#c2d6e3;font-size:11px;font-weight:700;letter-spacing:.07em}
+#prFirstCoachText b{font-size:16px;line-height:1.25;color:white}
+#prFirstCoach button{pointer-events:auto;min-height:42px;white-space:nowrap;background:#232f3d;color:#ebf1f6;border:1px solid #becddd66;border-radius:7px;padding:4px 7px;font:600 11px var(--font-ui,system-ui)}
+body:has(#overlay:not([hidden])) #prFirstCoach{display:none}
+@media(max-width:440px){#prFirstCoach{top:max(71px,12%);width:min(350px,80%);align-items:center;gap:5px;padding:8px}#prFirstCoachText b{font-size:14px}#prFirstCoach button{font-size:10px;padding:3px 5px}}
+@media(orientation:landscape) and (max-height:520px){#prFirstCoach{top:max(53px,11%);width:min(340px,53%);padding:6px 9px}}
+
+/* First drive keeps the live game garage as a full-screen backdrop. */
+#overlay:has(.prFirstSheet){align-items:end;background:linear-gradient(180deg,transparent 0%,#0a182240 43%,#0a1622bd 100%);padding:max(8px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left))}
+#overlay>.prFirstSheet{width:min(680px,100%);max-height:min(82vh,665px);max-height:min(82dvh,665px);margin-inline:auto;background:#132530;color:#e8f0f3;border:1px solid #829ca9;border-radius:13px;box-shadow:0 12px 44px #0008;transform:none;overflow:auto}
+.prFirstSheet .bar{min-height:44px;align-items:center}
+.prFirstSheet .bar .wallet,.prFirstSheet .bar .prFarmBack{display:none}
+.prFirstBarTitle{font-size:15px;font-weight:780;letter-spacing:.12em}
+.prFirstBarTitle small{font-size:10px;letter-spacing:.05em;font-weight:600;color:inherit;opacity:.74;margin-left:9px}
+.prFirstSheet .inner{padding:11px 14px 14px}
+.prFirstHeader h2{margin:2px 0 3px;font-size:clamp(19px,4vw,26px);line-height:1.18;color:#f6fbfb}
+.prFirstHeader p,.prFirstGaragePick p,.prFirstModeCopy p{color:#bed2de;font-size:12px;margin:0 0 8px;line-height:1.45}
+.prFirstKicker,.prFirstModeCopy>small{font:750 10px/1.2 system-ui,sans-serif;color:#e4bb82;letter-spacing:.19em}
+.prFirstGarageBody,.prFirstModeBody{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:13px;align-items:center}
+.prFirstBay,.prFirstFilm{position:relative;background:linear-gradient(150deg,#4b6471,#182a36);border:1px solid #536d7b;border-radius:7px;overflow:hidden}
+.prFirstBay{min-width:0}
+.prFirstBay canvas{display:block;width:100%;height:clamp(96px,22vw,180px);object-fit:contain}
+.prFirstBay>span,.prFirstFilmTag{position:absolute;left:8px;top:6px;pointer-events:none;color:#eff7fc;background:#162833c9;border-radius:3px;padding:2px 6px;font:700 9px/1.3 system-ui,sans-serif;letter-spacing:.09em}
+.prFirstGaragePick{min-width:0}
+.prFirstGaragePick label{font-size:12px;font-weight:700;color:#d5e3e7}
+.prFirstGaragePick select{background:#243946;color:#fbfbfb;font-size:15px;border:1px solid #7790a1;border-radius:5px;width:100%;max-width:100%;min-height:46px;padding:0 6px}
+.prFirstGaragePick p{padding-top:5px;overflow-wrap:anywhere}
+.prFirstGaragePick button{width:100%}
+.prFirstSheet button:focus-visible,.prFirstSheet select:focus-visible{outline:2px solid #ffe2ae;outline-offset:2px}
+.prFirstSheet button:disabled{opacity:.48}
+.prFirstModeTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:9px}
+.prFirstModeTabs button{min-width:0;min-height:44px;padding:4px;border:1px solid #627b89;border-radius:5px;background:#263d4a;color:#edf6fa;font-size:clamp(11px,2.8vw,13px);font-weight:650;overflow-wrap:anywhere}
+.prFirstModeTabs button[aria-pressed=true]{border-color:#f3ca88;background:#f5ce89;color:#26313a}
+.prFirstDemo{margin:0;min-width:0}
+.prFirstFilm svg{display:block;width:100%;height:auto;}
+.prFirstDemo figcaption{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0;color:#e7f0f4;font-size:11px}
+.prFirstDemo figcaption small{color:#acd0dc;font-size:10px}
+.prFirstModeCopy h3{margin:4px 0;color:#f0f6f8;font-size:clamp(13px,3.2vw,17px);line-height:1.35}
+.prFirstActions{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:8px;margin-top:8px}
+.prFirstSheet .action{min-height:46px;font-size:clamp(12px,3vw,15px);letter-spacing:0}
+.prFirstSheet .gold{background:#e4bc7c;color:#192a32;font-weight:800;border:1px solid #fbd893}
+.prFirstDemoCar{transform-box:fill-box;transform-origin:center;animation:prFirstDemoDrive 4s ease-in-out infinite}
+.prFirstDemo[data-first-mode=auto] .prFirstDemoCar{animation-name:prFirstAuto}
+.prFirstDemo[data-first-mode=drag] .prFirstDemoCar{animation-name:prFirstDrag}
+.prFirstDemo[data-first-mode=manual] .prFirstDemoCar{animation-name:prFirstManual}
+.prFirstDemo .prFirstPulse{animation:prFirstPulse 4s linear infinite}
+.prFirstDemo .prFirstFinger{animation:prFirstFinger 4s ease-in-out infinite}
+.prFirstDemo[data-first-mode=manual] .prFirstFinger{animation-name:prFirstManualFinger}
+@keyframes prFirstAuto{0%,12%{transform:translate(11px,61px)}35%{transform:translate(11px,18px)}54%{transform:translate(19px,-3px) rotate(48deg)}75%,100%{transform:translate(63px,-4px) rotate(90deg)}}
+@keyframes prFirstDemoDrive{0%,16%{transform:translate(-17px,36px)}56%,100%{transform:translate(40px,12px)}}
+@keyframes prFirstDrag{0%,16%{transform:translate(-14px,47px)}52%{transform:translate(15px,6px) rotate(24deg)}76%,100%{transform:translate(46px,-22px) rotate(33deg)}}
+@keyframes prFirstManual{0%,18%{transform:translate(-12px,36px)}44%{transform:translate(-12px,19px) rotate(12deg)}75%,100%{transform:translate(40px,-21px) rotate(44deg)}}
+@keyframes prFirstPulse{0%,13%,37%,100%{fill:#3c5363}15%,35%{fill:#a17944}}
+@keyframes prFirstFinger{0%,16%{transform:translateX(0)}58%,100%{transform:translateX(51px)}}
+@keyframes prFirstManualFinger{0%,16%{transform:translate(0,0)}42%{transform:translate(0,-15px)}64%,100%{transform:translate(25px,-15px)}}
+@media(max-width:455px){.prFirstModeBody{gap:8px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.prFirstGarageBody{gap:8px;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}.prFirstSheet .inner{padding-inline:10px}.prFirstGaragePick select{font-size:12px}}
+@media(max-height:480px){#overlay>.prFirstSheet{max-height:88vh;max-height:88dvh}.prFirstSheet .inner{padding:8px 10px 10px}.prFirstHeader p{margin-bottom:5px}.prFirstFilm svg{max-height:115px}.prFirstBay canvas{max-height:115px}}
+@media(prefers-reduced-motion:reduce){.prFirstDemoCar,.prFirstDemo .prFirstPulse,.prFirstDemo .prFirstFinger{animation:none!important}.prFirstDemo .prFirstDemoCar{transform:translate(14px,17px)}}
+#prFirstRevealStatus{display:none}
+body[data-pr-first-reveal] #prFirstRevealStatus{display:block;position:absolute;z-index:11;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:95%;white-space:nowrap;background:#152634e6;color:#f7f3ec;padding:10px 17px;border:1px solid #8da4ad;border-radius:6px;font:700 13px/1.3 system-ui,sans-serif}
+body[data-pr-first-reveal] #startMenu,body[data-pr-first-reveal] #prStradarioTitleSvg{visibility:hidden}
+body:has(.prFirstSheet) #startMenu{visibility:hidden}
+
+#prFirstArrivalNotice{position:fixed;isolation:isolate;z-index:170;top:max(env(safe-area-inset-top,0px),6px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);pointer-events:none;box-sizing:border-box;padding:9px 14px;background:#101921f4;border:1px solid #ece0b58c;border-left:3px solid #f1c46c;border-radius:7px;color:#fff;box-shadow:0 4px 20px #0008}
+#prFirstArrivalNotice[hidden]{display:none}
+#prFirstArrivalNotice small,#prFirstArrivalNotice strong{display:block}
+#prFirstArrivalNotice small{font-size:10px;font-weight:750;letter-spacing:.11em;color:#eed39a}
+#prFirstArrivalNotice strong{font-size:clamp(12px,3.4vw,16px);margin-top:2px;line-height:1.32}
+#overlay .prFirstInviteSpot{animation:none;z-index:65;outline:3px solid #f1c46c;box-shadow:0 0 0 150vmax #080e17de}
+.prAppTile .prFirstChatBadge{position:absolute;top:0;right:0;font-style:normal;background:#a83342;color:#fff;border-radius:10px;padding:1px 5px;line-height:1.4;font-size:10px}
+.prAppTile:has(.prFirstChatBadge){position:relative}
+.prFirstLetterBody{margin:8px 6px 12px;padding:9px 11px;background:#fff;border-radius:8px;color:#213740;border:1px solid #c9d7db}
+.prFirstLetterBody p{margin:2px 0 10px;line-height:1.65}
+</style>
 </head>
 <body>
 <canvas id="scene"></canvas>
@@ -17898,8 +17976,9 @@ const drawCity = (function () {
   if(!jobs.has(id))jobs.set(id,layout(id));
   const work=jobs.get(id),until=clock()+2.3;
   do{
-   const step=work.next();
-   if(step.done){built.set(id,step.value);jobs.delete(id);return}
+   let step;
+   try{step=work.next()}catch(e){jobs.delete(id);throw e}
+   if(step.done){jobs.delete(id);if(step.value)built.set(id,step.value);return}
   }while(immediate||clock()<until)
  }
  // Physical solids always use the already-built immutable layout, never
@@ -23263,6 +23342,7 @@ function chaseCamera(W,H,g,low){
    f:lens,eye,horizon:H*.492-(top(depth)+foot(depth))*.5,alt:b.y,grade:0,bend:0,skew:0,subjectDepth:depth,panorama:false,lofty:false,tint:0});
   return {cam,look:0,portrait,high:false,side:false,b};
  }
+ if(window.prFirstFrontCamera?.(cam,W,H,g))return {cam,look:0,portrait,high:false,side:false,b};
  if(g.launch&&(g.launch.phase==='title'||g.launch.phase==='turn'&&g.launch.t<g.launch.duration)){
   const t=g.launch.phase==='title'?0:ease(g.launch.t/g.launch.duration);
   const sign=p.lot.path.plan.side,heading=bearing+sign*2.38*(1-t);
@@ -25128,8 +25208,10 @@ function prTransitPhoneDismiss(){
  return true
 }
 
+let prFirstHasPrior=false;
 try{
  const raw=JSON.parse(prStorage().getItem(storage)||'{}');
+ prFirstHasPrior=!!(Array.isArray(raw?.cars)&&raw.cars.length);
  save=profile(raw);
  if(raw){
   let ext=null;
@@ -25740,7 +25822,7 @@ function close(){
  if(panel==='freightFilm')prFreightStreetShot=null;
  prSpeechStop();prFocusMode();
  if(panel==='freightBreak')prFreightBreakRun=null;
- civicRestVisit=null;prMailStopSpot();
+ civicRestVisit=null;prMailStopSpot();prFirstInviteDismissSpot();
  if(panel==='camp')prDisposeCampCabin();
  if(g?.parked){const stop=prTransitCurrentFacility();if(stop)prTransitDriveway(g,stop,true);else exitDriveway(g);}
  clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';prDisposeShopRoom();staffState=null;staffNext=null;prev=0;dirty=true;
@@ -25804,7 +25886,7 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false,travelOrigin=
  visible('drive',!!g);visible('topDrive',!!g);visible('topHome',!g);visible('startMenu',!g);
  if(g){g.view=cameraView;g.road=district(g.p);hud(true);if(!g.launch)radio.play('start')}
  launchUI();resize();
- if(mode==='free')prMailShowPending();
+ if(mode==='free'&&!prFirstEligible())prMailShowPending();
 }
 
 // Exposed in the controls closure for races arranged through the phone.
@@ -28238,11 +28320,11 @@ function prOsIcon(key){
  return '<span class="'+(key==='mail'?'prMailGlyph':'prAppGlyph')+'" style="--app-h:'+v[0]+'"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="'+v[1]+'"/></svg></span>'
 }
 function prOsHome(city){
- const here=phTxt(prLocalTown(city)),ward=phTxt(areaName(g.p)),unread=prMailUnread();
+ const here=phTxt(prLocalTown(city)),ward=phTxt(areaName(g.p)),unread=prMailUnread()+prFirstInviteUnread('mail');
  const art='<svg viewBox="0 0 110 75" preserveAspectRatio="xMaxYMax slice" fill="none" aria-hidden="true"><path d="M21 81C4 65 19 47 48 48S94 38 84 23s8-28 26-34M34 83C16 69 33 55 53 55s43-6 39-24 8-26 26-28M49 85C31 70 52 63 66 62s36-10 33-26 13-24 26-24" stroke="#6c9b87" stroke-width="1.2"/><path d="M58 78c-12-13 35-12 24-31s-8-24 34-26" stroke="#dab47a" stroke-width="2.5" stroke-dasharray="23 3"/><circle cx="82" cy="47" r="3" fill="#f5d49d" stroke="#174e49"/></svg>';
  const mail='<button type="button" class="prMailTile" data-ph="app.mail" aria-label="レース便・公式メール">'+prOsIcon('mail')+'<span class="prMailText"><b>レース便</b><small>公式メールボックス</small></span>'+(unread?'<span class="prMailBadge">未読 '+unread+'</span>':'<span class="prMailArrow" aria-hidden="true">›</span>')+'</button>';
  const keys=['sns','events','jobs','tasks','dealers','auction','rest','civic','photo','prefs'];
- const apps=keys=>keys.map(k=>'<button type="button" class="prAppTile" data-ph="app.'+k+'" aria-label="'+prOsNames[k]+'">'+prOsIcon(k)+'<span>'+prOsNames[k]+'</span></button>').join('');
+ const apps=keys=>keys.map(k=>'<button type="button" class="prAppTile" data-ph="app.'+k+'" aria-label="'+prOsNames[k]+'">'+prOsIcon(k)+'<span>'+prOsNames[k]+'</span>'+(k==='chat'&&prFirstInviteUnread('chat')?'<em class="prFirstChatBadge" aria-label="未読 '+prFirstInviteUnread('chat')+'件">'+prFirstInviteUnread('chat')+'</em>':'')+'</button>').join('');
  return '<div class="prStart"><div class="prCityWidget"><small>ROAD ATLAS / 現在地</small><strong class="prPlace">'+here+'</strong><span class="prWard">'+ward+'</span>'+art+'</div>'+mail+'<nav class="prAppShelf prLaunchApps" aria-label="アプリ">'+apps(keys)+'</nav><nav class="prAppShelf prDock" aria-label="ドック">'+apps(['chat','nav','music'])+'</nav></div>'
 }
 function prOsMotion(shell,down=false){
@@ -28452,8 +28534,8 @@ function prRaceMailHeading(title,text){
  return '<header class="prRaceMailHero"><div><strong>'+title+'</strong><small>'+text+'</small></div><span class="prRaceMailSeal">'+icon+'</span></header>';
 }
 function prMailInbox(home=null){
- const unread=prMailUnread();
- const rows=prMailList().sort((a,b)=>save.social[prMailKey(a)]-save.social[prMailKey(b)]||a.id-b.id).map(r=>{
+ const unread=prMailUnread()+prFirstInviteUnread('mail');
+ const rows=prFirstInviteRows('mail')+prMailList().sort((a,b)=>save.social[prMailKey(a)]-save.social[prMailKey(b)]||a.id-b.id).map(r=>{
    const fresh=save.social[prMailKey(r)]===1;
    return '<button class="prRaceMailRow" data-ph="mailRead.'+r.id+'"><i class="prRaceMailDot" aria-hidden="true" data-new="'+fresh+'"></i><span><span class="prRaceMailSender">'+phTxt(prMailOrganizer(r))+'</span><strong>'+phTxt(r.title)+'</strong></span><span class="prRaceMailTag">'+(fresh?'重要・未読':'重要')+'</span></button>';
  }).join('');
@@ -29836,7 +29918,7 @@ function prTalkPhone(){
   }
   view+='</div>'
  }else{
-  view='<div class="prTalkList">'+list.map(x=>'<button data-ph="soc.talk.'+x.id+'"><i>'+phTxt(x.mark)+'</i><span><b>'+phTxt(x.name)+'</b><small>'+phTxt(x.role)+'</small><p>'+phTxt(x.friend&&save.social['prTalkChoice:'+x.id]?x.last[save.social['prTalkChoice:'+x.id]-1]||x.first:x.first)+'</p></span><em>›</em></button>').join('')+'</div>'
+  view='<div class="prTalkList">'+prFirstInviteRows('chat')+list.map(x=>'<button data-ph="soc.talk.'+x.id+'"><i>'+phTxt(x.mark)+'</i><span><b>'+phTxt(x.name)+'</b><small>'+phTxt(x.role)+'</small><p>'+phTxt(x.friend&&save.social['prTalkChoice:'+x.id]?x.last[save.social['prTalkChoice:'+x.id]-1]||x.first:x.first)+'</p></span><em>›</em></button>').join('')+'</div>'
  }
  phShell('<section class="prTalkUI"><header class="prTalkMast">'+(who&&!details?'':'<small>KOTOZUTE / PRIVATE</small>')+'<strong>'+phTxt(who?who.name:'ことづて')+'</strong>'+(who&&!details?'':'<span>'+phTxt(details?'対戦・集合情報':'会話　'+list.length)+'</span>')+'</header>'+view+'</section>','ことづて',who?(details?'soc.message':'soc.threads'):'home');
  if(who&&!details)prFocusMode('phone')
@@ -30066,6 +30148,8 @@ overlay.addEventListener('click',e=>{
  switch(k){
   case 'soc':prSocialAction(a,z);break;
   case 'restTalk':if(panel==='restArea')prRestTalk(n);break;
+  case 'firstLetter':prFirstInviteOpen(a);break;
+  case 'firstLead':prFirstInviteAction(a);break;
   case 'mailRead':prMailRead(n);break;
   case 'mailBack':if(ph.app==='mail')prMailInbox(ph.id);break;
   case 'mailHomeBack':if(ph.app==='mail'){const site=prMailResidence();if(site)civicDesk(site.id);else prPhone()}break;
@@ -30264,7 +30348,7 @@ function prDebugMenu(message=''){
  const tags=prDebugGroups.map(([k,v])=>'<option value="'+k+'" '+(k===prDebugWhich?'selected':'')+'>'+v+'</option>').join('');
  sheet('prDebug','デバッグ走行',
   '<p class="prDebugWarning">テスト専用です。走行結果・報酬・設定は通常セーブに反映されません。</p>'+
-  (message?'<p role="alert">'+phTxt(message)+'</p>':'')+
+  (message?'<p role="alert">'+phTxt(message)+'</p>':'')+btn('debugFirst','初回起動テスト','action gold wide')+'<p class="small">普段のセーブはそのまま。車選び・操作説明・3種類の招待を初回状態から確認できます。</p>'+
   '<label for="prDebugGroup">種別</label><select id="prDebugGroup">'+tags+'</select>'+
   '<label for="prDebugTask">ステージ・依頼</label><select id="prDebugTask">'+rows.map(row=>'<option value="'+row.key+'" '+(row===selected?'selected':'')+'>'+phTxt(row.title)+'</option>').join('')+'</select>'+
   '<label for="prDebugFind">車名で絞る</label><input id="prDebugFind" type="search" placeholder="メーカー・車名">'+
@@ -30336,6 +30420,7 @@ async function prDebugFreight(v){
 }
 async function prDebugStart(row,key){
  if(!prDebugDisk||prDebugBusy||!row)return false;
+ prFirstDebug=false;
  const choice=prDebugDrawVehicle(row,key);
  if(!choice){prDebugMenu('参加できる車種を選んでください。');return false}
  prDebugBusy=true;
@@ -30396,6 +30481,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
  const [a,b,c]=k.split('.');
  if(a==='debugEnter'){prDebugEnter();return}
  if(a==='debugLeave'&&prDebugDisk){prDebugLeave();return}
+ if(a==='debugFirst'&&prDebugDisk&&panel==='prDebug'){prFirstRunDebug();return}
  if(a==='debugMenu'&&prDebugDisk){prDebugMenu();return}
  if(a==='debugStart'&&prDebugDisk&&panel==='prDebug'){prDebugStart(prDebugCatalog().find(r=>r.key===prDebugRow),el('prDebugCar').value);return}
  if(prDebugDisk&&a==='home'){prDebugLeave();return}
@@ -30438,12 +30524,12 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    if(back)overlay.querySelector('.inner').scrollTop=y;
    break
   }
-  case 'free':start('free',!g);break;
+  case 'free':if(!g&&prFirstEligible()){if(prFirst.stage==='road')prFirstOnDrive(prFirst.mode);else prFirstFrontStart();}else start('free',!g);break;
   case 'camp':
    if(b==='confirm')prConfirmCamp();
    else if(b==='cancel')prCancelCamp();
    break;
-  case 'close':if(prTerminalMapBrowsing()){prTerminalMapBack();break}if(prDebugDisk&&panel==='prDebug'&&!g){prDebugLeave();break}if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&(prOsUserClose()||prTransitPhoneDismiss()))break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
+  case 'close':if(prFirstPanelClose())break;if(prTerminalMapBrowsing()){prTerminalMapBack();break}if(prDebugDisk&&panel==='prDebug'&&!g){prDebugLeave();break}if(prSpeechEnd&&overlay.dataset.prFocus==='stage'){if(!prSpeechSkip(overlay,null))prSpeechEnd();break}if(panel==='phone'&&!g?.done&&(prOsUserClose()||prTransitPhoneDismiss()))break;if(panel==='camp')prCancelCamp();else if(g&&g.done)start('free');else close();break;
   case 'home':start(null);break;
   case 'help':help();break;
   case 'roadTrialNav':prRoadTrialNavigate(+b);break;
@@ -31188,9 +31274,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.55';
+  document.title='ポケットラリー WORLD 2.11.56';
   */
-  const here='2.11.55',button=el('worldUpdate');
+  const here='2.11.56',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{
@@ -31461,7 +31547,7 @@ function frame(now){
   if(dirty&&!document.hidden&&!prPlacement.gpuLost){dirty=false;scene(ctx,W,H,prPlacement.preview,low)}
   requestAnimationFrame(frame);return
  }
- stamp=now;staffFrame(now);
+ stamp=now;staffFrame(now);prFirstFrontFrame(now);
  const dt=Math.min(.12,Math.max(0,(now-(prev||now))*.001));prev=now;
  prFreightBreakTick(dt);
  if(nextSave&&now>nextSave)saveNow();
@@ -31477,7 +31563,7 @@ function frame(now){
   g.intro=Math.max(0,g.intro-dt);dirty=true;
   if(!g.intro){g.count=3;g.go=true;g.gas=g.buttonDrive?0:2;g.brake=0;event(g,'tick')}
  }
- prMailShowPending();
+ if(!prFirstEligible())prMailShowPending();
  raceOverlay();
  const running=g&&!panel&&!g.prFreight?.faintActive&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
  if(running){
@@ -31486,6 +31572,7 @@ function frame(now){
   if(lot&&!g.p.lot){dirty=true;saveNow()}
   handle()
  }
+ prFirstPracticeTick(dt);prFirstInviteTick(dt);
  syncDuel();
  const p=g&&g.p;
  radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
@@ -31714,7 +31801,390 @@ function prRoadTrialNavigate(city){
  close();hud(true);return true;
 }
 if(PR_LANE_PILOT){prLaneTrialSelect();prRoadClassWorld(world)}
-setup();soundState();money();resize();prInitRenderer();requestAnimationFrame(frame);
+// First-drive flow. A separate journal keeps the normal/profile save schema unchanged.
+const prFirstKey=prMainStorage+'.first-drive.v1';
+function prFirstRead(oldGame){
+ let raw;try{raw=JSON.parse(prStorage().getItem(prFirstKey)||'null')}catch(_){}
+ if(raw?.v===1&&['fresh','garage','mode','road','done','legacy'].includes(raw.stage)){
+  return {v:1,stage:raw.stage,slot:Number.isInteger(raw.slot)&&save.cars[raw.slot]?raw.slot:null,
+   mode:['auto','drag','button','manual'].includes(raw.mode)?raw.mode:'auto',
+   invites:raw.invites&&typeof raw.invites==='object'&&!Array.isArray(raw.invites)?raw.invites:null};
+ }
+ return {v:1,stage:oldGame||prDebugDisk&&!prFirstDebug?'legacy':'fresh',slot:null,mode:'auto',invites:null};
+}
+let prFirstDebug=false,prFirst=prFirstRead(prFirstHasPrior);
+function prFirstCommit(stage){
+ if(stage)prFirst.stage=stage;
+ if(prDebugDisk&&!prFirstDebug||prFirst.stage==='legacy')return;
+ try{prStorage().setItem(prFirstKey,JSON.stringify(prFirst))}catch(_){}
+}
+let prFirstPractice=null,prFirstTeachStamp='',prFirstTeachHide=0;
+function prFirstEligible(){return (!prDebugDisk||prFirstDebug)&&!['legacy','done'].includes(prFirst.stage)}
+function prFirstOnDrive(mode){
+ if(!prFirstEligible()||!['auto','drag','button','manual'].includes(mode))return;
+ const slot=prFirst.slot;
+ if(Number.isInteger(slot)&&save.cars[slot])save.n=slot;
+ prFirst.mode=mode;
+ save.buttonDrive=mode==='button';save.drag=mode==='drag';save.oneHand=save.sim=mode==='manual';save.racing=false;
+ prFirstCommit('road');
+ start('free',true);
+ if(!g||g.mode!=='free')return;
+ applyLayout();
+ prFirstPractice={g,mode,step:0,base:null,steer:0,move:0,stop:0,signal:false,oldEncounter:g.encounter};
+ g.encounter=0;
+ if(g.launch){g.launch.phase='ready';g.launch.t=g.launch.duration;launchUI();hud(true)}
+ prFirstTeachShow();
+}
+function prFirstTeachUI(){
+ let box=el('prFirstCoach');if(box)return box;
+ box=document.createElement('aside');box.id='prFirstCoach';box.hidden=true;box.setAttribute('aria-label','はじめての運転');
+ const p=document.createElement('div');p.id='prFirstCoachText';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
+ const skip=document.createElement('button');skip.type='button';skip.textContent='練習を省略';skip.addEventListener('click',()=>{if(prFirstPractice&&prFirstPractice.g===g&&!panel)prFirstFinishPractice()});
+ box.append(p,skip);el('safe').append(box);return box
+}
+function prFirstTeachShow(){
+ const box=prFirstTeachUI(),t=prFirstPractice;
+ if(!t||t.g!==g||panel||document.hidden){
+  if(t||performance.now()>=prFirstTeachHide)box.hidden=true;
+  return;
+ }
+ const road=!!g.launch||!!g.p.lot;
+ let title=['アクセルで進む','方向を変える','停止する'][t.step],copy='';
+ if(road){title='ガレージから車道へ';copy=t.mode==='button'?'走行画面を軽くタップして発進。':'右下の「発進」か走行画面をタップ。車道までは自動で出庫します。'}
+ else if(t.step===0){copy=t.mode==='button'?'画面タップで発進。車道を少し進みます。':'アクセルを1回押すと巡航。車道を少し進みます。'}
+ else if(t.step===1){
+  if(t.mode==='auto')copy=t.signal?'予約できました。次の交差点で曲がるまで進みましょう。':'使える左右の矢印を押して、次の交差点で曲がる方向を予約。';
+  else if(t.mode==='button')copy='左右下の車線ボタンを1回。道路端なら反対側を試してください。';
+  else if(t.mode==='manual')copy='グリップの操作領域で左右に軽く動かし、向きを変えてください。';
+  else copy='車が走っている間に、走行画面を左右へ軽くドラッグ。';
+ }else{copy=t.mode==='button'?'走行画面をもう一度タップすると停車。':'ブレーキで速度を落とすか、「急停止」で止まります。'}
+ const tag=road?'はじめての運転 ・ 出庫':('はじめての運転 ・ '+(1+t.step)+' / 3');
+ const key=[tag,title,copy].join('|');
+ if(key!==prFirstTeachStamp){
+  const txt=el('prFirstCoachText'),k=document.createElement('small'),h=document.createElement('b'),p=document.createElement('span');
+  k.textContent=tag;h.textContent=title;p.textContent=copy;txt.replaceChildren(k,h,p);prFirstTeachStamp=key;
+ }
+ box.querySelector('button').hidden=road;
+ box.hidden=false;
+}
+function prFirstFinishPractice(){
+ const t=prFirstPractice;if(!t||t.g!==g)return;
+ g.encounter=t.oldEncounter;
+ prFirstPractice=null;
+ prFirstCommit('done');prFirstInviteArm();saveNow();
+ const box=prFirstTeachUI(),txt=el('prFirstCoachText');
+ box.querySelector('button').hidden=true;
+ const h=document.createElement('b'),p=document.createElement('span');h.textContent='フリードライブ開始';p.textContent='おつかれさま。青葉の街を自由に走ってみましょう。';txt.replaceChildren(h,p);box.hidden=false;prFirstTeachHide=performance.now()+2750;
+}
+function prFirstPracticeTick(dt){
+ const t=prFirstPractice;
+ if(!t){if(prFirstTeachHide&&performance.now()>=prFirstTeachHide){prFirstTeachUI().hidden=true;prFirstTeachHide=0}return;}
+ if(t.g!==g){prFirstPractice=null;prFirstTeachUI().hidden=true;return}
+ if(!panel&&!document.hidden&&!g?.launch&&!g.p.lot){
+  const p=g.p;
+  if(t.base===null){t.base=p.dist;t.aim=p.aim;t.road=p.h;}
+  if(t.step===0&&p.dist-t.base>=7&&p.v>=3){
+   t.step=1;t.base=p.dist;t.aim=p.aim;t.road=p.h
+  }else if(t.step===1){
+   if(t.mode==='auto')t.signal=t.signal||!!p.queued||Boolean(p.arc?.turn);
+   else if(t.mode==='button')t.signal=t.signal||Math.abs(p.aim-t.aim)>.45;
+   else if(p.v>2&&Math.abs(g.steer||0)>5)t.steer+=dt;
+   const directional=t.mode==='auto'?t.signal&&(p.h!==t.road||Boolean(p.arc&&Math.abs(p.arc.delta||0)>.10)):t.mode==='button'?t.signal&&Math.abs(p.lane-t.aim)>.32:t.steer>=.10;
+   if(directional){t.step=2;t.stop=0}
+  }else if(t.step===2){
+   if(p.v<.3&&!g.prBack&&!g.gas)t.stop+=dt;else t.stop=0;
+   if(t.stop>.30){prFirstFinishPractice();return}
+  }
+ }
+ prFirstTeachShow()
+}
+function prFirstRunDebug(){
+ if(!prDebugDisk||panel!=='prDebug'||prDebugBusy)return false;
+ clearInput();g=null;prPriorRaceWorld=prPriorRaceGame=null;prFreightBreakRun=null;prFirstPractice=null;prFirstTeachHide=0;
+ save=profile();prChooseCountry('world');
+ for(const k of [storage,prRegionStorage,prFirstKey])prDebugDisk.removeItem(k);
+ civicBoot({});save.prCivic=civicStatus(civicFresh(false),{});
+ persistent=true;prHours=15.5;nextSave=0;
+ prFirstDebug=true;prFirst=prFirstRead(false);prFirstCommit('fresh');
+ prFirstResetInviteRuntime();close();openingPreview=null;start(null);prFirstFrontTitle();
+ return true
+}
+
+// STRADARIO first-drive presentation. Existing world, paint, car catalog and launch path.
+let prFirstFrontRevealAt=0,prFirstFrontRevealPending=false;
+const prFirstFrontReduced=matchMedia('(prefers-reduced-motion: reduce)');
+const prFirstFrontModes={
+ auto:{name:'オートマ',tag:'TURN RESERVATION',line:'交差点の手前で、進みたい方向を予約。',hint:'左・右ボタンで、次の曲がり角の方向を選びます。',guide:'右折を予約',motion:'右のボタン → 交差点で右折'},
+ drag:{name:'ドラッグ操舵',tag:'DIRECT STEER',line:'画面を指でドラッグして、滑らかに操舵。',hint:'横に引くと旋回。下に引くと減速します。',guide:'右へドラッグ',motion:'指を右へ → クルマが右を向く'},
+ button:{name:'ボタン',tag:'LANE CHANGE',line:'画面タップで発進・停止。左右の大きなボタンで一車線移動。',hint:'速度は一段階。曲がり角の案内はナビに任せられます。',guide:'右車線へ',motion:'右のボタン → 一車線移動'},
+ manual:{name:'マニュアル',tag:'TECHNIQUE SELECT',line:'親指で操作を選んで、曲がる強さを調整。',hint:'上下で操作、左右で旋回量。急停止は専用ボタンです。',guide:'旋回の強さを調整',motion:'上でグリップを選択 → 右へ'},
+};
+function prFirstFrontOpen(){
+ if(typeof prFirst==='undefined'||prFirst.stage==='legacy'||prFirst.stage==='done'||prFirst.stage==='road'||prDebugDisk&&!prFirstDebug)return false;
+ return ['fresh','garage','mode'].includes(prFirst.stage);
+}
+function prFirstFrontShutter(now=performance.now()){
+ if(prFirst.stage==='fresh')return 0;
+ if(!prFirstFrontRevealAt||prFirstFrontReduced.matches)return 1;
+ return clamp((now-prFirstFrontRevealAt)/1080,0,1);
+}
+function prFirstFrontCamera(cam,W,H,subject){
+ if(!prFirstFrontOpen()||g||!subject?.p?.lot||!subject.launch||subject.launch.phase!=='title')return false;
+ const q=subject.p.lot.path.plan,s=q.site;
+ if(!q.box||!s)return false;
+ const t=prFirstFrontShutter(),u=ease(t),portrait=W/H<1.05;
+ const facade=q.wall;
+ const from=lotPoint(s,q.half*(.40-.20*u),facade-(portrait?12.9:9.4)-(portrait?0:1.2*u));
+ const at=lotPoint(s,0,facade,2.18);
+ const az=Math.atan2(at.x-from.x,at.z-from.z);
+ const lens=portrait?W*1.87:H*(1.42+.09*u);
+ const d=Math.hypot(at.x-from.x,at.z-from.z);
+ const eye=2.35;
+ Object.assign(cam,{x:from.x,z:from.z,a:az,f:lens,eye,alt:from.y,
+  horizon:H*(portrait?.485:.48)+(at.y-from.y-eye)*lens/d,subjectDepth:d,panorama:false,lofty:false,tint:0,grade:0,skew:0,bend:0});
+ subject.p.lot.door=u;
+ return true;
+}
+function prFirstFrontTitle(){
+ if(g)return;
+ const b=el('run');
+ const label=prDebugDisk&&!prFirstDebug||prFirst.stage==='legacy'||prFirst.stage==='done'?'ドライブ開始':prFirst.stage==='fresh'?'はじめから':'初回ドライブを続ける';
+ if(b.textContent!==label)b.textContent=label;
+}
+function prFirstPanelClose(){
+ if(!['prFirstGarage','prFirstMode'].includes(panel))return false;
+ close();prFirstFrontTitle();return true;
+}
+function prFirstFrontFrame(now){
+ prFirstFrontTitle();
+ if(prFirstFrontRevealPending){
+  if(g||!prFirstFrontOpen()||panel){
+   prFirstFrontRevealPending=false;document.body.removeAttribute('data-pr-first-reveal');el('run').disabled=false
+  }else if(prFirstFrontShutter(now)>=1){
+   prFirstFrontRevealPending=false;document.body.removeAttribute('data-pr-first-reveal');el('run').disabled=false;
+   prFirstFrontRestore('garage')
+  }
+ }
+ if(!prFirstFrontOpen()||g||!['prFirstGarage','prFirstMode'].includes(panel)||document.hidden)return;
+ const q=getOpening(),t=prFirstFrontShutter(now),car=save.cars[prFirst.slot]||q.car;
+ const key=[panel,car,Math.round(t*60),W,H,window.PR_RENDER_MODE];
+ const same=prFirstFrontFrame.last&&key.every((v,i)=>prFirstFrontFrame.last[i]===v);
+ if(!same){scene(ctx,W,H,car===q.car?q:{...q,car,s:tune(car)},low);prFirstFrontFrame.last=key}
+ if(t>=1){const b=overlay.querySelector('[data-first-next]');if(b?.disabled)b.disabled=false}
+}
+function prFirstFrontStart(){
+ if(!prFirstFrontOpen()||g)return false;
+ if(prFirstFrontRevealPending)return true;
+ if(prFirst.stage==='fresh'){
+  prFirstFrontRevealAt=performance.now();prFirst.slot=save.n;
+  prFirstCommit('garage');
+  if(!prFirstFrontReduced.matches){
+   prFirstFrontRevealPending=true;
+   document.body.setAttribute('data-pr-first-reveal','');
+   el('run').disabled=true;
+   let text=el('prFirstRevealStatus');
+   if(!text){text=document.createElement('div');text.id='prFirstRevealStatus';text.setAttribute('role','status');el('safe').append(text)}
+   text.textContent='ガレージを開いています';
+   dirty=true;return true
+  }
+ }
+ prFirstFrontRestore(prFirst.stage);return true;
+}
+function prFirstFrontRestore(stage){
+ if(!prFirstFrontOpen())return false;
+ if(stage==='garage'){prFirstFrontGarage();return true}
+ if(stage==='mode'){prFirstFrontMode();return true}
+ return false;
+}
+function prFirstFrontGarage(){
+ const n=Number.isInteger(prFirst.slot)&&save.cars[prFirst.slot]?prFirst.slot:save.n;
+ prFirst.slot=n;
+ const picks=[n,save.cars.findIndex(x=>x.prid===PRstarter),save.cars.findIndex(x=>x.body==='kei'),save.cars.findIndex(x=>x.body==='spyder')];
+ const recommended=[...new Set(picks.filter(i=>i>=0))].slice(0,3);
+ const options=recommended.map(i=>'<option value="'+i+'"'+(i===n?' selected':'')+'>'+phTxt(carName(save.cars[i]))+'</option>').join('');
+ sheet('prFirstGarage','<span class="prFirstBarTitle">STRADARIO <small>初めてのドライブ</small></span>',
+  '<div class="prFirstHeader"><div class="prFirstKicker">01 / GARAGE</div><h2>最初の一台を選ぶ</h2><p>選べるのは、ガレージにあるクルマです。</p></div>'+
+  '<div class="prFirstGarageBody"><div class="prFirstBay"><canvas id="prFirstCar" width="480" height="206" aria-label="選んだ車の3Dプレビュー"></canvas><span>GARAGE / 01</span></div>'+
+  '<div class="prFirstGaragePick"><label for="prFirstCarSelect">車種</label><select id="prFirstCarSelect">'+options+'</select><p><strong id="prFirstCarName">'+phTxt(carName(save.cars[n]))+'</strong></p><button type="button" class="action gold" data-first-next'+(prFirstFrontShutter()<1?' disabled':'')+'>操作モードへ <span aria-hidden="true">›</span></button></div></div>',
+  'prFirstSheet prFirstGarageSheet');
+ const paint=()=>{
+  const q=save.cars[prFirst.slot];el('prFirstCarName').textContent=carName(q);
+  el('prFirstCar').setAttribute('aria-label',carName(q)+'の3Dプレビュー');
+  prPreview(el('prFirstCar'),q,2.50,.23)
+ };
+ const selection=el('prFirstCarSelect');
+ selection.onchange=()=>{const i=+selection.value;if(!save.cars[i])return;prFirst.slot=i;prFirstCommit('garage');paint()};
+ overlay.querySelector('[data-first-next]').onclick=()=>{prFirstCommit('mode');prFirstFrontMode()};
+ paint();selection.focus({preventScroll:true});
+}
+function prFirstFrontDemo(k){
+ const m=prFirstFrontModes[k],arrow='M102 83l8-8 8 8v30h-16z';
+ return '<figure class="prFirstDemo" data-first-mode="'+k+'">'+
+  '<div class="prFirstFilm"><span class="prFirstFilmTag">操作デモ / 約4秒</span><svg viewBox="0 0 360 166" role="img" aria-label="'+m.motion+'">'+
+  '<rect width="360" height="166" fill="#14232d"/><path d="M0 20h360M0 40h360M0 60h360M0 80h360M0 100h360M0 120h360M0 140h360" stroke="#273a46" stroke-width="1"/>'+
+  '<path d="M61 166V2H183V58H348V125H183V166Z" fill="#354653" stroke="#637887" stroke-width="2"/>'+
+  (k==='auto'?'<path d="M122 168V110Q122 91 143 91H343" stroke="#c8ad7d" stroke-width="2" stroke-dasharray="10 10" fill="none"/>':'<path d="M122 168V0" stroke="#c8ad7d" stroke-width="2" stroke-dasharray="9 10" fill="none"/>')+
+  '<path d="M0 146h40l22-16M184 13h176M184 23h176M194 35h166" fill="none" stroke="#344b5c"/>'+
+  '<g class="prFirstDemoCar"><path d="'+arrow+'" fill="#ff6c58" stroke="#301f27" stroke-width="3" stroke-linejoin="round"/><rect x="103" y="88" width="14" height="12" rx="2" fill="#192a31"/><path d="M104 111h3m6 0h3" stroke="#ffd2a2" stroke-width="2"/></g>'+
+  '<g class="prFirstDemoControl">'+(k==='drag'?'<path d="M228 132h76m-9-9 10 9-10 9" stroke="#e6bb77" fill="none" stroke-width="2"/><circle class="prFirstFinger" cx="232" cy="132" r="8" fill="#f0c185"/>':k==='manual'?'<rect x="221" y="95" width="88" height="60" rx="5" fill="#172631" stroke="#718b99"/><path d="M234 125h62m-31-20v40" stroke="#9eb6c0" stroke-dasharray="4 4"/><circle class="prFirstFinger" cx="266" cy="125" r="8" fill="#f0c185"/>':'<rect x="222" y="110" width="38" height="38" rx="5" fill="#203440" stroke="#647f91"/><path d="M246 122l-10 7 10 7" stroke="#c3d5da" stroke-width="2" fill="none"/><rect class="prFirstPulse" x="270" y="110" width="38" height="38" rx="5" fill="#3c5363" stroke="#e6bb77"/><path d="M283 122l10 7-10 7" stroke="#f3d59a" stroke-width="2" fill="none"/>')+'</g></svg></div>'+
+  '<figcaption><strong>'+m.guide+'</strong><small>'+m.motion+'</small></figcaption></figure>';
+}
+function prFirstFrontMode(){
+ const k=Object.prototype.hasOwnProperty.call(prFirstFrontModes,prFirst.mode)?prFirst.mode:'auto';
+ prFirst.mode=k;
+ const m=prFirstFrontModes[k];
+ sheet('prFirstMode','<span class="prFirstBarTitle">STRADARIO <small>初めてのドライブ</small></span>',
+  '<div class="prFirstHeader"><div class="prFirstKicker">02 / DRIVING MODE</div><h2>操作モードを選ぶ</h2><p>違いを映像で確認できます。あとからオプションで変更できます。</p></div>'+
+  '<div role="group" aria-label="操作モード" class="prFirstModeTabs">'+Object.entries(prFirstFrontModes).map(([id,o])=>'<button type="button" data-first-mode-choice="'+id+'" aria-pressed="'+(id===k)+'">'+o.name+'</button>').join('')+'</div>'+
+  '<div class="prFirstModeBody" id="prFirstModeBody">'+prFirstFrontDemo(k)+'<div class="prFirstModeCopy"><small>'+m.tag+'</small><h3>'+m.line+'</h3><p>'+m.hint+'</p></div></div>'+
+  '<div class="prFirstActions"><button type="button" class="action" data-first-back>車種選択へ</button><button type="button" class="action gold" data-first-drive>車道に出て練習する <span aria-hidden="true">›</span></button></div>',
+  'prFirstSheet prFirstModeSheet');
+ for(const b of overlay.querySelectorAll('[data-first-mode-choice]'))b.onclick=()=>{
+  const key=b.dataset.firstModeChoice,o=prFirstFrontModes[key];if(!o)return;
+  prFirst.mode=key;prFirstCommit('mode');
+  for(const t of overlay.querySelectorAll('[data-first-mode-choice]'))t.setAttribute('aria-pressed',String(t===b));
+  el('prFirstModeBody').innerHTML=prFirstFrontDemo(key)+'<div class="prFirstModeCopy"><small>'+o.tag+'</small><h3>'+o.line+'</h3><p>'+o.hint+'</p></div>';
+ };
+ overlay.querySelector('[data-first-back]').onclick=()=>{prFirstCommit('garage');prFirstFrontGarage()};
+ overlay.querySelector('[data-first-drive]').onclick=()=>prFirstOnDrive(prFirst.mode);
+ overlay.querySelector('[data-first-mode-choice='+k+']').focus({preventScroll:true});
+}
+window.prFirstFrontCamera=prFirstFrontCamera;
+
+// First-drive invitations. Presentation only; acceptance remains on the existing event/job screens.
+const prFirstInviteInfo={
+ delivery:{app:'chat',name:'青葉工機 配送係',mark:'配',title:'地区内配送のお誘い',message:'はじめまして。青葉工機です。近くの工場へ、部品箱を一つ届けてもらえませんか？ 軽バンはこちらで用意します。都合が良ければ、まずは運行票を見てください。'},
+ official:{app:'mail',name:'青葉・大会運営',title:'公式レースの招待状',message:'青葉で入門クラスの公式レースを開催します。遠征やライセンスの昇格は不要です。会場と参加車両の条件を確認して、興味があれば出走してください。'},
+ street:{app:'chat',name:'レン',mark:'蓮',title:'非合法バトルの誘い',message:'走り始めたって聞いたよ。地元の走り屋が集まる。興味があったら集合場所だけ見てみる？ 見に来るだけでも構わない。'}
+};
+let prFirstSpot=null,prFirstSpotTimer=0,prFirstSpotMoving=0,prFirstLastNotice=0,prFirstLastNoticeTimer=0,prFirstPauseInvite=0,prFirstInviteSaveClock=0;
+function prFirstInviteState(){
+ const s=prFirst?.invites;
+ return prFirst?.stage==='done'&&s&&Array.isArray(s.order)&&s.order.length===3&&new Set(s.order).size===3&&s.order.every(id=>Object.prototype.hasOwnProperty.call(prFirstInviteInfo,id))&&s.letters&&typeof s.letters==='object'?s:null;
+}
+function prFirstInviteShuffle(random=Math.random){
+ const order=['delivery','official','street'];for(let j=order.length-1;j>0;--j){const i=Math.floor(random()*(j+1));[order[i],order[j]]=[order[j],order[i]]}
+ return order
+}
+function prFirstInviteArm(){
+ if(prFirst?.stage!=='done'||prFirstInviteState()||prDebugDisk&&!prFirstDebug)return;
+ prFirst.invites={order:prFirstInviteShuffle(),letters:{},left:16+Math.random()*9};prFirstCommit('done')
+}
+function prFirstInviteReady(){
+ return !!(g&&g.mode==='free'&&!g.done&&!g.launch&&!g.parked&&!g.p.lot&&!g.p.cross&&!g.p.arc&&g.p.v<=.2&&
+  !g.gas&&!g.navGas&&!g.prTask&&!g.prFreight&&!g.meeting&&!g.duel&&!g.wait&&!g.count&&!g.intro&&
+  !stick&&!thumb&&!hold&&!swipe&&!raceHold&&!steerKey&&!cameraHold&&!feet.size&&!prPlacement&&!prPhoto)
+}
+function prFirstInviteFind(id,eventId=null){
+ if(!g||g.mode!=='free'||world.country||world.prEventOnly)return null;
+ const road=world.ways[g.p.h]?.road,city=road?.city??0;
+ const list=raceMeets().filter(r=>r.city===city&&Boolean(r.street)===(id==='street')&&prRaceGate(r,save)&&
+  (id!=='official'||prRaceRequirement(r)===0));
+ const current=list.find(r=>r.id===eventId&&prRaceVehicle(r,g.car));
+ return current||list.slice().sort((a,b)=>Number(!prRaceVehicle(a,g.car))-Number(!prRaceVehicle(b,g.car))||
+  Number(world.ways[a.h]?.road?.ward!==road?.ward)-Number(world.ways[b.h]?.road?.ward!==road?.ward)||a.id-b.id)[0]||null
+}
+function prFirstInviteNotice(id){
+ const n=document.getElementById('prFirstArrivalNotice')||document.createElement('div');
+ n.id='prFirstArrivalNotice';n.role='status';n.setAttribute('aria-live','polite');
+ const q=prFirstInviteInfo[id];
+ if(!n.hidden&&n.isConnected&&n.dataset.invite===id)return;
+ n.dataset.invite=id;n.innerHTML='<small>新着 ／ '+(q.app==='mail'?'レース便':'ことづて')+'</small><strong>'+q.title+'が届きました</strong>';
+ n.hidden=false;if(!n.isConnected)document.body.append(n);
+ const t=++prFirstLastNotice;clearTimeout(prFirstLastNoticeTimer);
+ prFirstLastNoticeTimer=setTimeout(()=>{if(t===prFirstLastNotice)n.hidden=true},4400)
+}
+function prFirstInviteDismissSpot(){
+ clearTimeout(prFirstSpotTimer);clearTimeout(prFirstSpotMoving);prFirstSpotTimer=prFirstSpotMoving=0;
+ prFirstSpot?.remove();prFirstSpot=null
+}
+function prFirstInviteSpotPosition(){
+ if(!prFirstSpot)return;
+ const tile=overlay.querySelector('[data-ph="app.'+prFirstSpot.dataset.app+'"]');
+ if(overlay.hidden||panel!=='phone'||ph?.app!=='home'||!tile){prFirstInviteDismissSpot();return}
+ const r=tile.getBoundingClientRect();
+ Object.assign(prFirstSpot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+}
+window.addEventListener('resize',prFirstInviteSpotPosition);
+window.addEventListener('scroll',prFirstInviteSpotPosition,true);
+function prFirstInviteCue(id){
+ prPhone();
+ const app=prFirstInviteInfo[id].app;
+ const tile=overlay.querySelector('[data-ph="app.'+app+'"]');
+ if(!tile)return false;
+ const ready=()=>{
+  if(overlay.hidden||!tile.isConnected||ph?.app!=='home')return;
+  tile.scrollIntoView({block:'nearest',inline:'nearest'});tile.focus({preventScroll:true});
+  prFirstSpot=document.createElement('div');prFirstSpot.className='prMailSpot prFirstInviteSpot';prFirstSpot.dataset.app=app;
+  prFirstSpot.setAttribute('aria-hidden','true');overlay.append(prFirstSpot);
+  prFirstInviteSpotPosition();prFirstSpotTimer=setTimeout(prFirstInviteDismissSpot,3000)
+ };
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches||!overlay.querySelector('.prHeldPhone')?.getAnimations().length)ready();
+ else prFirstSpotMoving=setTimeout(ready,390);
+ return true
+}
+function prFirstInviteTick(dt){
+ if(prDebugDisk&&!prFirstDebug||!g||g.mode!=='free'||g.launch||g.p.lot||g.parked||g.done||document.hidden)return;
+ if(!prFirstInviteState())return;
+ const s=prFirstInviteState();
+ if(!panel)prFirstPauseInvite=Math.max(0,prFirstPauseInvite-dt);
+ if(!panel&&Number.isFinite(s.left)){
+  const id=s.order.find(k=>!s.letters[k]);
+  if(id){
+   s.left=Math.max(0,s.left-dt);
+   if(!s.left){
+    s.letters[id]={read:false,cue:false,eventId:id==='delivery'?null:prFirstInviteFind(id)?.id??null};
+    s.left=20+Math.random()*17;prFirstInviteSaveClock=0;prFirstCommit('done');prFirstInviteNotice(id)
+   }else if((prFirstInviteSaveClock+=dt)>=5){prFirstInviteSaveClock=0;prFirstCommit('done')}
+  }
+ }
+ if(panel||prFirstSpot||prFirstSpotMoving||prFirstPauseInvite>0||!prFirstInviteReady())return;
+ const id=s.order.find(k=>s.letters[k]&&!s.letters[k].cue&&!s.letters[k].read);
+ if(id&&prFirstInviteCue(id)){
+  s.letters[id].cue=true;prFirstPauseInvite=4;prFirstCommit('done');prFirstInviteNotice(id)
+ }
+}
+function prFirstInviteUnread(app){
+ const s=prFirstInviteState();return s?s.order.filter(k=>prFirstInviteInfo[k].app===app&&s.letters[k]&&!s.letters[k].read).length:0
+}
+function prFirstInviteRows(app){
+ const s=prFirstInviteState();if(!s)return '';
+ return s.order.filter(id=>prFirstInviteInfo[id].app===app&&s.letters[id]).map(id=>{
+  const q=prFirstInviteInfo[id],fresh=!s.letters[id].read;
+  if(app==='mail')return '<button class="prRaceMailRow" data-ph="firstLetter.'+id+'"><i class="prRaceMailDot" aria-hidden="true" data-new="'+fresh+'"></i><span><span class="prRaceMailSender">'+q.name+'</span><strong>'+q.title+'</strong></span><span class="prRaceMailTag">'+(fresh?'重要・未読':'招待状')+'</span></button>';
+  return '<button data-ph="firstLetter.'+id+'"><i>'+q.mark+'</i><span><b>'+q.name+'</b><small>'+q.title+(fresh?' ／ 未読':'')+'</small><p>'+q.message+'</p></span><em>›</em></button>'
+ }).join('')
+}
+function prFirstInviteOpen(id){
+ const s=prFirstInviteState(),q=Object.prototype.hasOwnProperty.call(prFirstInviteInfo,id)?prFirstInviteInfo[id]:null;
+ if(!s||!q||ph?.app!==q.app||!s.letters[id])return;
+ s.letters[id].read=s.letters[id].cue=true;prFirstCommit('done');prFirstInviteDismissSpot();
+ const r=id==='delivery'?null:prFirstInviteFind(id,s.letters[id].eventId);
+ const link=id==='delivery'?phBtn('firstLead.delivery','運行票を見る','phGo'):
+ r?phBtn('raceInfo.'+r.id,id==='official'?'公式イベント詳細':'集合場所を見る','phGo'):
+ phBtn('firstLead.'+id,id==='official'?'GRIDの大会一覧':'走行募集を見る','phGo');
+ const body='<div class="prFirstLetterBody"><p>'+q.message+'</p>'+link+'</div>';
+ if(q.app==='mail')phShell('<article class="prRaceLetter">'+prRaceMailHeading(q.title,'差出人：'+q.name)+body+'</article>','レース便','mailBack');
+ else phShell('<section class="prTalkUI"><header class="prTalkMast"><small>KOTOZUTE / PRIVATE</small><strong>'+q.name+'</strong></header><div class="prTalkThread">'+body+'</div></section>','ことづて','soc.threads')
+}
+function prFirstInviteAction(id){
+ const s=prFirstInviteState(),q=Object.prototype.hasOwnProperty.call(prFirstInviteInfo,id)?prFirstInviteInfo[id]:null;
+ if(!s?.letters[id]||!q||q.app!==ph?.app)return;
+ if(id==='delivery'){prFreightBrief();return}
+ if(id==='official'){prPhone('events');return}
+ if(id==='street'){
+  prPhone('sns');
+  if(ph?.app==='sns'){ph.driveTab='race';prDriveFeed()}
+ }
+}
+overlay.addEventListener('click',e=>{
+ if(!e.target.closest('button'))return;
+ if(prFirstSpot||prFirstSpotMoving)prFirstInviteDismissSpot()
+},true);
+
+function prFirstResetInviteRuntime(){prFirstInviteDismissSpot();prFirstPauseInvite=0;prFirstInviteSaveClock=0;const n=el("prFirstArrivalNotice");if(n)n.hidden=true}
+
+setup();soundState();money();resize();prInitRenderer();prFirstTeachUI();if(prFirst.stage==='fresh')prFirstCommit();if(prFirstEligible())prFirstFrontRestore?.(prFirst.stage);requestAnimationFrame(frame);
 })();
 </script>
 <script id="campCabinRenderer">

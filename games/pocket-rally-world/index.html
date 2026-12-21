@@ -11890,7 +11890,7 @@ function prClassMergeRoom(g){
  // A moving player keeps their right of way. This guard holds NPCs only.
  const p=g.p;
  if(p&&!p.arc&&!p.cross&&!p.lot&&g.go&&p.v>3&&p.left-tangent(p)<19){
-  const w=direction(p),q=branch(p,p.queued||defaultTurn(p)),c=prClassCentres(world.ways[q.h].road);
+  const w=direction(p),q=selectedExit(g)||branch(p,defaultTurn(p)),c=prClassCentres(world.ways[q.h].road);
   note(q.h*4+Math.min(c.length-1,prClassIndex(p.lane,prClassCentres(w.road))),-99)
  }
  for(const list of groups.values()){
@@ -31317,9 +31317,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.58';
+  document.title='ポケットラリー WORLD 2.11.59';
   */
-  const here='2.11.58',button=el('worldUpdate');
+  const here='2.11.59',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

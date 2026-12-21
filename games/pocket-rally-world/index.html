@@ -10088,6 +10088,16 @@ function prSteerCurbReady(g,e,p){
   !g.rolling&&!g.prFreight&&!g.prTask&&!g.prPropertyGoal&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&
   !e.bridge&&!e.tunnel&&!e.link&&!e.prOpen&&!e.prTaper&&e.zone!==5&&!e.tollS);
 }
+// Keep a stopped car's actual pose until the next deliberate drive input.
+ // A retained trial apron is asphalt, even when it is outside the lane paint.
+function prHoldStoppedCurbHandoff(g,mode){
+ const p=g?.p;
+ if((mode!=='auto'&&mode!=='button')||!g?.easyDrag||!p?.free||p.v!==0||g.gas||g.duel||g.prBack||g.prTransitTrip)return false;
+ const e=direction(p).road;if(!prSteerCurbReady(g,e,p))return false;
+ const s=roadAt(p),c=prTrialCorridor(e,s);
+ const edge=c?.physical[prTrialSideIndex(p.h,Math.sign(p.lane))]??prPavedWidth(e,s);
+ return Math.abs(p.lane)>edge+.04
+}
 function prSteeredOuterEdge(g,e,s,dirSide,base,cap,was,b){
  const p=g.p,sw=dirSide*(p.h&1?-1:1),track=prTrialCorridor(e,s);
  if(!prSteerCurbReady(g,e,p)||track?.type==='barrier'||e.kind==='shore'&&sw<0||
@@ -30302,6 +30312,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    if(a==='controls'){
     save.buttonDrive=b==='button';save.drag=b==='drag';save.oneHand=save.sim=b==='manual';save.racing=false;
     if(g){
+     const parkedAtCurb=prHoldStoppedCurbHandoff(g,b);
      const changed=g.buttonDrive!==save.buttonDrive;
      // A stopped/limited navigator still owns its throttle. Do not hand
      // that command to a different control mode when its safety cap ends.
@@ -30315,6 +30326,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
       if(g.launch?.gas)g.launch.gas=2;
       if(g.gas)g.gas=2;
      }
+     if(parkedAtCurb)g.go=false;
      hud(true)
     }
    }else if(a==='handed')save.hand=b;
@@ -30989,11 +31001,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.47';
+  document.title='ポケットラリー WORLD 2.11.48';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.47',button=el('worldUpdate');
+   const here='2.11.48',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

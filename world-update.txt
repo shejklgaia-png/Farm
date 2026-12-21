@@ -1,5 +1,5 @@
-Cy79C5KMzqTYwe5raCAstp+neCoISZ8Z1DsimbdBuvDqgHWAx2N0OK50wU6nkO2Zf74BcAaovV/rbRCMHl5KE2xDU/tf1S8imv+qS2Nl1A5w071hpjZX7FJh3QnMy9X2PqKEaEk2e1KRt0y9MWmhBoLY5m1MCrk2Go/ttQFScRePuRF7qdyLIIqrE85ePO/am2HYjCZjqXpN1FqC1z6CW518oDwfCvzyP0GEvh6DRKhISM9RhSB04mAJs396iLdRmPz8AUjefKcVHN78yTVj4pgdQDGWjF7uvaMZsdsGMbAhcCVneNf3Yt7pSXMoQGKjG7RwDGUTKOrOP8bW4CiQCFqpd1/l7sbE7TeAU9BYdAVWdX644TnyeTuMx+LVH6AJAPZrVw2855pkK0INn9USZ7QcXB9cG6mAytImIBY9aBGtwOjG6cPrgQboFkkTp5C/CsQT3xH934xTr2IhjR+8OQKNhWRBOMB0lxOdZd9pO/gtgf2vNku3wOMwy3ts+DhE
-WORLD2 2.11.48
+H65xH6yV2PjMJscMwJpuW8dHeXm5FDArPl8xAG+dGF48M06iCv964MVZlH+kT8ctEV6cGciK59rkQb6/b9hnVrxGM3XiFXT8rKDvoar7EQmbMy7x6sMsI3+NypO6r5xKFlbUCoT378eJLewVo0TRGyJ7TeXwLn8jm7Ql/Y4Ld1ayqvtEmxTUHaYzx/HAJvD1Phr7ZyCv397EnY1NudeR1jK5kDcOYvd3ZiqtMCPKbnjx5DGB4cVHpkHMTx9651QQmAkzF5Kgdt4vAzHDCQO/+h8w7mGOP68PvD5yONmcDwLtWoV6kiFKpeuXH1I2yMA0x7OUpAg6U9oUNaKY3YeDBH4k86/Lej8rmo/BfDiWbVhPq7U54HdMCAmyKRtlOI7vTcfccZ04ASIKmmpwI/8zeCCmu7rndJl2s3q2+l3dv3RBQGxuxAJ+4/KAX5rIZHIF60dzEvzMS3mXntSmvlprrhbkbOX3G6RcyylFPB5i57sGsChUogPWZUF1DNdZZj4V
+WORLD2 2.11.49
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -7726,8 +7726,11 @@ const walkProbe={};
 function footGate(g,l,dt){
  const q=l.path.plan,site=q.site,r=l.sample;
  const crossing=r.pass==='walk'||r.pass==='bike'||r.pass==='merge';
- const gate=site.s-site.side*q.flow*(l.path.out?q.outGate:-q.gate);
+ const door=l.path.out?q.outGate:-q.gate;
+ // A terminal's yard runs in the directed road frame, not a shop's facade frame.
+ const gate=q.terminal?site.s+(q.terminal.h&1?-door:door):site.s-site.side*q.flow*door;
  for(const w of footPaths(world.ways[site.h].road)){
+  if(q.terminal&&w.side!==site.side)continue;
   if(!w.site&&!site.prTransitFacility||gate<w.a-9||gate>w.b+9)continue;
   const person=footSample(w,walkTime(g),g.walkDelay,walkProbe);
   const offset=person.s-gate,near=Math.abs(offset),closing=offset*person.speed<0;
@@ -31003,11 +31006,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.48';
+  document.title='ポケットラリー WORLD 2.11.49';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.48',button=el('worldUpdate');
+   const here='2.11.49',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

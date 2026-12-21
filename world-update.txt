@@ -1,5 +1,5 @@
-nF1a0m8f/Gg+bvH9vBm4ZkEN06F0+/C7AeoKlw8UIGK0N/znaIvBd2b7QZaeq+eE2nZ+oObXHBQ6tpy/3OzU08zwZHRnVHuk6cEUWC6Jho9YMAroorhMUJcC8sf84yyFxRALy9bBmr0Tuw+CxU25w4Bx090MKq1FP/Dntk9/0upvymJVsu/KJjRGFKVLwZV9QLe+nzBNMDTu6pKQZKBE94EkaWi4naLx5z0WsQ5LGVTfVzlfuuI/FsqQww9k6AeHE/dURHdJUeGcYCBfS6ELpDu+VVnUjOklMxmv8K/ds85faOz/WJNzGkoyIQx2F4VfyzPLmJG/83OxpBXsXAp9lx8InctzXJJXZlcSConQ9Rm0GL3Srn9ZDfP2zswTo6zNl+MXBNN80W7ONCRK8sx494VDtCJKKiJvmLd3yXnkWMndHZcz2Mh4YuacSDwCHqCjiX76fU1qvYB4Ds66dYhMn01ESCFjCgn9bZQQ3kHTAl7QsybHeNnIvHC/EiLpMh/2
-WORLD2 2.11.50
+a+XHRN/fmyIWEeulqrjlWEezqtV54jWn91gaFW1ziMnnsxP1jbkzgB09yXU6snxnY3SJ6tVDgnbMKnAZsdznbXpXK59FqXFTF2eHhHaysDyJrin5/PgaPhhYdlV22R4O2YZpfvXynTVG/r+QQmhCm40zaEg7Ux9TIAu3dMTTx57EiMY97vcbQVSaXvyZ2Jh/9zoT1Em08Z3DSskds3HlmyDWLNBMtglyY7oFp/uutTKQCMKPdEH10PO1O0UU4mgFXYgAJOPnHHoZ6xBrMijsUoKPQA5VeyJ7pKQNXSNXdO0+8RStMtr/rfEB6lbDm/bhaxau7GW0Cb4PehR7ktg0fYOPDb3wB3Lcsk7I4+ktHkx47LmC6bwaYFinZrOzNmQi0RplgpNl97zHRWLcX6y8PzsKJlfDyc90ddzTv6sQwaTyioT3VPrHo3sxxn+4BWwJZlfSWym46zOqPEhaIv5TDdLWmZe2aFGYwZKvOmwQc33unhoR5YEAmkYJotqwp8Vg
+WORLD2 2.11.51
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -24816,7 +24816,9 @@ function civicLocation(){
  if(!g)return {city:0,zone:0,nation:civicNation(0)};
  const p=g.p,e=direction(p).road,old=p.arc&&p.arc.s<p.arc.len*.5?world.ways[p.arc.prev].road:null;
  const road=old||e;
- const city=road.link?road.link[roadAt(p)<road.len*.5?0:1]:road.city;
+ // The former road ends at the current junction; roadAt(p) is already in the outgoing road frame.
+ const station=old?(p.arc.prev&1?0:road.len):roadAt(p);
+ const city=road.link?road.link[station<road.len*.5?0:1]:road.city;
  return {city,zone:road.zone,nation:civicNation(city)}
 }
 function civicVisitable(x,location=civicLocation()){
@@ -31068,11 +31070,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.50';
+  document.title='ポケットラリー WORLD 2.11.51';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.50',button=el('worldUpdate');
+   const here='2.11.51',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

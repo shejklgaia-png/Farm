@@ -1454,6 +1454,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .sheet,#overlay .prMob{border-radius:9px;border:1px solid #9aabb8;background:var(--paper);color:#182638;box-shadow:0 12px 35px #040b1455}
 .sheet .bar,.prMob .bar,.venue .bar{background:#142131;color:white;border-bottom:2px solid #c63145;letter-spacing:.025em}
 .sheet .bar .close,.prMob .bar .close{border-radius:5px;background:#27384b;min-width:40px;min-height:40px;border:1px solid #728499}
+/* Keep the full terminal name readable without shrinking it or hiding controls. */
+.prTransitDesk>.bar{display:grid;grid-template-columns:minmax(0,1fr) max-content;row-gap:3px}
+.prTransitDesk>.bar>.wallet{grid-area:2/1;justify-self:start}
+.prTransitDesk>.bar>.prFarmBack{grid-area:2/2;justify-self:end}
+.prTransitDesk>.bar>.close{grid-area:1/2;justify-self:end}
 .sheet .action{border-radius:5px}
 .sheet :is(.tabs button,.pill,.checkout button,.codeLink,.regions button,.modes button,.navtabs button,.chartTools button,.angles button,.leaf,.parts button){border-radius:5px}
 .sheet :is(.pay,.gold,.phGo,.phGold){border-radius:5px}
@@ -24749,7 +24754,7 @@ function prTransitCheckIn(){
  const t=g?.prTransitTrip;if(!t||t.world!==world||!prTransitOK(t.from,t.dest,t.mode)||!prTransitAt(t.terminal))return false;
  g.go=false;g.p.v=0;g.gas=g.brake=0;g.navGas=false;
  if(panel==='travelDesk')return true;
- sheet('travelDesk',t.terminal.name,'<p class="small">'+prTransitLabel[t.mode]+'　｜　車両受付</p><h3>'+prTransitCities[t.from][2]+' → '+prTransitCities[t.dest][2]+'</h3><p>同乗する車両：'+phTxt(carName(g.car))+'</p><p>運賃：無料</p>'+btn('travelBoard.'+t.dest+'.'+t.mode,t.mode==='air'?'搭乗する':'乗船する','action gold wide')+btn(t.source==='phone'?'travelPhoneCancel':'travelCancel','移動をやめる','action wide')+btn('travelBook','旅の手帳に戻る','action wide'),'slim');return true
+ sheet('travelDesk',t.terminal.name,'<p class="small">'+prTransitLabel[t.mode]+'　｜　車両受付</p><h3>'+prTransitCities[t.from][2]+' → '+prTransitCities[t.dest][2]+'</h3><p>同乗する車両：'+phTxt(carName(g.car))+'</p><p>運賃：無料</p>'+btn('travelBoard.'+t.dest+'.'+t.mode,t.mode==='air'?'搭乗する':'乗船する','action gold wide')+btn(t.source==='phone'?'travelPhoneCancel':'travelCancel','移動をやめる','action wide')+btn('travelBook','旅の手帳に戻る','action wide'),'slim prTransitDesk');return true
 }
 function prTransitBoard(dest,mode){
  const t=g?.prTransitTrip;
@@ -30693,11 +30698,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.37';
+  document.title='ポケットラリー WORLD 2.11.38';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.37',button=el('worldUpdate');
+   const here='2.11.38',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

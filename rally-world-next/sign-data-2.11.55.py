@@ -13,9 +13,9 @@ def validate(raw,ver):
  pub.verify(b.b64decode(sig,validate=True),msg,padding.PKCS1v15(),hashes.SHA256())
  return msg.split(b'\n',1)[1]
 baseline=validate(old,b'2.11.54')
-assert hashlib.sha256(baseline).hexdigest()=='eba6847087ca65b7d6f8a6033fa21005863a5f22c8b01f4017596fad611dd627'
+assert hashlib.sha256(baseline).hexdigest()=='199b7567e18be38d04bf973e4238ee28b33afbbc4c7b062453d73cbc597127c4'
 html=Path(candidate).read_bytes()
-assert hashlib.sha256(html).hexdigest()=='199b7567e18be38d04bf973e4238ee28b33afbbc4c7b062453d73cbc597127c4'
+assert hashlib.sha256(html).hexdigest()=='eba6847087ca65b7d6f8a6033fa21005863a5f22c8b01f4017596fad611dd627'
 assert len(html)+530<8388608 and b'</html>' in html
 assert 21155 > 21154
 html.decode('utf-8')

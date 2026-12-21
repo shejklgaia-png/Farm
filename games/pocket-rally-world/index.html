@@ -7724,8 +7724,11 @@ const walkProbe={};
 function footGate(g,l,dt){
  const q=l.path.plan,site=q.site,r=l.sample;
  const crossing=r.pass==='walk'||r.pass==='bike'||r.pass==='merge';
- const gate=site.s-site.side*q.flow*(l.path.out?q.outGate:-q.gate);
+ const door=l.path.out?q.outGate:-q.gate;
+ // A terminal's yard runs in the directed road frame, not a shop's facade frame.
+ const gate=q.terminal?site.s+(q.terminal.h&1?-door:door):site.s-site.side*q.flow*door;
  for(const w of footPaths(world.ways[site.h].road)){
+  if(q.terminal&&w.side!==site.side)continue;
   if(!w.site&&!site.prTransitFacility||gate<w.a-9||gate>w.b+9)continue;
   const person=footSample(w,walkTime(g),g.walkDelay,walkProbe);
   const offset=person.s-gate,near=Math.abs(offset),closing=offset*person.speed<0;
@@ -31001,11 +31004,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.48';
+  document.title='ポケットラリー WORLD 2.11.49';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.48',button=el('worldUpdate');
+   const here='2.11.49',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

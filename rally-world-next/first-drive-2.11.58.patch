@@ -1,5 +1,5 @@
 --- ../stradario-release-21157/regenerated.html	2026-12-21 23:58:47.902188188 +0900
-+++ games/pocket-rally-world/index.html	2026-12-22 00:19:49.043326476 +0900
++++ games/pocket-rally-world/index.html	2026-12-22 00:22:03.305085879 +0900
 @@ -1900,6 +1900,10 @@
  #prFirstCoachText small{color:#c2d6e3;font-size:11px;font-weight:700;letter-spacing:.07em}
  #prFirstCoachText b{font-size:16px;line-height:1.25;color:white}
@@ -479,8 +479,8 @@
 - }else{copy=t.mode==='button'?'走行画面をもう一度タップすると停車。':'ブレーキで速度を落とすか、「急停止」で止まります。'}
 - const tag=road?'はじめての運転 ・ 出庫':('はじめての運転 ・ '+(1+t.step)+' / 3');
 +  if(t.mode==='auto'){
-+   copy=t.turnPending?'予約しました。車が交差点を曲がり切るまで進みましょう。':'分岐で左右のグリップを押して、交差点を'+(t.turned&&t.turnedSign?'前回と反対方向に':'')+'曲がります（'+t.leg+'/2）。';
-+   cue=[-1,1].filter(d=>!t.turnedSign||d!==t.turnedSign).filter(d=>allowed(g.p,d)).map(d=>d<0?'gripL':'gripR');
++   cue=g.p.arc||t.turnPending?[]:[-1,1].filter(d=>allowed(g.p,d)).map(d=>d<0?'gripL':'gripR');
++   copy=t.turnPending?'予約しました。車が交差点を曲がり切るまで進みましょう。':cue.length?'光っているグリップを押して、交差点を曲がります（'+t.leg+'/2）。':'まっすぐ進み、次にグリップが光る分岐まで走りましょう（'+t.leg+'/2）。';
 +  }else if(t.mode==='button'){
 +   copy=t.leg?'さっきと逆のボタンで、元の車線に戻り切りましょう。':'車線ボタンを押して、隣の車線に移り切りましょう。';
 +   cue=t.leg?(t.lastSign<0?['prLaneRight']:['prLaneLeft']):[-1,1].filter(d=>!g.p.arc&&Math.abs(g.p.aim+d*PR_LANE_STEP)<=PR_LANE_OUT&&(!prRoadMedian(direction(g.p).road,roadAt(g.p))||g.p.aim*(g.p.aim+d*PR_LANE_STEP)>=0)).map(d=>d<0?'prLaneLeft':'prLaneRight');
@@ -563,7 +563,7 @@
 +    if(p.queued)t.turnPending=p.queued;
 +    if(p.arc&&!t.turnArc&&t.turnPending&&p.arc.prev===t.road){t.turnArc=p.arc;t.turnSign=Math.sign(p.arc.delta||0);}
 +    if(t.turnArc&&!p.arc){
-+     if(p.h!==t.road&&t.turnSign&&(!t.turnedSign||t.turnSign!==t.turnedSign)){t.leg++;t.turnedSign=t.turnSign;t.turned=true}
++     if(p.h!==t.road&&t.turnSign)t.leg++;
 +     t.road=p.h;t.turnPending=0;t.turnArc=null;
 +    }else if(!t.turnArc&&p.h!==t.road){t.road=p.h;t.turnPending=0}
 +   }else if(t.mode==='button'){

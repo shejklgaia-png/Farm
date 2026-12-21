@@ -1515,6 +1515,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #startMenu .gold:after{margin-left:0}
 @media(max-height:520px) and (orientation:landscape){#startMenu .gold:after{display:none}}
 @media(max-width:460px){#buttons :is(.lane,.slide,.grip) svg{width:1.05em}#buttons :is(.lane,.slide,.grip){padding-inline:2px}}
+/* Widen the turn controls while reserving the adjacent pedal and gap. */
+#buttons:not(.simulator):not(.dragMode) #steer{width:min(calc(var(--key) * 2 + 16px + var(--gap)),calc(100% - var(--key) * 1.19 - var(--gap)));flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr))}
 
 </style>
 <script>if(document.fonts){document.fonts.load('italic 700 28px "Pocket Display"').catch(()=>{});}</script>
@@ -1596,9 +1598,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .prMailTile{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:6px 9px;margin:0 0 7px;border:1px solid #9caebc;border-radius:5px;color:#152a3c;background:#fff;text-align:left;font:inherit}
 .prMailTile svg{width:22px;height:22px;flex:none}
 .prMailTile .prMailBadge{margin-left:auto;padding:2px 6px;border-radius:4px;background:#7d2235;color:white;font-size:11px}
-.prMailSpot{position:fixed;z-index:50;pointer-events:none;border-radius:5px;box-shadow:0 0 0 150vmax #080e17d9;outline:3px solid #f1c46c;outline-offset:-3px;animation:prMailEdge 1s ease-in-out infinite}
-@keyframes prMailEdge{0%,100%{outline-color:#f1c46c}50%{outline-color:#967648}}
-@media(prefers-reduced-motion:reduce){.prMailSpot{animation:none}}
 .prDeviceStatus{display:flex;flex:none;align-items:center;justify-content:space-between;gap:4px;padding:1px 7px;background:#e6ebef;border-top:1px solid #bdcad3;border-radius:0 0 9px 9px}
 #overlay .prDeviceStatus .wallet,#overlay .prDeviceStatus .prFarmBack{
  display:inline-flex;align-items:center;justify-content:center;margin:0;gap:3px;min-height:32px;height:auto;width:auto;color:#24374b;background:none;border:0;box-shadow:none;font-size:11px;padding:2px 5px;letter-spacing:0;
@@ -1961,12 +1960,12 @@ body[data-pr-first-reveal] #prFirstRevealStatus{display:block;position:absolute;
 body[data-pr-first-reveal] #startMenu,body[data-pr-first-reveal] #prStradarioTitleSvg{visibility:hidden}
 body:has(.prFirstSheet) #startMenu{visibility:hidden}
 
-#prFirstArrivalNotice{position:fixed;isolation:isolate;z-index:170;top:max(env(safe-area-inset-top,0px),6px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);pointer-events:none;box-sizing:border-box;padding:9px 14px;background:#101921f4;border:1px solid #ece0b58c;border-left:3px solid #f1c46c;border-radius:7px;color:#fff;box-shadow:0 4px 20px #0008}
+#prFirstArrivalNotice{position:fixed;z-index:170;max-width:220px;padding:8px 10px;background:#211c12;color:#fff2c2;border:1px solid #efc761;border-radius:8px;font-size:12px;font-weight:700;line-height:1.35;pointer-events:none;box-sizing:border-box}
+#prFirstArrivalNotice::after{content:"";position:absolute;width:7px;height:7px;background:#211c12;border:solid #efc761;border-width:0 1px 1px 0;left:var(--prNoticeTail,50%);bottom:-5px;transform:rotate(45deg)}
+#prDrivePhone.prPhoneUnread{background:#f4ce57;color:#221908;border-color:#fff0a3;animation:prPhoneUnreadPulse 1.25s ease-in-out infinite alternate}
+@keyframes prPhoneUnreadPulse{from{background:#ebbd32;box-shadow:0 0 0 1px #edbb55}to{background:#ffe885;box-shadow:0 0 0 3px #f1c64d65}}
+@media(prefers-reduced-motion:reduce){#prDrivePhone.prPhoneUnread{animation:none}}
 #prFirstArrivalNotice[hidden]{display:none}
-#prFirstArrivalNotice small,#prFirstArrivalNotice strong{display:block}
-#prFirstArrivalNotice small{font-size:10px;font-weight:750;letter-spacing:.11em;color:#eed39a}
-#prFirstArrivalNotice strong{font-size:clamp(12px,3.4vw,16px);margin-top:2px;line-height:1.32}
-#overlay .prFirstInviteSpot{animation:none;z-index:65;outline:3px solid #f1c46c;box-shadow:0 0 0 150vmax #080e17de}
 .prAppTile .prFirstChatBadge{position:absolute;top:0;right:0;font-style:normal;background:#a83342;color:#fff;border-radius:10px;padding:1px 5px;line-height:1.4;font-size:10px}
 .prAppTile:has(.prFirstChatBadge){position:relative}
 .prFirstLetterBody{margin:8px 6px 12px;padding:9px 11px;background:#fff;border-radius:8px;color:#213740;border:1px solid #c9d7db}
@@ -25801,7 +25800,7 @@ function sheet(key,name,html,cls=''){
  prSpeechStop();prFocusMode();
  if(panel==='freightBreak'&&key!=='freightBreak')prFreightBreakRun=null;
  if(panel==='civicRest'&&key!=='civicRest')civicRestVisit=null;
- prMailStopSpot();
+ 
  if(key!=='catalog'&&!cls.startsWith('venue'))prDisposeShopRoom();
  if(panel==='camp')prDisposeCampCabin();
  panel=key;clearInput();silence();visible('toast',false);
@@ -25822,7 +25821,7 @@ function close(){
  if(panel==='freightFilm')prFreightStreetShot=null;
  prSpeechStop();prFocusMode();
  if(panel==='freightBreak')prFreightBreakRun=null;
- civicRestVisit=null;prMailStopSpot();prFirstInviteDismissSpot();
+ civicRestVisit=null;
  if(panel==='camp')prDisposeCampCabin();
  if(g?.parked){const stop=prTransitCurrentFacility();if(stop)prTransitDriveway(g,stop,true);else exitDriveway(g);}
  clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';prDisposeShopRoom();staffState=null;staffNext=null;prev=0;dirty=true;
@@ -25886,7 +25885,6 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false,travelOrigin=
  visible('drive',!!g);visible('topDrive',!!g);visible('topHome',!g);visible('startMenu',!g);
  if(g){g.view=cameraView;g.road=district(g.p);hud(true);if(!g.launch)radio.play('start')}
  launchUI();resize();
- if(mode==='free'&&!prFirstEligible())prMailShowPending();
 }
 
 // Exposed in the controls closure for races arranged through the phone.
@@ -26792,6 +26790,7 @@ function prDockDrivePhone(){
  phone.style.setProperty('--prPhoneOrigin',left?'left':'right');
  phone.style.setProperty('--prPhoneX',Math.round(x-head.left-phone.offsetLeft)+'px');
  phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
+ const notice=el('prFirstArrivalNotice');if(notice&&!notice.hidden)prFirstInviteNoticePosition(notice);
 }
 function applyLayout(){
  el('drive').classList.toggle('prButtonDrive',save.buttonDrive);
@@ -28324,7 +28323,8 @@ function prOsHome(city){
  const art='<svg viewBox="0 0 110 75" preserveAspectRatio="xMaxYMax slice" fill="none" aria-hidden="true"><path d="M21 81C4 65 19 47 48 48S94 38 84 23s8-28 26-34M34 83C16 69 33 55 53 55s43-6 39-24 8-26 26-28M49 85C31 70 52 63 66 62s36-10 33-26 13-24 26-24" stroke="#6c9b87" stroke-width="1.2"/><path d="M58 78c-12-13 35-12 24-31s-8-24 34-26" stroke="#dab47a" stroke-width="2.5" stroke-dasharray="23 3"/><circle cx="82" cy="47" r="3" fill="#f5d49d" stroke="#174e49"/></svg>';
  const mail='<button type="button" class="prMailTile" data-ph="app.mail" aria-label="レース便・公式メール">'+prOsIcon('mail')+'<span class="prMailText"><b>レース便</b><small>公式メールボックス</small></span>'+(unread?'<span class="prMailBadge">未読 '+unread+'</span>':'<span class="prMailArrow" aria-hidden="true">›</span>')+'</button>';
  const keys=['sns','events','jobs','tasks','dealers','auction','rest','civic','photo','prefs'];
- const apps=keys=>keys.map(k=>'<button type="button" class="prAppTile" data-ph="app.'+k+'" aria-label="'+prOsNames[k]+'">'+prOsIcon(k)+'<span>'+prOsNames[k]+'</span>'+(k==='chat'&&prFirstInviteUnread('chat')?'<em class="prFirstChatBadge" aria-label="未読 '+prFirstInviteUnread('chat')+'件">'+prFirstInviteUnread('chat')+'</em>':'')+'</button>').join('');
+ const chatUnread=prFirstInviteUnread('chat')+prRegularChatUnread(city);
+ const apps=keys=>keys.map(k=>'<button type="button" class="prAppTile" data-ph="app.'+k+'" aria-label="'+prOsNames[k]+'">'+prOsIcon(k)+'<span>'+prOsNames[k]+'</span>'+(k==='chat'&&chatUnread?'<em class="prFirstChatBadge" aria-label="未読 '+chatUnread+'件">'+chatUnread+'</em>':'')+'</button>').join('');
  return '<div class="prStart"><div class="prCityWidget"><small>ROAD ATLAS / 現在地</small><strong class="prPlace">'+here+'</strong><span class="prWard">'+ward+'</span>'+art+'</div>'+mail+'<nav class="prAppShelf prLaunchApps" aria-label="アプリ">'+apps(keys)+'</nav><nav class="prAppShelf prDock" aria-label="ドック">'+apps(['chat','nav','music'])+'</nav></div>'
 }
 function prOsMotion(shell,down=false){
@@ -28340,7 +28340,7 @@ function prOsUserClose(){
  const el=panel==='phone'&&overlay.querySelector('.prHeldPhone');
  if(!el||el.hasAttribute('data-stowing'))return Boolean(el);
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!el.animate)return false;
- el.dataset.stowing='1';el.inert=true;prMailStopSpot();clearInput();
+ el.dataset.stowing='1';el.inert=true;clearInput();
  for(const a of el.getAnimations())a.cancel();
  const a=prOsMotion(el,true),finish=()=>{if(panel==='phone'&&el.isConnected){if(!prTransitPhoneDismiss()){close();document.querySelector('#prDrivePhone')?.focus({preventScroll:true})}}};
  if(!a){finish();return true}
@@ -28364,7 +28364,7 @@ function phShell(html,heading,back='home'){
  status.append(shell.querySelector('.bar .wallet'),shell.querySelector('.bar .prFarmBack'));
  shell.insertAdjacentHTML('beforeend','<div class="prPhoneChin" aria-hidden="true"><i></i></div>'+prPhoneGrip(save.hand));
  if(ph.app==='sns')prDriveBanner();
- if(!wasHeld&&!prMailPending){const a=prOsMotion(shell);if(a)a.onfinish=()=>a.cancel()}
+ if(!wasHeld){const a=prOsMotion(shell);if(a)a.onfinish=()=>a.cancel()}
 }
 function phNotice(text){
  const b=phQ('.inner');if(!b)return;
@@ -28462,21 +28462,17 @@ function prMailArchive(){
    save.social[key]=1;save.social[prMailCue(r)]=1
   }else if(save.social[key]!==1)save.social[key]=2
  }
- prMailPending=prMailQueued().length>0
 }
 function prMailList(){
  return prMailCourses().filter(r=>(!r.roadInvite||save.social[prRoadMailRankKey(r.k)]===r.id)&&
   (save.social[prMailKey(r)]===1||save.social[prMailKey(r)]===2));
 }
 const prMailUnread=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1).length;
-// An unread letter and its one-time arrival cue have separate lifetimes.
-const prMailQueued=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1&&save.social[prMailCue(r)]===1);
-let prMailPending=false,prMailSpot=null,prMailSpotTimer=0;
 function prMailRecord(g){
  const d=g.done;
  if(!g.meeting||g.meeting.street||!d?.xp)return;
  const previous=prRaceRank({prRaceXP:Math.max(0,save.prRaceXP-d.xp)}),rank=prRaceRank(save);
- function arrival(r){save.social[prMailKey(r)]=1;save.social[prMailCue(r)]=1;prMailPending=true}
+ function arrival(r){save.social[prMailKey(r)]=1;save.social[prMailCue(r)]=1}
  for(const r of prCircuitMailCourses())if(previous<prRaceRequirement(r)&&prRaceGate(r,save)&&!save.social[prMailKey(r)])arrival(r);
  const once=prRoadMailRankKey(rank);
  if(rank<=previous||!rank||save.social[once])return;
@@ -28488,41 +28484,6 @@ function prMailRecord(g){
  const meeting=candidates.find(r=>r.city===city)||candidates.find(r=>r.city===0)||candidates[0];
  const letter=meeting&&prRoadMailCatalog.find(r=>r.id===meeting.id);
  if(letter){save.social[once]=letter.id;arrival(letter)}
-}
-function prMailStopSpot(){
- if(prMailSpotTimer)clearTimeout(prMailSpotTimer);prMailSpotTimer=0;
- prMailSpot?.remove();prMailSpot=null;
- overlay.classList.remove('prMailArrival')
-}
-function prMailPositionSpot(){
- if(!prMailSpot)return;
- const tile=overlay.querySelector('[data-ph="app.mail"]');
- if(!tile){prMailStopSpot();return}
- const r=tile.getBoundingClientRect();
- Object.assign(prMailSpot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
-}
-window.addEventListener('resize',prMailPositionSpot);
-function prMailShowPending(){
- if(!prMailPending||!g||g.mode!=='free'||panel||document.hidden)return;
- const p=g.p;
- // A button-drive stop can clear go before the player's next tap is released.
- // Defer both kinds of stopped arrival until the current gesture has ended.
- if(stick||thumb||hold||swipe||raceHold||steerKey||cameraHold||feet.size)return;
- // Pedal driving may leave go=true after a complete stop. Do not open mid-turn.
- const brakedToRest=g.brake>0&&p.v<=.01&&!p.arc;
- if(g.go&&!brakedToRest||g.gas||g.navGas||g.prTask||g.prFreight||g.meeting||g.duel||g.wait||g.count||g.intro||
-    g.launch||g.parked||p.lot||p.cross||p.v>.2)return;
- const ready=prMailQueued();
- if(!ready.length){prMailPending=false;return}
- prPhone();const tile=overlay.querySelector('[data-ph="app.mail"]');
- if(!tile)return;
- for(const r of ready)save.social[prMailCue(r)]=2;
- prMailPending=false;saveNow();
- tile.scrollIntoView({block:'nearest',inline:'nearest'});
- tile.focus({preventScroll:true});
- prMailSpot=document.createElement('div');prMailSpot.className='prMailSpot';prMailSpot.setAttribute('aria-hidden','true');overlay.append(prMailSpot);
- overlay.classList.add('prMailArrival');prMailPositionSpot();
- prMailSpotTimer=setTimeout(prMailStopSpot,3000)
 }
 function prMailOrganizer(r){return (r.country?.town??cities[r.city][1])+'大会運営'}
 function prMailResidence(){
@@ -28547,7 +28508,8 @@ function prMailRead(id){
  const r=prMailList().find(x=>x.id===id);
  if(!r)return;
  save.social[prMailKey(r)]=2;
- if(save.social[prMailCue(r)]===1){save.social[prMailCue(r)]=2;prMailPending=prMailQueued().length>0}
+ if(save.social[prMailCue(r)]===1)save.social[prMailCue(r)]=2;
+ prPhoneNoticePoll=0;
  saveNow();
  const abroad=r.country||cities[r.city][0]!==cities[0][0];
  const note=abroad&&!prCivicCanTravel(save)?'<br>出走にはパスポートが必要です。':'';
@@ -29824,7 +29786,7 @@ function prDrivePulse(){
   const step=Math.floor(prDrivePhoneMs/15000);
   if(step){prDrivePhoneMs-=step*15000;save.social.prDrivePhoneTicks=(Number(save.social.prDrivePhoneTicks)||0)+step;saveNow()}
   if(ph.app==='sns')prDriveBanner();
-  else if(prDriveTick()>prDriveSeenTick&&!prMailSpot&&ph.app!=='mail'){
+  else if(prDriveTick()>prDriveSeenTick&&ph.app!=='mail'){
    const status=overlay.querySelector('.prDeviceStatus');
    if(status&&!status.querySelector('[data-drive-push]'))status.insertAdjacentHTML('afterbegin','<button data-drive-push data-ph="soc.fresh" aria-label="DRIVE LOG：新着投稿があります。更新して開く">新着投稿があります · 更新</button>')
   }
@@ -29862,14 +29824,14 @@ const prTalkFriends=[
  {id:'toi',name:'透衣',mark:'透',role:'旅の写真仲間',first:'今朝の写真、ボンネットに空しか写ってなかった。けっこう気に入ってる。そっちは何を撮る？',choices:['道そのもの','街の灯り'],last:['いいね。道が消えるところって、つい真ん中に置きたくなる。','じゃあ今度は閉店前の通りで撮ろうよ。窓の反射がきれいなんだ。']},
  {id:'sumi',name:'澄人',mark:'澄',role:'展示会の常連',first:'次の集まりには古い折り畳み椅子を持っていくよ。展示を見て歩く派？ じっくり眺める派？',choices:['ぐるっと一周','一台ずつ眺めたい'],last:['それなら先に会場を一周しよう。足音の違いでも駐車場の広さがわかるよ。','じゃあ椅子は二つ持っていく。時間を決めずに眺めよう。']}
 ];
-function prTalkRoster(){
+function prTalkRoster(city=ph?.city){
  const list=prTalkFriends.map(o=>({...o,friend:true})),fixed=[
-  ['show',!world.country&&ph.city===1,PRshow,prShowReady,phShowCards,'リバティ・劇場街'],
-  ['lib',!world.country&&ph.city===1,PRlib,prLibReady,phLibCards,'リバティ・メイン街'],
+  ['show',!world.country&&city===1,PRshow,prShowReady,phShowCards,'リバティ・劇場街'],
+  ['lib',!world.country&&city===1,PRlib,prLibReady,phLibCards,'リバティ・メイン街'],
   ['kazami',!world.country,PRkazami,prKazamiReady,phKazamiCards,'青葉・風見峠'],
   ['winter',world.country?.id==='ru',PRwinter,prWinterReady,phWinterCards,'北方の雪山'],
   ['za',world.country?.id==='za',PRza,prZaReady,phZaCards,'ドラケンスバーグ山麓'],
-  ...PRatlas.map((a,ai)=>[a.key,prAtlasWorld(a)&&ph.city===a.city,a.rows,(s,i)=>prAtlasReady(s,a,i),i=>phAtlasCard(ai,i),a.town+'・'+a.district])
+  ...PRatlas.map((a,ai)=>[a.key,prAtlasWorld(a)&&city===a.city,a.rows,(s,i)=>prAtlasReady(s,a,i),i=>phAtlasCard(ai,i),a.town+'・'+a.district])
  ];
  for(const [prefix,local,arr,ready,card,role] of fixed)if(local)arr.forEach((r,i)=>{
   if(!ready(save,i))return;
@@ -29877,6 +29839,11 @@ function prTalkRoster(){
   list.push({id:prefix+i,name,mark:name.slice(0,1),role,r,i,tip,card,first:tip?r.connector_line:save.social[prKazamiWin(r)]?r.rematch:r.first})
  });return list
 }
+function prRegularChatKey(who){
+ return 'prChatRead:'+(world.country?.id||'world')+':'+who.id+':'+(who.tip?'intro':save.social[prKazamiWin(who.r)]===1?'rematch':'invite')
+}
+function prRegularChatFresh(who){return !who.friend&&save.social[prRegularChatKey(who)]!==1}
+function prRegularChatUnread(city){return prTalkRoster(city).filter(prRegularChatFresh).length}
 function prTalkPhone(){
  const list=prTalkRoster(),who=list.find(x=>x.id===ph.talkId),reply=who?.friend?(save.social['prTalkChoice:'+who.id]||0):0;
  const details=who&&!who.friend&&ph.talkDetails;
@@ -29895,6 +29862,7 @@ function prTalkPhone(){
    view+=balloon(who.first,false,!reply);
    view+=reply&&who.choices[reply-1]?balloon(who.choices[reply-1],true)+balloon(who.last[reply-1]):'<nav>'+who.choices.map((s,i)=>prSocBtn('reply.'+i,phTxt(s))).join('')+'</nav>'
   }else{
+   if(prRegularChatFresh(who)){save.social[prRegularChatKey(who)]=1;saveNow();prPhoneNoticePoll=0}
    const r=who.r;
    const won=save.social[prKazamiWin(r)]===1,story=who.id==='kazami'+who.i?PRkazamiChat[who.i]:null;
    if(!who.tip&&r.route==='tip')view+='<small>'+phTxt(r.connector)+' からの紹介</small>'+balloon(r.connector_line);
@@ -29918,7 +29886,7 @@ function prTalkPhone(){
   }
   view+='</div>'
  }else{
-  view='<div class="prTalkList">'+prFirstInviteRows('chat')+list.map(x=>'<button data-ph="soc.talk.'+x.id+'"><i>'+phTxt(x.mark)+'</i><span><b>'+phTxt(x.name)+'</b><small>'+phTxt(x.role)+'</small><p>'+phTxt(x.friend&&save.social['prTalkChoice:'+x.id]?x.last[save.social['prTalkChoice:'+x.id]-1]||x.first:x.first)+'</p></span><em>›</em></button>').join('')+'</div>'
+  view='<div class="prTalkList">'+prFirstInviteRows('chat')+list.map(x=>'<button data-ph="soc.talk.'+x.id+'"><i>'+phTxt(x.mark)+'</i><span><b>'+phTxt(x.name)+'</b><small>'+phTxt(x.role)+'</small><p>'+phTxt(x.friend&&save.social['prTalkChoice:'+x.id]?x.last[save.social['prTalkChoice:'+x.id]-1]||x.first:x.first)+'</p></span><em>'+(prRegularChatFresh(x)?'未読':'›')+'</em></button>').join('')+'</div>'
  }
  phShell('<section class="prTalkUI"><header class="prTalkMast">'+(who&&!details?'':'<small>KOTOZUTE / PRIVATE</small>')+'<strong>'+phTxt(who?who.name:'ことづて')+'</strong>'+(who&&!details?'':'<span>'+phTxt(details?'対戦・集合情報':'会話　'+list.length)+'</span>')+'</header>'+view+'</section>','ことづて',who?(details?'soc.message':'soc.threads'):'home');
  if(who&&!details)prFocusMode('phone')
@@ -31274,9 +31242,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.56';
+  document.title='ポケットラリー WORLD 2.11.57';
   */
-  const here='2.11.56',button=el('worldUpdate');
+  const here='2.11.57',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{
@@ -31563,7 +31531,6 @@ function frame(now){
   g.intro=Math.max(0,g.intro-dt);dirty=true;
   if(!g.intro){g.count=3;g.go=true;g.gas=g.buttonDrive?0:2;g.brake=0;event(g,'tick')}
  }
- if(!prFirstEligible())prMailShowPending();
  raceOverlay();
  const running=g&&!panel&&!g.prFreight?.faintActive&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
  if(running){
@@ -31572,7 +31539,7 @@ function frame(now){
   if(lot&&!g.p.lot){dirty=true;saveNow()}
   handle()
  }
- prFirstPracticeTick(dt);prFirstInviteTick(dt);
+ prFirstPracticeTick(dt);prFirstInviteTick(dt);prPhoneNoticeTick(dt);
  syncDuel();
  const p=g&&g.p;
  radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
@@ -32057,7 +32024,8 @@ const prFirstInviteInfo={
  official:{app:'mail',name:'青葉・大会運営',title:'公式レースの招待状',message:'青葉で入門クラスの公式レースを開催します。遠征やライセンスの昇格は不要です。会場と参加車両の条件を確認して、興味があれば出走してください。'},
  street:{app:'chat',name:'レン',mark:'蓮',title:'非合法バトルの誘い',message:'走り始めたって聞いたよ。地元の走り屋が集まる。興味があったら集合場所だけ見てみる？ 見に来るだけでも構わない。'}
 };
-let prFirstSpot=null,prFirstSpotTimer=0,prFirstSpotMoving=0,prFirstLastNotice=0,prFirstLastNoticeTimer=0,prFirstPauseInvite=0,prFirstInviteSaveClock=0;
+const prFirstNoticeNames={delivery:'配送依頼',official:'レースの募集',street:'バトル周知'};
+let prFirstInviteSaveClock=0,prPhoneNoticePoll=0,prPhoneNoticeHold=0,prPhoneNoticeRetry=0,prPhoneNoticeIds=[];
 function prFirstInviteState(){
  const s=prFirst?.invites;
  return prFirst?.stage==='done'&&s&&Array.isArray(s.order)&&s.order.length===3&&new Set(s.order).size===3&&s.order.every(id=>Object.prototype.hasOwnProperty.call(prFirstInviteInfo,id))&&s.letters&&typeof s.letters==='object'?s:null;
@@ -32070,11 +32038,6 @@ function prFirstInviteArm(){
  if(prFirst?.stage!=='done'||prFirstInviteState()||prDebugDisk&&!prFirstDebug)return;
  prFirst.invites={order:prFirstInviteShuffle(),letters:{},left:16+Math.random()*9};prFirstCommit('done')
 }
-function prFirstInviteReady(){
- return !!(g&&g.mode==='free'&&!g.done&&!g.launch&&!g.parked&&!g.p.lot&&!g.p.cross&&!g.p.arc&&g.p.v<=.2&&
-  !g.gas&&!g.navGas&&!g.prTask&&!g.prFreight&&!g.meeting&&!g.duel&&!g.wait&&!g.count&&!g.intro&&
-  !stick&&!thumb&&!hold&&!swipe&&!raceHold&&!steerKey&&!cameraHold&&!feet.size&&!prPlacement&&!prPhoto)
-}
 function prFirstInviteFind(id,eventId=null){
  if(!g||g.mode!=='free'||world.country||world.prEventOnly)return null;
  const road=world.ways[g.p.h]?.road,city=road?.city??0;
@@ -32084,65 +32047,73 @@ function prFirstInviteFind(id,eventId=null){
  return current||list.slice().sort((a,b)=>Number(!prRaceVehicle(a,g.car))-Number(!prRaceVehicle(b,g.car))||
   Number(world.ways[a.h]?.road?.ward!==road?.ward)-Number(world.ways[b.h]?.road?.ward!==road?.ward)||a.id-b.id)[0]||null
 }
-function prFirstInviteNotice(id){
- const n=document.getElementById('prFirstArrivalNotice')||document.createElement('div');
- n.id='prFirstArrivalNotice';n.role='status';n.setAttribute('aria-live','polite');
- const q=prFirstInviteInfo[id];
- if(!n.hidden&&n.isConnected&&n.dataset.invite===id)return;
- n.dataset.invite=id;n.innerHTML='<small>新着 ／ '+(q.app==='mail'?'レース便':'ことづて')+'</small><strong>'+q.title+'が届きました</strong>';
- n.hidden=false;if(!n.isConnected)document.body.append(n);
- const t=++prFirstLastNotice;clearTimeout(prFirstLastNoticeTimer);
- prFirstLastNoticeTimer=setTimeout(()=>{if(t===prFirstLastNotice)n.hidden=true},4400)
+function prFirstInviteNoticePosition(n){
+ const button=el('prDrivePhone'),r=button.getBoundingClientRect();
+ if(getComputedStyle(button).visibility!=='visible'||r.width===0||r.height===0||r.top<60||r.top>innerHeight||r.right<=0||r.left>=innerWidth)return false;
+ const safeX=10,w=Math.min(220,innerWidth-safeX*2),center=(r.left+r.right)/2;
+ const x=clamp(center-w/2,safeX,innerWidth-safeX-w);
+ Object.assign(n.style,{width:w+'px',left:x+'px',bottom:(innerHeight-r.top+10)+'px'});
+ n.style.setProperty('--prNoticeTail',clamp(center-x-4,10,w-14)+'px');return true
 }
-function prFirstInviteDismissSpot(){
- clearTimeout(prFirstSpotTimer);clearTimeout(prFirstSpotMoving);prFirstSpotTimer=prFirstSpotMoving=0;
- prFirstSpot?.remove();prFirstSpot=null
+function prPhoneNoticeHide(){
+ const n=el('prFirstArrivalNotice');
+ if(n&&!n.hidden){n.hidden=true;n.textContent=''}
+ prPhoneNoticeHold=0;prPhoneNoticeIds=[]
 }
-function prFirstInviteSpotPosition(){
- if(!prFirstSpot)return;
- const tile=overlay.querySelector('[data-ph="app.'+prFirstSpot.dataset.app+'"]');
- if(overlay.hidden||panel!=='phone'||ph?.app!=='home'||!tile){prFirstInviteDismissSpot();return}
- const r=tile.getBoundingClientRect();
- Object.assign(prFirstSpot.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+function prPhoneNoticeTick(dt){
+ if(!g||document.hidden){prPhoneNoticeHide();return}
+ const button=el('prDrivePhone');
+ if((prPhoneNoticePoll-=dt)<=0){
+  prPhoneNoticePoll=.7;
+  const city=world.nodes[g.p.i]?.city;
+  const unread=Boolean(prFirstInviteUnread('mail')||prFirstInviteUnread('chat')||prMailUnread()||prRegularChatUnread(city));
+  button.classList.toggle('prPhoneUnread',unread);
+  const label=unread?'スマホ（未読メッセージあり）':'スマホ';
+  if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
+ }
+ const s=prFirstInviteState();
+ if(!s||prDebugDisk&&!prFirstDebug||g.mode!=='free'||panel||!overlay.hidden||g.launch||g.parked||g.p.lot||g.done||prPlacement||prPhoto||
+  !button.offsetWidth||el('topDrive').hidden){prPhoneNoticeHide();return}
+ prPhoneNoticeRetry=Math.max(0,prPhoneNoticeRetry-dt);
+ const current=prPhoneNoticeIds.filter(id=>s.letters[id]&&!s.letters[id].read);
+ prPhoneNoticeHold=Math.max(0,prPhoneNoticeHold-dt);
+ if(!current.length||!prPhoneNoticeHold)prPhoneNoticeHide();
+ let n=el('prFirstArrivalNotice');
+ if(prPhoneNoticeRetry){
+  if(prPhoneNoticeIds.length&&current.length!==prPhoneNoticeIds.length){
+   prPhoneNoticeIds=current;n.textContent=prPhoneNoticeMessage(current)
+  }
+  return
+ }
+ // Older onboarding journals have no count. A finite nonnegative integer is otherwise preserved.
+ const count=id=>Math.max(0,Math.min(5,Math.trunc(Number(s.letters[id]?.noticeShows)||0)));
+ const next=s.order.filter(id=>s.letters[id]&&!s.letters[id].read&&count(id)<5&&!prPhoneNoticeIds.includes(id));
+ if(!next.length)return;
+ if(!n){
+  n=document.createElement('div');n.id='prFirstArrivalNotice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.hidden=true;document.body.append(n)
+ }
+ if(!prFirstInviteNoticePosition(n))return;
+ prPhoneNoticeIds=s.order.filter(id=>prPhoneNoticeIds.includes(id)||next.includes(id));
+ n.textContent=prPhoneNoticeMessage(prPhoneNoticeIds);n.hidden=false;
+ for(const id of next)s.letters[id].noticeShows=count(id)+1;
+ prPhoneNoticeHold=4;prPhoneNoticeRetry=20;prFirstCommit('done')
 }
-window.addEventListener('resize',prFirstInviteSpotPosition);
-window.addEventListener('scroll',prFirstInviteSpotPosition,true);
-function prFirstInviteCue(id){
- prPhone();
- const app=prFirstInviteInfo[id].app;
- const tile=overlay.querySelector('[data-ph="app.'+app+'"]');
- if(!tile)return false;
- const ready=()=>{
-  if(overlay.hidden||!tile.isConnected||ph?.app!=='home')return;
-  tile.scrollIntoView({block:'nearest',inline:'nearest'});tile.focus({preventScroll:true});
-  prFirstSpot=document.createElement('div');prFirstSpot.className='prMailSpot prFirstInviteSpot';prFirstSpot.dataset.app=app;
-  prFirstSpot.setAttribute('aria-hidden','true');overlay.append(prFirstSpot);
-  prFirstInviteSpotPosition();prFirstSpotTimer=setTimeout(prFirstInviteDismissSpot,3000)
- };
- if(matchMedia('(prefers-reduced-motion: reduce)').matches||!overlay.querySelector('.prHeldPhone')?.getAnimations().length)ready();
- else prFirstSpotMoving=setTimeout(ready,390);
- return true
-}
+function prPhoneNoticeMessage(ids){return ids.map(id=>prFirstNoticeNames[id]).join('・')+'が届いています！確認してみましょう。'}
 function prFirstInviteTick(dt){
  if(prDebugDisk&&!prFirstDebug||!g||g.mode!=='free'||g.launch||g.p.lot||g.parked||g.done||document.hidden)return;
  if(!prFirstInviteState())return;
  const s=prFirstInviteState();
- if(!panel)prFirstPauseInvite=Math.max(0,prFirstPauseInvite-dt);
  if(!panel&&Number.isFinite(s.left)){
   const id=s.order.find(k=>!s.letters[k]);
   if(id){
    s.left=Math.max(0,s.left-dt);
    if(!s.left){
-    s.letters[id]={read:false,cue:false,eventId:id==='delivery'?null:prFirstInviteFind(id)?.id??null};
-    s.left=20+Math.random()*17;prFirstInviteSaveClock=0;prFirstCommit('done');prFirstInviteNotice(id)
+    s.letters[id]={read:false,cue:false,noticeShows:0,eventId:id==='delivery'?null:prFirstInviteFind(id)?.id??null};
+    s.left=20+Math.random()*17;prFirstInviteSaveClock=0;prFirstCommit('done');prPhoneNoticePoll=0;prPhoneNoticeRetry=0
    }else if((prFirstInviteSaveClock+=dt)>=5){prFirstInviteSaveClock=0;prFirstCommit('done')}
   }
  }
- if(panel||prFirstSpot||prFirstSpotMoving||prFirstPauseInvite>0||!prFirstInviteReady())return;
- const id=s.order.find(k=>s.letters[k]&&!s.letters[k].cue&&!s.letters[k].read);
- if(id&&prFirstInviteCue(id)){
-  s.letters[id].cue=true;prFirstPauseInvite=4;prFirstCommit('done');prFirstInviteNotice(id)
- }
+
 }
 function prFirstInviteUnread(app){
  const s=prFirstInviteState();return s?s.order.filter(k=>prFirstInviteInfo[k].app===app&&s.letters[k]&&!s.letters[k].read).length:0
@@ -32158,7 +32129,7 @@ function prFirstInviteRows(app){
 function prFirstInviteOpen(id){
  const s=prFirstInviteState(),q=Object.prototype.hasOwnProperty.call(prFirstInviteInfo,id)?prFirstInviteInfo[id]:null;
  if(!s||!q||ph?.app!==q.app||!s.letters[id])return;
- s.letters[id].read=s.letters[id].cue=true;prFirstCommit('done');prFirstInviteDismissSpot();
+ s.letters[id].read=s.letters[id].cue=true;prFirstCommit('done');prPhoneNoticePoll=0;prPhoneNoticeHide();
  const r=id==='delivery'?null:prFirstInviteFind(id,s.letters[id].eventId);
  const link=id==='delivery'?phBtn('firstLead.delivery','運行票を見る','phGo'):
  r?phBtn('raceInfo.'+r.id,id==='official'?'公式イベント詳細':'集合場所を見る','phGo'):
@@ -32177,12 +32148,7 @@ function prFirstInviteAction(id){
   if(ph?.app==='sns'){ph.driveTab='race';prDriveFeed()}
  }
 }
-overlay.addEventListener('click',e=>{
- if(!e.target.closest('button'))return;
- if(prFirstSpot||prFirstSpotMoving)prFirstInviteDismissSpot()
-},true);
-
-function prFirstResetInviteRuntime(){prFirstInviteDismissSpot();prFirstPauseInvite=0;prFirstInviteSaveClock=0;const n=el("prFirstArrivalNotice");if(n)n.hidden=true}
+function prFirstResetInviteRuntime(){prPhoneNoticeHide();prPhoneNoticePoll=prPhoneNoticeRetry=prFirstInviteSaveClock=0}
 
 setup();soundState();money();resize();prInitRenderer();prFirstTeachUI();if(prFirst.stage==='fresh')prFirstCommit();if(prFirstEligible())prFirstFrontRestore?.(prFirst.stage);requestAnimationFrame(frame);
 })();

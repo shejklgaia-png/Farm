@@ -1,5 +1,5 @@
-MBVfIGSYKV5xbF2iiWaRipcB5q0XxrhhVVkbiBA08yxOg9+AgeMDRsSYH1P/hQSTxNTWh3h8+Rm27LsCphKev32vNFqV+vn7sjAaXgsZqFPL+laL4r6TJqoXMweug8lOLqMvtWvKl4dpETGZomePCp56Xmey3fV82agIuBSgHZmNueLtiGK4LXm5S/QtL9Y8WMFZ5fe3j0a/wxkX+bwVSiLdha7SIuRPrd0VhuMpvkwIdY5a4jZ5SQbsQ8t9c1tIV9Bwk4pQ68WTBGV5o91/zp7erFn88PeFmMzRc5cN8cg9mcnQYPbA+ebWKyf5ewm+6GvBHhdf8a1v5Yv2ZFOvrHDAkrgk7ESp4mr303m8pMbum8OoNJ3fAir14Q19oKdkJHHEEPxn2afp9eIlblR5PAewFqxXlwTIlgEYV+2qPKdHEgCwvnb0j15xJk+3gZ2jTAZ+5jrHVR4j5rEPNzKKKW76HV9+Xxq/ddo1UivsdDGxvTj0W94cp4mPvwAY1u+m
-WORLD2 2.11.58
+QTZkx8Dy/+25JGUZ3SQrmLI+1dOQ+hZxrEr12aHiNDI2WOGZ/5v5Y3TtwZjm5OVo8h+Zr/Egr4VjFa+WIMtlyuUFK6U4oxCvBRgIKG3YbMueDj+Y6nVUcezKFRoliZy5xri9IfFxrD0ecQi6npVJBWLN2ZEIFDIPoVjsEr3u3zkLJNngPHPqmn/Pikl/pL74o66ddg/G2Xq/wW7RENcHB9faXKFzCktHjcVlKxyRaqZgnilKws9XGu4kRUvE4u+I+PU8Q7tW/mg5cWBUHsBQ7HQkWZUvR8PP8mW/+GcJ0j07PbpX50G6zS+iFacF/vqLFx+ayn+1SS0aTf94eXw2Vhrjkm8zi8xL90nHj1Y3B5Tkr05g50NuONWYkR1cKOfwC8Izy/JXvnrhg11cyutzj8LXGQntmpME3nAHmK5kR28Mnt1N/SNu+kcN05cahpFieCWgIbJUFoeLc6QYKMc03FXEELm8HwMu2IAuVtmAx4pUCCe79xgZAhpJAjCnX8Yj
+WORLD2 2.11.59
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -11892,7 +11892,7 @@ function prClassMergeRoom(g){
  // A moving player keeps their right of way. This guard holds NPCs only.
  const p=g.p;
  if(p&&!p.arc&&!p.cross&&!p.lot&&g.go&&p.v>3&&p.left-tangent(p)<19){
-  const w=direction(p),q=branch(p,p.queued||defaultTurn(p)),c=prClassCentres(world.ways[q.h].road);
+  const w=direction(p),q=selectedExit(g)||branch(p,defaultTurn(p)),c=prClassCentres(world.ways[q.h].road);
   note(q.h*4+Math.min(c.length-1,prClassIndex(p.lane,prClassCentres(w.road))),-99)
  }
  for(const list of groups.values()){
@@ -31319,9 +31319,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.58';
+  document.title='ポケットラリー WORLD 2.11.59';
   */
-  const here='2.11.58',button=el('worldUpdate');
+  const here='2.11.59',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

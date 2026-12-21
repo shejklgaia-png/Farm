@@ -1687,6 +1687,16 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 #prSightCamera[hidden]{display:none}#prSightCamera svg{width:21px;height:21px;pointer-events:none}
 #prSightCamera:active:not(:disabled){transform:translate(-50%,2px)!important}
 @media(max-height:430px){#prSightCamera{top:calc(var(--unit) + 8px)}}
+/* Both controls can be visible when stopped at a photo point. Keep the
+   camera beside canonical placement instead of stacking their hit areas. */
+body:has(#prPlacementOpen:not([hidden])) #prSightCamera:not([hidden]){
+ left:calc(50% - 77px);
+ top:calc(var(--pad) + var(--unit) + 4px)
+}
+@media(max-width:360px){
+ body:has(#prPlacementOpen:not([hidden])) #prSightCamera:not([hidden]){left:calc(50% - 55px)}
+}
+
 /* The docked waterfall camera reserves its own space beside the PA title. */
 .prWaterfallPark{position:relative}
 .prWaterfallPark .phCard>b,.prWaterfallPark .phCard>small{padding-inline-end:52px}
@@ -13750,6 +13760,9 @@ function prFacadeChain(m,s){
  if(name&&m.sites.filter(other=>prFacadeHotelChain(other)===name).length>1)return name;
  return '';
 }
+// Reserve a separate wall finish for each catalogued chain + native shell colour.
+// Unknown shell/chain combinations use the ordinary unique building allocator.
+const prFacadeChainFinishes=Object.freeze({"dealer:VW|#a87761":"#a87761","dealer:VW|#e0ddcc":"#e0ddcc","dealer:キャデラック|#a87761":"#9f7761","dealer:シボレー|#e0ddcc":"#d7ddcc","dealer:ジープ|#7f887c":"#7f887c","dealer:スズキ|#a87761":"#a46f60","dealer:ダッジ|#e0ddcc":"#dcd5cb","dealer:テスラ|#b0c8d2":"#b0c8d2","dealer:トヨタ|#a87761":"#a47659","dealer:トヨタ|#e0ddcc":"#dcdcc4","dealer:ヒョンデ|#e0ddcc":"#dcdcd4","dealer:フォード|#7f887c":"#76887c","dealer:ホンダ|#a87761":"#a47669","dealer:ホンダ|#e0ddcc":"#dce5cb","dealer:ポルシェ|#b0c8d2":"#a7c8d2","dealer:ルノー|#e0ddcc":"#e3e3d2","dealer:日産|#e0ddcc":"#e4d6d0","hotel:CROWN INN|#a99a88":"#a99a88","hotel:DELFT INN|#a99a88":"#a09a88","hotel:KIRI INN|#a99a88":"#a59287","hotel:LUNE INN|#a99a88":"#a59980","hotel:NOVA INN|#a99a88":"#a59990","hotel:UNION INN|#a99a88":"#a5a287","motel:COACH MOTEL|#88736d":"#88736d","motel:DICE MOTEL|#88736d":"#7f736d","motel:DUST MOTEL|#88736d":"#846b6c","motel:ETAPE MOTEL|#88736d":"#847265","motel:NAGI MOTEL|#88736d":"#847275","motel:POLDER MOTEL|#88736d":"#847b6c"});
 const prFacadeDealerDay={gallery:'#b0c8d2',pavilion:'#e0ddcc',works:'#7f887c',hall:'#a87761'};
 const prFacadeTourBase={led0:'#233446',led1:'#233446',led2:'#233446',museum:'#a85346','euro-crescent':'#d6bda5','euro-arch':'#dcc3a1'};
 const prFacadeTourTones={led0:['#233446','#34475d','#19283d'],led1:['#233446','#34475d','#19283d'],led2:['#233446','#34475d','#19283d'],
@@ -13778,6 +13791,7 @@ function prFacadeBook(arts){
  // All existing dealer finishes are reserved. This protects chain outlets' native colours
  // even when their neighbours are a different maker or an independent showroom.
  for(const base of Object.values(prFacadeDealerDay))held.add(base);
+ for(const paint of Object.values(prFacadeChainFinishes))held.add(paint);
  for(const [form,color] of Object.entries(prFacadeTourBase))add(color,[form.startsWith('led')?1:form==='museum'?5:form==='euro-crescent'?2:3]);
  add(prFacadeMillBase,[4]);
  const owners=new Map();
@@ -13798,7 +13812,7 @@ function prFacadeWorld(m,arts=prFacadeAssets){
   ...catalog.homes.map(s=>({s,id:'home:'+s.id,base:PRHousingVisual.wallBase(s),chain:''}))].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  for(const x of sorted){
   const slot=prFacadeSlot(m,x.s.city),
-   paint=x.chain?x.base:state.allocate(slot,x.base,x.id);
+   paint=prFacadeChainFinishes[x.chain+"|"+x.base]??state.allocate(slot,x.base,x.id);
   records.set(x.id,{id:x.id,slot,base:x.base,paint,chain:x.chain})
  }
  if(!m.country&&!m.prEventOnly){
@@ -31317,9 +31331,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.59';
+  document.title='ポケットラリー WORLD 2.11.60';
   */
-  const here='2.11.59',button=el('worldUpdate');
+  const here='2.11.60',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

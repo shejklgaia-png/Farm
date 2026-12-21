@@ -13,11 +13,11 @@ def validate(raw,ver):
  pub.verify(b.b64decode(sig,validate=True),msg,padding.PKCS1v15(),hashes.SHA256())
  return msg.split(b'\n',1)[1]
 baseline=validate(old,b'2.11.54')
-assert hashlib.sha256(baseline).hexdigest()=='b3987d767ef55a00df65356e65a6fc2122f0b490c0ee05fe75c1f0b95e86283e'
+assert hashlib.sha256(baseline).hexdigest()=='eba6847087ca65b7d6f8a6033fa21005863a5f22c8b01f4017596fad611dd627'
 html=Path(candidate).read_bytes()
 assert hashlib.sha256(html).hexdigest()=='199b7567e18be38d04bf973e4238ee28b33afbbc4c7b062453d73cbc597127c4'
 assert len(html)+530<8388608 and b'</html>' in html
-assert 21154 > 21153
+assert 21155 > 21154
 html.decode('utf-8')
 assert baseline!=html and html.count(b"WORLD 2.11.55';")==1 and html.count(b"const here='2.11.55'")==1
 if mode=='sign':

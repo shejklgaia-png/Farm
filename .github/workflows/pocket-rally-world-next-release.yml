@@ -20,7 +20,7 @@ env:
   GAME: eba6847087ca65b7d6f8a6033fa21005863a5f22c8b01f4017596fad611dd627
 jobs:
   sign:
-    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == 'bd8abe40936ece3e7616a24ca968eedf158bed81' && github.event.after == github.sha))
+    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == '1c1769777cd07842e420bcda392dcd342b561a9f' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pocket-rally-world-next-signing
@@ -34,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' 'WORLD2 2.11.55' '860d3c88f384a638586087d072920e71f624679b' 'eba6847087ca65b7d6f8a6033fa21005863a5f22c8b01f4017596fad611dd627' | cmp - "$GITHUB_WORKSPACE/rally-world-next/release-2.11.55-ready.trigger"
+          printf '%s\n' 'WORLD2 2.11.55' '860d3c88f384a638586087d072920e71f624679b' 'eba6847087ca65b7d6f8a6033fa21005863a5f22c8b01f4017596fad611dd627' 'VERIFY-BASE-2.11.54' | cmp - "$GITHUB_WORKSPACE/rally-world-next/release-2.11.55-ready.trigger"
           prev="$RUNNER_TEMP/previous"
           mkdir "$prev"
           cd "$prev"

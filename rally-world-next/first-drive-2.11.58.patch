@@ -1,0 +1,786 @@
+--- ../stradario-release-21157/regenerated.html	2026-12-21 23:58:47.902188188 +0900
++++ games/pocket-rally-world/index.html	2026-12-22 00:19:49.043326476 +0900
+@@ -1900,6 +1900,10 @@
+ #prFirstCoachText small{color:#c2d6e3;font-size:11px;font-weight:700;letter-spacing:.07em}
+ #prFirstCoachText b{font-size:16px;line-height:1.25;color:white}
+ #prFirstCoach button{pointer-events:auto;min-height:42px;white-space:nowrap;background:#232f3d;color:#ebf1f6;border:1px solid #becddd66;border-radius:7px;padding:4px 7px;font:600 11px var(--font-ui,system-ui)}
++/* The lesson uses rings outside existing hit targets; no extra touch catcher. */
++.prFirstTarget{outline:2px solid #ffe575!important;outline-offset:2px;box-shadow:0 0 0 3px #182434,0 0 14px #ffdb705f!important}
++#prFirstCoach.prStopLesson{transform:none;left:auto;right:10px;top:max(92px,12%);width:min(285px,calc(100% - var(--mapSize) - 26px));}
++#prButtonHint.prFirstTarget{background:#ffe575;color:#172536;font-weight:800}
+ body:has(#overlay:not([hidden])) #prFirstCoach{display:none}
+ @media(max-width:440px){#prFirstCoach{top:max(71px,12%);width:min(350px,80%);align-items:center;gap:5px;padding:8px}#prFirstCoachText b{font-size:14px}#prFirstCoach button{font-size:10px;padding:3px 5px}}
+ @media(orientation:landscape) and (max-height:520px){#prFirstCoach{top:max(53px,11%);width:min(340px,53%);padding:6px 9px}}
+@@ -1956,6 +1960,7 @@
+ @media(max-height:480px){#overlay>.prFirstSheet{max-height:88vh;max-height:88dvh}.prFirstSheet .inner{padding:8px 10px 10px}.prFirstHeader p{margin-bottom:5px}.prFirstFilm svg{max-height:115px}.prFirstBay canvas{max-height:115px}}
+ @media(prefers-reduced-motion:reduce){.prFirstDemoCar,.prFirstDemo .prFirstPulse,.prFirstDemo .prFirstFinger{animation:none!important}.prFirstDemo .prFirstDemoCar{transform:translate(14px,17px)}}
+ #prFirstRevealStatus{display:none}
++.prFirstSheet :is([data-first-next],[data-first-drive]):focus-visible{outline:2px solid #fff0b9;outline-offset:3px}
+ body[data-pr-first-reveal] #prFirstRevealStatus{display:block;position:absolute;z-index:11;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:95%;white-space:nowrap;background:#152634e6;color:#f7f3ec;padding:10px 17px;border:1px solid #8da4ad;border-radius:6px;font:700 13px/1.3 system-ui,sans-serif}
+ body[data-pr-first-reveal] #startMenu,body[data-pr-first-reveal] #prStradarioTitleSvg{visibility:hidden}
+ body:has(.prFirstSheet) #startMenu{visibility:hidden}
+@@ -7517,7 +7522,7 @@
+  const {k,city,near,gate,lane,bay,through,reverse,entryX,entryY,exitY}=plan;
+  const legs=[],turn=Math.PI/2,slot=out&&plan.delivery?-4.35:plan.berth;
+  let x=out?(plan.apronStart?0:plan.ramp?5.2:slot):entryX,y=out?(plan.apronStart?lane:bay):entryY;
+- let angle=out?(plan.apronStart||through||plan.ramp?turn:reverse?Math.PI:0):turn,time=0;
++ let angle=out?(plan.prFirstApron?Math.PI:plan.apronStart||through||plan.ramp?turn:reverse?Math.PI:0):turn,time=0;
+  function hold(dt,action,pass=''){
+   legs.push({start:time,dt,x,y,angle,action,pass});time+=dt
+  }
+@@ -7583,6 +7588,7 @@
+   hold(.68,goal)
+  }else{
+   if(plan.apronStart)hold(.30,'発車');
++  if(plan.prFirstApron)to(2.65,lane-1.15,turn,'敷地内を曲がる',false,4.4);
+   if(plan.delivery&&!plan.apronStart)hold(.9,k===2?'納車区画で乗り換え':['搬出ゲートで引取','引渡区画 B2','落札車を受領','引取許可を確認','中央ホールで引渡し','野外ヤードで引渡し'][city]);
+   if(plan.ramp&&!plan.apronStart){
+    to(-2.65,bay,turn,'区画から後退',true,4.2);
+@@ -7873,16 +7879,16 @@
+  if(!g.parked)return;
+  startLot(g,siteById(g.parked),true)
+ }
+-function garageOpening(save){
++function garageOpening(save,firstApron=false){
+  const site=world.sites.find(s=>s.city===prTransitStoredCity(save,world)&&s.type===0)||world.sites.find(s=>s.type===0);
+  if(!site)return newGame('free',save);
+  // Exit on the near side, avoiding a cross-traffic U-turn.
+  const h=site.side===drivingSide(site.city)?site.h:site.h^1;
+  const origin=driver(h,siteLeft(site,h)-LOT_APPROACH,roadSide(h,siteLeft(site,h))*PR_LANE_IN);
+  const g=newGame('free',save,site.zone,origin),p=g.p;
+- const plan={...accessPlan(g,site),apronStart:true,delivery:false};
++ const plan={...accessPlan(g,site),apronStart:true,prFirstApron:firstApron,delivery:false};
+  const path=visitPath(plan,true),sample=visitSample(path,0),at=lotVehicle(path,sample);
+- p.lot={path,sample,t:0,at,origin:null,first:at,action:'発車待ち',door:0,stopped:true,grade:0};
++ p.lot={path,sample,t:0,at,origin:null,first:at,action:'発車待ち',door:firstApron?1:0,stopped:true,grade:0};
+  p.left=siteLeft(site,h)-LOT_APPROACH-sample.x;p.lane=p.aim=plan.side*(plan.width+sample.y);
+  p.v=0;g.go=false;g.gas=g.brake=0;g.view=0;g.fx.course=at.a;
+  g.launch={phase:'title',t:0,gas:0,duration:1.8};
+@@ -7907,7 +7913,7 @@
+   at.a+=wrap(l.origin.a-l.first.a)*fade
+  }
+  l.action=l.stopped?'停車中・アクセルで再開':wait||r.action;
+- l.door=q.canal&&q.k===0?ease((r.y+.15)/2.83):ease((r.y-1.4)/Math.max(1,q.lane-1));
++ l.door=q.prFirstApron?1-ease(l.t/2.8):q.canal&&q.k===0?ease((r.y+.15)/2.83):ease((r.y-1.4)/Math.max(1,q.lane-1));
+  l.at=at;
+  const step=separation(at,old);
+  p.v=step/dt*3.6;p.dist+=step;g.car.odo+=step;
+@@ -9657,7 +9663,7 @@
+  delete g.prTransitTrip;g.prPropertyGoal=null;g.via=id;g.passedShop=null;startGuidance(g);return true
+ }
+ function clearNavigation(g){
+- delete g.prTransitTrip; g.prPropertyGoal=null;
++ delete g.raceNav;delete g.prTransitTrip; g.prPropertyGoal=null;
+  if(g.via)g.via=null;
+  else if(g.mode==='free'){g.prKazamiTour=null;g.goal=null;g.finishRoad=null;g.destinationName=''}
+  if(!mapTarget(g)&&g.navGas){
+@@ -9668,7 +9674,7 @@
+ function setDestination(g,id,h=null,title=''){
+  if(g.mode!=='free'||!world.nodes[id]||!prCivicCanTravel(g.prWallet)&&cities[world.nodes[id].city][0]!==cities[0][0])return false;
+  if(g.p.prTravelFree&&world.nodes[id].city!==direction(g.p).road.city&&!route(g.p,id,h,true).length)return false;
+- delete g.prTransitTrip;g.prKazamiTour=null;g.prPropertyGoal=null;g.goal=id;g.finishRoad=h;g.destinationName=title;g.via=null;
++ delete g.raceNav;delete g.prTransitTrip;g.prKazamiTour=null;g.prPropertyGoal=null;g.goal=id;g.finishRoad=h;g.destinationName=title;g.via=null;
+  startGuidance(g);
+  return true
+ }
+@@ -10544,7 +10550,24 @@
+  if(!t)return true;
+  prKazamiAdvance(t,g.p);return t.index===t.legs.length;
+ }
++function prRaceNavRoute(g,r){
++ if(!g||!r||r.course)return null;
++ for(const h of [r.h,r.h^1]){
++  const w=world.ways[h],left=h===r.h?r.left:r.s;
++  if(!w||g.p.h===h&&g.p.left<left-2)continue;
++  if(route(g.p,w.to,h,true).length)return h
++ }
++ return null
++}
++function prRaceNavApproach(g){
++ if(g.mode!=='free'||g.raceNav==null||g.via||g.p.arc||g.p.cross||g.p.lot||g.parked)return null;
++ const event=raceMeets().find(r=>r.id===g.raceNav),h=g.finishRoad,w=event&&world.ways[h];
++ if(!w||g.goal!==w.to||g.p.h!==h||(h&~1)!==event.h)return null;
++ return {title:event.title,left:h===event.h?event.left:event.s}
++}
+ function guidedStop(g){
++ const meet=prRaceNavApproach(g);
++ if(meet&&g.navGas&&g.gas&&!g.p.queued&&g.p.left>=meet.left-2)return true;
+  if(g.prFreight)return !!g.gas&&(g.via?g.navGas&&!!roadside(g):atGoal(g));
+  if(g.prBusPilot||g.prRegularTaxi)return !!g.gas&&atGoal(g);
+  return !!g.gas&&!g.p.queued&&(g.via?g.navGas&&!!roadside(g):g.navGas&&atGoal(g))
+@@ -12132,7 +12155,8 @@
+   const hand=property.f.side,e=direction(p).road;
+   p.aim=hand*Math.min(PR_LANE_OUT,Math.max(PR_LANE_IN,e.width-2.1));
+  }
+- const entry=propertyStop?property.left:shop?siteLeft(shop,p.h):r,prevLeft=p.left,prevRoad=p.h;
++ const raceStop=autoStop&&g.navGas&&!g.via?prRaceNavApproach(g):null;
++ const entry=raceStop?raceStop.left:propertyStop?property.left:shop?siteLeft(shop,p.h):r,prevLeft=p.left,prevRoad=p.h;
+  // Decide before deceleration so a brake tap plus steering cannot miss
+  // the entry threshold simply because the brake was applied this tick.
+  const drag=g.easyDrag?dragTechnique(g):0;
+@@ -12237,6 +12261,11 @@
+   }else if(atShop&&g.via&&prevLeft>=entry&&p.left<entry){
+    event(g,'tap','施設を通過 ・ 再案内中');g.key=''
+   }
++  if(raceStop&&prevRoad===p.h&&!p.cross&&p.left<=entry+.4){
++   p.left=entry;p.v=p.boost=0;g.gas=g.brake=0;g.navGas=false;g.go=false;
++   if(p.free){const q=roadPoint(p.h,direction(p).len-entry,p.lane);Object.assign(p.free,{x:q.x,y:q.y,z:q.z})}
++   clearNavigation(g);event(g,'tap',raceStop.title+' ・ 受付に到着');return
++  }
+   if(propertyStop&&prevRoad===p.h&&!p.cross&&p.left<=entry+.45&&p.v<=6){
+    p.v=p.boost=0;g.gas=g.brake=0;g.navGas=false;g.go=false;
+    event(g,'tap',g.prPropertyGoal.name+' ・ 到着');
+@@ -23342,6 +23371,18 @@
+   return {cam,look:0,portrait,high:false,side:false,b};
+  }
+  if(window.prFirstFrontCamera?.(cam,W,H,g))return {cam,look:0,portrait,high:false,side:false,b};
++ if(p.lot?.path.plan.prFirstApron&&g.launch){
++  // Stage the chase view beside the door, not in or up against its wall.
++  const q=p.lot.path.plan,mix=1-ease((p.lot.t-.40)/1.25);
++  const qCam=lotPoint(q.site,-q.flow*5.8,q.lane+1.05);
++  const depth0=Math.hypot(b.x-qCam.x,b.z-qCam.z),aim0=Math.atan2(b.x-qCam.x,b.z-qCam.z);
++  const f0=depth0*Math.min(W*.163,H*.169),eye0=3.16;
++  cam.x+=(qCam.x-cam.x)*mix;cam.z+=(qCam.z-cam.z)*mix;cam.alt+=(qCam.y-cam.alt)*mix;
++  cam.a+=wrap(aim0-cam.a)*mix;cam.f+=(f0-cam.f)*mix;cam.eye+=(eye0-cam.eye)*mix;
++  cam.subjectDepth+=(depth0-cam.subjectDepth)*mix;
++  cam.horizon+=(H*.63-(qCam.y+eye0-b.y)*f0/depth0-cam.horizon)*mix;
++  cam.skew*=1-mix;cam.grade*=1-mix;cam.bend*=1-mix;
++ }
+  if(g.launch&&(g.launch.phase==='title'||g.launch.phase==='turn'&&g.launch.t<g.launch.duration)){
+   const t=g.launch.phase==='title'?0:ease(g.launch.t/g.launch.duration);
+   const sign=p.lot.path.plan.side,heading=bearing+sign*2.38*(1-t);
+@@ -24024,6 +24065,7 @@
+  const h=cam.horizon,actors=[],scale=cam.freightOrbit?Math.min(.68,drawDistanceScale(g.drawDistance)):drawDistanceScale(g.drawDistance),trafficRange=(cam.panorama?215:180)*scale;
+  function actor(pos,draw,fixture=0,radius=0,height=0){actors.push({x:pos.x,z:pos.z,y:pos.y,draw,fixture,hero:pos===b,radius,height})}
+  function addCar(pos,o,tag,source,visibility=1,offerCar=null){
++  if(g.prFirstGarageShot)return;
+   actor(pos,(cc,x,y,k,d,project)=>{
+    if(d<2.5||(!cam.panorama&&k<1))return;
+    const {angle,pitch}=carAspect(cam,pos);
+@@ -24260,9 +24302,9 @@
+   },1.68,3,6)
+  }
+  const hit=g.fx.hit>.05;
+- actor(b,(c,px,py,ppm,depth,project)=>{
++ if(!g.prFirstGarageShot||g.prFirstGarageShot.carVisible)actor(b,(c,px,py,ppm,depth,project)=>{
+   const slide=p.free?.tech||p.arc&&p.arc.slide,{angle,pitch}=carAspect(cam,b);
+-  if(cam.freightOrbit){
++  if(cam.freightOrbit||g.prFirstGarageShot){
+    if(window.prFlatActive?.()){
+     const width=ppm*(2.22+(tallBody(g.car)?1.68:1.21)*Math.abs(Math.sin(angle)));
+     return prRoadFlatSprite(c,px,py,width,angle,{...g.car,pitch,t},true);
+@@ -25827,10 +25869,10 @@
+  clearInput();panel='';visible('toast',false);overlay.hidden=true;overlay.classList.remove('inStore');overlay.innerHTML='';prDisposeShopRoom();staffState=null;staffNext=null;prev=0;dirty=true;
+ }
+ let stoppedAt=null,previousWorld=world,openingPreview=null;
+-function getOpening(){
++function getOpening(firstApron=false){
+  const car=save.cars[save.n];
+- if(!openingPreview||openingPreview.world!==world||openingPreview.game.car!==car||openingPreview.city!==prTransitStoredCity(save,world)){
+-  openingPreview={world,city:prTransitStoredCity(save,world),game:garageOpening(save)}
++ if(!openingPreview||openingPreview.world!==world||openingPreview.game.car!==car||openingPreview.firstApron!==firstApron||openingPreview.city!==prTransitStoredCity(save,world)){
++  openingPreview={world,firstApron,city:prTransitStoredCity(save,world),game:garageOpening(save,firstApron)}
+  }
+  const q=openingPreview.game;
+  q.drawDistance=save.drawDistance;q.orbit=save.orbit;q.tilt=save.tilt;q.cornerShift=save.cornerShift;q.follow=save.follow;q.ahead=save.ahead;
+@@ -25873,7 +25915,7 @@
+  if(previousWorld!==world){stoppedAt=null;previousWorld=world}
+  else if(g)stoppedAt=g.p;
+  const resumeTrip=circuitTrip||(mode==='free'&&previousWorld===world&&(g?.prBusLeaseOrigin||g?.rolling&&g.duel?.trip));
+- g=mode?(opening&&mode==='free'?getOpening():newGame(mode,save,travelOrigin?district(travelOrigin):stoppedAt?district(stoppedAt):0,travelOrigin||stoppedAt,busTrial,regularTaxi)):null;
++ g=mode?(opening&&mode==='free'?getOpening(prFirst.stage==='road'&&prFirstEligible()):newGame(mode,save,travelOrigin?district(travelOrigin):stoppedAt?district(stoppedAt):0,travelOrigin||stoppedAt,busTrial,regularTaxi)):null;
+  if(opening&&g?.launch){g.s=tune(g.car);g.launch.phase='turn';g.launch.t=0;openingPreview=null;cameraView=0}
+  if(g&&resumeTrip){
+   Object.assign(g,resumeTrip);
+@@ -28451,39 +28493,64 @@
+ const prMailCue=r=>prMailKey(r)+':arrival';
+ const prCircuitMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits),prZaHighbeltLong];
+ const prMailCourses=()=>[...prCircuitMailCourses(),...prRoadMailCatalog];
++const prMailPendingKey=r=>prMailKey(r)+':eligible-pending';
++const prRoadMailPendingKey=k=>prRoadMailRankKey(k)+':eligible-pending';
++let prMailDeliveryClock=0;
++function prMailCanDrive(game=g){
++ return game?.mode==='free'&&game.car===save.cars[save.n]&&!game.done&&!game.meeting&&!game.prTask&&!game.prFreight&&
++  !game.duel&&!game.launch&&!game.parked&&!game.p.lot&&!world.prEventOnly
++}
++// Reuse the same rank/vehicle/location entry rules as the actual event screen.
++function prMailEligible(r,game=g){
++ if(!r||r.street||!prMailCanDrive(game)||prRaceEntryReason(r).length)return false;
++ if(r.course)return prActiveCircuits().some(x=>x.id===r.id)&&
++  (world.country?.id===r.country?.id)&&(!!world.country||cities[world.ways[game.p.h]?.road?.city]?.[0]===cities[r.city][0]);
++ const w=world.ways[r.h];
++ return !!w&&cities[world.ways[game.p.h]?.road?.city]?.[0]===cities[r.city][0]&&prRaceNavRoute(game,r)!==null;
++}
++function prMailEvent(r){
++ return r.roadInvite?raceMeets().find(x=>x.id===r.id):prActiveCircuits().find(x=>x.id===r.id);
++}
+ function prMailArchive(){
+- // Keep legacy circuit history. Do not manufacture promotion mail for old saves.
++ // Preserve existing history without manufacturing a past invitation. New public-stage mail waits for the
++ // correct country, usable route and an owned, selected eligible vehicle.
+  for(const r of prCircuitMailCourses()){
+-  if(!prRaceGate(r,save))continue;
++  if(!prRaceGate(r,save)||save.social[prMailPendingKey(r)])continue;
+   const key=prMailKey(r);
+-  if(r.prPublicStage&&!save.social[key]){
+-   // Already licensed before this event existed: deliver its new official
+-   // invitation once rather than mark an unseen invitation as read.
+-   save.social[key]=1;save.social[prMailCue(r)]=1
+-  }else if(save.social[key]!==1)save.social[key]=2
++  if(r.prPublicStage&&!save.social[key])save.social[prMailPendingKey(r)]=1;
+  }
+ }
+ function prMailList(){
+  return prMailCourses().filter(r=>(!r.roadInvite||save.social[prRoadMailRankKey(r.k)]===r.id)&&
+   (save.social[prMailKey(r)]===1||save.social[prMailKey(r)]===2));
+ }
+-const prMailUnread=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1).length;
++const prMailUnread=()=>prMailList().filter(r=>save.social[prMailKey(r)]===1&&prMailEligible(prMailEvent(r))).length;
+ function prMailRecord(g){
+  const d=g.done;
+  if(!g.meeting||g.meeting.street||!d?.xp)return;
+  const previous=prRaceRank({prRaceXP:Math.max(0,save.prRaceXP-d.xp)}),rank=prRaceRank(save);
+- function arrival(r){save.social[prMailKey(r)]=1;save.social[prMailCue(r)]=1}
+- for(const r of prCircuitMailCourses())if(previous<prRaceRequirement(r)&&prRaceGate(r,save)&&!save.social[prMailKey(r)])arrival(r);
+- const once=prRoadMailRankKey(rank);
+- if(rank<=previous||!rank||save.social[once])return;
+- const base=prPriorRaceWorld||world,m=base.country?prWorlds.world:base;
+- const city=base.country?0:g.meeting.city;
+- const passport=prCivicCanTravel(save);
+- const candidates=m&&!m.country&&!m.prEventOnly?raceMeets(m).filter(r=>!r.street&&r.k===rank&&
+-  (passport||cities[r.city][0]===cities[0][0])):[];
+- const meeting=candidates.find(r=>r.city===city)||candidates.find(r=>r.city===0)||candidates[0];
+- const letter=meeting&&prRoadMailCatalog.find(r=>r.id===meeting.id);
+- if(letter){save.social[once]=letter.id;arrival(letter)}
++ for(const r of prCircuitMailCourses())if(previous<prRaceRequirement(r)&&prRaceGate(r,save)&&!save.social[prMailKey(r)])save.social[prMailPendingKey(r)]=1;
++ for(let k=previous+1;k<=rank;k++)if(!save.social[prRoadMailRankKey(k)])save.social[prRoadMailPendingKey(k)]=1
++}
++function prMailDeliverTick(dt){
++ if((prMailDeliveryClock-=dt)>0)return;
++ prMailDeliveryClock=1.5;
++ if(panel||document.hidden||!prMailCanDrive())return;
++ const city=world.ways[g.p.h]?.road?.city;
++ let delivered=false;
++ function arrival(r){save.social[prMailKey(r)]=1;save.social[prMailCue(r)]=1;delivered=true}
++ for(const r of prActiveCircuits()){
++  if((save.social[prMailPendingKey(r)]||r.prPublicStage)&&!save.social[prMailKey(r)]&&prMailEligible(r))arrival(r)
++ }
++ for(let k=1;k<PRrankName.length;k++){
++  const once=prRoadMailRankKey(k);
++  if(save.social[once]||!save.social[prRoadMailPendingKey(k)])continue;
++  const candidates=raceMeets().filter(r=>r.k===k&&!r.street).sort((a,b)=>Number(b.city===city)-Number(a.city===city)||a.city-b.city);
++  const event=candidates.find(r=>prMailEligible(r));
++  const letter=event&&prRoadMailCatalog.find(r=>r.id===event.id);
++  if(letter){save.social[once]=letter.id;arrival(letter)}
++ }
++ if(delivered){prPhoneNoticePoll=0;saveNow()}
+ }
+ function prMailOrganizer(r){return (r.country?.town??cities[r.city][1])+'大会運営'}
+ function prMailResidence(){
+@@ -28497,8 +28564,9 @@
+ function prMailInbox(home=null){
+  const unread=prMailUnread()+prFirstInviteUnread('mail');
+  const rows=prFirstInviteRows('mail')+prMailList().sort((a,b)=>save.social[prMailKey(a)]-save.social[prMailKey(b)]||a.id-b.id).map(r=>{
+-   const fresh=save.social[prMailKey(r)]===1;
+-   return '<button class="prRaceMailRow" data-ph="mailRead.'+r.id+'"><i class="prRaceMailDot" aria-hidden="true" data-new="'+fresh+'"></i><span><span class="prRaceMailSender">'+phTxt(prMailOrganizer(r))+'</span><strong>'+phTxt(r.title)+'</strong></span><span class="prRaceMailTag">'+(fresh?'重要・未読':'重要')+'</span></button>';
++   const fresh=save.social[prMailKey(r)]===1&&prMailEligible(prMailEvent(r));
++   const saved=save.social[prMailKey(r)]===1;
++   return '<button class="prRaceMailRow" data-ph="mailRead.'+r.id+'"><i class="prRaceMailDot" aria-hidden="true" data-new="'+fresh+'"></i><span><span class="prRaceMailSender">'+phTxt(prMailOrganizer(r))+'</span><strong>'+phTxt(r.title)+'</strong></span><span class="prRaceMailTag">'+(fresh?'重要・未読':saved?'受信済み・現在は対象外':'重要')+'</span></button>';
+  }).join('');
+  const banner=home?'スマホと自宅の郵便受けで、既読状態が同期されます。':'公式大会からの招待状です。主住所の郵便受けでも確認できます。';
+  phShell('<div class="prRaceInbox">'+prRaceMailHeading(home?'自宅に届いた招待状':'公式の受信トレイ',unread?'重要・未読 '+unread+'件':'すべて既読')+(rows?'<div class="prRaceMailList">'+rows+'</div>':'<p class="prRaceMailNote">招待状はまだありません。</p>')+'<p class="prRaceMailNote">'+banner+'</p></div>',home?'自宅の郵便受け':'レース便',home?'mailHomeBack':'home')
+@@ -28513,14 +28581,14 @@
+  saveNow();
+  const abroad=r.country||cities[r.city][0]!==cities[0][0];
+  const note=abroad&&!prCivicCanTravel(save)?'<br>出走にはパスポートが必要です。':'';
+- const course=!r.roadInvite&&prActiveCircuits().find(x=>x.id===id);
+- const road=r.roadInvite&&!world.country&&!world.prEventOnly&&raceMeets().some(x=>x.id===id);
++ const event=prMailEvent(r),eligible=prMailEligible(event);
++ const course=eligible&&event.course,road=eligible&&!event.course;
+  const venue=r.roadInvite?'<br>公道開催です。出走受付は現地で行います。':'';
+  // The active course card is the same official entry used by GRID.
+  // Keep the normal vehicle/mode/rank checks and do not enter on reading.
+  const action=road?phBtn('raceInfo.'+id,'GRIDのイベント詳細を見る','phGo'):course?
+-  '<details class="prDirFold prRaceMailCourse"><summary>この大会の参加条件・エントリー</summary>'+raceCard(course)+'</details>':
+-  '<small>開催地域の公式イベントからエントリーできます。</small>';
++  '<details class="prDirFold prRaceMailCourse"><summary>この大会の参加条件・エントリー</summary>'+raceCard(event)+'</details>':
++  '<small>この招待は受信時の記録です。現在の車両・地域・走行状態では出走できません。</small>';
+  const body='<article class="prRaceLetter">'+prRaceMailHeading('正式招待状','差出人：'+phTxt(prMailOrganizer(r)))+'<div class="prRaceMailCopy"><h3>'+phTxt(r.title)+'</h3><div class="prRaceMailRule">ドライバー '+phTxt(PRrankName[prRaceRequirement(r)])+' 以上の方を、公式競技にご招待します。'+venue+note+'</div>'+action+'</div></article>';
+  phShell(body,'レース便','mailBack')
+ }
+@@ -29388,7 +29456,7 @@
+  const summary=(r.course?r.n+'台 ／ '+loc:loc+'　'+(r.street?'対戦相手 Lv.'+r.level+' '+r.who[0]:r.n+'台・'+r.rank+'クラス'))+
+    details+'<br>参加条件：'+gate+'<br>参加車種：'+cats+'<br>'+raceRewardText(r)+(claimed?'<br>初優勝賞 済':'');
+  const notice=reasons.length?'<span class="prRaceReason">'+reasons.map(phTxt).join('<br>')+'</span>':'';
+- const title=r.course?(prRaceGate(r,save)?'専用コース・運営招待済み':'専用コース・招待待ち'):r.street?'走り屋／開催決定':'公式 RANK '+r.rank+'／開催決定';
++ const title=r.course?(reasons.length?'専用コース・参加条件あり':'専用コース・エントリー受付中'):r.street?'走り屋／開催決定':'公式 RANK '+r.rank+'／開催決定';
+  return phCard(phTxt(r.title),summary+notice,r.course||venue?prRaceEnterButton(r,r.course?'エントリーして出走':'出走する',reasons.length):
+   phBtn('raceNav.'+r.id,'会場へナビ','phGo')+phBtn('raceInfo.'+r.id,'イベント詳細'),title)
+ }
+@@ -29408,7 +29476,9 @@
+ }
+ function navigateRace(r){
+  if(!r||!g||g.mode!=='free'||g.p.lot||g.parked||g.launch){return phNotice('フリードライブで道路に出てからナビ登録できます。')}
+- if(setDestination(g,world.ways[r.h].to,r.h,r.title)){g.raceNav=r.id;navReady(r.title)}
++ const h=prRaceNavRoute(g,r);
++ if(h!==null&&setDestination(g,world.ways[h].to,h,r.title)){g.raceNav=r.id;navReady(r.title)}
++ else toast('受付までの道順が見つかりませんでした。')
+ }
+ let prPriorRaceWorld=null,prPriorRaceGame=null;
+ function launchRace(r,retry=false){
+@@ -30971,6 +31041,7 @@
+ const pedals={},lastPedal={gas:-1,brake:-1},steerKeys=['gripL','gripR','driftL','driftR'];
+ let prevHeading=null,lastTurn,lastSlide,wasReady,wasFree;
+ function showEntry(){
++ if(prFirstFrozen()){const b=el('enterSite'); b.hidden=true;b._site=b._meet=b._transit=null;return}
+  el('enterSite')._transit=false;
+  if(g.mode==='free'&&prTransitFree()&&civicCanTravel(save)&&!g.p.lot){const id=prTransitHere(),stop=['sea','air'].map(k=>prTransitTerminal(world,id,k)).find(t=>prTransitApproach(g,t));if(stop){const b=el('enterSite'),near=g.p.lane*prTransitLocalHand(world,stop.site.city)>.35;b._site=b._meet=null;b._transit=stop;b.hidden=false;b.setAttribute('aria-disabled',g.p.v>1||!near?'true':'false');b.firstElementChild.textContent=stop.mode==='sea'?'港':'空港';b.lastElementChild.textContent=!near?'入口側の車線へ':g.p.v>1?'減速して停車':'車両受付へ入る';return}}
+  if(g.prFreight&&g.prFreightDock){const b=el('enterSite');b._site=b._meet=null;b.hidden=false;
+@@ -30984,6 +31055,7 @@
+  if(s.prRestArea)btn.setAttribute('aria-disabled',String(!prParkingCanEnter(g,s)));else btn.removeAttribute('aria-disabled')
+ }
+ function enterNearby(){
++ if(prFirstFrozen()||prFirstPractice?.g===g&&prFirstPractice?.step===2&&entrySite(g)?.type===5)return;
+  if(!panel&&g?.mode==='free'&&prTransitFree()&&civicCanTravel(save)&&g.p.v<1){const t=el('enterSite')._transit;if(t&&g.p.lane*prTransitLocalHand(world,t.site.city)>.35&&prTransitApproach(g,t)){prTransitDriveway(g,t);hud(true);dirty=true;return}}
+  if(g.prFreight&&g.prFreightDock){if(!panel)prFreightDock();return}
+  const meet=nearbyRace(g);if(!panel&&meet&&el('enterSite')._meet===meet){g.go=false;g.gas=0;g.brake=0;g.p.v=0;clearInput();raceVenue(meet);return}
+@@ -31047,8 +31119,9 @@
+  launchUI();showEntry();updateDragMeter();
+  const lot=g.p.lot,button=!!g.buttonDrive,transition=!!g.launch&&g.launch.phase!=='merge',busy=g.done||g.count>0||g.intro>0||g.duel?.phase==='count'||g.wait>0||g.parked;
+  visible('prLaneKeys',button&&!lot&&!transition&&!busy);
+- visible('prButtonHint',button&&!transition&&!busy);
+- if(button&&!transition&&!busy)set('prButtonHint',(lot?!lot.stopped:!!g.gas)?'タップで停止':'タップで発進');
++ const lessonEntry=prFirstPractice?.g===g&&prFirstPractice?.step===4&&!lot;
++ visible('prButtonHint',button&&!transition&&!busy&&!lessonEntry);
++ if(button&&!transition&&!busy&&!lessonEntry)set('prButtonHint',(prFirstFrozen()||(lot?!lot.stopped:!!g.gas))?'タップで停止':'タップで発進');
+  el('drive').classList.toggle('inLot',!!lot);
+  const raceCue=!lot&&g.mode==='race'&&!g.done?prRaceNavAhead(g):null;
+  const racePace=raceCue&&!raceCue.lost&&prRallyPaceEvent(g.meeting);
+@@ -31194,6 +31267,8 @@
+ }
+ function trigger(key,source){
+  if(!g||panel||g.done)return;
++ if(prFirstFrozen()){if(key==='brake'||key==='hand')prFirstStopInput();return}
++ if(prFirstPractice?.g===g&&prFirstPractice?.step===4&&!g.p.lot&&key==='gas')return;
+  if(g.launch){
+   if(g.launch.phase==='turn'||g.launch.phase==='title')return;
+   if(g.launch.phase==='ready'){if(key==='gas')departGarage();return}
+@@ -31242,9 +31317,9 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.11.57';
++  document.title='ポケットラリー WORLD 2.11.58';
+   */
+-  const here='2.11.57',button=el('worldUpdate');
++  const here='2.11.58',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{
+@@ -31356,6 +31431,8 @@
+  }
+  if(tap.button){
+   if(!g?.buttonDrive||g!==tap.game||panel||Math.hypot(dx,dy)>14||performance.now()-tap.t>650)return;
++  if(prFirstFrozen()){prFirstStopInput();return}
++  if(prFirstPractice?.g===g&&prFirstPractice?.step===4&&!g.p.lot)return;
+   if(!g.launch||g.launch.phase==='merge'){radio.enable();buttonDriveToggle(g);handle();dirty=true;hud(true)}
+   return
+  }
+@@ -31532,14 +31609,15 @@
+   if(!g.intro){g.count=3;g.go=true;g.gas=g.buttonDrive?0:2;g.brake=0;event(g,'tick')}
+  }
+  raceOverlay();
+- const running=g&&!panel&&!g.prFreight?.faintActive&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
++ const lessonFrozen=prFirstFrozen();
++ const running=g&&!lessonFrozen&&!panel&&!g.prFreight?.faintActive&&(g.go||g.count)&&!(g.meeting&&g.intro>0);
+  if(running){
+   const lot=g.p.lot;driveTick(dt);
+   if(!lot&&g.p.lot)clearInput();
+   if(lot&&!g.p.lot){dirty=true;saveNow()}
+   handle()
+  }
+- prFirstPracticeTick(dt);prFirstInviteTick(dt);prPhoneNoticeTick(dt);
++ prFirstPracticeTick(dt);prFirstInviteTick(dt);prMailDeliverTick(dt);prPhoneNoticeTick(dt);
+  syncDuel();
+  const p=g&&g.p;
+  radio.update(p?p.v:0,!!(p?.free?.tech||p?.arc?.slide),!!(p&&p.boost),panel==='garage'?'garage':g?g.mode:'title',
+@@ -31547,7 +31625,7 @@
+   panel==='phone'&&(ph?.app==='music'||prDriveMix.id!==null));
+  // The street stays alive when the car is parked at the roadside.
+  // Menus and hidden tabs do not advance the local pedestrian clock.
+- const stroll=g&&!panel&&!running&&!g.done&&!g.prFreight?.faintActive&&!document.hidden;
++ const stroll=g&&!lessonFrozen&&!panel&&!running&&!g.done&&!g.prFreight?.faintActive&&!document.hidden;
+  if((running||stroll)&&!document.hidden){
+    prHours+=dt/30;prFreightWakeTick(dt/30);
+    if(prWeatherEvent||prHours>=prWeatherDue){
+@@ -31569,12 +31647,12 @@
+   const t=performance.now();drawAt=now;dirty=false;
+   if(g){if(panel!=='freightFilm'&&!prFreightWorldCovered(now))scene(ctx,W,H,g,low);if(!idleWalk)hud(!running)}
+   else if(title){
+-   const preview=getOpening();
++   const preview=prFirstFrontOpen()?prFirstFrontShot(now):getOpening();
+    if(preview.launch){
+     preview.walkIdle=(preview.walkIdle||0)+(titleAt?Math.min(.12,(now-titleAt)/1000):0);
+     scene(ctx,W,H,preview,low);
+     const portrait=W/H<=1.1,size=portrait?Math.min(W*.82,H*.42):Math.min(W*.356,H*.68);
+-    logo(ctx,portrait?W*.5:W*.227,portrait?H*.18:H*.24,size)
++    if(!prFirstFrontRollAt)logo(ctx,portrait?W*.5:W*.227,portrait?H*.18:H*.24,size)
+    }else {PRGPU.hideDisplay();splash(ctx,W,H,save.cars[save.n],0,low,save.drawDistance)}
+    titleAt=now
+   }
+@@ -31797,7 +31875,7 @@
+  start('free',true);
+  if(!g||g.mode!=='free')return;
+  applyLayout();
+- prFirstPractice={g,mode,step:0,base:null,steer:0,move:0,stop:0,signal:false,oldEncounter:g.encounter};
++ prFirstPractice={g,mode,step:0,base:null,leg:0,oldEncounter:g.encounter,station:null,stopSite:null,freeze:false};
+  g.encounter=0;
+  if(g.launch){g.launch.phase='ready';g.launch.t=g.launch.duration;launchUI();hud(true)}
+  prFirstTeachShow();
+@@ -31809,58 +31887,132 @@
+  const skip=document.createElement('button');skip.type='button';skip.textContent='練習を省略';skip.addEventListener('click',()=>{if(prFirstPractice&&prFirstPractice.g===g&&!panel)prFirstFinishPractice()});
+  box.append(p,skip);el('safe').append(box);return box
+ }
++function prFirstFrozen(){return !!(prFirstPractice?.g===g&&prFirstPractice?.freeze)}
++function prFirstCue(...ids){
++ const main=el('prFirstCoach');
++ if(main.prTargets?.join(',')===ids.join(','))return;
++ for(const id of main.prTargets||[])el(id)?.classList.remove('prFirstTarget');
++ for(const id of ids)el(id)?.classList.add('prFirstTarget');
++ main.prTargets=ids;
++}
++function prFirstStopInput(){
++ const t=prFirstPractice;if(!prFirstFrozen()||panel||!t)return false;
++ t.freeze=false;t.step=4;
++ clearInput();g.go=false;g.gas=g.brake=0;g.navGas=false;g.p.v=g.p.boost=0;
++ if(g.p.free)Object.assign(g.p.free,{rate:0,slip:0,tech:0});
++ hud(true);dirty=true;prFirstTeachShow();return true
++}
+ function prFirstTeachShow(){
+  const box=prFirstTeachUI(),t=prFirstPractice;
+  if(!t||t.g!==g||panel||document.hidden){
++  prFirstCue();
+   if(t||performance.now()>=prFirstTeachHide)box.hidden=true;
+   return;
+  }
+- const road=!!g.launch||!!g.p.lot;
+- let title=['アクセルで進む','方向を変える','停止する'][t.step],copy='';
+- if(road){title='ガレージから車道へ';copy=t.mode==='button'?'走行画面を軽くタップして発進。':'右下の「発進」か走行画面をタップ。車道までは自動で出庫します。'}
+- else if(t.step===0){copy=t.mode==='button'?'画面タップで発進。車道を少し進みます。':'アクセルを1回押すと巡航。車道を少し進みます。'}
++ const road=!!g.launch||!!g.p.lot&&t.step<4;
++ let title=['発進して走る','曲がる練習','ガソリンスタンドへ','ガソリンスタンドの手前で止まる','ガソリンスタンドに入る'][t.step],copy='',cue=[];
++ if(road){title='ガレージから車道へ';copy=t.mode==='button'?'走行画面をタップして発進。':'「発進」か走行画面をタップ。';cue=t.mode==='button'?[]:['gas'];}
++ else if(t.step===0){copy=t.mode==='button'?'走行画面をタップ。そのまま少し走ってみましょう。':'「アクセル」を押し、そのまま少し走ってみましょう。';cue=t.mode==='button'?[]:['gas'];}
+  else if(t.step===1){
+-  if(t.mode==='auto')copy=t.signal?'予約できました。次の交差点で曲がるまで進みましょう。':'使える左右の矢印を押して、次の交差点で曲がる方向を予約。';
+-  else if(t.mode==='button')copy='左右下の車線ボタンを1回。道路端なら反対側を試してください。';
+-  else if(t.mode==='manual')copy='グリップの操作領域で左右に軽く動かし、向きを変えてください。';
+-  else copy='車が走っている間に、走行画面を左右へ軽くドラッグ。';
+- }else{copy=t.mode==='button'?'走行画面をもう一度タップすると停車。':'ブレーキで速度を落とすか、「急停止」で止まります。'}
+- const tag=road?'はじめての運転 ・ 出庫':('はじめての運転 ・ '+(1+t.step)+' / 3');
++  if(t.mode==='auto'){
++   copy=t.turnPending?'予約しました。車が交差点を曲がり切るまで進みましょう。':'分岐で左右のグリップを押して、交差点を'+(t.turned&&t.turnedSign?'前回と反対方向に':'')+'曲がります（'+t.leg+'/2）。';
++   cue=[-1,1].filter(d=>!t.turnedSign||d!==t.turnedSign).filter(d=>allowed(g.p,d)).map(d=>d<0?'gripL':'gripR');
++  }else if(t.mode==='button'){
++   copy=t.leg?'さっきと逆のボタンで、元の車線に戻り切りましょう。':'車線ボタンを押して、隣の車線に移り切りましょう。';
++   cue=t.leg?(t.lastSign<0?['prLaneRight']:['prLaneLeft']):[-1,1].filter(d=>!g.p.arc&&Math.abs(g.p.aim+d*PR_LANE_STEP)<=PR_LANE_OUT&&(!prRoadMedian(direction(g.p).road,roadAt(g.p))||g.p.aim*(g.p.aim+d*PR_LANE_STEP)>=0)).map(d=>d<0?'prLaneLeft':'prLaneRight');
++  }else{
++   const side=t.leg?(t.lastSign<0?'右':'左'):'左右どちらか';
++   copy=(t.mode==='manual'?'グリップの操作領域':'走行画面')+'を'+side+'へ、車が向きを変えるまでしっかり動かしましょう（'+t.leg+'/2）。';
++   cue=t.mode==='manual'?['pad-grip']:[];
++  }
++ }else if(t.step===2){
++  const remaining=t.station&&g.via===t.station.id?siteDistance(g.p,getPath(g),t.station):Infinity;
++  const range=Number.isFinite(remaining)?remaining>1000?'（約'+(Math.ceil(remaining/100)/10).toFixed(1)+' km）':remaining>30?'（約'+Math.ceil(remaining/25)*25+' m）':'（まもなく）':'';
++  copy='ミニマップの案内をたどり、ガソリンスタンドへ'+range+'。入口の手前で停車の練習をします。';
++  cue=t.mode==='button'?[]:g.p.v<2?['gas']:[];
++ }else if(t.step===3){
++  copy=t.mode==='button'?'走行画面をタップして停止します。':'「ブレーキ」または「急停止」を押しましょう。';
++  cue=t.mode==='button'?['prButtonHint']:['brake','hand'];
++ }else if(t.step===4){
++  title=g.parked===t.stopSite?.id?'ガソリンスタンド到着':title;
++  copy=g.p.lot?'入口から給油位置に向かっています。':'「給油」を押すと、ガソリンスタンドに入れます。';
++  cue=g.p.lot?[]:['enterSite'];
++ }
++ const step=t.step<2?t.step+1:t.step<4?3:4;
++ const tag=road?'はじめての運転 ・ 出庫':'はじめての運転 ・ '+step+' / 4';
+  const key=[tag,title,copy].join('|');
+  if(key!==prFirstTeachStamp){
+   const txt=el('prFirstCoachText'),k=document.createElement('small'),h=document.createElement('b'),p=document.createElement('span');
+   k.textContent=tag;h.textContent=title;p.textContent=copy;txt.replaceChildren(k,h,p);prFirstTeachStamp=key;
+  }
+- box.querySelector('button').hidden=road;
+- box.hidden=false;
++ box.querySelector('button').hidden=road||t.freeze||t.step===4;
++ box.classList.toggle('prStopLesson',t.step===3||t.step===4);
++ box.hidden=false;prFirstCue(...cue);
+ }
+ function prFirstFinishPractice(){
+  const t=prFirstPractice;if(!t||t.g!==g)return;
+  g.encounter=t.oldEncounter;
+- prFirstPractice=null;
++ prFirstTeachUI().classList.remove('prStopLesson');
++ if(t.station&&g.via===t.station.id){g.via=null;g.key='';g.navGas=false}
++ prFirstCue();prFirstPractice=null;
+  prFirstCommit('done');prFirstInviteArm();saveNow();
+  const box=prFirstTeachUI(),txt=el('prFirstCoachText');
+  box.querySelector('button').hidden=true;
+  const h=document.createElement('b'),p=document.createElement('span');h.textContent='フリードライブ開始';p.textContent='おつかれさま。青葉の街を自由に走ってみましょう。';txt.replaceChildren(h,p);box.hidden=false;prFirstTeachHide=performance.now()+2750;
+ }
++function prFirstPracticeStation(t){
++ const p=g.p;
++ const near=world.sites.filter(s=>s.type===5&&s.city===direction(p).road.city).map(s=>({s,d:siteRoute(p,s)?.metres??Infinity}))
++  .filter(q=>Number.isFinite(q.d)).sort((a,b)=>(a.d<30)-(b.d<30)||a.d-b.d)[0];
++ if(!near)return false;
++ t.station=near.s;t.step=2;
++ g.via=near.s.id;g.key='';g.passedShop=null;
++ if(!g.sim&&g.gas)g.navGas=true;
++ return true
++}
+ function prFirstPracticeTick(dt){
+  const t=prFirstPractice;
+  if(!t){if(prFirstTeachHide&&performance.now()>=prFirstTeachHide){prFirstTeachUI().hidden=true;prFirstTeachHide=0}return;}
+- if(t.g!==g){prFirstPractice=null;prFirstTeachUI().hidden=true;return}
+- if(!panel&&!document.hidden&&!g?.launch&&!g.p.lot){
+-  const p=g.p;
+-  if(t.base===null){t.base=p.dist;t.aim=p.aim;t.road=p.h;}
+-  if(t.step===0&&p.dist-t.base>=7&&p.v>=3){
+-   t.step=1;t.base=p.dist;t.aim=p.aim;t.road=p.h
++ if(t.g!==g){prFirstPractice=null;prFirstCue();prFirstTeachUI().hidden=true;return}
++ const p=g.p;
++ if(t.step===4&&g.parked===t.stopSite?.id){prFirstFinishPractice();return}
++ if(!panel&&!document.hidden&&!g.launch&&!p.lot){
++  if(t.base===null){t.base=p.dist;t.aim=p.aim;t.lane=p.lane;t.road=p.h;}
++  if(t.step===0&&p.dist-t.base>=22&&p.v>=6){
++   t.step=1;t.base=p.dist;t.aim=p.aim;t.lane=p.lane;t.road=p.h;
+   }else if(t.step===1){
+-   if(t.mode==='auto')t.signal=t.signal||!!p.queued||Boolean(p.arc?.turn);
+-   else if(t.mode==='button')t.signal=t.signal||Math.abs(p.aim-t.aim)>.45;
+-   else if(p.v>2&&Math.abs(g.steer||0)>5)t.steer+=dt;
+-   const directional=t.mode==='auto'?t.signal&&(p.h!==t.road||Boolean(p.arc&&Math.abs(p.arc.delta||0)>.10)):t.mode==='button'?t.signal&&Math.abs(p.lane-t.aim)>.32:t.steer>=.10;
+-   if(directional){t.step=2;t.stop=0}
++   if(t.mode==='auto'){
++    if(p.queued)t.turnPending=p.queued;
++    if(p.arc&&!t.turnArc&&t.turnPending&&p.arc.prev===t.road){t.turnArc=p.arc;t.turnSign=Math.sign(p.arc.delta||0);}
++    if(t.turnArc&&!p.arc){
++     if(p.h!==t.road&&t.turnSign&&(!t.turnedSign||t.turnSign!==t.turnedSign)){t.leg++;t.turnedSign=t.turnSign;t.turned=true}
++     t.road=p.h;t.turnPending=0;t.turnArc=null;
++    }else if(!t.turnArc&&p.h!==t.road){t.road=p.h;t.turnPending=0}
++   }else if(t.mode==='button'){
++    const dir=Math.sign(p.aim-t.aim);
++    if(dir&&Math.abs(p.aim-t.aim)>=2&&Math.abs(p.lane-p.aim)<.28&&p.dist-t.base>=7&&(!t.lastSign||dir!==t.lastSign)){
++     t.leg++;t.lastSign=dir;t.aim=p.aim;t.base=p.dist
++    }
++   }else{
++    const sign=Math.sign(g.steer||0);
++    if(p.v>=6&&Math.abs(g.steer||0)>=18&&(!t.lastSign||sign!==t.lastSign)){
++     if(t.steerSign!==sign){t.steerSign=sign;t.hold=0;t.steerBase=p.dist;t.angle=p.free?.a}
++     t.hold+=dt;
++     const angle=Math.abs(Math.atan2(Math.sin((p.free?.a||0)-(t.angle||0)),Math.cos((p.free?.a||0)-(t.angle||0))));
++     if(t.hold>=.24&&p.dist-t.steerBase>=3&&angle>=.12){t.leg++;t.lastSign=sign;t.hold=0;}
++    }else{t.steerSign=0;t.hold=0}
++   }
++   if(t.leg>=2&&g.time>=(t.retryAt||0)){t.retryAt=g.time+3;prFirstPracticeStation(t)}
+   }else if(t.step===2){
+-   if(p.v<.3&&!g.prBack&&!g.gas)t.stop+=dt;else t.stop=0;
+-   if(t.stop>.30){prFirstFinishPractice();return}
++   const near=entrySite(g);
++   if(near?.type===5){
++    const d=p.left-siteLeft(near,p.h)+LOT_APPROACH-layouts[near.city][near.type].gate;
++    if(d>=0&&d<=23&&(p.v>=1||d<=12)){
++     t.stopSite=near;t.freeze=true;t.step=3;
++     g.gas=g.brake=0;g.navGas=false;g.p.boost=0;clearInput();
++     hud(true);dirty=true;
++    }
++   }
+   }
+  }
+  prFirstTeachShow()
+@@ -31872,13 +32024,27 @@
+  for(const k of [storage,prRegionStorage,prFirstKey])prDebugDisk.removeItem(k);
+  civicBoot({});save.prCivic=civicStatus(civicFresh(false),{});
+  persistent=true;prHours=15.5;nextSave=0;
++ prFirstFrontRevealAt=prFirstFrontRollAt=0;prFirstFrontRevealPending=false;
+  prFirstDebug=true;prFirst=prFirstRead(false);prFirstCommit('fresh');
+  prFirstResetInviteRuntime();close();openingPreview=null;start(null);prFirstFrontTitle();
+  return true
+ }
+ 
+ // STRADARIO first-drive presentation. Existing world, paint, car catalog and launch path.
+-let prFirstFrontRevealAt=0,prFirstFrontRevealPending=false;
++let prFirstFrontRevealAt=0,prFirstFrontRevealPending=false,prFirstFrontRollAt=0;
++const PR_FIRST_GARAGE_ROLL=2460;
++function prFirstFrontShot(now=performance.now()){
++ const q=getOpening(true),lot=q.p.lot,plan=lot?.path.plan;
++ if(!plan)return q;
++ const moving=!!prFirstFrontRollAt,parked=prFirst.stage==='mode';
++ const u=parked?1:moving?ease((now-prFirstFrontRollAt)/PR_FIRST_GARAGE_ROLL):0;
++ // The car travels from just behind the opening to the actual first-drive
++ // apron pose. Neither this render-only pose nor the selected car persists here.
++ const pos=lotVehicle(lot.path,{x:0,y:plan.lane+(plan.wall+1.8-plan.lane)*(1-u),angle:Math.PI});
++ const car=save.cars[prFirst.slot]||q.car;
++ return {...q,car,p:{...q.p,lot:{...lot,at:pos,door:ease(prFirstFrontShutter(now))}},
++  prFirstGarageShot:{carVisible:moving||parked}};
++}
+ const prFirstFrontReduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const prFirstFrontModes={
+  auto:{name:'オートマ',tag:'TURN RESERVATION',line:'交差点の手前で、進みたい方向を予約。',hint:'左・右ボタンで、次の曲がり角の方向を選びます。',guide:'右折を予約',motion:'右のボタン → 交差点で右折'},
+@@ -31901,15 +32067,14 @@
+  if(!q.box||!s)return false;
+  const t=prFirstFrontShutter(),u=ease(t),portrait=W/H<1.05;
+  const facade=q.wall;
+- const from=lotPoint(s,q.half*(.40-.20*u),facade-(portrait?12.9:9.4)-(portrait?0:1.2*u));
+- const at=lotPoint(s,0,facade,2.18);
++ const from=lotPoint(s,q.half*(.40-.20*u),facade-(portrait?14.2:10.9));
++ const at=lotPoint(s,0,facade-.8,2.18);
+  const az=Math.atan2(at.x-from.x,at.z-from.z);
+  const lens=portrait?W*1.87:H*(1.42+.09*u);
+  const d=Math.hypot(at.x-from.x,at.z-from.z);
+  const eye=2.35;
+  Object.assign(cam,{x:from.x,z:from.z,a:az,f:lens,eye,alt:from.y,
+   horizon:H*(portrait?.485:.48)+(at.y-from.y-eye)*lens/d,subjectDepth:d,panorama:false,lofty:false,tint:0,grade:0,skew:0,bend:0});
+- subject.p.lot.door=u;
+  return true;
+ }
+ function prFirstFrontTitle(){
+@@ -31932,16 +32097,20 @@
+    prFirstFrontRestore('garage')
+   }
+  }
++ if(prFirstFrontRollAt&&(g||panel||now-prFirstFrontRollAt>=PR_FIRST_GARAGE_ROLL+340)){
++  prFirstFrontRollAt=0;document.body.removeAttribute('data-pr-first-reveal');el('run').disabled=false;
++  if(!g&&!panel&&prFirst.stage==='garage'){prFirstCommit('mode');prFirstFrontMode()}
++ }
+  if(!prFirstFrontOpen()||g||!['prFirstGarage','prFirstMode'].includes(panel)||document.hidden)return;
+- const q=getOpening(),t=prFirstFrontShutter(now),car=save.cars[prFirst.slot]||q.car;
++ const q=prFirstFrontShot(now),t=prFirstFrontShutter(now),car=q.car;
+  const key=[panel,car,Math.round(t*60),W,H,window.PR_RENDER_MODE];
+  const same=prFirstFrontFrame.last&&key.every((v,i)=>prFirstFrontFrame.last[i]===v);
+- if(!same){scene(ctx,W,H,car===q.car?q:{...q,car,s:tune(car)},low);prFirstFrontFrame.last=key}
++ if(!same){scene(ctx,W,H,q,low);prFirstFrontFrame.last=key}
+  if(t>=1){const b=overlay.querySelector('[data-first-next]');if(b?.disabled)b.disabled=false}
+ }
+ function prFirstFrontStart(){
+  if(!prFirstFrontOpen()||g)return false;
+- if(prFirstFrontRevealPending)return true;
++ if(prFirstFrontRevealPending||prFirstFrontRollAt)return true;
+  if(prFirst.stage==='fresh'){
+   prFirstFrontRevealAt=performance.now();prFirst.slot=save.n;
+   prFirstCommit('garage');
+@@ -31971,17 +32140,20 @@
+  const options=recommended.map(i=>'<option value="'+i+'"'+(i===n?' selected':'')+'>'+phTxt(carName(save.cars[i]))+'</option>').join('');
+  sheet('prFirstGarage','<span class="prFirstBarTitle">STRADARIO <small>初めてのドライブ</small></span>',
+   '<div class="prFirstHeader"><div class="prFirstKicker">01 / GARAGE</div><h2>最初の一台を選ぶ</h2><p>選べるのは、ガレージにあるクルマです。</p></div>'+
+-  '<div class="prFirstGarageBody"><div class="prFirstBay"><canvas id="prFirstCar" width="480" height="206" aria-label="選んだ車の3Dプレビュー"></canvas><span>GARAGE / 01</span></div>'+
++  '<div>'+
+   '<div class="prFirstGaragePick"><label for="prFirstCarSelect">車種</label><select id="prFirstCarSelect">'+options+'</select><p><strong id="prFirstCarName">'+phTxt(carName(save.cars[n]))+'</strong></p><button type="button" class="action gold" data-first-next'+(prFirstFrontShutter()<1?' disabled':'')+'>操作モードへ <span aria-hidden="true">›</span></button></div></div>',
+   'prFirstSheet prFirstGarageSheet');
+- const paint=()=>{
+-  const q=save.cars[prFirst.slot];el('prFirstCarName').textContent=carName(q);
+-  el('prFirstCar').setAttribute('aria-label',carName(q)+'の3Dプレビュー');
+-  prPreview(el('prFirstCar'),q,2.50,.23)
+- };
++ const paint=()=>{el('prFirstCarName').textContent=carName(save.cars[prFirst.slot])};
+  const selection=el('prFirstCarSelect');
+  selection.onchange=()=>{const i=+selection.value;if(!save.cars[i])return;prFirst.slot=i;prFirstCommit('garage');paint()};
+- overlay.querySelector('[data-first-next]').onclick=()=>{prFirstCommit('mode');prFirstFrontMode()};
++ overlay.querySelector('[data-first-next]').onclick=()=>{
++  if(prFirstFrontReduced.matches){prFirstCommit('mode');prFirstFrontMode();return}
++  close();prFirstFrontRollAt=performance.now();
++  document.body.setAttribute('data-pr-first-reveal','');el('run').disabled=true;
++  let status=el('prFirstRevealStatus');
++  if(!status){status=document.createElement('div');status.id='prFirstRevealStatus';status.setAttribute('role','status');el('safe').append(status)}
++  status.textContent='選んだクルマを出庫しています';
++ };
+  paint();selection.focus({preventScroll:true});
+ }
+ function prFirstFrontDemo(k){
+@@ -32041,12 +32213,19 @@
+ function prFirstInviteFind(id,eventId=null){
+  if(!g||g.mode!=='free'||world.country||world.prEventOnly)return null;
+  const road=world.ways[g.p.h]?.road,city=road?.city??0;
+- const list=raceMeets().filter(r=>r.city===city&&Boolean(r.street)===(id==='street')&&prRaceGate(r,save)&&
+-  (id!=='official'||prRaceRequirement(r)===0));
++ const list=raceMeets().filter(r=>Boolean(r.street)===(id==='street')&&(id==='official'?
++  r.city===0&&prRaceRequirement(r)===0&&prMailEligible(r):r.city===city&&prRaceGate(r,save)));
+  const current=list.find(r=>r.id===eventId&&prRaceVehicle(r,g.car));
+  return current||list.slice().sort((a,b)=>Number(!prRaceVehicle(a,g.car))-Number(!prRaceVehicle(b,g.car))||
++  Number(b.city===city)-Number(a.city===city)||
+   Number(world.ways[a.h]?.road?.ward!==road?.ward)-Number(world.ways[b.h]?.road?.ward!==road?.ward)||a.id-b.id)[0]||null
+ }
++function prFirstOfficialActionable(letter){
++ if(letter?.eventId==null)return false;
++ const event=raceMeets().find(x=>x.id===letter.eventId);
++ return prMailEligible(event)
++}
++function prFirstNoticeEligible(id,letter){return id!=='official'||prFirstOfficialActionable(letter)}
+ function prFirstInviteNoticePosition(n){
+  const button=el('prDrivePhone'),r=button.getBoundingClientRect();
+  if(getComputedStyle(button).visibility!=='visible'||r.width===0||r.height===0||r.top<60||r.top>innerHeight||r.right<=0||r.left>=innerWidth)return false;
+@@ -32075,7 +32254,7 @@
+  if(!s||prDebugDisk&&!prFirstDebug||g.mode!=='free'||panel||!overlay.hidden||g.launch||g.parked||g.p.lot||g.done||prPlacement||prPhoto||
+   !button.offsetWidth||el('topDrive').hidden){prPhoneNoticeHide();return}
+  prPhoneNoticeRetry=Math.max(0,prPhoneNoticeRetry-dt);
+- const current=prPhoneNoticeIds.filter(id=>s.letters[id]&&!s.letters[id].read);
++ const current=prPhoneNoticeIds.filter(id=>s.letters[id]&&!s.letters[id].read&&prFirstNoticeEligible(id,s.letters[id]));
+  prPhoneNoticeHold=Math.max(0,prPhoneNoticeHold-dt);
+  if(!current.length||!prPhoneNoticeHold)prPhoneNoticeHide();
+  let n=el('prFirstArrivalNotice');
+@@ -32087,7 +32266,7 @@
+  }
+  // Older onboarding journals have no count. A finite nonnegative integer is otherwise preserved.
+  const count=id=>Math.max(0,Math.min(5,Math.trunc(Number(s.letters[id]?.noticeShows)||0)));
+- const next=s.order.filter(id=>s.letters[id]&&!s.letters[id].read&&count(id)<5&&!prPhoneNoticeIds.includes(id));
++ const next=s.order.filter(id=>s.letters[id]&&!s.letters[id].read&&prFirstNoticeEligible(id,s.letters[id])&&count(id)<5&&!prPhoneNoticeIds.includes(id));
+  if(!next.length)return;
+  if(!n){
+   n=document.createElement('div');n.id='prFirstArrivalNotice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.hidden=true;document.body.append(n)
+@@ -32104,24 +32283,29 @@
+  if(!prFirstInviteState())return;
+  const s=prFirstInviteState();
+  if(!panel&&Number.isFinite(s.left)){
+-  const id=s.order.find(k=>!s.letters[k]);
++  // Defer an incompatible official event without blocking delivery/street replies.
++  // Preserve already read records while repairing a known bad old first invite.
++  const id=s.order.find(k=>!s.letters[k])??(!s.letters.official?.read&&s.letters.official?.eventId==null?'official':null);
+   if(id){
+    s.left=Math.max(0,s.left-dt);
+    if(!s.left){
+-    s.letters[id]={read:false,cue:false,noticeShows:0,eventId:id==='delivery'?null:prFirstInviteFind(id)?.id??null};
+-    s.left=20+Math.random()*17;prFirstInviteSaveClock=0;prFirstCommit('done');prPhoneNoticePoll=0;prPhoneNoticeRetry=0
++    const candidate=id==='official'?prFirstInviteFind(id):null;
++    const ready=id==='official'&&!candidate?s.order.find(k=>k!=='official'&&!s.letters[k]):id;
++    if(ready)s.letters[ready]={read:false,cue:false,noticeShows:0,eventId:ready==='official'?candidate.id:ready==='delivery'?null:prFirstInviteFind(ready)?.id??null};
++    s.left=20+Math.random()*17;prFirstInviteSaveClock=0;prFirstCommit('done');
++    if(ready){prPhoneNoticePoll=0;prPhoneNoticeRetry=0}
+    }else if((prFirstInviteSaveClock+=dt)>=5){prFirstInviteSaveClock=0;prFirstCommit('done')}
+   }
+  }
+ 
+ }
+ function prFirstInviteUnread(app){
+- const s=prFirstInviteState();return s?s.order.filter(k=>prFirstInviteInfo[k].app===app&&s.letters[k]&&!s.letters[k].read).length:0
++ const s=prFirstInviteState();return s?s.order.filter(k=>prFirstInviteInfo[k].app===app&&s.letters[k]&&!s.letters[k].read&&prFirstNoticeEligible(k,s.letters[k])).length:0
+ }
+ function prFirstInviteRows(app){
+  const s=prFirstInviteState();if(!s)return '';
+  return s.order.filter(id=>prFirstInviteInfo[id].app===app&&s.letters[id]).map(id=>{
+-  const q=prFirstInviteInfo[id],fresh=!s.letters[id].read;
++  const q=prFirstInviteInfo[id],fresh=!s.letters[id].read&&prFirstNoticeEligible(id,s.letters[id]);
+   if(app==='mail')return '<button class="prRaceMailRow" data-ph="firstLetter.'+id+'"><i class="prRaceMailDot" aria-hidden="true" data-new="'+fresh+'"></i><span><span class="prRaceMailSender">'+q.name+'</span><strong>'+q.title+'</strong></span><span class="prRaceMailTag">'+(fresh?'重要・未読':'招待状')+'</span></button>';
+   return '<button data-ph="firstLetter.'+id+'"><i>'+q.mark+'</i><span><b>'+q.name+'</b><small>'+q.title+(fresh?' ／ 未読':'')+'</small><p>'+q.message+'</p></span><em>›</em></button>'
+  }).join('')
+@@ -32130,10 +32314,11 @@
+  const s=prFirstInviteState(),q=Object.prototype.hasOwnProperty.call(prFirstInviteInfo,id)?prFirstInviteInfo[id]:null;
+  if(!s||!q||ph?.app!==q.app||!s.letters[id])return;
+  s.letters[id].read=s.letters[id].cue=true;prFirstCommit('done');prPhoneNoticePoll=0;prPhoneNoticeHide();
+- const r=id==='delivery'?null:prFirstInviteFind(id,s.letters[id].eventId);
++ const r=id==='official'?prFirstOfficialActionable(s.letters[id])&&raceMeets().find(e=>e.id===s.letters[id].eventId):
++  id==='delivery'?null:prFirstInviteFind(id,s.letters[id].eventId);
+  const link=id==='delivery'?phBtn('firstLead.delivery','運行票を見る','phGo'):
+  r?phBtn('raceInfo.'+r.id,id==='official'?'公式イベント詳細':'集合場所を見る','phGo'):
+- phBtn('firstLead.'+id,id==='official'?'GRIDの大会一覧':'走行募集を見る','phGo');
++ id==='official'?'<small>この招待は受信時の記録です。現在の車両・地域・走行状態では出走できません。</small>':phBtn('firstLead.'+id,'走行募集を見る','phGo');
+  const body='<div class="prFirstLetterBody"><p>'+q.message+'</p>'+link+'</div>';
+  if(q.app==='mail')phShell('<article class="prRaceLetter">'+prRaceMailHeading(q.title,'差出人：'+q.name)+body+'</article>','レース便','mailBack');
+  else phShell('<section class="prTalkUI"><header class="prTalkMast"><small>KOTOZUTE / PRIVATE</small><strong>'+q.name+'</strong></header><div class="prTalkThread">'+body+'</div></section>','ことづて','soc.threads')

@@ -6821,7 +6821,7 @@ function prRoadClassWorld(m){
   selected.push(e)
  }
  if(prLondonLanesActive&&m===world&&!m.country)prLondonLaneProfiles(m,block,selected);
- if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);}
+ if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);prCasinoLanePair(m,block,selected);}
  prLaneClassWorlds.set(m,Object.freeze(selected))
 }
 // A quiet Flower Boulevard side street joins a wider avenue at an existing
@@ -6867,7 +6867,7 @@ function prBelleRiveLanePair(m,blocked,selected){
 }
 // Narrow just the asphalt along the old gabled canal street. Its existing
 // waterfront, sidewalk and scenery keep their surveyed frontage width.
-const prRoadFrontageHalf=e=>(e.prBaseLanes?.dutchClass||e.prBaseLanes?.theatreClass)?e.prBaseLanes.oldHalf:e.width;
+const prRoadFrontageHalf=e=>(e.prBaseLanes?.dutchClass||e.prBaseLanes?.theatreClass||e.prBaseLanes?.casinoClass)?e.prBaseLanes.oldHalf:e.width;
 function prDutchLanePair(m,blocked,selected){
  const keep=new Set(blocked);
  for(const a of PRatlas.filter(a=>a.city===4&&prAtlasWorld(a)))
@@ -6940,6 +6940,41 @@ function prTheatreLanePair(m,blocked,selected){
  for(const [e,count] of [[pair.a,1],[pair.b,3]]){
   const oldHalf=e.width,span=count===1?3.74:(oldHalf-1.12)/3,half=count===1?4.71:oldHalf;
   e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,theatreClass:true});
+  e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+  selected.push(e)
+ }
+}
+// One matched set inside the Casino District only. No lane rules or assets
+// are copied to another district; protect existing start points and fixed races.
+function prCasinoLanePair(m,blocked,selected){
+ const keep=new Set(blocked);
+ for(const a of PRatlas.filter(a=>a.city===5&&prAtlasWorld(a)))
+  for(const r of prLibPlans(false,a)?.fixed||[])for(const h of r?.legs||[])keep.add(h&~1);
+ const radius=e=>{
+  let minimum=Infinity;
+  for(let i=1;i<e.points.length;i++){
+   const a=e.points[i-1],b=e.points[i];if(a.s<e.lo||b.s>e.hi)continue;
+   const delta=Math.abs(wrap(b.a-a.a));if(delta>.0001)minimum=Math.min(minimum,(b.s-a.s)/delta)
+  }
+  return minimum
+ };
+ const roads=m.roads.filter(e=>e.city===5&&e.ward===46&&e.zone===1&&!e.prBaseLanes&&!keep.has(e.id)&&!e.kind&&e.sight<1&&
+  !e.site&&!e.link&&!e.bridge&&!e.tunnel&&!e.prOpen&&!e.prTaper&&!e.tollS&&!e.prRoadSurface&&!e.prRoadProfile&&
+  !m.prRailCrossing?.has(e.id)&&e.high<.128&&e.run>=145&&radius(e)>=38&&
+  [e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1))));
+ const wide=new Set(roads.filter(e=>(e.width-1.12)/3>=3.2&&e.run>=175)),pairs=[];
+ for(const a of roads)for(const h of [a.id,a.id^1])for(const q of m.ways[h].choices){
+  const b=m.ways[q.h].road;
+  if(!wide.has(b)||b.run<a.run+12||!q.t||q.radius<18||q.angle<34||q.angle>117)continue;
+  const back=m.ways[q.h^1].choices.find(x=>x.h===(h^1));
+  if(!back?.t||back.radius<18)continue;
+  pairs.push({a,b,radius:Math.min(q.radius,back.radius)})
+ }
+ const pair=pairs.sort((a,b)=>b.radius-a.radius||prDistrictRoadKey(m.seed,a.a)-prDistrictRoadKey(m.seed,b.a)||a.b.id-b.b.id)[0];
+ if(!pair)return;
+ for(const [e,count] of [[pair.a,1],[pair.b,3]]){
+  const oldHalf=e.width,span=count===1?3.74:(oldHalf-1.12)/3,half=count===1?4.71:oldHalf;
+  e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,casinoClass:true});
   e.width=half;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
   selected.push(e)
  }
@@ -11588,6 +11623,32 @@ function prClassMergeRoom(g){
  return limit
 }
 
+// Ordinary map-supplied cruise follows a leading car instead of repeatedly
+// regaining cruising speed after impact. Driver inputs still own their lane.
+function prNavFollowingRoom(g){
+ const p=g.p;
+ if(!g.navGas||g.mode!=='free'||g.duel||g.prTask||g.prFreight||g.prTransitTrip||
+    g.buttonDrive||g.easyDrag||g.sim||g.p.cross||g.override||!g.traffic.length)return Infinity;
+ const look=80,turn=p.arc,front=prTrialHalfLength(g,p),atExit=direction(p).len-world.nodes[direction(p).from].r;
+ let room=Infinity,next;
+ for(const a of g.traffic){
+  if(a.cross||a.lot||Math.abs(a.lane-p.lane)>=2.15)continue;
+  let gap=-1;
+  if(a.h===p.h){
+   if(!turn&&!a.arc)gap=p.left-a.left;
+   else if(turn&&a.arc&&turn.node===a.arc.node&&turn.prev===a.arc.prev)gap=a.arc.s-turn.s;
+   else if(turn&&!a.arc&&a.left<=atExit+.3)gap=turn.len-turn.s+Math.max(0,atExit-a.left);
+  }else if(!turn&&a.arc&&a.arc.prev===p.h&&a.arc.node===p.i&&p.left-tangent(p)<look){
+   // A different exit or a crossing approach must not be mistaken for a lead.
+   if(next===undefined)next=selectedExit(g)?.h??-1;
+   if(a.h===next)gap=Math.max(0,p.left-tangent(p))+a.arc.s;
+  }
+  if(gap<0||gap>look)continue;
+  room=Math.min(room,gap-front-prTrialHalfLength(g,a)-3.2);
+ }
+ return room;
+}
+
 function advanceTraffic(g,dt,inLot){
  const mergeRoom=prClassMergeRoom(g);
  if(g.prLaneTrialSession&&!g.prTrialFrame)prTrialPrepare(g);
@@ -11846,6 +11907,10 @@ function step(g,dt){
  const dec=Math.max(pedalDec,railMargin<46?80:0,
   permit<=p.v+7?Math.max(70,(p.v*p.v-400)/(7.2*Math.max(1,Math.abs(surface.tollS-roadAt(p))-5))):(power<1&&(!g.easyDrag||!g.dragBrake||surfaceOverspeed))?(surface.prCountry?34*power:49):0);
  if(autoStop)vMax=Math.min(vMax,Math.sqrt(7.2*dec*Math.max(0,p.left-entry)));
+ const followingRoom=prNavFollowingRoom(g);
+ const followingMax=followingRoom<Infinity?Math.sqrt(7.2*dec*Math.max(0,followingRoom)):Infinity;
+ g.prNavFollowLimited=followingMax<vMax;
+ if(followingRoom<Infinity)vMax=Math.min(vMax,followingMax);
  if(railMargin<46)vMax=Math.min(vMax,Math.sqrt(7.2*dec*railMargin));
  const old=p.v;
  if(g.fx.course===null)g.fx.course=pose(p).a;
@@ -30121,6 +30186,12 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
     save.buttonDrive=b==='button';save.drag=b==='drag';save.oneHand=save.sim=b==='manual';save.racing=false;
     if(g){
      const changed=g.buttonDrive!==save.buttonDrive;
+     // A stopped/limited navigator still owns its throttle. Do not hand
+     // that command to a different control mode when its safety cap ends.
+     if(g.navGas&&g.prNavFollowLimited&&(b==='manual'||b==='drag'||b==='button')){
+      g.navGas=g.prNavFollowLimited=false;g.gas=g.brake=g.p.boost=0;
+      if(!g.p.v)g.go=false;
+     }
      g.buttonDrive=save.buttonDrive;g.easyDrag=save.drag;switchControls(g,save.sim||save.drag,save.racing);
      if(changed&&g.buttonDrive){
       g.p.queued=0;g.p.slide=false;g.p.boost=0;g.steer=g.override=0;
@@ -30801,11 +30872,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.42';
+  document.title='ポケットラリー WORLD 2.11.43';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.42',button=el('worldUpdate');
+   const here='2.11.43',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -31302,7 +31373,7 @@ function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
  const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
- const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass&&!e.prBaseLanes.theatreClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass||e.prBaseLanes.theatreClass));
+ const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass&&!e.prBaseLanes.theatreClass&&!e.prBaseLanes.casinoClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass||e.prBaseLanes.theatreClass||e.prBaseLanes.casinoClass));
  const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.belleRiveClass?(e.prBaseLanes.count===1?'花の大通り・曲がる脇道':'花の大通り・広い幹線'):e.prBaseLanes.londonClass?(e.prBaseLanes.count===1?'ロンドン旧市街の細道':'ロンドン都心の幹線'):(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward)))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
  if(!selected.length)return catalogue;
  return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),

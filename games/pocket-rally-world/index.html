@@ -6821,7 +6821,7 @@ function prRoadClassWorld(m){
   selected.push(e)
  }
  if(prLondonLanesActive&&m===world&&!m.country)prLondonLaneProfiles(m,block,selected);
- if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);prCasinoLanePair(m,block,selected);prCabaretLanePair(m,block,selected);}
+ if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);prCasinoLanePair(m,block,selected);prCabaretLanePair(m,block,selected);prAobaCbdLanePair(m,block,fixedLegs,selected);}
  prLaneClassWorlds.set(m,Object.freeze(selected))
 }
 // A quiet Flower Boulevard side street joins a wider avenue at an existing
@@ -6867,7 +6867,7 @@ function prBelleRiveLanePair(m,blocked,selected){
 }
 // Narrow just the asphalt along the old gabled canal street. Its existing
 // waterfront, sidewalk and scenery keep their surveyed frontage width.
-const prRoadFrontageHalf=e=>(e.prBaseLanes?.dutchClass||e.prBaseLanes?.theatreClass||e.prBaseLanes?.casinoClass||e.prBaseLanes?.cabaretClass)?e.prBaseLanes.oldHalf:e.width;
+const prRoadFrontageHalf=e=>(e.prBaseLanes?.dutchClass||e.prBaseLanes?.theatreClass||e.prBaseLanes?.casinoClass||e.prBaseLanes?.cabaretClass||e.prBaseLanes?.aobaCbdClass)?e.prBaseLanes.oldHalf:e.width;
 function prDutchLanePair(m,blocked,selected){
  const keep=new Set(blocked);
  for(const a of PRatlas.filter(a=>a.city===4&&prAtlasWorld(a)))
@@ -7012,6 +7012,29 @@ function prCabaretLanePair(m,blocked,selected){
  for(const [e,count] of [[pair.a,1],[pair.b,3]]){
   const oldHalf=e.width,span=count===1?3.74:(oldHalf-1.12)/3;
   e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,cabaretClass:true});
+  e.width=count===1?4.71:oldHalf;
+  pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
+  selected.push(e)
+ }
+}
+// Trial only: use the two surveyed CBD roads on the tested saved layout.
+ // Rail placement is lazy and must not be guessed on other saved seeds.
+function prAobaCbdLanePair(m,blocked,fixed,selected){
+ if(m.seed!==73019)return;
+ const side=m.ways[214],avenue=m.ways[180],a=side?.road,b=avenue?.road;
+ const keep=new Set([...blocked,...fixed,184,226]);
+ for(const t of [prTransitTerminal(m,'jp','air'),prTransitTerminal(m,'jp','sea')])
+  for(const h of [t?.h,t?.site?.h,t?.site?.enterH])if(Number.isInteger(h)&&h>=0)keep.add(h&~1);
+ const usable=e=>e&&e.city===0&&e.ward===2&&!keep.has(e.id)&&!e.prBaseLanes&&!e.site&&!e.kind&&e.sight<1&&
+  !e.link&&!e.bridge&&!e.tunnel&&!e.prScenic&&!e.prOpen&&!e.prTaper&&!e.prRoadSurface&&!e.prRoadProfile&&
+  !e.tollS&&!m.prRailCrossing?.has(e.id)&&e.run>=145&&e.high<.125&&
+  [e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1)));
+ if(!usable(a)||!usable(b)||side.to!==99||avenue.to!==99||a.width<4.71||(b.width-1.12)/3<3.2)return;
+ const forward=side.choices.find(q=>q.h===181),back=avenue.choices.find(q=>q.h===215);
+ if(!forward?.t||!back?.t||forward.radius<18||back.radius<18)return;
+ for(const [e,count] of [[a,1],[b,3]]){
+  const oldHalf=e.width,span=count===1?3.74:(oldHalf-1.12)/3;
+  e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,aobaCbdClass:true});
   e.width=count===1?4.71:oldHalf;
   pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);
   selected.push(e)
@@ -30963,11 +30986,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.45';
+  document.title='ポケットラリー WORLD 2.11.46';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.45',button=el('worldUpdate');
+   const here='2.11.46',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
@@ -31464,7 +31487,7 @@ function prRoadTrialNavCard(g){
  if(g.mode!=='free'||g.rolling||g.duel||g.launch||g.prTask||g.prFreight||g.prPropertyGoal)return '';
  const selected=prLaneTrialSelect();
  const choices=(prLaneClassWorlds.get(world)||[]).filter(e=>e.city===direction(g.p).road.city);
- const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass&&!e.prBaseLanes.theatreClass&&!e.prBaseLanes.casinoClass&&!e.prBaseLanes.cabaretClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass||e.prBaseLanes.theatreClass||e.prBaseLanes.casinoClass||e.prBaseLanes.cabaretClass));
+ const links=[1,3].map(n=>choices.find(e=>e.prBaseLanes.count===n&&!e.prBaseLanes.curvedClass&&!e.prBaseLanes.dutchClass&&!e.prBaseLanes.theatreClass&&!e.prBaseLanes.casinoClass&&!e.prBaseLanes.cabaretClass&&!e.prBaseLanes.aobaCbdClass)).filter(Boolean).concat(choices.filter(e=>e.prBaseLanes.curvedClass||e.prBaseLanes.dutchClass||e.prBaseLanes.theatreClass||e.prBaseLanes.casinoClass||e.prBaseLanes.cabaretClass||e.prBaseLanes.aobaCbdClass));
  const catalogue=links.length?phCard('道幅の違う道','この地域の道路。区間の初めから終わりまで車線数は変わりません。',links.map(e=>btn('roadClassNav.'+e.id,(e.prBaseLanes.belleRiveClass?(e.prBaseLanes.count===1?'花の大通り・曲がる脇道':'花の大通り・広い幹線'):e.prBaseLanes.londonClass?(e.prBaseLanes.count===1?'ロンドン旧市街の細道':'ロンドン都心の幹線'):(e.prBaseLanes.curvedClass?(e.prBaseLanes.count===1?'曲がる細道':'カーブの大通り'):prLocalWard(e.ward)))+'・片側'+e.prBaseLanes.count+'車線','phGo')).join('')):'';
  if(!selected.length)return catalogue;
  return catalogue+phCard('車線試走区間','区間で車線が増減する既存道路。ナビを設定して通常どおり走行できます。'+(prTrialCurveActive?' 路肩の舗装が残る道路と、柵で実際に狭くなる道路があります。':''),

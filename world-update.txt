@@ -1,5 +1,5 @@
-fGPuf5Vb9YiKDgDoim9Jv4Y2mcF/nOXfMb/QYd2aFs2Y2NKio5WKmC7/UmXiho0JM7l0AYUK85zW66e4ZcOH5d+1ECVNuyaezLONJhXSWEAgQmLIB3ed8vWVtdGz02PsP9wYyd7ntwC9TPddBDg5EjjM32X/EuhSx7VkNNrHU+mvcnDa6PZ/pve60bvCELjRn20y3OzVehI9VYGCyUBifDM9wd5Pk86wy55zQR5bcRrUrSSPasU4FX2RMtn6nahwY30JO6A0pS1x+o8voPu8kIm/CwGNHB4vACXfchf9eYVV3F08C6iWU3emoRw4qYY1W0o8fPuL0BjPIHpdYRpfESFR2vUTQiTHW3N1wSWQLjBkCgZGJmhLG4KCYBBGwY2Y14txh0s3qpbuSFokWQnJ7E/WJMrkLJ8j+SNtl5KubUQbmKOIFjwVVrsXs5sG5Bs+kGaoi/wg9WUQ163LLYVL56IPRBqXLMFeQKQ0U5qJYcZj1r/uoci5CDMCYX5DJgVG
-WORLD2 2.11.47
+Cy79C5KMzqTYwe5raCAstp+neCoISZ8Z1DsimbdBuvDqgHWAx2N0OK50wU6nkO2Zf74BcAaovV/rbRCMHl5KE2xDU/tf1S8imv+qS2Nl1A5w071hpjZX7FJh3QnMy9X2PqKEaEk2e1KRt0y9MWmhBoLY5m1MCrk2Go/ttQFScRePuRF7qdyLIIqrE85ePO/am2HYjCZjqXpN1FqC1z6CW518oDwfCvzyP0GEvh6DRKhISM9RhSB04mAJs396iLdRmPz8AUjefKcVHN78yTVj4pgdQDGWjF7uvaMZsdsGMbAhcCVneNf3Yt7pSXMoQGKjG7RwDGUTKOrOP8bW4CiQCFqpd1/l7sbE7TeAU9BYdAVWdX644TnyeTuMx+LVH6AJAPZrVw2855pkK0INn9USZ7QcXB9cG6mAytImIBY9aBGtwOjG6cPrgQboFkkTp5C/CsQT3xH934xTr2IhjR+8OQKNhWRBOMB0lxOdZd9pO/gtgf2vNku3wOMwy3ts+DhE
+WORLD2 2.11.48
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -10089,6 +10089,16 @@ function prSteerCurbReady(g,e,p){
   (!g.duel||prDuelRoadReturn(g))&&
   !g.rolling&&!g.prFreight&&!g.prTask&&!g.prPropertyGoal&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&
   !e.bridge&&!e.tunnel&&!e.link&&!e.prOpen&&!e.prTaper&&e.zone!==5&&!e.tollS);
+}
+// Keep a stopped car's actual pose until the next deliberate drive input.
+ // A retained trial apron is asphalt, even when it is outside the lane paint.
+function prHoldStoppedCurbHandoff(g,mode){
+ const p=g?.p;
+ if((mode!=='auto'&&mode!=='button')||!g?.easyDrag||!p?.free||p.v!==0||g.gas||g.duel||g.prBack||g.prTransitTrip)return false;
+ const e=direction(p).road;if(!prSteerCurbReady(g,e,p))return false;
+ const s=roadAt(p),c=prTrialCorridor(e,s);
+ const edge=c?.physical[prTrialSideIndex(p.h,Math.sign(p.lane))]??prPavedWidth(e,s);
+ return Math.abs(p.lane)>edge+.04
 }
 function prSteeredOuterEdge(g,e,s,dirSide,base,cap,was,b){
  const p=g.p,sw=dirSide*(p.h&1?-1:1),track=prTrialCorridor(e,s);
@@ -30304,6 +30314,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    if(a==='controls'){
     save.buttonDrive=b==='button';save.drag=b==='drag';save.oneHand=save.sim=b==='manual';save.racing=false;
     if(g){
+     const parkedAtCurb=prHoldStoppedCurbHandoff(g,b);
      const changed=g.buttonDrive!==save.buttonDrive;
      // A stopped/limited navigator still owns its throttle. Do not hand
      // that command to a different control mode when its safety cap ends.
@@ -30317,6 +30328,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
       if(g.launch?.gas)g.launch.gas=2;
       if(g.gas)g.gas=2;
      }
+     if(parkedAtCurb)g.go=false;
      hud(true)
     }
    }else if(a==='handed')save.hand=b;
@@ -30991,11 +31003,11 @@ function release(source){
 function setup(){
  {
   const update=el('farm');
-  document.title='ポケットラリー WORLD 2.11.47';
+  document.title='ポケットラリー WORLD 2.11.48';
   el('worldUpdate').onclick=async()=>{
    if(g||panel)return;
    saveNow();
-   const here='2.11.47',button=el('worldUpdate');
+   const here='2.11.48',button=el('worldUpdate');
    if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
    if(location.hostname==='appassets.androidplatform.net'){
     sheet('update','WORLD '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return

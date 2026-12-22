@@ -1,7 +1,10 @@
 const fs=require('fs'),crypto=require('crypto'),assert=require('assert');
 const s=fs.readFileSync(process.argv[2]||'games/pocket-rally-world/index.html','utf8');
-for(let m of s.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new Function(m[1]);
-let source=s.slice(s.indexOf('const clamp=(x,a,b)'),s.indexOf('function tune(o)')).replace('return {preview,draw,traffic,road}', 'return {preview,draw,traffic,road,build,masterId}');
+// Data blocks such as the soundtrack pack (type="text/plain") are not JavaScript.
+for(let m of s.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))if(!/\btype\s*=\s*["'](?!text\/javascript|module)/i.test(m[1]))new Function(m[2]);
+// Expose the private mesh builder without depending on the rest of PRmodel's export list.
+let hooks=0,source=s.slice(s.indexOf('const clamp=(x,a,b)'),s.indexOf('function tune(o)')).replace(/^return \{(preview,draw,[\w,]*)\}$/gm,(_,names)=>{hooks++;return 'return {'+names+',build,masterId}'});
+assert.equal(hooks,1,'PRmodel export list not found exactly once');
 let {cars,car,model,fam}=new Function(source+';return {cars:PRcars,car:prCar,model:PRmodel,fam:bodyFamilies}')();
 assert.equal(fam.length,500);assert.equal(cars.length,2025);assert.deepEqual(fam.flatMap(q=>q[3]).sort((a,b)=>a-b),cars.map(x=>x.id+1));
 let issues=[],dupes=[],stats=[],extreme=[],meta={},modes=process.argv[3]?process.argv[3].split('').map(Number):[2,1,0,3];

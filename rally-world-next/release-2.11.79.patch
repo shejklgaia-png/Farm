@@ -1,0 +1,186 @@
+--- a/index.html
++++ b/index.html
+@@ -3428,6 +3428,7 @@
+  const prTW541=x?.id===541&&!footprintOnly, prTW541Parts=prTW541?{}:null, prTW541Roles=[]; if(prTW541){lod=2;detail=false;}
+  const prErga=x?.id===1100&&!footprintOnly,prErgaRoles=prErga?[]:null,prErgaParts=prErga?{}:null;
+  if(prErga){lod=2;detail=false;} // Distance must not replace this vehicle's exterior or wheel mesh.
++ const scsParts=x?.id===1037&&!footprintOnly?{}:null,scsTags=scsParts?[]:null;if(scsParts){lod=2;detail=false;}
+  const cpParts=x?.id===416&&!footprintOnly?{}:null,cpTags=cpParts?[]:null;if(cpParts){lod=2;detail=false;}
+  const prDef=x?.id===888&&!footprintOnly,prDefParts=prDef?{}:null,prDefRoles=prDef?[]:null;
+  if(prDef){lod=2;detail=false;} // Stock and custom silhouettes are invariant with distance.
+@@ -5418,7 +5419,7 @@
+   return out
+  }
+  function anchor(z,x,y){const hit=surface(1,z,x);return hit>.09?hit:y}
+- const fjAttachments=deltaG16||hi200||x?.id===788&&!footprintOnly?{}:(prGC8Parts??prNA6Parts??prVW68Parts??cpParts??prTW541Parts);const fjWingStart=fjAttachments?tris.length:0;const prErgaWing=prErga?tris.length:0;const defW=prDef?tris.length:0;const prRetroWing=prRetro?tris.length:0;
++ const fjAttachments=deltaG16||hi200||x?.id===788&&!footprintOnly?{}:(prGC8Parts??prNA6Parts??prVW68Parts??cpParts??prTW541Parts??scsParts);const fjWingStart=fjAttachments?tris.length:0;const prErgaWing=prErga?tris.length:0;const defW=prDef?tris.length:0;const prRetroWing=prRetro?tris.length:0;
+  const fixedWing=group==='F'||group==='B'&&P[4]===4||N===616;
+  if(!fixedWing&&o.wing===1&&id!==1&&id!==2&&id!==3){
+   const w=prCenturyRoles?1.67:prNB388?1.38:Math.min(1.755,D*1.05),z=prCenturyRoles?-1.60:prNB388?-1.074:-D+.155;
+@@ -7873,6 +7874,136 @@
+      poly(check&&j%2?0x292d30:baseColor,t3Top(sg*.082,za),t3Top(sg*.146,za),t3Top(sg*.146,zb),t3Top(sg*.082,zb));}}
+   }
+  }
++ if(x?.id===1037&&!footprintOnly){
++ // Scania S, 4x2 high-cab tractor. Target is this catalogue row, never a shared master.
++ const mounted=Object.fromEntries(Object.entries(scsParts).map(([k,[a,b]])=>[k,tris.slice(a,b)]));tris.length=0;
++ const scLamp=(role,fn)=>{const i=tris.length;fn();for(let j=i;j<tris.length;j++)scsTags.push([j,role])};
++ const p=paint,ink=0x15202b,vent=0x0b1824,steel=0x8497a1,alloy=0xb4c0c2,glass=0x294d5b,LGT=0xe5eeea,amber=0xe28a30;
++ const t=k=>tint(p,k),mix=(a,b,v)=>a+(b-a)*v;
++ const palPlane=(points,origin,n,c)=>{const a=points[0],b=points[1],cc=points[2],u=b.map((v,i)=>v-a[i]),v=cc.map((v,i)=>v-a[i]);const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const reverse=cross.reduce((q,k,i)=>q+k*n[i],0)<0;poly(c,...(reverse?points.slice().reverse():points))};
++ const shell=(rings,colors)=>{const l=rings[0].length;const cap=(r,cc,t)=>{const o=r.reduce((v,a)=>v.map((x,i)=>x+a[i]/r.length),[0,0,0]);for(let i=0;i<r.length;i++)poly(cc,o,r[t?i:(i+1)%r.length],r[t?(i+1)%r.length:i])};cap(rings[0],colors(0,-1),false);for(let j=1;j<rings.length;j++)for(let i=0;i<l;i++){let n=(i+1)%l;poly(colors(j,i),rings[j-1][i],rings[j-1][n],rings[j][n],rings[j][i])}cap(rings.at(-1),colors(rings.length,-1),true)};
++ function prism(points,shift,c){const back=points.map(a=>a.map((v,i)=>v+shift[i]));let a=points,b=back;const A=a[0],B=a[1],C=a[2],u=B.map((v,i)=>v-A[i]),v=C.map((v,i)=>v-A[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n.reduce((s,w,i)=>s+w*shift[i],0)>0){a=a.slice().reverse();b=b.slice().reverse()}poly(c,...a);poly(tint(c,.78),...b.slice().reverse());for(let j=0;j<a.length;j++){let k=(j+1)%a.length;poly(tint(c,.88),a[k],a[j],b[j],b[k])}}
++ function cube(xc,yc,zc,dx,dy,dz,c){let x0=xc-dx/2,x1=x0+dx,y0=yc-dy/2,y1=y0+dy,z=zc+dz/2;prism([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],[0,0,-dz],c)}
++ const levels=[ // y, half-width, front-center, rear, rounded setback
++ [.32,1.012,2.05,-.25,.104],[.44,1.082,2.142,-.30,.098],[.70,1.12,2.155,-.32,.098],[1.12,1.13,2.146,-.34,.100],[1.32,1.16,2.124,-.36,.112],[1.96,1.16,2.105,-.36,.116],[2.13,1.142,2.068,-.347,.120],[2.23,1.135,2.038,-.347,.125],[2.98,1.092,1.891,-.33,.128],[3.085,1.088,1.884,-.32,.135],[3.46,1.058,1.817,-.288,.15],[3.62,.993,1.71,-.23,.159],[3.68,.84,1.626,-.157,.143]];
++ function row(y){let i=1;while(i<levels.length-1&&levels[i][0]<y)i++;let a=levels[i-1],b=levels[i],f=Math.min(1,Math.max(0,(y-a[0])/(b[0]-a[0])));return a.map((n,k)=>mix(n,b[k],f))}
++ const faceZ=(xx,y)=>{let r=row(y);return r[2]-r[4]*Math.pow(Math.min(1,Math.abs(xx/r[1])),3)};
++ const sideX=(z,y)=>{let r=row(y),a=axles.at(-1),rho=Math.hypot((z-a.center)/a.radius,(y-a.radius)/a.radius);return r[1]-.342*Math.min(1,Math.max(0,(1.18-rho)/.17))};
++ function ring(y){const r=row(y),w=r[1],F=faceZ(w,y),R=r[3]+.13,ss=[.10,.49,.72];const gy=Math.min(1,Math.max(0,(y-.44)/.25,(0))) * Math.min(1,Math.max(0,(2.13-y)/.19));return [-1,-.79,-.70,-.63,0,.63,.70,.79,1].map(q=>[q*w,y,faceZ(q*w,y)-gy*(Math.abs(q)<.65?.145:Math.abs(q)<.75?.080:0)]).concat(ss.slice().reverse().map(f=>{let z=mix(R,F,f);return [sideX(z,y),y,z]}),[[w,y,R],[w-.11,y,r[3]],[-w+.11,y,r[3]],[-w,y,R]],ss.map(f=>{let z=mix(R,F,f);return [-sideX(z,y),y,z]}))}
++ shell(levels.map(r=>ring(r[0])),(j,i)=>i<0?t(j?1.09:.63):i<8?t(1.02):t(.96));
++ const shellEnd=tris.length;
++ const face=(a,c,off=.018)=>{
++  // Split wide detail faces at the underlying nose creases: no bridge through the proud centre.
++  let arr=[a];
++  for(const pivot of [-.65,0,.65]){let out=[];for(const g of arr){
++   if(Math.min(...g.map(v=>v[0]))>=pivot-1e-6||Math.max(...g.map(v=>v[0]))<=pivot+1e-6){out.push(g);continue}
++   for(const sign of [1,-1]){let dst=[];for(let j=0;j<g.length;j++){const u=g[j],v=g[(j+1)%g.length],b=(u[0]-pivot)*sign,e=(v[0]-pivot)*sign;if(b>=0)dst.push(u);if(b*e<0){const k=b/(b-e);dst.push([pivot,u[1]+k*(v[1]-u[1])])}}if(dst.length>2)out.push(dst)}}
++   arr=out;
++  }
++  for(const g of arr){let pts=g.map(([xx,y])=>{const r=row(y),w=r[1],u=Math.min(1,Math.abs(xx/w)),k=u<=.6? .216*u/.6 : .216+.784*(u-.6)/.4;return [xx,y,r[2]-r[4]*k+off*(y<1?.73:1)]});poly(c,...pts)}
++ };
++ const flank=(s,a,c,off=.01)=>poly(c,...a.map(([z,y])=>[s*(sideX(z,y)+off),y,z]));
++ const back=(a,c,off=.016)=>poly(c,...a.map(([x,y])=>[x,y,row(y)[3]-off]));
++ const bevel=(l,r,b,t,c)=>[[l+c,b],[r-c,b],[r,b+c],[r,t-c],[r-c,t],[l+c,t],[l,t-c],[l,b+c]];
++ // Continuous panoramic glazing, and the black shadow of its visor.
++ const wind=[[2.16,.94],[2.24,1.042],[2.96,1.017],[3.048,.958]];
++ function bands(X,c,d){for(let j=1;j<X.length;j++){let [y,w]=X[j-1],[Y,W]=X[j];for(const [a,b] of [[-1,-.62],[-.62,0],[0,.62],[.62,1]])face([[a*w,y],[b*w,y],[b*W,Y],[a*W,Y]],c,d)}}
++ bands(wind,ink,.022);bands([[2.214,.901],[2.266,.985],[2.965,.959],[2.994,.928]],glass,.038);
++ bands([[2.853,.966],[2.926,.960]],0x466374,.042);
++ face([[-1.066,3.074],[1.066,3.074],[1.043,3.156],[-1.043,3.156]],ink,.074);
++ // Four dark layers cut into the paint, tapered toward the lower valance.
++ for(const [i,[y,w,h]] of [[.811,.586,.134],[1.08,.712,.184],[1.377,.746,.151],[1.666,.785,.165]].entries()){
++   const bx=[[-w+.063,y],[w-.063,y],[w,y+h],[w-.02,y+h+.016],[-w+.02,y+h+.016],[-w,y+h]];
++   // A deep, tapering central intake: floor behind the projecting crossbars.
++   const xyz=(xx,yy,depth)=>[xx,yy,faceZ(xx,yy)+depth];
++   const inset=bx.map(([x,y])=>xyz(x,y,-.094));poly(vent,...inset);
++   const A=xyz(-w+.035,y+h+.006,.020),B=xyz(w-.035,y+h+.006,.020),C=xyz(w-.064,y+h-.022,.018),E=xyz(-w+.064,y+h-.022,.018);
++   prism([A,B,C,E],[0,0,-.112],t(1.04));
++ }
++ // Raised front wordmark, modeled from six hand-drawn stroke outlines rather than an image.
++ const letters=[
++  [[.9,1,.18,1],[.18,1,.03,.79],[.03,.79,.14,.55],[.14,.55,.78,.45],[.78,.45,.91,.24],[.91,.24,.78,.04],[.78,.04,.04,.04]],
++  [[.91,.91,.70,1],[.70,1,.20,1],[.20,1,.04,.80],[.04,.80,.04,.23],[.04,.23,.22,.05],[.22,.05,.74,.05],[.74,.05,.92,.16]],
++  [[.01,.06,.43,.99],[.43,.99,.56,.99],[.56,.99,.94,.06],[.22,.44,.72,.44]],
++  [[.05,.05,.05,.96],[.05,.96,.84,.05],[.84,.05,.84,.97]],
++  [[.40,.04,.40,.98]],
++  [[.01,.06,.43,.99],[.43,.99,.56,.99],[.56,.99,.94,.06],[.22,.44,.72,.44]]
++ ];
++ let origin=-.518;for(let j=0;j<letters.length;j++){const w=j===4?.069:.17,h=.123;for(const [a,b,A,B] of letters[j]){const x=origin+a*w,y=1.931+b*h,X=origin+A*w,Y=1.931+B*h;const d=Math.hypot(X-x,Y-y),ox=-(Y-y)/d*.010,oy=(X-x)/d*.010;face([[ox-x,y-oy],[ox-X,Y-oy],[-X-ox,Y+oy],[-x-ox,y+oy]],alloy,.077)}origin+=w+.015}
++ face([[-.81,3.493],[-.57,3.22],[.60,3.22],[.78,3.493]],t(.76),.026);
++ face([[-.716,3.448],[-.558,3.253],[.554,3.253],[.703,3.448]],t(1.08),.04);
++ face([[-.585,.516],[.583,.516],[.653,.659],[-.65,.659]],vent,.032);
++ face([[-.223,.339],[.223,.339],[.223,.460],[-.223,.460]],ink,.057);
++ face([[-.17,.357],[.170,.357],[.17,.416],[-.17,.416]],alloy,.064);
++ for(const s of both){const f=(pts,c,d)=>{const fn=()=>face(pts.map(([x,y])=>[s*x,y]),c,d);if(c===0x61798b)scLamp(1,fn);else fn()};
++  f([[.637,1.829],[1.002,1.824],[1.05,2.060],[.845,2.009],[.716,1.959]],ink,.037);
++  f([[.718,1.959],[1.035,2.02],[1.051,2.074],[.86,2.028],[.773,2.00]],LGT,.043);
++  f([[.692,.702],[1.021,.676],[1.094,.724],[1.104,.962],[.756,.963]],ink,.041);
++  f([[.734,.745],[1.000,.724],[1.063,.765],[1.067,.921],[.780,.918]],alloy,.050);
++  f([[.795,.779],[.957,.765],[1.011,.795],[1.017,.886],[.828,.884]],0x61798b,.056);
++  f([[1.025,.764],[1.059,.768],[1.068,.91],[1.037,.911]],amber,.062);
++  f([[.803,.524],[1.002,.527],[1.038,.58],[1.036,.645],[.780,.623]],0x4791a8,.050);
++  f([[.806,3.181],[.985,3.172],[.960,3.316],[.855,3.305]],ink,.035);
++  f([[.839,3.201],[.961,3.20],[.946,3.267],[.870,3.261]],alloy,.04);
++  f([[.545,.710],[.64,.688],[1.091,.663],[1.095,.682],[.66,.713],[.55,.737]],t(.65),.055);
++  flank(s,[[-.305,3.443],[-.210,3.582],[1.126,3.554],[1.22,3.519],[-.171,3.523]],t(1.20),.019);
++  flank(s,[[-.277,2.048],[-.255,2.514],[-.229,2.743],[-.186,2.711],[-.184,1.391],[-.211,1.441]],t(.72),.020);
++  flank(s,[[.017,1.343],[.155,1.332],[.188,2.165],[.222,3.038],[.211,3.22],[.139,2.963],[.121,2.1]],t(.88),.031);
++  flank(s,[[1.795,.475],[2.004,.487],[2.016,.527],[1.823,.525]],steel,.049);
++  flank(s,[[1.844,.688],[2.009,.706],[2.025,.741],[1.859,.742]],steel,.052);
++  flank(s,[[.123,2.327],[.196,2.966],[.32,3.045],[1.64,3.043],[1.902,2.266],[1.46,2.183],[.377,2.209]],ink,.013);
++  flank(s,[[.247,2.366],[.283,2.922],[.381,2.981],[1.60,2.979],[1.811,2.313],[1.44,2.262],[.458,2.27]],glass,.025);
++  flank(s,[[.43,2.724],[.43,2.928],[1.551,2.922],[1.609,2.765]],0x456479,.031);
++  flank(s,[[.182,1.45],[.245,2.19],[.268,2.19],[.209,1.394],[.316,1.297],[.573,1.289],[.586,1.266],[.293,1.272]],t(.64),.019);
++  flank(s,[[.39,1.582],[.448,1.747],[.615,1.746],[.674,1.596]],ink,.025);
++  cube(s*1.18,2.348,1.621,.164,.052,.073,ink);cube(s*1.191,2.85,1.522,.176,.044,.085,ink);
++  cube(s*1.240,2.626,1.589,.106,.357,.141,t(.92));cube(s*1.247,2.865,1.570,.110,.128,.154,p);
++ }
++ // Cab back, tractor rails, fifth-wheel plate, tail beam (not a freight box).
++ back(bevel(-.87,.87,1.40,3.03,.12),t(.83));
++ for(const x of [-.62,-.38,-.14,.13,.37,.60])back([[x-.024,1.61],[x+.018,1.61],[x+.018,2.94],[x-.024,2.94]],t(1.04),.026);
++ const rearExtr=(coords,z,depth,c)=>prism(coords.map(([x,y])=>[x,y,z]),[0,0,depth],c);
++ // Curved high air inlet and a narrow rear-of-cab underfloor service volume.
++ rearExtr([[-.80,1.04],[-.64,1.04],[-.65,2.67],[-.51,2.89],[-.42,2.94],[-.44,3.08],[-.62,3.04],[-.79,2.77]],-.50,.195,0x283138);
++ for(const yy of [1.27,1.56,1.85,2.14,2.43])back([[-.806,yy],[-.636,yy],[-.64,yy+.028],[-.806,yy+.028]],0x64717a,.161);
++ rearExtr([[-.39,1.14],[.43,1.14],[.48,1.2],[.48,1.58],[-.39,1.58]],-.546,.236,0x414e56);
++ for(const yy of [1.23,1.32,1.41,1.5])poly(0x27313b,[-.31,yy,-.549],[.39,yy,-.549],[.39,yy+.021,-.549],[-.31,yy+.021,-.549]);
++ // Full-height aerodynamic trailing cheek, the body-coloured rim framing the rear auxiliary area.
++ for(const sg of both){const a=[[sg*.974,1.24,-.374],[sg*1.003,2.72,-.374],[sg*.929,3.46,-.302],[sg*.866,3.5,-.298],[sg*.908,2.8,-.36],[sg*.913,1.31,-.365]];prism(a,[0,0,.088],t(.88));}
++ for(const s of both){
++  cube(s*.47,.659,-.935,.148,.217,2.38,ink);
++  const skirt=[[-.864,.932],[-.727,.672],[-.722,.527],[-.773,.316],[-.684,.258],[.752,.258],[.769,.598],[.863,.929]];
++  const surface=yy=>1.175-.048*Math.max(0,(.42-yy)/.16);
++  const outer=skirt.map(([z,y])=>[s*surface(y),y,z]);prism(outer,[-s*.088,0,0],t(.91));
++  const band=(lo,hi,ya,yb,cc)=>poly(cc,[s*(surface(ya)+.003),ya,lo],[s*(surface(ya)+.003),ya,hi],[s*(surface(yb)+.003),yb,hi],[s*(surface(yb)+.003),yb,lo]);
++  band(-.68,.721,.285,.365,t(.78));
++  for(const zz of [-.469,.398])band(zz-.059,zz+.059,.795,.833,0xe6a349);
++  // Wheel arch straps are modeled with a closed extruded arc, not a decal.
++  function arch(ax,backward){const a=axles[ax],n=7,xc=backward?1.272:1.187,xi=backward?.887:1.139,oo=backward?1.165:1.20,ii=backward?1.10:1.10,y0=a.radius,z0=a.center,cols=backward?[ink,0x344550]:[t(.85),t(1.17)];
++   let loop=j=>{let a=(j/n)*(Math.PI+.13)-.065,cz=Math.cos(a),b=Math.sin(a),inner=a0=>[s*a0,y0+ii*axles[ax].radius*b,z0+ii*axles[ax].radius*cz],outer=a0=>[s*a0,y0+oo*axles[ax].radius*b,z0+oo*axles[ax].radius*cz];return [outer(xc),outer(xi),inner(xi),inner(xc)]};let rr=Array.from({length:n+1},(_,j)=>loop(j));if(s<0)rr=rr.map(r=>r.slice().reverse());
++   shell(rr,(j,i)=>i===0?cols[1]:cols[0]);}
++  arch(0,true);arch(axles.length-1,false);
++
++ }
++ for(const s of both){
++  cube(s*.70,.686,-1.978,.516,.204,.172,ink);
++  const X=[s*.925,s*.678,s*.573];for(let i=0;i<2;i++){const g=()=>poly(i===0?0xb93237:amber,[X[i],.615,-2.067],[X[i+1],.615,-2.067],[X[i+1],.747,-2.067],[X[i],.747,-2.067]);if(i===0)scLamp(6,g);else g();}
++  // The former short side rail is under the full-depth cover now; no doubled faces.
++  flank(s,[[.85,1.902],[1.70,2.130],[1.80,2.138],[1.72,2.094],[.93,1.862]],t(1.15),.021);
++ }
++ cube(0,.484,-2.031,.342,.148,.055,ink);
++ poly(0xbdcad1,[-.136,.448,-2.063],[.136,.448,-2.063],[.136,.518,-2.063],[-.136,.518,-2.063]);
++ cube(0,.735,-.545,1.037,.037,.373,steel);
++ for(let j=0;j<4;j++){const z=-.405-j*.067;poly(0x4e606b,[-.435,.756,z],[.435,.756,z],[.435,.756,z+.018],[-.435,.756,z+.018]);}
++ cube(0,.584,-1.985,1.793,.139,.124,0x545f65);
++ for(const side of both)cube(side*.303,.896,-1.088,.32,.125,.44,ink);
++ const plate=(side)=>[[.063,.966,-.811],[.491,.966,-.86],[.592,.966,-1.00],[.571,.966,-1.38],[.462,.966,-1.55],[.179,.966,-1.53],[.075,.966,-1.27]].map(([x,y,z])=>[side*x,y,z]);
++ for(const s of both)prism(plate(s),[0,-.085,0],0x485460);
++ // Old optional parts are recovered by category and fitted without rebuilding the native model shape.
++ const mounts={roof:[.51,3.676],wing:[.025,3.674],intake:[1.229,3.673]};
++ for(const [kind,pack] of Object.entries(mounted)){if(!pack.length)continue;let low=Infinity,z0=Infinity,z1=-Infinity;for(const tri of pack)for(let i=0;i<9;i+=3){low=Math.min(low,tri[i+1]);z0=Math.min(z0,tri[i+2]);z1=Math.max(z1,tri[i+2]);}const [rootZ,rootY]=mounts[kind];for(const r of pack){const a=r.slice();for(let i=0;i<9;i+=3){a[i+1]+=rootY-low-.003;a[i+2]+=rootZ-(z0+z1)/2;}tris.push(a);}}
++ if(o.stripe!=null&&o.stripe!==2){const check=o.stripe===3;for(const sg of both)for(let i=0;i<8;i++)for(let j=0;j<(check?2:1);j++){const z=.15+i*.205,y=1.777+j*.055,c=check&&(i+j)%2?0x222528:o.stripe===1?0x243039:0xe8eae8;flank(sg,[[z,y],[z+.205,y+.038],[z+.205,y+.093],[z,y+.055]],c,.033);}}
++ }
+  const chassis=tris.length;
+  const openAxle=heavy||kart||has('buggy','monster','trike')||group==='A'&&[42,43].includes(B);
+  const contacts=[];
+@@ -7950,7 +8081,7 @@
+    }
+   }
+  }
+- if(deltaG16&&o.brake===true){for(const [i,r] of dgLights)if(r&6)tris[i][9]=0xff7047;}else if(prDef&&o.brake===true){for(const [i,r] of prDefRoles)if(r&2)tris[i][9]=0xff7047;}else if(cpParts&&o.brake===true){for(let [k,r] of cpTags)if(r&6)tris[k][9]=0xff7047;}else if(hi200&&o.brake===true){for(const [i,r] of hi200Lights)if(r&6)tris[i][9]=0xff7047;}
++ if(deltaG16&&o.brake===true){for(const [i,r] of dgLights)if(r&6)tris[i][9]=0xff7047;}else if(prDef&&o.brake===true){for(const [i,r] of prDefRoles)if(r&2)tris[i][9]=0xff7047;}else if(cpParts&&o.brake===true){for(let [k,r] of cpTags)if(r&6)tris[k][9]=0xff7047;}else if(scsParts&&o.brake===true){for(let [k,r] of scsTags)if(r&6)tris[k][9]=0xff7047;}else if(hi200&&o.brake===true){for(const [i,r] of hi200Lights)if(r&6)tris[i][9]=0xff7047;}
+  else if(prNA6&&o.brake===true){for(const [i,r] of prNA6Roles)if(r&6)tris[i][9]=0xff7047;}else if(prVW68&&o.brake===true){for(const [i,r] of prVW68Roles)if(r&6)tris[i][9]=0xff7047;}else if(prErga&&o.brake===true){for(const [i,r] of prErgaRoles)if(r&2)tris[i][9]=0xff7047;}else if(prTW541&&o.brake===true){for(const [i,r] of prTW541Roles)if(r&6)tris[i][9]=0xff7047;}else if(prGC8&&o.brake===true){for(const [i,r] of prGC8Roles)if(r&6)tris[i][9]=0xff7047;}else if(prCoupeLights&&o.brake===true){for(let i=0;i<prCoupeLights.length;i++)if(prCoupeLights[i]&6)tris[i][9]=0xff7047;}
+  else if(fjOpt&&o.brake===true){for(const [k,v] of fjRoles)if(v&2)tris[k][9]=0xff7047;}else if(!prCenturyRoles&&!prNB388&&!prRetro&&o.brake===true)for(let t of tris)if(t[9]===R)t[9]=0xff7047;
+ 
+@@ -7960,7 +8091,7 @@
+   for(const tri of tris)for(let j=0;j<9;j+=3){w=max(w,abs(Math.fround(tri[j])));l=max(l,abs(Math.fround(tri[j+2])))}
+   return {w,l}
+  }
+- const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);if(deltaG16){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of dgLights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(cpParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of cpTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(hi200){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of hi200Lights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(fjOpt){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of fjRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prGC8){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prGC8Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prNA6){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prNA6Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prVW68){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prVW68Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prDef){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prDefRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prErga){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prErgaRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prTW541){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prTW541Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}return prCoupeLights?{id,data,n:tris.length,contacts,chassis,lightRoles:Uint8Array.from({length:tris.length},(_,i)=>prCoupeLights[i]||0)}:prCenturyRoles?{id,data,n:tris.length,contacts,chassis,lightRoles:prCenturyRoles}:prNB388?{id,data,n:tris.length,contacts,chassis,lamps:prNB388Role}:{id,data,n:tris.length,contacts,chassis}
++ const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);if(deltaG16){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of dgLights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(scsParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of scsTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(cpParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of cpTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(hi200){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of hi200Lights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(fjOpt){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of fjRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prGC8){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prGC8Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prNA6){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prNA6Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prVW68){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prVW68Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prDef){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prDefRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prErga){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prErgaRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prTW541){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prTW541Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}return prCoupeLights?{id,data,n:tris.length,contacts,chassis,lightRoles:Uint8Array.from({length:tris.length},(_,i)=>prCoupeLights[i]||0)}:prCenturyRoles?{id,data,n:tris.length,contacts,chassis,lightRoles:prCenturyRoles}:prNB388?{id,data,n:tris.length,contacts,chassis,lamps:prNB388Role}:{id,data,n:tris.length,contacts,chassis}
+ }
+ // Nearest surface wins. Output is a tightly fitted RGBA sprite, not a WebGL scene.
+ const carWidths=[1.44,1.82,1.86,2.04,2.5,2.5,1.8];
+@@ -34009,9 +34140,9 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.11.78';
++  document.title='ポケットラリー WORLD 2.11.79';
+   */
+-  const here='2.11.78',button=el('worldUpdate');
++  const here='2.11.79',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{

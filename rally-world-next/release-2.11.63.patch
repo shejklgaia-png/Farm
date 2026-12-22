@@ -1,0 +1,68 @@
+--- a/games/pocket-rally-world/index.html
++++ b/games/pocket-rally-world/index.html
+@@ -6917,7 +6917,7 @@
+   selected.push(e)
+  }
+  if(prLondonLanesActive&&m===world&&!m.country)prLondonLaneProfiles(m,block,selected);
+- if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);prCasinoLanePair(m,block,selected);prCabaretLanePair(m,block,selected);prAobaCbdLanePair(m,block,fixedLegs,selected);}
++ if(m===world&&!m.country){prBelleRiveLanePair(m,block,selected);prDutchLanePair(m,block,selected);prTheatreLanePair(m,block,selected);prCasinoLanePair(m,block,selected);prCabaretLanePair(m,block,selected);prAobaCbdLanePair(m,block,fixedLegs,selected);prBrickWarehouseLanes(m,block,selected);}
+  prLaneClassWorlds.set(m,Object.freeze(selected))
+ }
+ // A quiet Flower Boulevard side street joins a wider avenue at an existing
+@@ -7115,6 +7115,27 @@
+ }
+ // Trial only: use the two surveyed CBD roads on the tested saved layout.
+  // Rail placement is lazy and must not be guessed on other saved seeds.
++// On the authored Liberty warehouse map, keep the existing junction and its right of way.
++// Change classifications only as a pair, and only when all placement safeguards still hold.
++function prBrickWarehouseLanes(m,protectedRoads,selected){
++ if(m.seed!==73019||m.country||m!==world)return;
++ const incoming=m.ways[325],outgoing=m.ways[443];
++ if(incoming?.to!==172||outgoing?.from!==172)return;
++ const a=incoming.road,b=outgoing.road,keep=new Set(protectedRoads);
++ const protect=h=>{if(Number.isInteger(h)&&h>=0)keep.add(h&~1)};
++ for(const mode of ['air','sea']){const t=prTransitTerminal(m,'us',mode);for(const h of [t?.h,t?.site?.h,t?.site?.enterH])protect(h)}
++ for(const p of [prLibPlans(false),prLibPlans(true),...PRatlas.filter(q=>q.city===1&&prAtlasWorld(q)).map(q=>prLibPlans(false,q))])
++  for(const r of p?.fixed||[])for(const h of r?.legs||[])protect(h);
++ const safe=e=>e&&e.city===1&&e.ward===15&&!keep.has(e.id)&&!e.prBaseLanes&&e.sight<1&&!e.site&&!e.kind&&!e.link&&!e.bridge&&!e.tunnel&&!e.prScenic&&!e.prOpen&&!e.prTaper&&!e.prRoadSurface&&!e.prRoadProfile&&!e.tollS&&!m.prRailCrossing?.has(e.id)&&e.run>=105&&e.high<.14&&
++   [e.a,e.b].every(i=>m.nodes[i].arms.every(h=>m.ways[h^1].choices.every(q=>q.radius>11.1)));
++ if(!safe(a)||!safe(b)||a.width<4.71||(b.width-1.12)/3<3.20||
++    !(incoming.choices.some(q=>q.h===443&&q.t&&q.radius>30)&&m.ways[442].choices.some(q=>q.h===324&&q.t&&q.radius>30)))return;
++ for(const [e,count] of [[a,1],[b,3]]){
++  const oldHalf=e.width,span=count===1?3.74:(oldHalf-1.12)/3;
++  e.prBaseLanes=Object.freeze({count,span,centres:Object.freeze(Array.from({length:count},(_,i)=>(i+.5)*span)),oldHalf,brickWarehouseClass:true});
++  e.width=count===1?4.71:oldHalf;pathsByRoad.delete(e);for(const i of [e.a,e.b])roadEdges.delete(m.nodes[i]);selected.push(e)
++ }
++}
+ function prAobaCbdLanePair(m,blocked,fixed,selected){
+  if(m.seed!==73019)return;
+  const side=m.ways[214],avenue=m.ways[180],a=side?.road,b=avenue?.road;
+@@ -10727,6 +10748,7 @@
+ const prQuarryKey="northquarry";
+ const prQuarryCourses=[{"id":8241,"title":"白樺の搬出路","city":0,"zone":4,"scale":1,"points":[[0,0],[0,215],[145,360],[365,365],[545,235],[615,10]],"surface":["packed","gravel","packed","packed","gravel","packed"],"bump":[1,0,0,1,0,0]},{"id":8242,"title":"尾根の雪溝","city":0,"zone":4,"scale":1,"points":[[950,0],[965,270],[1235,333],[1295,565],[1495,640],[1710,505],[1720,280],[1570,115]],"surface":["packed","deepSnow","packed","gravel","deepSnow","packed","gravel","packed"],"bump":[0,1,1,0,2,0,1,0]},{"id":8243,"title":"石粉谷の縦断","city":0,"zone":4,"scale":1,"points":[[2030,-150],[2055,160],[2280,360],[2195,625],[2450,756],[2670,595],[2895,818],[3190,785],[3310,530],[3195,325]],"surface":["packed","deepSnow","gravel","packed","ice","packed","deepSnow","gravel","packed","packed"],"bump":[0,1,2,0,0,1,2,0,1,0]}];
+ PRatlas.push({"key":"northquarry","region":"RU-NORTH/QUARRY","country":"ru","city":0,"zone":4,"ward":4,"district":"北の採石林道","town":"ロシア","boost":1.15,"counts":[2,4,7],"wins":[1,3,5],"levels":[4,7,11],"rows":[{"id":"RU-NORTH/QUARRY/01","rival":"リーダ・ソコル","connector":"ミラ・ベレザ","ride":788,"route":"tip","slot":"wheels","part":"prQuarryRimSeal","prize":"ソコルの耐雪リムシール","player_win":"まだ雪が薄い方から回り込んだんだね。轍がひとつ増えた。","cue":"message","voice":"言葉を削り、見えたものだけを話す","personality":"早着きして入り口を点検する測量員","skill":"圧雪から短い砂利へ変わる境目で歩調を揃える","hobby":"白樺の樹皮のしわをスケッチする","first":"杭の低い方が目に入った？　雪が積もる前は、私の肩まであった。そこから先は車で測ろう。","connector_line":"紙の裏に鉛筆で二本。低い方の杭は春に抜く札です。リーダに渡すなら、今のうち。","challenge":"砂利が顔を出すところだけ見て。白い方は、線が勝手についてくる。","player_lose":"砂利に入る手前で、音が一回だけ長くなった。そこからもう一度測ろう。","rematch":"紙は捨ててない。雪で杭が短くなった分だけ、余白を足した。","contact":"ミラのスケッチを預かる","enter":"白樺の搬出路に入る","keepsake":["白樺のスケッチ","紙の端に木の皮、裏に濃さの違う二本の線。"],"tier":1,"courseTitle":"白樺の搬出路","setup":{"paint":"#3455df","prTire":"winter","engine":0,"brake":0}},{"id":"RU-NORTH/QUARRY/02","rival":"サーシャ・メルニク","connector":"レフ・オルロフ","ride":787,"route":"tip","slot":"intake","part":"prQuarryRaisedIntake","prize":"メルニクの高置き吸気口","player_win":"雪溝の二つ目が静かだった。俺の方は、車輪を先にしゃべらせた。","cue":"marker","voice":"短い質問で締める。手順には口を出したがる","personality":"間違った部品を受け取ると、箱を開けずに本人へ返す","skill":"二段目の深雪で進みを失わず曲がりをつなぐ","hobby":"釘を使わない木組みのパズル","first":"四じゃない、九。レフには印刷を直させるよ。足元も、おかしいと思った時にすぐ直す。","connector_line":"箱の番号は六でも九でもないよ。雪山で停めたら連絡して。サーシャが横から読んだ向きで、俺も読み直す。","challenge":"雪溝は二つ。ひとつ目で深さが分かったら、次は同じ時間をかけない。","player_lose":"うまく出たのは俺の方だな。でも最初にたどり着いたのは、どっちだった？","rematch":"箱は棚に戻した。今日は走りの方だけやり直そう。","contact":"現地からレフに番号を返す","enter":"サーシャと雪溝へ出る","tier":2,"courseTitle":"尾根の雪溝","setup":{"paint":"#917650","prTire":"winter","engine":0,"brake":0}},{"id":"RU-NORTH/QUARRY/03","rival":"イリヤ・ルビン","connector":"ヴェラ・モロゾワ","ride":787,"route":"direct","slot":null,"part":null,"prize":"山仕事仕様・ハイラックスサーフ","setup":{"paint":"#303955","prTire":"winter","engine":2,"brake":2,"wheels":2,"gear":1,"intake":2,"wing":1,"stripe":1,"prQuarryRimSeal":true,"prQuarryRaisedIntake":true},"player_win":"谷を下りて、やっと着いた。明日はその車に先を任せる。","cue":"direct","voice":"断定から入る。自分の勝ち負けには声を張らない","personality":"調子が悪い車でも先に原因を探る、粘る古参","skill":"圧雪と氷の切替で前後のペースを崩さない","hobby":"谷で拾った石を切って薄い断面を磨く","first":"こちらから頼む。二人と走った跡を見た。石粉の谷は人が見に来ない。だから一度、君とだけ通りたい。","connector_line":"鍵の輪に石をひとつ通しました。指で触っても分かるように、谷で拾った方だけ角を残してあります。","challenge":"氷で差を作らなくていい。砂利に戻った時、まだ同じように走れているかが勝負だ。","player_lose":"今は私が先だ。谷底で離れた。路面が明るくなったところ、次は記憶より足元を信じてくれ。","rematch":"標本の裏に日付を一つ増やした。もう一つ書く場所は空けてある。","contact":"イリヤの挑戦を読む","enter":"石粉谷でイリヤの申し出を受ける","handover":"鍵と一緒に袋も持っていって。石がどこのだか、家に着いたら見ればいい。","tier":3,"courseTitle":"石粉谷の縦断"}]});
++PRatlas.push({"key":"zaskyline","region":"ZA-HV/SKYLINE","country":"za","city":0,"zone":2,"ward":2,"district":"業務・高層ビル街","town":"南アフリカ","routePolicy":"protected","counts":[2,4,7],"wins":[1,3,5],"levels":[2,5,9],"boost":1.15,"rows":[{"id":"ZA-HV/SKYLINE/01","tier":1,"rival":"ケイト・モツァウ","connector":"ジュード・フォスター","cue":"direct","route":"direct","ride":357,"slot":"gear","part":"prSkyDeskDetent","prize":"モツァウの指標付きシフトゲート","setup":{"paint":"#ce7153","gear":1,"engine":1,"wheels":1,"brake":1,"stripe":0,"prSkyDeskDetent":true},"voice":"目に入ったものを思わず口にする。冗談は相手の顔を見てから。","personality":"失敗した写真の方をよく人に見せる。","skill":"短い205GTIを角の手前で落ち着かせる。","hobby":"始業前にビルのガラスへ映った隣のビルを撮る。","relationship":"撮影後に失敗作でコーヒーを一杯おごってくれる売店主。","connector_line":"太陽がふたつある写真、見た？　あれを撮った人なら、さっき坂の下にいたよ。","first":"昨日撮れたの、太陽ふたつに私の親指ひとつ。ジュードに額に入れられちゃった。笑いに来る？　ついでに一本どう？","challenge":"最初の角は日なた、その次はガラスの影。私はそこで追いつくよ。","player_win":"やられた。今日の写真、先に曲がったあなたの後ろ姿にする。今度は指なしでね。","player_lose":"先に着いたら窓に自分の顔が映ってた。あの顔、写真に撮られなくてよかった。","rematch":"額の横に一枚分空いたよ。今朝の光で、もう一度走らない？","contact":"ケイトの写真を見に行く","enter":"赤い205GTIに並ぶ","courseTitle":"二つの朝日","aside":["親指、消せるんじゃない？","消したらジュードが見向きもしないもん。あの額は失敗のお代だよ。","どっちが本物の太陽？","見分けはつくけど、好きなのはガラスのほう。雲が二倍速で流れるんだ。"]},{"id":"ZA-HV/SKYLINE/02","tier":2,"rival":"イーサン・ピーターズ","connector":"レラト・マゴロ","cue":"message","route":"tip","ride":7,"slot":"brake","part":"prSkyArcCam","prize":"ピーターズの偏芯ブレーキカム","setup":{"paint":"#456575","engine":1,"gear":2,"brake":2,"wheels":1,"stripe":1,"prSkyArcCam":true},"voice":"仕事口調で話し始めて、途中から急に素に戻る。","personality":"誰かの足を止める仕掛けを、黙って直しておく。","skill":"MR2の向きを一度で決める、連続カーブのつなぎ。","hobby":"ロビーで撤去された機械式フラップ時計を一枚ずつ直す。","relationship":"ビルひと階上の受付で、時計を預かっている。","connector_line":"受付の時計が十二時の八分前で止まっています。イーサンには「また七が裏返らない」と伝えて。あの人なら笑うから。","first":"承りました、七の件……って、レラトの言い方だな。時計は昼休みでいい。先にこっち、二つ角の続く道へ出よう。","challenge":"最初の角だけで勝とうとすると、次で遅れる。二つまとめた出口で会おう。","player_win":"二つ目を先に出られたね。昼まで少しある。今なら七の札も裏返せそう。","player_lose":"勝負は二つの角まで。仕事は七の札まで。どっちも途中で止めると気になるんだ。","rematch":"直ったよ、七。動く所は一分しか見られない。先に一本走って、帰りに見ていく？","contact":"「七が裏返らない」を届ける","enter":"時計塔わきでMR2に並ぶ","courseTitle":"フラップ時計の二つ角","aside":["直すの、七の札だけ？","前後六枚も一緒に見る。原因はめくれる札じゃなく、前の札にある時があるから。","受付の人は怒ってた？","「何時？」って聞くと「八分前」って毎回答えるんだよ。あれは楽しんでる。"]},{"id":"ZA-HV/SKYLINE/03","tier":3,"rival":"マヤ・ナイドゥ","connector":"ルイ・ベスター","cue":"marker","route":"tip","ride":615,"slot":null,"part":null,"prize":"終業灯仕様・BMW M3 E30","setup":{"paint":"#2f4144","engine":2,"gear":2,"brake":2,"wheels":1,"intake":1,"wing":1,"seat":1,"cabin":2,"steering":2,"stripe":1,"prTire":"road","prSkyDeskDetent":true,"prSkyArcCam":true},"voice":"相手の言葉が終わるまで待つ。返事は一言長い。","personality":"決着を急がず、ひと回りしたあと星を一つ探してから帰る。","skill":"余分な切り返しをせず、最後の長い区間まで速度をつなぐ。","hobby":"終業後に窓の灯りで小さな星座をつくり、屋上の手帳に描く。","relationship":"屋上庭園の鍵を預かり、夜にならなくても星を探す練習をしている。","connector_line":"屋上のノートに三つ窓が描かれた。四つ目になるのは車のライトらしい。マヤの車のところで、今夜の星座を聞いて。","first":"もうみんな帰ったね。窓が減って、今なら最後の交差点まで見渡せる。私と、ここの一番長い線を描かない？","challenge":"ひとつ曲がるたび灯りが背中に回る。最後の出口を最初から見失わないで。","player_win":"そのライトで線が閉じた。私のM3、次はあなたに点してほしい。ノートの余白は帰る場所のぶんだよ。","player_lose":"今夜は私の灯りが先だった。次の夜、同じ形の星座になるとは限らない。","rematch":"昨日の窓はもう暗いね。一周して、違う星座を探そうか。","contact":"待ち合わせの星図を開く","enter":"終業の灯りの下に並ぶ","courseTitle":"終業灯のスカイライン","aside":["一つ窓が消えたら？","点を減らして別の形にする。待つ人が家に帰ったのだから、悪いことじゃない。","ライトは二つだけど。","遠くからはひとつ。近くまで見に来てくれた人には、ふたつでいい。"],"handover":"M3のサンバイザーに、昨夜の星図を挟んでおいた。最後の点だけは好きな色で塗って。"}]});
+ const prAtlasWorld=a=>!!a&&(world.country?.id||'world')===(a.country||'world');
+ const prAtlasGear=(o,a,i)=>a?.country==='ru'?prWinterTyres(o):a?.key==='veld'?prZaTyres(o,i):true;
+ const prAtlasCondition=(a,i)=>a?.country==='ru'?'必要装備：冬用タイヤ':a?.key==='veld'&&i===2?'必要装備：オールテレーンタイヤ':'';
+@@ -30352,7 +30374,7 @@
+ }
+ function prDebugVehicles(row){
+  const id=row.freight?'freight:'+row.freight:row.r&&['course','official','street'].includes(row.group)?
+-  'race:'+(row.r.bike?(row.r.trail?'trail':'bike'):prRaceCategories(row.r).join(',')):
++  'race:'+row.key:
+   row.busLease?'busLease':row.bus?'bus':row.taxi?'taxi':row.set==='winter'||row.atlas?.country==='ru'?'winter':
+   (row.set==='za'||row.atlas?.key==='veld')&&row.i===2?'allterrain':'open';
+  if(prDebugMakes.has(id))return prDebugMakes.get(id);
+@@ -31347,9 +31369,9 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.11.62';
++  document.title='ポケットラリー WORLD 2.11.63';
+   */
+-  const here='2.11.62',button=el('worldUpdate');
++  const here='2.11.63',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{

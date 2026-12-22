@@ -64,4 +64,5 @@ jobs:
           name: Farm-Hiroba-APK
           path: dist/Farm-Hiroba.apk
           if-no-files-found: error
-          retention-days: 90
+          # Only automatic main builds use short retention. Keep manual APKs for 90 days.
+          retention-days: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 7 || 90 }}

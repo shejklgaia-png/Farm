@@ -1,5 +1,5 @@
-qbLAP4mDKJUl9MLs+LzMw9W/jh2XomFX67WnYDEZv3FLrXODc2zWNKP3BnaSvpvsm3UoDp5+zcRuNDZnAaRLUqcrs9Zd7oTCNzjEYjLJAp/px7xObBQVKw6l20SIjvxSEBtN+sm6aRE1e9JQKnh+c3L/aoI4Q4fFaJLGHroIXYEfJ50Hi56WR2WnuulXhQQZ2a/yJDHnaEaw0XHVzF2unw9AvIEWx6+nHqCn/eeHkf1WRHvIalqfgLCHO1gagm239cc3/TwdFFXQ96e2nbHFzSiC+UfkXSOuPjQ6CTxRaWJNSSIPQv4BA6r9Hxr1x1NUM91PPRDlF3ZRZPhBbvluNaoH73jd2MiM+gnEV/Jfe6MAoXhLRf3ZS+yaE4o+DiFNbiQXZEUOh/hep9PaeugZecsnsxCgjtbzj13BpPUSyabs0plclYmFMkTNjZDP7SxWzIt6lafCVZG+l7qo4MMatKCWMhcyiLY2onx0dAWu5bTRzSyYYArcOYvPQR2fK7A7
-WORLD2 2.11.61
+SyD/s79bzP29n40SNZCFWq7rh66aJgRSZjfkXH+x1T25X+lUQcpQWLJU3K84yfJ5t9NeZcR746hWzQEYnl7WfyNY2ZikjC62UsVmlIa8grz6yitnOdsyHNFoe7J6UTOZjOu7ZvTeDIUWHGORFhy+zT0eqm+4TOlZLfEN8037gRAlHvdO+lC+e9XQB3QU25KS27eRlusZrVKCnxVLvj0R1S3+NRa79SHc8wzcXCv0nC+rm7KQtgB7eVZk7TmbyLoqmtCJR1LW2INBXoiu0IemCdwg7tBuDHBH9nOobN09lOGAQdZOQRlQ0gDiTUGUpJACL8UNEeXR4aebyh9GWkfWhjZDB+NQ4GpMgSUByUyQBcHDBRXF4fv6gSEh5QDblTd6CSyB7WSEUmp48Lv1X7Fcb7UOell/MyLFc1B5ftMCh8Cfa9B/fGhKSuoo0E7neHTe7eudLS1Hj0RKOIUzxE+zz98X1Ic4k8ze9RZjkaX6yk/f5QzkT4UrziSR0dKRun5H
+WORLD2 2.11.62
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -919,7 +919,9 @@ body:has(#overlay[data-pr-focus]) #safe{visibility:hidden}
 #overlay .prHeldPhone .bar [data-drive-section-refresh]{position:absolute;inset-inline-end:6px;top:calc(100% + 4px);appearance:none;font:750 11px/1.1 system-ui;min-height:38px;padding:4px 7px;white-space:nowrap;touch-action:manipulation;cursor:pointer;background:#fff0d9;color:#46291d;border:1px solid #e39864;border-radius:8px;box-shadow:0 2px 5px #44302344}
 #overlay .prHeldPhone .bar [data-drive-section-refresh][hidden]{display:none!important}
 #overlay .prHeldPhone .bar [data-drive-section-refresh]:focus-visible{outline:2px solid #bb4b1d;outline-offset:1px}
-#overlay .prDeviceStatus [data-drive-push]{appearance:none;cursor:pointer;flex:0 1 auto;min-width:0;max-width:55%;white-space:normal;overflow-wrap:anywhere;background:#52332b;color:#fff8e9;border:0;border-radius:5px;padding:4px 6px;font:700 10px/1.2 system-ui}
+#overlay .prDeviceStatus :is([data-drive-push],[data-drive-refresh],[data-drive-section-refresh]){appearance:none;cursor:pointer;touch-action:manipulation;flex:0 1 auto;min-width:0;min-height:28px;max-width:62%;white-space:normal;overflow-wrap:anywhere;background:#52332b;color:#fff8e9;border:0;border-radius:5px;padding:4px 7px;font:700 11px/1.2 system-ui}
+#overlay .prDeviceStatus :is([data-drive-refresh],[data-drive-section-refresh])[hidden]{display:none!important}
+#overlay .prDeviceStatus :is([data-drive-push],[data-drive-refresh],[data-drive-section-refresh]):focus-visible{outline:2px solid #bb4b1d;outline-offset:1px}
 </style>
 <style id="prDiningUI">
 #overlay .prDining{width:min(94vw,790px);max-height:min(92%,810px);background:#202431;border:1px solid #efd6a5;color:#fff7ea;border-radius:14px}
@@ -10175,7 +10177,7 @@ function crossDrive(g,point,dt){
  b.x=point.x;b.z=point.z;b.y=node.y
 }
 // One drivable envelope, shared by the scene's physical pavement edge.
-// This changes only the explicit 「ドラッグ操舵」 control path.
+// Applied only during free steering; discrete lane controls stay on the road.
 let prCurbStaticProbe=()=>null;
 const PR_STEER_CURB_SPEED=26;
 const prRenderedWalkWidth=d=>d===4?2.4:d===5?1.35:d===6?3.7:d===2?8:d===7?9:6;
@@ -10183,25 +10185,25 @@ const prHasCanal=e=>e.site?.side!==1&&e.city===4&&[0,1,6].includes(e.zone)&&!e.t
 function prSteerCurbReady(g,e,p){
  // An invitation is not the race. Preserve only the return path for a
  // player already over the existing boundary, not new sidewalk access.
- return !!(g.easyDrag&&g.mode==='free'&&!g.navGas&&!g.assistSteer&&!g.meeting&&!g.rival&&
-  (!g.duel||prDuelRoadReturn(g))&&
+ return !!(g.sim&&g.mode==='free'&&!g.navGas&&!g.assistSteer&&!g.meeting&&!g.rival&&
+  (!g.duel||g.easyDrag&&prDuelRoadReturn(g))&&
   !g.rolling&&!g.prFreight&&!g.prTask&&!g.prPropertyGoal&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&
   !e.bridge&&!e.tunnel&&!e.link&&!e.prOpen&&!e.prTaper&&e.zone!==5&&!e.tollS);
 }
-// Keep a stopped car's actual pose until the next deliberate drive input.
- // A retained trial apron is asphalt, even when it is outside the lane paint.
-function prHoldStoppedCurbHandoff(g,mode){
+// Changing the control mode is not a driving input. Hold the last physical
+// pose (including curb height/heading), even while the centre is on asphalt.
+function prHoldStoppedCurbHandoff(g){
  const p=g?.p;
- if((mode!=='auto'&&mode!=='button')||!g?.easyDrag||!p?.free||p.v!==0||g.gas||g.duel||g.prBack||g.prTransitTrip)return false;
- const e=direction(p).road;if(!prSteerCurbReady(g,e,p))return false;
- const s=roadAt(p),c=prTrialCorridor(e,s);
- const edge=c?.physical[prTrialSideIndex(p.h,Math.sign(p.lane))]??prPavedWidth(e,s);
- return Math.abs(p.lane)>edge+.04
+ return !!(p&&g.mode==='free'&&p.v===0&&!g.gas&&!g.navGas&&!p.arc&&!p.cross&&!p.lot&&
+  !g.launch&&!g.duel&&!g.rival&&!g.rolling&&!g.meeting&&!g.prBack&&!g.prTransitTrip&&!g.prFreight&&!g.prTask)
 }
 function prSteeredOuterEdge(g,e,s,dirSide,base,cap,was,b){
  const p=g.p,sw=dirSide*(p.h&1?-1:1),track=prTrialCorridor(e,s);
  if(!prSteerCurbReady(g,e,p)||track?.type==='barrier'||e.kind==='shore'&&sw<0||
     p.v>PR_STEER_CURB_SPEED+.15&&Math.abs(was)<=cap+.06)return null;
+ // Inertia or a lane keeper cannot open a new curb. Let an already mounted
+ // car keep the envelope while the driver releases or steers back in.
+ if(dirSide*g.steer<=4&&!(b.prCurbSide===dirSide&&Math.abs(was)>cap+.002))return null;
  const crossing=world.prRailCrossing?.get(e.id);
  const at=Math.min(s-e.lo,e.hi-s),railGap=crossing?Math.abs(s-crossing.s)-19:Infinity;
  const siteGap=e.site&&e.site.side===sw?Math.abs(s-e.site.s)-(e.site.prRestArea?31:25):Infinity;
@@ -10314,7 +10316,7 @@ function roadDrive(g,point,dt){
  base=roadPoint(p.h,s);
  const x=(point.x-base.x)*Math.cos(base.a)-(point.z-base.z)*Math.sin(base.a);
  const e=w.road,canon=p.h&1?w.len-s:s,trial=prTrialEdge(e),shoulder=prTrialWidth(e,canon)-(trial?1.28:.95);
- // Preserve slow drag curb access; the manual farm apron remains inside
+ // Preserve slow free-steering curb access; the farm apron remains inside
  // the original road cross-section. Pedestrians stay at their old offsets.
  const allowance=prManualFarmApron(g,e)?Math.max(0,e.width-.95-shoulder):0;
  const pass=trial?prTrialCorridor(e,canon):null,apron=prTrialApronAllowed(g,pass);
@@ -10376,8 +10378,9 @@ function roadDrive(g,point,dt){
  }
  const raised=Math.max(onWalk?.086*depth:0,slowDrag?.13*median*ease((1.20-Math.abs(lane))/.8):0);
  b.x=next.x;b.z=next.z;b.y=base.y+raised;
+ b.prCurbSide=walk&&Math.abs(lane)>edge+.002?travelSign:0;
  if(Math.cos(b.a-base.a)<-.08){
-  p.h^=1;p.i=w.from;p.left=s;p.lane=-p.lane;g.key=''
+  p.h^=1;p.i=w.from;p.left=s;p.lane=-p.lane;b.prCurbSide=-b.prCurbSide;g.key=''
  }
  p.aim=p.lane;
 }
@@ -12150,10 +12153,12 @@ function step(g,dt){
  if(prTrialApronAllowed(g,prApronNow)&&Math.abs(p.lane)>prApronNow.mark-PR_TRIAL_BODY_EDGE-.045){
   p.boost=0;vMax=Math.min(vMax,PR_TRIAL_APRON_SPEED)
  }
- if(g.easyDrag&&!p.arc&&!p.cross){
+ if(g.sim&&!p.arc&&!p.cross){
   const side=Math.sign(p.lane),at=roadAt(p),pave=prPavedWidth(surface,at),lateral=Math.abs(p.lane);
-  if(lateral>pave-.92||(lateral<1.25&&prRoadMedian(surface,at)>.1))vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
-  if(lateral>pave-2.65&&side*g.steer>9&&prSteerCurbReady(g,surface,p)&&p.v<=PR_STEER_CURB_SPEED+.15)
+  const curbReady=prSteerCurbReady(g,surface,p);
+  if((g.easyDrag||curbReady&&(side*g.steer>4||p.free?.prCurbSide===side))&&lateral>pave-.92||
+     g.easyDrag&&lateral<1.25&&prRoadMedian(surface,at)>.1)vMax=Math.min(vMax,PR_DRAG_CURB_SPEED-1);
+  if(lateral>pave-2.65&&side*g.steer>9&&curbReady&&p.v<=PR_STEER_CURB_SPEED+.15)
    vMax=Math.min(vMax,PR_STEER_CURB_SPEED-4);
  }
  prYieldAtCurb(g,dt);
@@ -18938,6 +18943,7 @@ const drawCity = (function () {
       const style=floor(random()*64);
       if(e.prCountry&&(d===4||d===3&&random()<.80)){put(p,'plant',range(3,7),e.prCountry.snow?4:5);continue}
       const o=put(p,n===19||n===20?'rock':'wall',size*(e.prCountry?.id==='za'&&d===2?1.22:1),n,{u,w,dx,dz,style,road:1,zone:d,city:v});
+      if(!o)continue; // Keep the facility clearance exclusion when a roadside prop is rejected.
       if(o&&!e.prCountry&&!prCathedral&&((v===2||v===4)&&d===0||v===3&&d===6)){
        prCathedral=true;o.church=true;o.size=18.6
       }
@@ -26851,10 +26857,11 @@ function prDockDrivePhone(){
  phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
  const notice=el('prFirstArrivalNotice');if(notice&&!notice.hidden)prFirstInviteNoticePosition(notice);
 }
+function prHandBrakeLabel(){return save.drag?'ハンドブレーキ':'急停止'}
 function applyLayout(){
  el('drive').classList.toggle('prButtonDrive',save.buttonDrive);
  el('buttons').classList.toggle('dragMode',save.drag);
- el('hand').lastChild.nodeValue=save.drag?'ハンドブレーキ':'急停止';
+ el('hand').lastChild.nodeValue=prHandBrakeLabel();
  el('buttons').classList.toggle('simulator',save.sim);
  el('buttons').classList.toggle('oneHand',save.oneHand);
  el('buttons').classList.toggle('leftHand',(!save.sim||save.oneHand)&&save.hand==='left');
@@ -29843,16 +29850,16 @@ const prSocBtn=(action,label,extra='',pressed)=>'<button type="button" class="pr
 function prDriveBanner(){
  if(ph?.app!=='sns'||ph.driveCursor==null)return;
  const shell=overlay.querySelector('.prHeldPhone');if(!shell)return;
+ const status=shell.querySelector('.prDeviceStatus');if(!status)return;
  const live=shell.querySelector('[data-drive-refresh]');
  let button=live||shell.querySelector('[data-drive-section-refresh]');
  if(!button){
-  // Vehicle detail, saved posts and race listings do not have the sticky
-  // timeline button. Put the alternate action outside their scroll surface.
+  // Use the handset footer in every SNS view, outside the post controls.
   button=document.createElement('button');button.type='button';button.hidden=true;
   button.dataset.driveSectionRefresh='';button.dataset.ph='soc.refresh';
   button.setAttribute('aria-live','polite');
-  shell.querySelector('.bar .close').before(button);
  }
+ if(button.parentNode!==status)status.prepend(button);
  const n=Math.max(0,prDriveTick()-ph.driveCursor),count=n>12?'12+':n;
  button.hidden=!n;
  if(n){
@@ -29873,7 +29880,7 @@ function prDrivePulse(){
   const step=Math.floor(prDrivePhoneMs/15000);
   if(step){prDrivePhoneMs-=step*15000;save.social.prDrivePhoneTicks=(Number(save.social.prDrivePhoneTicks)||0)+step;saveNow()}
   if(ph.app==='sns')prDriveBanner();
-  else if(prDriveTick()>prDriveSeenTick&&ph.app!=='mail'){
+  else if(prDriveTick()>prDriveSeenTick){
    const status=overlay.querySelector('.prDeviceStatus');
    if(status&&!status.querySelector('[data-drive-push]'))status.insertAdjacentHTML('afterbegin','<button data-drive-push data-ph="soc.fresh" aria-label="DRIVE LOG：新着投稿があります。更新して開く">新着投稿があります · 更新</button>')
   }
@@ -30639,7 +30646,7 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
    if(a==='controls'){
     save.buttonDrive=b==='button';save.drag=b==='drag';save.oneHand=save.sim=b==='manual';save.racing=false;
     if(g){
-     const parkedAtCurb=prHoldStoppedCurbHandoff(g,b);
+     const holdStopped=prHoldStoppedCurbHandoff(g);
      const changed=g.buttonDrive!==save.buttonDrive;
      // A stopped/limited navigator still owns its throttle. Do not hand
      // that command to a different control mode when its safety cap ends.
@@ -30653,7 +30660,15 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
       if(g.launch?.gas)g.launch.gas=2;
       if(g.gas)g.gas=2;
      }
-     if(parkedAtCurb)g.go=false;
+     if(holdStopped)g.go=false;
+     const lesson=prFirstPractice;
+     if(lesson?.g===g&&lesson.mode!==b){
+      lesson.mode=b;prFirst.mode=b;prFirstCommit('road');
+      // Opposite modes grade different gestures. Do not carry a partly
+      // completed manoeuvre across; preserve any selected station/stop stage.
+      if(lesson.step===1)Object.assign(lesson,{leg:0,lastSign:0,base:g.p.dist,aim:g.p.aim,lane:g.p.lane,road:g.p.h,
+       turnPending:0,turnArc:null,turnSign:0,steerSign:0,hold:0,steerBase:g.p.dist,angle:g.p.free?.a});
+     }
      hud(true)
     }
    }else if(a==='handed')save.hand=b;
@@ -31334,9 +31349,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.61';
+  document.title='ポケットラリー WORLD 2.11.62';
   */
-  const here='2.11.61',button=el('worldUpdate');
+  const here='2.11.62',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{
@@ -31948,7 +31963,7 @@ function prFirstTeachShow(){
   copy='ミニマップの案内をたどり、ガソリンスタンドへ'+range+'。入口の手前で停車の練習をします。';
   cue=t.mode==='button'?[]:g.p.v<2?['gas']:[];
  }else if(t.step===3){
-  copy=t.mode==='button'?'走行画面をタップして停止します。':'「ブレーキ」または「急停止」を押しましょう。';
+  copy=t.mode==='button'?'走行画面をタップして停止します。':'「ブレーキ」または「'+prHandBrakeLabel()+'」を押しましょう。';
   cue=t.mode==='button'?['prButtonHint']:['brake','hand'];
  }else if(t.step===4){
   title=g.parked===t.stopSite?.id?'ガソリンスタンド到着':title;

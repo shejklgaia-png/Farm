@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.0"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.1"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -4284,6 +4284,88 @@ function cabGlass(x0,width,z1,z2,y,h,color=c){
  }
  block(z1-.07,z2+.07,h,h+.08,width+.12,color,x0)
 }
+
+if(B===43&&N===1118&&!footprintOnly){
+ // Farm loan bus: Yokohama Municipal Transit #7-3890, Poncho BDG-HX6JLAE.
+ const shellC=0xeee3c8,cream=0xf5ebd4,blue=0x1973b7,amber=0xf6af42,black=0x191f24,glass=0x35484e,glass2=0x2c3b42;
+ Ht=cab;Z=.2;const zr=-D+1.24+gx,zf=D-1.23-gy;
+ axle(zr,.38);axle(zf,.38);
+ // Matched perimeter rings, independent belt and roof shoulders, caps and continuous underbody.
+ const rows=[[.33,.88,-3.32,3.32,.17],[.82,.995,-3.36,3.43,.17],[.89,1.005,-3.366,3.43,.175],[1.075,1.018,-3.369,3.425,.184],[1.18,1.024,-3.367,3.416,.20],[2.655,1.017,-3.33,3.22,.225],[2.77,.996,-3.275,3.154,.244],[2.863,.916,-3.188,3.069,.285],[2.91,.789,-3.067,2.942,.37]];
+ const ring=([y,x,z,Z,b])=>[[-x+b,y,Z],[x-b,y,Z],[x,y,Z-b],[x,y,z+b],[x-b,y,z],[-x+b,y,z],[-x,y,z+b],[-x,y,Z-b]];
+ const Rg=rows.map(ring);
+ poly(shellC,...Rg[0].slice().reverse());poly(cream,...Rg.at(-1));
+ for(let j=0;j<Rg.length-1;j++)for(let i=0;i<8;i++){
+  const n=(i+1)%8, onSide=i!==0&&i!==4;
+  poly(j===2&&onSide?blue:j>=5?cream:shellC,Rg[j][i],Rg[j][n],Rg[j+1][n],Rg[j+1][i]);
+ }
+ const yf=y=> y<=1.18?3.416+(1.18-y)*.037:3.416-(y-1.18)*.131;
+ const yb=y=>-3.37+Math.max(0,y-1.1)*.032;
+ const face=(c,coords,front=true,d=.013)=>poly(c,...coords.map(([x,y])=>[x,y,front?yf(y)+d:yb(y)-d]));
+ const sideP=(sg,c,coords,d=.014)=>poly(c,...coords.map(([z,y])=>[sg*(1.025+d),y,z]));
+ const rounded=(x0,x1,y0,y1,v=.09)=>[[x0+v,y0],[x1-v,y0],[x1,y0+v],[x1,y1-v],[x1-v,y1],[x0+v,y1],[x0,y1-v],[x0,y0+v]];
+ face(black,[[-.625,1.247],[.625,1.247],[.757,1.33],[.804,1.50],[.829,2.561],[.76,2.72],[.63,2.765],[-.63,2.765],[-.76,2.72],[-.829,2.561],[-.804,1.50],[-.757,1.33]]);
+ face(glass,[[-.596,1.323],[.596,1.323],[.72,1.404],[.765,1.52],[.782,2.556],[.698,2.689],[.60,2.713],[-.60,2.713],[-.698,2.689],[-.782,2.556],[-.765,1.52],[-.72,1.404]],true,.023);
+ face(glass2,[[-.694,1.47],[.693,1.47],[.719,1.71],[-.708,1.66]],true,.028);
+ face(black,rounded(-.555,.555,2.40,2.62,.024),true,.027);
+ for(let i=0;i<16;i++)if(i!==3&&i!==4)face(amber,rounded(-.485+i*.061,-.448+i*.061,2.47,2.518,.005),true,.031);
+ face(M,rounded(-.797,.797,.615,.895,.101),true,.021);
+ for(let sg of both){
+  disc(sg*.67,.746,yf(.746)+.026,.117,0xd6e0e5,10);
+  disc(sg*.655,.745,yf(.745)+.028,.067,0xf6f6e8,8);
+  disc(sg*.66,.482,yf(.482)+.016,.055,0xc9c1a8,8);
+  face(blue,[[sg*.203,.962],[sg*.742,.962],[sg*.778,1.074],[sg*.342,1.074],[sg*.318,1.218],[sg*.267,1.219]],true,.026);
+  face(amber,[[sg*.07,.962],[sg*.122,.962],[sg*.336,1.22],[sg*.296,1.22]],true,.029);
+  if(fine){
+   box(sg*.997,2.481,3.074,.071,.06,.144,black);
+   box(sg*1.047,2.443,3.182,.073,.076,.191,black);
+   box(sg*1.077,2.301,3.274,.104,.306,.103,black);
+   box(sg*1.077,2.301,3.217,.078,.213,.016,0x838d90);
+   face(black,[[sg*.05,1.419],[sg*.056,1.449],[sg*.65,1.56],[sg*.63,1.515]],true,.036);
+  }
+ }
+ face(0x255d55,rounded(-.23,.23,.392,.586,.023),true,.031);
+ disc(0,1.12,yf(1.12)+.023,.085,0x245183,10);
+ face(0xb1c9d3,[[0,1.179],[.042,1.12],[0,1.065],[-.042,1.12]],true,.031);
+ for(let sg of both){
+  // Continuous asymmetric window surround; two distinct folding doors on the curb side only.
+  sideP(sg,black,[[-3.096,1.33],[-2.93,1.198],[2.793,1.15],[3.002,1.27],[3.054,1.44],[2.811,2.595],[2.671,2.683],[-2.876,2.683],[-3.07,2.587]]);
+  const panels=sg<0?[[-2.95,-2.12],[-2.065,-1.14],[-1.075,.06],[.122,1.19],[1.24,1.976],[2.027,2.81]]:[[-2.947,-2.055],[-1.99,-.99],[-.928,.06],[.125,1.14],[1.205,2.034],[2.08,2.825]];
+  for(const [a,b] of panels){
+   const end=b>2.5;
+   sideP(sg,glass,[[a,1.318],[b,1.318],[b+(end?-.15:0),2.414],[a,2.414]],.021);
+   if(fine)sideP(sg,0x242f35,[[a,2.036],[b,2.036],[b+(end?-.054:0),2.075],[a,2.075]],.024);
+  }
+  if(sg<0)for(const [a,b] of [[.60,1.64],[-1.58,-.63]]){
+   sideP(sg,black,rounded(a,b,.337,2.56,.037),.031);
+   for(const k of [0,1]){
+    const x=a+.048+k*(b-a)*.5,y=x+(b-a)*.5-.075;
+    sideP(sg,glass,rounded(x,y,.58,2.294,.035),.036);
+    sideP(sg,glass2,[[x,.666],[y,.666],[y,1.325],[x,1.325]],.039);
+    if(fine)sideP(sg,0xac7536,[[x+.028,.708],[x+.052,.708],[x+.052,1.574],[x+.028,1.574]],.043);
+   }
+   sideP(sg,0xd7ddd5,rounded(a+.07,a+.271,1.121,1.255,.014),.044);
+  }
+  for(const z of [zr,zf]){
+   const aa=Array.from({length:9},(_,i)=>Math.PI*i/8);
+   for(let i=0;i<8;i++){const q=(r,a)=>[z+r*Math.cos(a),.38+r*Math.sin(a)];sideP(sg,cream,[q(.423,aa[i]),q(.423,aa[i+1]),q(.477,aa[i+1]),q(.477,aa[i])],.022)}
+  }
+  sideP(sg,blue,[[-3.145,.88],[-2.94,.89],[-2.28,.347],[-2.64,.347]],.024);
+  sideP(sg,amber,[[-3.14,1.084],[-2.92,1.084],[-2.757,.909],[-2.969,.909]],.026);
+  sideP(sg,amber,[[-2.772,1.084],[-2.574,1.084],[-2.408,.909],[-2.61,.909]],.026);
+  for(let j=0;j<(fine?6:4);j++)sideP(sg,black,rounded(-3.251,-3.006,.545+j*.111,.599+j*.111,.023),.014);
+  if(fine)for(const z of [-2.94,-.358,1.7,2.743])sideP(sg,amber,rounded(z-.057,z+.057,.587,.661,.018),.019);
+ }
+ face(black,[[-.789,2.603],[.789,2.603],[.814,2.402],[.766,1.74],[.593,1.54],[.32,1.45],[-.32,1.45],[-.593,1.54],[-.766,1.74],[-.814,2.402]],false,.026);
+ face(glass,rounded(-.70,.70,1.891,2.547,.085),false,.034);
+ face(black,rounded(-.39,.39,2.361,2.518,.023),false,.041);
+ if(fine)for(let i=-5;i<=5;i++)face(amber,rounded(i*.054-.021,i*.054+.021,2.421,2.452,.003),false,.045);
+ for(let sg of both)for(let i=0;i<4;i++){const y=.589+i*.161,z=yb(y);disc(sg*.700,y,z-.021,.077,0xbbb8ab,10);disc(sg*.70,y,z-.026,.057,[0x8e181a,0xc52f25,0xd33525,0xdfded0][i],10)}
+ face(black,rounded(-.385,.385,1.078,1.166,.035),false,.026);
+ face(0x255d55,rounded(-.23,.23,.599,.796,.023),false,.032);
+ shell(cream,[[-1.16,.55,2.882,3.001,3.026,.48],[-.97,.68,2.891,3.062,3.076,.63],[.8,.68,2.891,3.062,3.076,.63],[.99,.53,2.882,3.001,3.026,.47]]);
+ if(fine){for(let j=0;j<6;j++)top(0,3.079,-.648+j*.117,.91,.035,0x7d817b);top(0,3.08,.524,.57,.28,0xbdb39a)}
+}else 
 if(B>=35&&B<60){
  const high=mode('rise','tour','high','liner'),two=mode('sky','aec','newrm','env'),art=mode('duo','bellows','icarus'),old=mode('cube','east','round','icarus','aec','school'),mini=mode('mini','micro'),school=mode('school'),aec=mode('aec'),electric=mode('sora','bev','hybrid')||[1182,1207,1212,1214].includes(N);
  Ht=cab;Z=.2;const stop=D-(school?1.73:aec?1.05:0),r=mini?.38:.49;
@@ -31379,7 +31461,7 @@ function setup(){
   */
   const here='2.11.61',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
-  document.title=titleBrand+'｜ファーム広場版 1.0.0';
+  document.title=titleBrand+'｜ファーム広場版 1.0.1';
   button.onclick=async()=>{
    if(g||panel)return;
    saveNow();

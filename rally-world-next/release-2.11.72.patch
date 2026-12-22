@@ -1,0 +1,272 @@
+--- a/index.html
++++ b/index.html
+@@ -3425,6 +3425,7 @@
+ }
+ 
+ function build(id,lod=1,bend=0,o,x,phase,detail=false,footprintOnly=false){
++ const prNA6=x?.id===60&&!footprintOnly, prNA6Parts=prNA6?{}:null, prNA6Roles=[]; if(prNA6){lod=2;detail=false;}
+  // 2CV No.1736: retain engine wheel anchors, factory collision and selected stock fittings.
+  const prRetro=x?.id===1735&&!footprintOnly,prRetroPack=prRetro?{}:null;
+  if(prRetro){lod=2;detail=false;}
+@@ -5407,7 +5408,7 @@
+   return out
+  }
+  function anchor(z,x,y){const hit=surface(1,z,x);return hit>.09?hit:y}
+- const fjAttachments=hi200||x?.id===788&&!footprintOnly?{}:prGC8Parts;const fjWingStart=fjAttachments?tris.length:0;const prRetroWing=prRetro?tris.length:0;
++ const fjAttachments=hi200||x?.id===788&&!footprintOnly?{}:(prGC8Parts??prNA6Parts);const fjWingStart=fjAttachments?tris.length:0;const prRetroWing=prRetro?tris.length:0;
+  const fixedWing=group==='F'||group==='B'&&P[4]===4||N===616;
+  if(!fixedWing&&o.wing===1&&id!==1&&id!==2&&id!==3){
+   const w=prCenturyRoles?1.67:prNB388?1.38:Math.min(1.755,D*1.05),z=prCenturyRoles?-1.60:prNB388?-1.074:-D+.155;
+@@ -5458,7 +5459,7 @@
+  }
+  if(fjAttachments)fjAttachments.intake=[fjIntakeStart,tris.length];
+  if(prRetro)prRetroPack.intake=[prRetroIntake,tris.length];
+- if(!prGC8&&!prRetro&&o.stripe!=null&&o.stripe!==2){
++ if(!prNA6&&!prGC8&&!prRetro&&o.stripe!=null&&o.stripe!==2){
+   const check=o.stripe===3,clr=o.stripe===1?K:L,sy=prCenturyRoles?.94:prNB388?.824:road?max(.31,deck*.46):1.269;
+   // Skip a panel if it crosses a void, open cockpit or two separate surfaces.
+   function patch(axis,dir,u,v,w,h,col,limit){
+@@ -6622,6 +6623,213 @@
+      poly(check&&j%2?0x292d30:baseColor,t3Top(sg*.082,za),t3Top(sg*.146,za),t3Top(sg*.146,zb),t3Top(sg*.082,zb));}}
+   }
+  }
++ if(prNA6){
++ const nativeRetro=Object.fromEntries(Object.entries(prNA6Parts).map(([k,[a,b]])=>[k,tris.slice(a,b)]));
++ tris.length=0;
++ const pn=paint,gain=f=>tint(pn,f),deep=0x22282b,soft=0x30353a,matte=0x36393d;
++ // Low longitudinal belt, wide rounded ends. The tub is closed below the open cockpit.
++ const shape=[
++ [-1.554,.678,.778,.393,0],[-1.525,.842,.836,.354,0],[-1.440,.947,.885,.310,0],
++ [-1.300,1.012,.948,.290,0],[-1.108,1.041,.994,.276,0],[-.889,1.047,1.023,.276,0],
++ [-.716,1.032,1.023,.278,0],[-.574,1.007,1.011,.279,0],[-.531,.997,.999,.279,.535],
++ [-.249,.977,.988,.279,.608],[.030,.976,.985,.279,.622],[.303,.989,.989,.278,.643],
++ [.491,1.006,1.001,.278,.615],[.562,1.017,1.012,.283,0],[.710,1.034,1.025,.285,0],
++ [.915,1.045,1.010,.283,0],[1.144,1.035,.944,.288,0],[1.320,1.005,.876,.303,0],
++ [1.443,.954,.834,.325,0],[1.514,.868,.797,.349,0],[1.550,.721,.758,.379,0]
++ ];
++ const interpolate=z=>{
++  const q=clamp(z,shape[0][0],shape.at(-1)[0]),k=Math.max(1,shape.findIndex(t=>t[0]>=q)),a=shape[k-1],b=shape[k],u=(q-a[0])/(b[0]-a[0]);
++  return a.map((x,k)=>x+(b[k]-x)*u);
++ };
++ const arch=(z,y)=>{
++  for(const w of axles){const q=(z-w.center)/(1.068*w.radius);if(abs(q)<1)y=max(y,w.radius+w.radius*Math.sqrt(1.113-q*q));}
++  return y;
++ };
++ const drop=new Set([2,3,4,5,9,10,11,14,15,16,18]);
++ const zs=[...shape.filter((_,i)=>!drop.has(i)).map(v=>v[0]),...axles.flatMap(w=>[-1.068,-.78,-.39,0,.39,.78,1.068].map(q=>w.center+q*w.radius)).filter(z=>z>-1.553&&z<1.549)].sort((a,b)=>a-b).filter((v,i,a)=>i===0||v-a[i-1]>.001);
++ const rows=zs.map(interpolate);
++ const ring=rows.map(([z,w,h,y,c])=>{
++  const a=arch(z,y), H=max(h,a+.050),q=max(.006,c);
++  const v=[[-.38*w,.271,z],[-.815*w,a,z],[-.976*w,a+(H-a)*.18,z],[-w,a+(H-a)*.53,z],[-.972*w,H-.047,z],[-.855*w,H,z],[-q,H+.005,z]];
++  return v.concat(v.slice().reverse().map(([x,y,z])=>[-x,y,z]));
++ });
++ const tub=v=>[v[0],.553,v[2]];
++ const open=(i)=>rows[i][4]>.0001||rows[i+1][4]>.0001;
++ for(let j=0;j<ring.length-1;j++){
++  const a=ring[j],b=ring[j+1],o=open(j);
++  for(let k=0;k<a.length;k++){
++   if(k===6&&o)continue;
++   let c=[gain(.67),gain(.83),gain(.995),gain(1.032),gain(1.076),gain(1.035),gain(1.045)][max(0,Math.min(k,12-k))];
++   let m=(k+1)%a.length;
++   poly(c,a[k],b[k],b[m],a[m]);
++  }
++  if(o){
++   const L=a[6],R=a[7],W=b[6],V=b[7],l=tub(L),r=tub(R),w=tub(W),v=tub(V);
++   poly(deep,R,r,v,V);poly(deep,L,W,w,l);poly(deep,r,l,w,v);
++   if(j===0||!open(j-1))poly(soft,L,l,r,R);
++   if(j===ring.length-2||!open(j+1))poly(soft,W,V,v,w);
++  }
++ }
++ for(const j of [0,ring.length-1]){
++  const r=ring[j],p=[0,.580,r[0][2]];
++  for(let k=0;k<r.length;k++){const a=r[k],b=r[(k+1)%r.length];if(j===0)poly(gain(.99),p,a,b);else poly(gain(1.04),p,b,a);}
++ }
++ const na6ShellEnd=tris.length;
++ const cast=(axis,u,v,sg=1)=>{
++  const b=(axis+1)%3,d=(axis+2)%3;let hi=-Infinity;
++  for(let i=0;i<na6ShellEnd;i++){
++   const q=tris[i],x=q[b],X=q[3+b],p=q[6+b],y=q[d],Y=q[3+d],r=q[6+d];
++   if(u<min(x,X,p)-1e-7||u>max(x,X,p)+1e-7||v<min(y,Y,r)-1e-7||v>max(y,Y,r)+1e-7)continue;
++   const f=(X-x)*(r-y)-(Y-y)*(p-x);if(abs(f)<1e-10)continue;
++   const j=((u-x)*(r-y)-(v-y)*(p-x))/f,k=((v-y)*(X-x)-(u-x)*(Y-y))/f;
++   if(j>=-1e-6&&k>=-1e-6&&j+k<1.000001)hi=max(hi,sg*((1-j-k)*q[axis]+j*q[3+axis]+k*q[6+axis]));
++  }
++  return hi;
++ };
++ const end=(sg,xy,d)=>{
++   const [x,y]=xy,z=cast(2,x,y,sg);
++   return [x,y,sg*((Number.isFinite(z)?z:1.455)+d)];
++ };
++ const cap=(c,A,B)=>{
++   poly(c,...A);poly(tint(c,.62),...B.slice().reverse());
++   for(let i=0;i<A.length;i++){const j=(i+1)%A.length;poly(tint(c,.82),A[j],A[i],B[i],B[j]);}
++ };
++ const patch=(sg,c,p,d,r=0,w=0)=>{
++  const f=p.map(q=>end(sg,q,d)),a=tris.length;
++  poly(c,...f);
++  if(r)for(let i=a;i<tris.length;i++)prNA6Roles.push([i,r]);
++  if(w){
++   const b=f.map(([x,y,z])=>[x,y,z-sg*w]);poly(tint(c,.58),...b.slice().reverse());
++   for(let i=0;i<f.length;i++){let j=(i+1)%f.length;poly(tint(c,.78),f[j],f[i],b[i],b[j]);}
++  }
++ };
++ const ell=(x,y,dx,dy,n=12)=>Array.from({length:n},(_,i)=>[x+dx*cos(TAU*i/n),y+dy*sin(TAU*i/n)]);
++ const RR=(l,r,b,t,m=.022)=>[[l+m,b],[r-m,b],[r,b+m],[r,t-m],[r-m,t],[l+m,t],[l,t-m],[l,b+m]];
++ const arc=(sg,top,mid,bt,ac,bc,cc)=> {
++  const a=top.map(q=>end(sg,q,.019)),b=mid.map(q=>end(sg,q,.051)),d=bt.map(q=>end(sg,q,.026));
++  for(let i=0;i<a.length;i++){const j=(i+1)%a.length;poly(ac,a[i],a[j],b[j],b[i]);poly(bc,b[i],b[j],d[j],d[i]);}
++  poly(cc,...d)
++ };
++ arc(1,ell(0,.507,.577,.129),ell(0,.507,.541,.104),ell(0,.510,.505,.088),gain(1.078),gain(.66),0x191f20);
++ patch(1,0x313b3c,RR(-.398,.398,.477,.495,.008),.031);
++ patch(1,0x8b9694,RR(-.145,.145,.611,.661,.014),.027);
++ patch(-1,0x31353a,RR(-.285,.285,.460,.613,.027),.023,.0,.025);
++ patch(-1,0xd6d8d0,RR(-.175,.175,.497,.570,.012),.033);
++ // A-pillar bell-section is an enclosed prism on each side, with dark glazing inset between both solid posts.
++ const screenY=[ .948, 1.076, 1.226, 1.381, 1.407];
++ const screenZ=[ .595, .491, .375, .260, .241];
++ const screenX=[ .681, .646, .603, .551, .542];
++ const sections=screenY.map((y,k)=>{
++  const z=screenZ[k],x=screenX[k],xx=k===0?.026:.023,zz=k<2?.049:.039;
++  return [[x+xx,y,z+zz*.43],[x+.008,y,z+zz],[x-xx,y,z+zz*.56],[x-xx,y,z-zz*.63],[x-.006,y,z-zz],[x+xx,y,z-zz*.51]];
++ });
++ for(const s of both){
++  const M=p=>p.map(([x,y,z])=>[x*s,y,z]),a=sections.map(M);
++  poly(gain(.81),...a[0].slice().reverse());poly(soft,...a.at(-1));
++  for(let k=0;k<a.length-1;k++)for(let i=0;i<a[k].length;i++){const m=(i+1)%a[k].length;poly(i===0||i===5?gain(.93):deep,a[k][i],a[k][m],a[k+1][m],a[k+1][i]);}
++ }
++ const screen=[
++  [0,.975,.602,.638],[1,1.076,.497,.624],[2,1.226,.382,.581],[3,1.374,.269,.530]
++ ];
++ for(let j=0;j<screen.length-1;j++){
++  const [,y,z,w]=screen[j], [,Y,Z,W]=screen[j+1];
++  // Last band follows the crown of the rolled crossbar. The top glass extends inside the rubber channel.
++  const U=j===2?[-1,-.50,0,.50,1]:[-1,1];
++  for(let i=0;i<U.length-1;i++){
++   const a=U[i],b=U[i+1],g=t=>j===2?[W*t,1.416-.021*t*t,.239+.012*t*t]:[W*t,Y,Z];
++   const G=[[w*a,y,z],[w*b,y,z],g(b),g(a)];
++   poly(0x50717d,...G);poly(0x45606a,...G.map(([x,y,z])=>[x,y,z-.008]).reverse());
++  }
++ }
++ function bridge(rows,c){
++  for(let j=0;j<rows.length-1;j++)for(let k=0;k<4;k++){const m=(k+1)%4;poly(j%2?c:tint(c,.95),rows[j][k],rows[j+1][k],rows[j+1][m],rows[j][m]);}
++  poly(deep,...rows[0].slice().reverse());poly(deep,...rows.at(-1));
++ }
++ const top=[[-.563,1.397],[-.39,1.418],[-.14,1.427],[.14,1.427],[.39,1.418],[.563,1.397]];
++ bridge(top.map(([x,y])=>[[x,y-.031,.264],[x,y-.029,.221],[x,y,.217],[x,y+.001,.250]]),0x383c3b);
++ bridge([-.675,-.33,.33,.675].map(x=>[[x,.947,.633],[x,.939,.582],[x,.972,.575],[x,.984,.621]]),0x33393a);
++ const hood=(s,x,z,o)=>{const h=cast(1,z,s*x);return [s*x,(Number.isFinite(h)?h:1.02)+o,z];};
++ const side=(s,z,y,o=.011)=>{const x=cast(0,y,z,s);return [s*((Number.isFinite(x)?x:interpolate(z)[1]*.91)+o),y,z];};
++ const cabinPart=(c,p,d=.04)=>{
++  cap(c,p,p.map(([x,y,z])=>[x,y,z-d]))
++ };
++ for(const s of both){
++  const q=a=>a.map(([x,y])=>[s*x,y]);
++  const lid=RR(.315,.706,1.005,1.290,.034),inner=RR(.338,.683,1.026,1.269,.032);
++  poly(0x44323a,...lid.map(([x,z])=>hood(s,x,z,.012)));
++  poly(gain(1.04),...inner.map(([x,z])=>hood(s,x,z,.021)));
++  arc(1,q(ell(.690,.727,.209,.075,10)),q(ell(.692,.728,.179,.064,10)),q(ell(.696,.724,.154,.048,10)),gain(1.055),0x33393a,0x221f20);
++  patch(1,0xc7d9db,q(ell(.648,.727,.101,.040,8)),.034,1);
++  patch(1,0xbe7638,q(ell(.794,.724,.045,.039,7)),.037);
++  arc(-1,q(ell(.551,.730,.293,.110,12)),q(ell(.552,.733,.276,.093,12)),q(ell(.554,.731,.252,.078,12)),gain(1.016),0x422932,0x613240);
++  patch(-1,0xc24a4d,q(ell(.467,.734,.079,.060,8)),.045,2,.047);
++  patch(-1,0x9a6947,q(ell(.660,.734,.093,.056,9)),.048);
++  patch(-1,0xbbbab1,q(ell(.364,.720,.030,.026,6)),.048);
++  for(const [x,y,d] of [[.695,.518,.086]])patch(-1,0x944750,q(ell(x,y,d,.020,6)),.035);
++  poly(0x63333a,...[[.423,.817],[.439,.830],[-.392,.819],[-.454,.809]].map(([z,y])=>side(s,z,y,.006)));
++  poly(0x303739,...[[-.402,.980],[-.285,.981],[-.283,.959],[-.404,.952]].map(([z,y])=>side(s,z,y,.011)));
++  const d=[[-.497,.963],[-.527,.824],[-.534,.675],[-.503,.448]];
++  for(let i=0;i<d.length-1;i++){const a=d[i],b=d[i+1];poly(gain(.70),...[a,b,[b[0]+.012,b[1]],[a[0]+.009,a[1]]].map(([z,y])=>side(s,z,y,.009)));}
++  const mirror=[[.899,1.003,.475],[1.050,1.003,.478],[1.100,1.066,.511],[1.061,1.096,.567],[.952,1.087,.578]].map(([x,y,z])=>[x*s,y,z]);
++  cabinPart(gain(1.04),mirror,.072);
++  const seat=s*.318;box(seat,.580,-.140,.439,.089,.525,matte);
++  const b=[[seat-.19,.581,-.234],[seat+.19,.581,-.234],[seat+.165,1.008,-.451],[seat-.165,1.008,-.451]];
++  cabinPart(soft,b,.074);
++  const h=[[seat-.105,.981,-.468],[seat+.105,.981,-.468],[seat+.103,1.128,-.489],[seat+.072,1.183,-.518],[seat-.074,1.183,-.518],[seat-.104,1.128,-.489]];
++  cabinPart(0x363636,h,.109);
++ }
++ box(0,.817,.460,1.216,.232,.270,0x272e32);
++ const flo=ell(.31,.874,.113,.109,10),inner=ell(.31,.874,.085,.082,10);
++ for(let i=0;i<flo.length;i++){const j=(i+1)%flo.length,Z=.348;poly(0x20262a,[...flo[i],Z],[...flo[j],Z],[...inner[j],Z-.014],[...inner[i],Z-.014]);}
++ box(-.566,.378,-1.485,.137,.091,.145,0x556460);
++
++ // Refit the untouched native parts to the NA6CE external surfaces in final coordinates.
++ const na6BodyEnd=tris.length;
++ function onNA6(axis,u,v,dir=1){
++  const b=(axis+1)%3,d=(axis+2)%3;let high=-Infinity;
++  for(let i=0;i<na6BodyEnd;i++){
++   const r=tris[i],x=r[b],X=r[b+3],p=r[b+6],y=r[d],Y=r[d+3],q=r[d+6];
++   if(u<min(x,X,p)||u>max(x,X,p)||v<min(y,Y,q)||v>max(y,Y,q))continue;
++   const f=(X-x)*(q-y)-(Y-y)*(p-x);if(abs(f)<1e-10)continue;
++   const a=((u-x)*(q-y)-(v-y)*(p-x))/f,c=((v-y)*(X-x)-(u-x)*(Y-y))/f;
++   if(a>=-1e-5&&c>=-1e-5&&a+c<=1.00001)high=max(high,dir*((1-a-c)*r[axis]+a*r[axis+3]+c*r[axis+6]));
++  }
++  return high;
++ }
++ const mounts={wing:-1.31,roof:-1.09,intake:1.04};
++ for(const [key,pack] of Object.entries(nativeRetro)){
++  if(!pack.length)continue;
++  let y0=Infinity,z0=Infinity,z1=-Infinity;
++  for(const tri of pack)for(let i=0;i<9;i+=3){
++   y0=min(y0,tri[i+1]);z0=min(z0,tri[i+2]);z1=max(z1,tri[i+2])
++  }
++  const z=mounts[key],baseX=key==='wing'?.55:key==='roof'&&o.roof===1?.43:key==='intake'&&o.intake===2?.25:0;
++  const hit=onNA6(1,z,baseX),center=onNA6(1,z,0);
++  const y=Number.isFinite(hit)?hit:center;
++  if(!Number.isFinite(y))throw Error('registered NA6CE accessory mount');
++  const dy=y-y0-.017,dz=z-(z0+z1)*.5;
++  for(const tri of pack){const t=tri.slice();for(let i=0;i<9;i+=3){t[i+1]+=dy;t[i+2]+=dz;}tris.push(t);}
++ }
++ // Reproject conventional white/black/checker finish on real body faces.
++ if(o.stripe!=null&&o.stripe!==2){
++  const dark=0x262c33,light=0xe7e5d9,checker=o.stripe===3,col=o.stripe===1?dark:light;
++  const side=(s,z,y)=>{const x=onNA6(0,y,z,s);return x>.46?[s*(x+.011),y,z]:null};
++  const hood=(x,z)=>{const y=onNA6(1,z,x);return y>.37?[x,y+.011,z]:null};
++  for(const s of both){
++   for(let i=0;i<8;i++)for(let r=0;r<(checker?2:1);r++){
++    const a=-0.46+i*.123,b=a+.122,y=0.668+r*.060;
++    const q=[side(s,a,y),side(s,b,y),side(s,b,y+.059),side(s,a,y+.059)];
++    if(q.every(Boolean))poly(checker&&(i+r)%2?dark:col,...q);
++   }
++   for(let i=0;i<5;i++){
++    const a=.747+i*.105,b=a+.104;
++    const q=[hood(s*.077,a),hood(s*.182,a),hood(s*.182,b),hood(s*.077,b)];
++    if(q.every(Boolean))poly(checker&&i%2?dark:col,...q);
++   }
++  }
++ }
++}
++
+  const chassis=tris.length;
+  const openAxle=heavy||kart||has('buggy','monster','trike')||group==='A'&&[42,43].includes(B);
+  const contacts=[];
+@@ -6700,7 +6908,7 @@
+   }
+  }
+  if(hi200&&o.brake===true){for(const [i,r] of hi200Lights)if(r&6)tris[i][9]=0xff7047;}
+- else if(prGC8&&o.brake===true){for(const [i,r] of prGC8Roles)if(r&6)tris[i][9]=0xff7047;}else if(prCoupeLights&&o.brake===true){for(let i=0;i<prCoupeLights.length;i++)if(prCoupeLights[i]&6)tris[i][9]=0xff7047;}
++ else if(prNA6&&o.brake===true){for(const [i,r] of prNA6Roles)if(r&6)tris[i][9]=0xff7047;}else if(prGC8&&o.brake===true){for(const [i,r] of prGC8Roles)if(r&6)tris[i][9]=0xff7047;}else if(prCoupeLights&&o.brake===true){for(let i=0;i<prCoupeLights.length;i++)if(prCoupeLights[i]&6)tris[i][9]=0xff7047;}
+  else if(fjOpt&&o.brake===true){for(const [k,v] of fjRoles)if(v&2)tris[k][9]=0xff7047;}else if(!prCenturyRoles&&!prNB388&&!prRetro&&o.brake===true)for(let t of tris)if(t[9]===R)t[9]=0xff7047;
+ 
+  if(footprintOnly){
+@@ -6709,7 +6917,7 @@
+   for(const tri of tris)for(let j=0;j<9;j+=3){w=max(w,abs(Math.fround(tri[j])));l=max(l,abs(Math.fround(tri[j+2])))}
+   return {w,l}
+  }
+- const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);if(hi200){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of hi200Lights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(fjOpt){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of fjRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prGC8){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prGC8Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}return prCoupeLights?{id,data,n:tris.length,contacts,chassis,lightRoles:Uint8Array.from({length:tris.length},(_,i)=>prCoupeLights[i]||0)}:prCenturyRoles?{id,data,n:tris.length,contacts,chassis,lightRoles:prCenturyRoles}:prNB388?{id,data,n:tris.length,contacts,chassis,lamps:prNB388Role}:{id,data,n:tris.length,contacts,chassis}
++ const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);if(hi200){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of hi200Lights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(fjOpt){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of fjRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prGC8){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prGC8Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prNA6){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prNA6Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}return prCoupeLights?{id,data,n:tris.length,contacts,chassis,lightRoles:Uint8Array.from({length:tris.length},(_,i)=>prCoupeLights[i]||0)}:prCenturyRoles?{id,data,n:tris.length,contacts,chassis,lightRoles:prCenturyRoles}:prNB388?{id,data,n:tris.length,contacts,chassis,lamps:prNB388Role}:{id,data,n:tris.length,contacts,chassis}
+ }
+ // Nearest surface wins. Output is a tightly fitted RGBA sprite, not a WebGL scene.
+ const carWidths=[1.44,1.82,1.86,2.04,2.5,2.5,1.8];
+@@ -32758,9 +32966,9 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.11.71';
++  document.title='ポケットラリー WORLD 2.11.72';
+   */
+-  const here='2.11.71',button=el('worldUpdate');
++  const here='2.11.72',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{

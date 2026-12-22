@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.1"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.2"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -805,7 +805,19 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 
 /* Minimal driving HUD. Menus, world signage and map labels remain intact. */
 #drive #hudLeft,#drive #region,#drive #notice,#drive #driveRead{display:none!important}
+body.plazaEdition #drive.prPlazaTruckNav #hudLeft{display:flex!important;left:0;top:calc(var(--unit) + 7px);width:min(126px,32vw);max-width:none;pointer-events:none}
+body.plazaEdition:has(> #overlay:not([hidden])) #drive.prPlazaTruckNav #hudLeft{display:none!important}
+body.plazaEdition #drive.prPlazaTruckNav #nav{box-sizing:border-box;width:100%;padding:4px 6px;gap:3px;background:#142130ed;border-left:3px solid #b2c0ce;font-size:clamp(11px,2.8vw,14px);overflow-wrap:anywhere}
+body.plazaEdition #drive.prPlazaTruckNav #nav > div{min-width:0}
+body.plazaEdition #drive.prPlazaTruckNav #next{white-space:normal}
+body.plazaEdition #drive.prPlazaTruckNav #arrow{display:none}
+body.plazaEdition #drive.prPlazaTruckNav #goal{max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.16}
+body.plazaEdition #drive.prPlazaTruckNav #bend,body.plazaEdition #drive.prPlazaTruckNav #score,body.plazaEdition #drive.prPlazaTruckNav #grade{display:none}
 #drive.prBusPilot #hudLeft{display:flex!important}
+/* Leave the center camera-placement button unobstructed in the Farm bus mode. */
+.plazaEdition #drive.prBusPilot #hudLeft{top:calc(var(--pad) + var(--unit) + 54px)}
+.plazaEdition #drive.prBusPilot #nav{background:#14273df0}
+.plazaEdition #drive.prBusPilot #next,.plazaEdition #drive.prBusPilot #goal{white-space:normal}
 /* Surface only the compact race call; keep the old generic driving HUD hidden. */
 #drive.prRaceNavLive #hudLeft{display:flex!important;left:0;top:calc(var(--unit) + 7px);max-width:min(148px,calc(50vw - 50px));z-index:3;pointer-events:none}
 #drive.prRaceNavLive #score,#drive.prRaceNavLive #grade,#drive.prRaceNavLive #bend{display:none}
@@ -25954,7 +25966,12 @@ function sheet(key,name,html,cls=''){
   '<a class="prFarmBack" href="../../index.html">広場へ</a>'+btn('close','×','close')+'</div><div class="inner">'+html+'</div></section>';
  overlay.querySelector('.prFarmBack').addEventListener('click',()=>saveNow());
  money();overlay.hidden=false;prFocusJob(key);prSpeechMount(overlay);
- if(prDebugDisk&&['result','freightEnd','regularTaxiSettle'].includes(key))overlay.querySelector('.inner')?.insertAdjacentHTML('afterbegin','<p class="prDebugWarning">ファーム広場版：この結果は通常版には反映されません。</p>'+btn('debugMenu','別のテストを選ぶ','action wide'));
+ if(prDebugDisk&&['result','freightEnd','regularTaxiSettle'].includes(key)){
+  const plaza=document.body.classList.contains('plazaEdition');
+  const endAction=!plaza?btn('debugMenu','別のテストを選ぶ','action wide'):
+   g?.prBusLease||key==='regularTaxiSettle'?'':btn('plazaBack','タイトルに戻る','action wide');
+  overlay.querySelector('.inner')?.insertAdjacentHTML('afterbegin','<p class="prDebugWarning">ファーム広場版：この結果は通常版には反映されません。</p>'+endAction);
+ }
  if(key==='catalog'&&inShop()){
   const head=document.createElement('div');head.className='staffCatalog';
   head.append(shopBackdrop(inShop().type,inShop().city));overlay.querySelector('.inner').prepend(head);staffMount(head,venueRole(),true)
@@ -26823,7 +26840,8 @@ function prFreightSettle(success){
  g.key='';saveNow();hud(true);dirty=true;
  const deliveryLines=!success||j.v===3?[]:j.v===4?[['夏井 史帆','「閉店札、裏返してきたよ。あの箱が明日の一皿目になる」']]:through?[['飯島','「一発で始動した。錆びそうだった車、やっと動かせる」']]:[['瀬田','「ドア、ぴったり閉まったよ」']];
  prAfterSpeech(deliveryLines,()=>sheet('freightEnd',success?'返庫・精算完了':'契約を取りやめました',(success?'<h3>'+prFreightLabel(j)+'　＋'+(credit?pay:0)+' C</h3>'+(timeResult?'<p>'+(timeResult.late?'遅配 ・ '+timeResult.text:'時間内に完了 ・ '+timeResult.text)+'</p>':'')+
-  (j.v===4?prFreightColdLogHTML(j.coldLog):j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':through?'<p>翌朝、飯島から写真が届きました。</p>':'<p>瀬田から短い連絡が届きました。</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>'+btn('close','街へ戻る','action gold wide'),'slim'))
+  (j.v===4?prFreightColdLogHTML(j.coldLog):j.v===3?'<p>クレールが朝市の写真を見せた。水門の向こうに、最初の船が無事入ってきている。</p>':through?'<p>翌朝、飯島から写真が届きました。</p>':'<p>瀬田から短い連絡が届きました。</p><p>仕事検索に、次の国内正規便が入りました。</p>'):'<p>報酬は発生していません。</p>')+(document.body.classList.contains('plazaEdition')&&j.v===2&&g?.car?.prid===prFreightLoanCatalog(j.v)?.id
+   ?'<p>この便の手続きは終了しました。</p>':'<p>貸与車を返却し、元の愛車とナビに戻りました。</p>')+btn('close','街へ戻る','action gold wide'),'slim'))
 }
 let pending='free';
 function prRegularTaxiEligible(){
@@ -26899,6 +26917,10 @@ function prBusLeaseResult(game){
  if(r.win&&!r.leaseSettled){if(panel!=='busLeaseSettle')prBusLeaseSettle(game);return}
  saveNow();
  prAfterSpeech(r.win&&r.reward?[['配車係・宮原','「最後の停留所まで乗ったのか。運行票はここに置いて。次の人に道が分かるように」']]:[],()=>{
+  if(document.body.classList.contains('plazaEdition')){
+   sheet('result',r.win?'バス運送 完了':'バス運送 終了','<h3>'+r.reason+'</h3><p>停留所 '+game.stage+' / '+game.goals.length+' ・ 報酬 <b>'+r.reward+' C</b></p>'+btn('plazaBack','タイトルに戻る','action gold wide'),'slim');
+   return;
+  }
   sheet('result',r.win?'試験便の運行終了':'試験便を終了', '<h3>'+r.reason+'</h3><p>停留所 '+game.stage+' / '+game.goals.length+' ・ 報酬 <b>'+r.reward+' C</b></p>'+
    '<p>貸与バスを返し、元の愛車とナビに戻ります。</p>'+btn('continue','貸与バスを返して街へ戻る','action gold wide'),'slim')
  })
@@ -31266,6 +31288,8 @@ function hud(force){
  const raceCue=!lot&&g.mode==='race'&&!g.done?prRaceNavAhead(g):null;
  const racePace=raceCue&&!raceCue.lost&&prRallyPaceEvent(g.meeting);
  el('drive').classList.toggle('prRaceNavLive',!!raceCue&&!racePace&&!busy&&!panel&&!transition);
+ const plazaTruckNav=g.mode==='delivery'&&g.prFreight?.v===2&&g.prFreight.stage>0&&!lot&&!busy&&!panel&&!transition;
+ el('drive').classList.toggle('prPlazaTruckNav',plazaTruckNav);
  if(lot){
   el('nav').classList.remove('prNavSimple','prSharedGuide');
   const q=lot.path.plan,arrival=!lot.path.out;
@@ -31324,7 +31348,11 @@ function hud(force){
  const compact=g.mode==='free'&&!!mapTarget(g)&&!stop&&!g.prFreight&&!g.prTask&&
   !g.prBusPilot&&!g.prRegularTaxi&&!g.prKazamiTour&&!g.meeting&&!g.rolling&&!p.queued&&g.duel?.phase!=='count';
  el('nav').classList.toggle('prNavSimple',compact);
- if(raceCue){
+ const plazaTruckDocked=plazaTruckNav&&g.prFreightDock&&document.body.classList.contains('plazaEdition');
+ if(plazaTruckDocked){
+  set('next','業務をタップ');
+  set('bend','');
+ }else if(raceCue){
   const rally=prRallyPaceEvent(g.meeting)&&!raceCue.lost;
   set('next',raceCue.lost?raceCue.label:rally?'残り '+metresLabel(raceCue.remaining):raceCue.label+'　'+raceCue.metres+' m');
   set('bend','');
@@ -31339,7 +31367,7 @@ function hud(force){
   set('next',hint+'　'+arrival+' m'+(red?'  ●':''));
   set('bend',stop||q.angle<14?'':'カーブ '+Math.round(q.length-p.lane*q.delta)+' m ・ グリップ '+bendLimit(g.s,q)+' km/h');
  }
- const color=red?'#ff9980':stop?'#ffde48':'#fff';
+ const color=plazaTruckDocked?'#fff':red?'#ff9980':stop?'#ffde48':'#fff';
  if(el('next')._color!==color)el('next').style.color=el('next')._color=color;
  const freeTurn=g.racing&&racingZone(p);
  const queued=p.queued?(p.slide?'ドリフト':'グリップ')+(p.queued<0?' 左':' 右'):'';
@@ -31400,6 +31428,13 @@ function hud(force){
  else if(p.boost>0)note='TURBO !';
  if(save.drag&&(!g.go||note==='アクセルで発進'))note='アクセルで発進 ・ 左右ドラッグで操舵';
  if(g.prBack&&!g.prBack.blocked)note='バック中';
+ // Farm Plaza bus only: drive toasts are intentionally muted and #notice is hidden.
+ // Keep the stop-state instructions in the bus route HUD that is already visible.
+ if(g.prBusPilot&&document.body.classList.contains('plazaEdition')&&!g.done){
+  if(g.wait>0)set('next',['始発で乗車中…','途中停留所で乗降中…','終点で降車中…'][g.stage]||'乗降中…');
+  else if(!g.gas&&p.v<1)set('next',g.stage?'乗降完了 ・ アクセルで発進':'アクセルで発進');
+  else if(autoStop&&arrival<70)set('next','まもなく自動停車');
+ }
  visible('notice',!!note);if(note){set('notice',note);el('notice').classList.toggle('longStart',!g.go&&prLongBody(g.car))}
  if(force||stamp-mapAt>95){
   drawMap(el('mini').getContext('2d'),g);mapAt=stamp;
@@ -31461,7 +31496,7 @@ function setup(){
   */
   const here='2.11.61',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
-  document.title=titleBrand+'｜ファーム広場版 1.0.1';
+  document.title=titleBrand+'｜ファーム広場版 1.0.2';
   button.onclick=async()=>{
    if(g||panel)return;
    saveNow();

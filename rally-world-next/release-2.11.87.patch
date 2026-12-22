@@ -1,0 +1,504 @@
+--- a/index.html
++++ b/index.html
+@@ -162,6 +162,24 @@
+  .bar .wallet{min-height:36px}
+ }
+ .shelf.paints{grid-template-columns:repeat(4,1fr)}
++
++.prSlotsSheet .inner{max-height:min(70dvh,650px);overflow:auto;overscroll-behavior:contain}
++.prSlotHint{margin:.25rem 0 .65rem;line-height:1.45}
++.prSlotList{display:grid;gap:.5rem;list-style:none;margin:0;padding:0 0 .65rem}
++.prSlotList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(6.5rem,auto);align-items:center;gap:.55rem;padding:.55rem;border:1px solid #b8c8d8;border-radius:10px;background:#f0f5f8;color:#1b3349}
++.prSlotList li.current{border:2px solid #2b65aa;background:#e8f2fe}
++.prSlotMeta{display:grid;gap:.12rem;min-width:0}
++.prSlotMeta b{font-size:1rem}
++.prSlotMeta span,.prSlotMeta small,.prSlotHold{font-size:.77rem;overflow-wrap:anywhere}
++.prSlotMeta small,.prSlotHold{opacity:.82}
++.prSlotHold{text-align:center}
++.prSlotList .action{height:auto;min-height:44px;font-size:.80rem;padding:.42rem .55rem;justify-content:center}
++.prSlotNew{font-weight:800}
++.prSlotConflict{position:fixed;z-index:9999;top:max(.55rem,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(calc(100% - 1.1rem),420px);box-sizing:border-box;padding:.65rem .78rem;border:2px solid #425c76;border-radius:11px;background:#eff6fb;color:#17324b;box-shadow:0 4px 18px #18283e55;font-size:.85rem;line-height:1.36}
++.prSlotConflict[hidden]{display:none}
++.prSlotConflict p{margin:0 0 .38rem}
++.prSlotConflict button{font-size:.85rem;min-height:44px;margin:0 .35rem 0 0}
++
+ 
+ .prPaintTop{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;padding:5px 1px 6px}
+ .prPaintTop>small{font-size:.78rem;font-weight:700;color:inherit;opacity:.88}
+@@ -2035,6 +2053,7 @@
+   <button class="action" data-act="garage" data-icon="garage">ガレージ</button>
+   <button class="action prTitlePhone" data-act="phone" data-icon="phone">スマホ</button>
+   <button class="action" id="worldUpdate">更新</button>
++  <button class="action" id="prLoadSlots" data-act="saveSlots">ロード</button>
+   <button class="action" data-act="civicStart">最初の目標<br>住まいと旅券</button>
+  </nav>
+  <div id="drive" hidden>
+@@ -2089,10 +2108,10 @@
+ if(!Array.prototype.flatMap)Array.prototype.flatMap=function(f,t){return this.map(f,t).flat()};
+ </script><script id="simulation">
+ 'use strict';
+-let prDebugDisk=null;
+-const prStorage=()=>prDebugDisk||localStorage;
++let prDebugDisk=null,prSlotDisk=null;
++const prStorage=()=>prDebugDisk||prSlotDisk||localStorage;
+ const prLocksAvailable=()=>!!prDebugDisk||!!navigator.locks?.request;
+-const prLock=(key,run)=>prDebugDisk?Promise.resolve().then(run):navigator.locks.request(key,run);
++const prLock=(key,run)=>prDebugDisk?Promise.resolve().then(run):navigator.locks.request(prSlotDisk?.lockName(key)??key,run);
+ let prHours=15.5,prPhoto=null,prLutTime=-1;
+ const prPalette=new Uint32Array(32768);
+ function prClock(){return prHours}
+@@ -11630,6 +11649,185 @@
+ const prSeedValid=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff;
+ const prUrlSeed=requestedSeed&&prSeedValid(Number(requestedSeed[1]))?Number(requestedSeed[1]):null;
+ const prMainStorage=typeof location!=='undefined'&&location.hostname==='pocket-rally.invalid'?'farm.pocket-rally.v1':'farm.pocket-rally.world.v1';
++function prMakeSlotStore(native,base,now=Date.now){
++ const indexKey=base+'::slot9.active.v1',key=id=>base+'::slot9.v1.'+id;
++ const validId=n=>Number.isInteger(n)&&n>=1&&n<=10;
++ const isOwn=k=>typeof k==='string'&&(k===base||k.startsWith(base+'.'));
++ const plain=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
++ const copy=x=>Object.assign(Object.create(null),x);
++ const parse=s=>{try{return typeof s==='string'?JSON.parse(s):null}catch(_){return null}};
++ const mainObject=raw=>{
++  const p=parse(raw);
++  if(!plain(p)||!['cars','cash','lotSeed','owned','medals','records','km','social'].some(f=>Object.hasOwn(p,f)))return null;
++  if('cars'in p&&(!Array.isArray(p.cars)||p.cars.some(x=>x!==null&&!plain(x))))return null;
++  if('cash'in p&&(!Number.isSafeInteger(p.cash)||p.cash<0))return null;
++  if('lotSeed'in p&&(!Number.isSafeInteger(p.lotSeed)||p.lotSeed<0))return null;
++  if('km'in p&&(!Number.isFinite(p.km)||p.km<0))return null;
++  return p;
++ };
++ const integer=n=>Number.isSafeInteger(n)&&n>=0;
++ const uint32=n=>integer(n)&&n<=0xffffffff;
++ const nonneg=n=>Number.isFinite(n)&&n>=0;
++ const label=x=>typeof x==='string'&&x.length>0;
++ const optional=(obj,k,test)=>!Object.hasOwn(obj,k)||test(obj[k]);
++ const inviteIds=['delivery','official','street'];
++ function invitesValid(s){
++  if(s===null)return true;
++  if(!plain(s)||!Array.isArray(s.order)||s.order.length!==3||new Set(s.order).size!==3||!s.order.every(x=>inviteIds.includes(x))||!plain(s.letters)||!optional(s,'left',nonneg))return false;
++  return Object.entries(s.letters).every(([id,x])=>inviteIds.includes(id)&&plain(x)&&optional(x,'eventId',v=>v===null||integer(v)||label(v))&&
++   optional(x,'read',v=>typeof v==='boolean')&&optional(x,'cue',v=>typeof v==='boolean')&&optional(x,'noticeShows',integer));
++ }
++ function civicValid(k,o){
++  const suffix=k.slice('.civic.v2.'.length);
++  if(!/^\d+$/.test(suffix)||!integer(Number(suffix))||!plain(o)||o.v!==2||!optional(o,'legacy',v=>typeof v==='boolean')||!Array.isArray(o.entries))return false;
++  return o.entries.every((t,i)=>{
++   if(!plain(t)||t.seq!==i+1)return false;
++   switch(t.kind){
++    case 'arrival':return true;
++    case 'address':return label(t.id);
++    case 'home':return label(t.id)&&integer(t.price)&&t.price>0&&['name','address','nation'].every(key=>optional(t,key,v=>typeof v==='string'));
++    case 'passport':return optional(t,'id',label)&&integer(t.price)&&t.price>0;
++    default:return false;
++   }
++  });
++ }
++ const allowedRecord=(k,v)=>{
++  if(!isOwn(k)||typeof v!=='string')return false;
++  if(k===base)return !!mainObject(v);
++  const suffix=k.slice(base.length);
++  if(suffix.startsWith('.civic.v2.'))return civicValid(suffix,parse(v));
++  if(suffix.startsWith('.base-map.v1.')){
++   const id=suffix.slice('.base-map.v1.'.length);
++   return /^\d+$/.test(id)&&integer(Number(id))&&uint32(parse(v));
++  }
++  if(suffix==='.region-v1'){
++   const o=parse(v);
++   return plain(o)&&optional(o,'seeds',x=>plain(x)&&Object.values(x).every(uint32))&&optional(o,'tires',x=>plain(x)&&Object.values(x).every(label));
++  }
++  if(suffix==='.first-drive.v1'){
++   const o=parse(v);
++   return plain(o)&&o.v===1&&['fresh','garage','mode','road','done','legacy'].includes(o.stage)&&
++    optional(o,'mode',x=>['auto','drag','button','manual'].includes(x))&&optional(o,'slot',x=>x===null||integer(x))&&optional(o,'invites',invitesValid);
++  }
++  if(suffix==='.drive-mix.v1'){
++   const o=parse(v);return plain(o)&&o.v===1&&(o.id===null||label(o.id))&&optional(o,'paused',x=>typeof x==='boolean');
++  }
++  if(['.road-layout.v1','.road-layout.v1.london-v1','.road-layout.v1.curve-local-v1'].includes(suffix))return v==='0'||v==='1';
++  if(suffix==='.drive-resume.v1'){
++   const o=parse(v);return plain(o)&&o.v===1&&uint32(o.seed)&&label(o.region)&&integer(o.h)&&integer(o.from)&&integer(o.to)&&
++    Number.isFinite(o.len)&&o.len>0&&nonneg(o.left)&&o.left<=o.len&&Number.isFinite(o.lane);
++  }
++  // Unknown older/future keys remain byte-exact and are not interpreted here.
++  return true;
++ };
++ let active=1,usable=!!native,legacy=null,migration='';
++ try{if(native){const v=native.getItem(indexKey);if(typeof v==='string'&&/^(?:[1-9]|10)$/.test(v))active=Number(v);}}catch(_){usable=false;}
++ const memo=new Map();
++ function inspect(id){
++  if(!usable)return {state:'unavailable',slot:id};
++  let raw;
++  try{raw=native.getItem(key(id));}catch(_){return {state:'unavailable',slot:id};}
++  const old=memo.get(id);if(old?.raw===raw&&old)return old;
++  if(raw===null){
++   if(id===1&&migration)return {state:migration,slot:id,raw,records:legacy,updatedAt:null,migrated:!!legacy,profile:legacy?mainObject(legacy[base]):null};
++   return {state:'empty',slot:id,raw,records:null,profile:null,updatedAt:null,migrated:false};
++  }
++  const b=parse(raw);
++  const bad=!plain(b)||b.v!==1||!plain(b.records)||!(b.updatedAt===null||Number.isSafeInteger(b.updatedAt)&&b.updatedAt>0&&b.updatedAt<=8640000000000000)||typeof b.migrated!=='boolean'||
++   (b.revision!==undefined&&(!Number.isSafeInteger(b.revision)||b.revision<0||b.revision===Number.MAX_SAFE_INTEGER))||
++   Object.entries(b.records).some(([k,s])=>!allowedRecord(k,s));
++  const result=bad?{state:'damaged',slot:id,raw}:{state:Object.hasOwn(b.records,base)?'ready':'empty',slot:id,raw,records:b.records,profile:mainObject(b.records[base]),updatedAt:b.updatedAt,migrated:b.migrated,revision:b.revision??0};
++  memo.set(id,result);return result;
++ }
++ if(usable){
++  // One atomic write: if legacy is malformed, or quota is reached, leave it intact.
++  try{
++   if(native.getItem(key(1))===null){
++    const prior=native.getItem(base);
++    const records=Object.create(null);
++    for(let i=0;i<native.length;i++){
++     const k=native.key(i);if(!isOwn(k))continue;
++     const value=native.getItem(k);if(value!==null)records[k]=value;
++    }
++    if(prior!==null)records[base]=prior;
++    if(Object.keys(records).length){
++     if(Object.entries(records).some(([k,v])=>!allowedRecord(k,v)))migration='damaged';
++     else{
++      legacy=records;
++      if(native.getItem(key(1))===null)native.setItem(key(1),JSON.stringify({v:1,updatedAt:null,migrated:prior!==null,records}));
++      legacy=null;
++     }
++    }
++   }
++  }catch(_){migration=legacy?'protected':'unavailable';}
++ }
++ // A mounted session owns its loaded revision, not whatever happens to be at this key now.
++ // The whole raw bundle is compared as well, including writes from pre-revision builds.
++ let mounted=inspect(active),tx=null,superseded=false;
++ function checkRevision(){
++  if(superseded)return false;
++  if(!usable)throw Error('Save storage unavailable');
++  if(native.getItem(key(active))!==mounted.raw){superseded=true;return false;}
++  return true;
++ }
++ function stale(){
++  try{return !checkRevision();}catch(_){return superseded;}
++ }
++ const block=st=>!['ready','empty'].includes(st.state);
++ function status(i=active){
++  if(!validId(i))throw Error('Invalid save slot');
++  const s=inspect(i);
++  return {slot:i,state:s.state,updatedAt:s.updatedAt??null,migrated:!!s.migrated,profile:s.profile?parse(JSON.stringify(s.profile)):null};
++ }
++ function begin(callback){
++  if(tx)return callback();
++  const b=mounted;if(block(b))throw Error('Save slot is '+b.state);
++  if(!checkRevision())throw Error('Save slot changed; reload to continue');
++  const pending={records:copy(b.records||{}),initial:b,changed:false,main:false};
++  tx=pending;
++  try{
++   const result=callback();
++   if(result===false||!pending.changed)return result;
++   if(result&&typeof result.then==='function')throw Error('Asynchronous save batch is not supported');
++   if(!checkRevision())throw Error('Save slot changed; reload to continue');
++   const b0={v:1,revision:(b.revision??0)+1,updatedAt:pending.main?Math.max(1,Math.trunc(now())):b.updatedAt,migrated:!!b.migrated,records:pending.records};
++   const raw=JSON.stringify(b0);
++   native.setItem(key(active),raw);
++   // Advance the trusted snapshot only after committing, never by re-reading data
++   // that might already belong to a different tab. A quota failure leaves it unchanged.
++   mounted={state:Object.hasOwn(b0.records,base)?'ready':'empty',slot:active,raw,records:b0.records,profile:mainObject(b0.records[base]),updatedAt:b0.updatedAt,migrated:b0.migrated,revision:b0.revision};
++   memo.set(active,mounted);return result;
++  }finally{tx=null;}
++ }
++ function read(k){
++  if(!usable)return null;
++  if(!isOwn(k))return native.getItem(k);
++  const b=tx??mounted;
++  return b.records&&Object.hasOwn(b.records,k)?b.records[k]:null;
++ }
++ function write(k,v){
++  if(!usable)throw Error('Save storage unavailable');
++  if(!isOwn(k))return native.setItem(k,String(v));
++  v=String(v);if(!allowedRecord(k,v))throw Error('Invalid save profile or journal');
++  return begin(()=>{const before=tx.records[k];if(before!==v){tx.records[k]=v;tx.changed=true;if(k===base)tx.main=true;}});
++ }
++ function remove(k){
++  if(!usable)throw Error('Save storage unavailable');
++  if(!isOwn(k))return native.removeItem(k);
++  return begin(()=>{if(Object.hasOwn(tx.records,k)){delete tx.records[k];tx.changed=true;}});
++ }
++ function activate(i){
++  if(!validId(i))throw Error('Invalid save slot');
++  const target=inspect(i);if(block(target))throw Error('Save slot is '+target.state);
++  native.setItem(indexKey,String(i));
++  // Never mutate "active": on blur/pagehide this tab still references its original save.
++  return i;
++ }
++ return {active,status,activate,stale,activeBundleKey:key(active),getItem:read,setItem:write,removeItem:remove,batch:begin,lockName:k=>isOwn(k)?key(active)+':'+k:k};
++}
++const prSlotNative=()=>{try{return localStorage}catch(_){return null}};
++const prSlotStore=prSlotDisk=prMakeSlotStore(prSlotNative(),prMainStorage);
++
+ const prLaneOption=prMainStorage+'.road-layout.v1';
+ const prSaveGarage=d=>Array.isArray(d?.cars)&&d.cars.length&&Number.isSafeInteger(d.lotSeed)&&d.lotSeed>=0?d.lotSeed:null;
+ const prBaseMapKey=id=>prMainStorage+'.base-map.v1.'+id;
+@@ -28557,14 +28755,13 @@
+ }
+ function civicSaveNow(){
+  const next=civicStateAtDisk();if(!next)return false;
+- civicAdopt(next.settled,next.record);
+  const {prCivic,...main}=save;
++ main.cash=next.settled.cash;main.social=next.settled.social;
+  if(prFreightTracked(next.settled.social.prFreightActive))main.prHours=Math.max(Number(main.prHours)||0,Number(next.settled.prHours)||0);
+  const k=civicKey(save.lotSeed);
+- // Write even the fresh marker so an intervening old tab is not mistaken for legacy.
+- if(!prStorage().getItem(k))prStorage().setItem(k,JSON.stringify(civicRecord));
++ if(!prStorage().getItem(k))prStorage().setItem(k,JSON.stringify(next.record));
+  prStorage().setItem(storage,JSON.stringify(main));
+- civicBound=true;prRememberBaseMap();return true
++ prRememberBaseMap();return next
+ }
+ async function civicMutate(kind,id){
+  if(civicBusy)return;
+@@ -28598,12 +28795,14 @@
+    }else return;
+    const record={...next.record,entries:[...next.record.entries,tx]};
+    const settled=civicSettle(next.settled,record);
+-   // Journal first makes an interrupted write safely replayable. A second command
+-   // sees the same transaction under this lock rather than charging again.
+-   prStorage().setItem(civicKey(save.lotSeed),JSON.stringify(record));
+    const {prCivic,...main}=settled;
+-   prStorage().setItem(storage,JSON.stringify(main));
+-   civicAdopt(settled,record);civicBound=true;prRememberBaseMap();money();
++   const commit=()=>{
++    prStorage().setItem(civicKey(save.lotSeed),JSON.stringify(record));
++    prStorage().setItem(storage,JSON.stringify(main));
++    prRememberBaseMap();
++   };
++   if(prDebugDisk)commit();else prSlotStore.batch(commit);
++   civicAdopt(settled,record);civicBound=true;money();
+   });
+  }catch(e){warning='保存を完了できませんでした。開き直して手続き状況を確認してください。'}
+  finally{civicBusy=false}
+@@ -29098,6 +29297,7 @@
+  }
+ }
+ function prInitRenderer(){
++ if(prSlotBlocked()){window.PR_RENDER_MODE='cpu';prRefreshRendererInfo();return}
+  if(save.renderer==='cpu'||save.renderer==='direct'){window.PR_RENDER_MODE=save.renderer;prRefreshRendererInfo();return}
+  const cached=prCachedMode();if(cached){window.PR_RENDER_MODE=cached;prRefreshRendererInfo();return}
+  prCalibration()
+@@ -29350,6 +29550,8 @@
+  document.querySelectorAll('.money').forEach(b=>{b.textContent=save.cash.toLocaleString('ja-JP')});
+ }
+ function saveNow(){
++ if(prSlotsSwitching)return false;
++ if(!prDebugDisk&&prSlotStore.stale()){if(typeof prSlotNotice==="function")prSlotNotice();persistent=false;nextSave=0;return false;}
+  if(save.prTransitCity&&g?.mode==='free'&&g.p&&!g.meeting&&!g.prFreight&&!g.p.arc&&!g.p.lot&&previousWorld===world&&!direction(g.p).road.link){const where=prTransitHere();if(where)save.prTransitCity=where}
+  if(g?.prFreight&&save.social.prFreightActive===g.prFreight&&prFreightPending(save.social)){
+   const j=g.prFreight,p=g.p;
+@@ -29360,12 +29562,17 @@
+  if(g)save.rest=g.prRest||0;save.prHours=prClock();
+  if(g){const meters=Math.floor(g.p.dist)-mileage;save.km+=Math.max(0,meters);mileage=Math.floor(g.p.dist)}
+  try{
+-  if(!civicSaveNow()){persistent=false;return}
+-  const tires=Object.fromEntries(save.cars.filter(o=>o.prTire!==undefined).map(o=>[prTireStorageKey(o),prValidTire(o.prTire)]));
+-  const ext=JSON.stringify({seeds:save.prCountrySeeds,tires});
+-  if(prStorage().getItem(prRegionStorage)!==ext)prStorage().setItem(prRegionStorage,ext);
++  const write=()=>{
++   const commit=civicSaveNow();if(!commit)return false;
++   const tires=Object.fromEntries(save.cars.filter(o=>o.prTire!==undefined).map(o=>[prTireStorageKey(o),prValidTire(o.prTire)]));
++   const ext=JSON.stringify({seeds:save.prCountrySeeds,tires});
++   if(prStorage().getItem(prRegionStorage)!==ext)prStorage().setItem(prRegionStorage,ext);
++   prSlotCheckpoint();return commit;
++  };
++  const commit=prDebugDisk?write():prSlotStore.batch(write);
++  if(commit){civicAdopt(commit.settled,commit.record);civicBound=true;persistent=true;}else persistent=false;
+  }catch(e){persistent=false}
+- money();nextSave=0;
++ money();nextSave=0;return persistent;
+ }
+ function toast(msg,ms=1100){
+  if(g&&!panel){visible('toast',false);return}
+@@ -30788,7 +30995,7 @@
+  btn('close','運転に戻る','action gold wide')+'<div class="grid2">'+btn('phone','スマホ')+btn('jobs','ミッション')+btn('help','運転ガイド')+btn('map','全体地図')+btn('again','リスタート')+btn('home','タイトルへ')+'</div>'+
+  (g.prRoadStage?btn('zaStageLeave','棄権して元の道に戻る','action wide'):'')+
+  (g.prBusLease&&!g.done?btn('busLeaseCancel','試験便を取りやめる','action wide'):'')+
+- btn('photo','カメラモード','action wide')+btn('prefs','オプション','action wide')+audioButtons()+'<div class="sub">'+(persistent?'車両・装備・コイン・記録は端末に自動保存':'保存できないため、今回のみ有効です')+'</div>','slim');
++ btn('photo','カメラモード','action wide')+btn('prefs','オプション','action wide')+(prDebugDisk?'':btn('saveSlots','ロード・セーブ枠 '+prSlotStore.active,'action wide'))+audioButtons()+'<div class="sub">'+(persistent?'車両・装備・コイン・記録は端末に自動保存':'保存できないため、今回のみ有効です')+'</div>','slim');
+ }
+ const metresLabel=n=>n>=1000?(n/1000).toFixed(2)+' km':Math.ceil(n)+' m';
+ const shopLogo=i=>'<b class="shoplogo" style="background:'+services[i][3]+'">'+services[i][2]+'</b>';
+@@ -34194,9 +34401,117 @@
+  }finally{prDebugBusy=false}
+ }
+ 
++// The slot binding was fixed before the world boot; only a reload can change it.
++let prSlotsSwitching=false,prSlotAutosaveAt=0;
++const PR_SLOT_AUTOSAVE_MS=12000;
++const prSlotBlocked=()=>!prDebugDisk&&!['ready','empty'].includes(prSlotStore.status().state);
++const prSaveRoadKey=storage+'.drive-resume.v1';
++const PR_SLOT_CHANGED='別の画面でこのセーブ枠が更新されました。この画面の変更は保存されません。';
++function prSlotNotice(){
++ if(prDebugDisk||prSlotsSwitching||!prSlotStore.stale())return false;
++ persistent=false;nextSave=0;
++ const notice=document.getElementById('prSlotConflict');
++ if(notice)notice.hidden=false;
++ if(g){g.go=false;g.gas=0;g.p.v=0;}
++ return true;
++}
++function prSlotRefresh(){
++ if(prDebugDisk||prSlotsSwitching||!prSlotStore.stale())return;
++ try{prSlotStore.activate(prSlotStore.active);}catch(_){prSlotPanel('この枠は読み直せません。別の枠を選べます。');return;}
++ prSlotsSwitching=true;location.reload();
++}
++function prSlotPeriodic(now){
++ if(prDebugDisk||prSlotsSwitching||!g||panel||document.hidden||g.mode!=='free'||g.done||!(g.go||g.p?.v>.3)||g.launch||g.parked||g.prFreight||g.prTask||g.duel||
++  civicBusy||prFreightSettling||prFreightThroughBusy)return;
++ if(!prSlotAutosaveAt){prSlotAutosaveAt=now+PR_SLOT_AUTOSAVE_MS;return;}
++ if(now>=prSlotAutosaveAt){prSlotAutosaveAt=now+PR_SLOT_AUTOSAVE_MS;saveNow();}
++}
++
++function prSlotPhysicalRoad(p){
++ const w=p&&world.ways[p.h];
++ return !!(p&&w&&!w.road.link&&Number.isFinite(w.len)&&p.left>3&&p.left<w.len-3&&Number.isFinite(p.lane)&&Math.abs(p.lane)<=w.road.width+.15);
++}
++function prSlotCheckpoint(){
++ const p=g?.p;
++ if(prDebugDisk||!g||g.mode!=='free'||g.done||g.launch||g.parked||g.rolling||g.duel||g.meeting||g.prTask||g.prFreight||g.prBusLease||g.prRoadStage||
++  (prFirstPractice&&prFirstPractice.g===g)||!p||p.arc||p.cross||p.lot||!prSlotPhysicalRoad(p))return;
++ const w=world.ways[p.h],v={v:1,seed:world.seed,region:save.prCountry,h:p.h,from:w.from,to:w.to,len:Math.round(w.len*1000)/1000,
++  left:Math.round(p.left*1000)/1000,lane:Math.round(p.lane*1000)/1000};
++ prStorage().setItem(prSaveRoadKey,JSON.stringify(v));
++}
++function prSlotRestoreRoad(){
++ if(prDebugDisk||g||prFreightPending(save.social))return null;
++ const f=civicJSON(prSaveRoadKey);
++ if(!f||f.v!==1||f.seed!==world.seed||f.region!==save.prCountry||!Number.isInteger(f.h)||!Number.isFinite(f.len)||!prSlotPhysicalRoad(f))return null;
++ const w=world.ways[f.h];
++ if(w.from!==f.from||w.to!==f.to||Math.abs(w.len-f.len)>.003)return null;
++ return driver(f.h,f.left,f.lane);
++}
++function prSlotLabel(s){
++ return s==='ready'?'保存済み':s==='empty'?'空き':s==='damaged'?'破損・保護中':s==='protected'?'旧セーブ保護中':'保存先を利用できません';
++}
++function prSlotDetails(s){
++ const p=s.profile;if(!p)return '';
++ const car=p.cars?.[p.n],name=PRcars[car?.prid]?.name||fleet.find(f=>f[0]===car?.body)?.[1]||'車両未選択';
++ const wallet=Number.isSafeInteger(p.cash)?p.cash.toLocaleString('ja-JP')+' C':'';
++ const km=Number.isFinite(p.km)?(p.km/1000).toFixed(1)+' km':'';
++ const stamp=s.updatedAt?new Intl.DateTimeFormat('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(s.updatedAt):s.migrated?'旧セーブを移行':'保存時刻なし';
++ return '<small>'+[phTxt(name),wallet,km].filter(Boolean).join('　')+'</small><small>'+phTxt(stamp)+'</small>';
++}
++function prSlotGate(){
++ if(prDebugDisk)return 'デバッグ運転は保存されません。タイトルへ戻ってからロードしてください。';
++ if(prSlotsSwitching||prCalRunning||civicBusy||prFreightSettling||prFreightThroughBusy)return '処理が終わってからロードしてください。';
++ if(g&&g.mode!=='free'&&!g.done&&!prSlotStore.stale())return '進行中のイベントを終了してからロードしてください。';
++ return '';
++}
++function prSlotPanel(message=''){
++ const slot=prSlotStore.active;
++ const stale=prSlotStore.stale(),warning=message||(stale?PR_SLOT_CHANGED:prSlotBlocked()?'この枠には書き込みません。別の枠を選べます。':'全10枠。選択中の枠に自動保存します。新しい枠は最初から始まります。');
++ const list=Array.from({length:10},(_,i)=>{
++  const s=prSlotStore.status(i+1),current=s.slot===slot;
++  const label='セーブ '+String(s.slot).padStart(2,'0');
++  const allowed=(!current||stale)&&['ready','empty'].includes(s.state);
++  return '<li class="'+(current?'current':'')+'"><div class="prSlotMeta"><b>'+label+'</b><span>'+phTxt(current?'使用中 · '+prSlotLabel(s.state):prSlotLabel(s.state))+'</span>'+prSlotDetails(s)+'</div>'+
++   (allowed?current?btn('saveSlotRefresh','この枠を読み直す','action'):btn('saveSlotSelect.'+s.slot,s.state==='ready'?'ロード':'新しく始める',s.state==='ready'?'action':'action prSlotNew'):'<span class="prSlotHold">'+(current?'現在の枠':'保護中')+'</span>')+'</li>';
++ }).join('');
++ sheet('saveSlots','ロード・セーブ枠',
++  '<p class="prSlotHint" role="status">'+phTxt(warning)+'</p><ol class="prSlotList" aria-label="10個のセーブ枠">'+list+'</ol>'+
++  btn('close','戻る','action wide'),'slim prSlotsSheet');
++}
++function prSlotConfirm(i){
++ if(panel!=='saveSlots'||!Number.isInteger(i)||i<1||i>10||i===prSlotStore.active)return;
++ const gate=prSlotGate();if(gate){prSlotPanel(gate);return}
++ const a=prSlotStore.status(i);
++ if(!['ready','empty'].includes(a.state)){prSlotPanel('この枠は読み込めません。');return}
++ const fresh=a.state==='empty';
++ sheet('saveSlotConfirm','セーブ '+String(i).padStart(2,'0'),'<p>'+(fresh?'この空き枠で最初から始めます。':'この枠の続きをロードします。')+
++  ((prSlotStore.stale()||prSlotBlocked())?'現在の保護中のデータは変更しません。':'現在の枠を保存してから切り替えます。')+'</p>'+
++  btn('saveSlotOpen.'+i+'.'+a.state,fresh?'この枠で始める':'この枠をロード','action gold wide')+
++  btn('saveSlots','キャンセル','action wide'),'slim prSlotsSheet');
++}
++function prSlotChange(i,expected){
++ if(panel!=='saveSlotConfirm'||!Number.isInteger(i)||i<1||i>10||i===prSlotStore.active)return;
++ const gate=prSlotGate();if(gate){prSlotPanel(gate);return}
++ const a=prSlotStore.status(i);
++ if(a.state!==expected||!['ready','empty'].includes(a.state)){prSlotPanel('枠の状態が変更されました。もう一度選んでください。');return}
++ const current=prSlotStore.status();
++ if(!prSlotStore.stale()&&!prSlotBlocked()&&(g||current.state==='ready')&&!saveNow()){
++  prSlotPanel('選択中の枠を保存できませんでした。枠は切り替えていません。');return
++ }
++ try{prSlotStore.activate(i);}catch(_){prSlotPanel('ロード先を選べませんでした。枠は切り替えていません。');return}
++ prSlotsSwitching=true;
++ location.reload();
++}
++
+ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPlacementExit();return}if(k==='cameraPlacement'){prPlacementOpen();return}if(prPhoto){if(k==='close')prPhotoExit();return}if(k==='photo'){photoMode();return}
+  
+  const [a,b,c]=k.split('.');
++ if(a==='saveSlots'){if(!prDebugDisk)prSlotPanel(prSlotGate());return}
++ if(a==='saveSlotSelect'){prSlotConfirm(+b);return}
++ if(a==='saveSlotOpen'){prSlotChange(+b,c);return}
++ if(a==='saveSlotRefresh'){prSlotRefresh();return}
++ if(!prDebugDisk&&prSlotStore.stale()&&a!=='close'){prSlotNotice();return}
++ if(prSlotBlocked()&&!g&&a!=='close'){prSlotPanel();return}
+  if(a==='debugEnter'){prDebugEnter();return}
+  if(a==='debugLeave'&&prDebugDisk){prDebugLeave();return}
+  if(a==='debugFirst'&&prDebugDisk&&panel==='prDebug'){prFirstRunDebug();return}
+@@ -34242,7 +34557,7 @@
+    if(back)overlay.querySelector('.inner').scrollTop=y;
+    break
+   }
+-  case 'free':if(!g&&prFirstEligible()){if(prFirst.stage==='road')prFirstOnDrive(prFirst.mode);else prFirstFrontStart();}else start('free',!g);break;
++  case 'free':if(!g&&prFirstEligible()){if(prFirst.stage==='road')prFirstOnDrive(prFirst.mode);else prFirstFrontStart();}else{const origin=prSlotRestoreRoad();start('free',!g&&!origin,false,false,origin);if(origin&&g){g.go=false;g.gas=0;g.p.v=0;launchUI();hud(true);}}break;
+   case 'camp':
+    if(b==='confirm')prConfirmCamp();
+    else if(b==='cancel')prCancelCamp();
+@@ -35006,15 +35321,15 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.11.86';
++  document.title='ポケットラリー WORLD 2.11.87';
+   */
+-  const here='2.11.86',button=el('worldUpdate');
++  const here='2.11.87',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{
+    if(g||panel)return;
+    saveNow();
+-   if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>{saveNow();return persistent};window.PrAndroid.checkWorld();return}
++   if(standalone&&window.PrAndroid?.checkWorld){window.worldSave=()=>saveNow()===true;window.PrAndroid.checkWorld();return}
+    if(location.hostname==='appassets.androidplatform.net'){
+     sheet('update',titleBrand+' '+here,'<p>広場の管理メニューで「最新版を確認」または「ゲームを更新する」を選んでください。旧版のFarmでは広場の「管理」を長押ししてください。</p><a class="action gold wide" href="../../index.html#world-update">広場で更新する</a>','slim');return
+    }
+@@ -35285,6 +35600,7 @@
+  const dt=Math.min(.12,Math.max(0,(now-(prev||now))*.001));prev=now;
+  prFreightBreakTick(dt);
+  if(nextSave&&now>nextSave)saveNow();
++ prSlotPeriodic(now);
+  if(steerKey&&steerKey.startsWith('Arrow')&&Math.abs(g.steer)<96){
+   steerWheel(g,clamp(g.steer+steerDirection[steerKey]*dt*175,-96,96));dirty=true
+  }
+@@ -35357,7 +35673,8 @@
+  if(prPlacement){prPlacementReleasePad();prPlacement.padReady=false;return}
+  if(prCalRunning){prCalAbort=true;return}
+  clearInput();swipe=null;silence();
+- if(g&&!panel)pause();else saveNow();
++ if(prSlotsSwitching)return;
++ if(g&&!panel)pause();else if(g||prDebugDisk||prSlotStore.status().state==='ready')saveNow();
+ }
+ // Preserve the drive on rotation, but discard presses tied to old screen coordinates.
+ function prResizeGameSurface(){
+@@ -36024,7 +36341,16 @@
+ }
+ function prFirstResetInviteRuntime(){prPhoneNoticeHide();prPhoneNoticePoll=prPhoneNoticeRetry=prFirstInviteSaveClock=0}
+ 
+-setup();soundState();money();resize();prInitRenderer();prFirstTeachUI();if(prFirst.stage==='fresh')prFirstCommit();if(prFirstEligible())prFirstFrontRestore?.(prFirst.stage);requestAnimationFrame(frame);
++setup();soundState();money();resize();prInitRenderer();prFirstTeachUI();
++const prConflictNotice=document.createElement('aside');
++prConflictNotice.id='prSlotConflict';prConflictNotice.className='prSlotConflict';prConflictNotice.hidden=true;
++prConflictNotice.innerHTML='<p role="alert">'+phTxt(PR_SLOT_CHANGED)+'</p><button type="button" class="action" data-slot-refresh>この枠を読み直す</button><button type="button" class="action" data-slot-select>セーブ枠を選ぶ</button>';
++prConflictNotice.querySelector('[data-slot-refresh]').addEventListener('click',prSlotRefresh);
++prConflictNotice.querySelector('[data-slot-select]').addEventListener('click',()=>prSlotPanel(PR_SLOT_CHANGED));
++document.body.append(prConflictNotice);
++window.addEventListener('storage',e=>{if(e.key===null||e.key===prSlotStore.activeBundleKey)prSlotNotice();});
++window.addEventListener('pageshow',prSlotNotice);
++if(!prSlotNotice()&&prSlotBlocked())prSlotPanel();if(prFirst.stage==='fresh')prFirstCommit();if(prFirstEligible())prFirstFrontRestore?.(prFirst.stage);requestAnimationFrame(frame);
+ })();
+ </script>
+ <script id="campCabinRenderer">

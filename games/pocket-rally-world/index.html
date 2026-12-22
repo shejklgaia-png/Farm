@@ -3425,6 +3425,8 @@ function prClassicCoupeOptions(id,o,phase,tris,shellEnd,poly,box,disc){
 }
 
 function build(id,lod=1,bend=0,o,x,phase,detail=false,footprintOnly=false){
+ const prCarry=x?.id===469&&!footprintOnly,prCarryParts=prCarry?{}:null,prCarryRoles=prCarry?[]:null;
+ if(prCarry){lod=2;detail=false;}
  const prTW541=x?.id===541&&!footprintOnly, prTW541Parts=prTW541?{}:null, prTW541Roles=[]; if(prTW541){lod=2;detail=false;}
  const prErga=x?.id===1100&&!footprintOnly,prErgaRoles=prErga?[]:null,prErgaParts=prErga?{}:null;
  if(prErga){lod=2;detail=false;} // Distance must not replace this vehicle's exterior or wheel mesh.
@@ -5419,7 +5421,7 @@ if(N===357){
   return out
  }
  function anchor(z,x,y){const hit=surface(1,z,x);return hit>.09?hit:y}
- const fjAttachments=deltaG16||hi200||x?.id===788&&!footprintOnly?{}:(prGC8Parts??prNA6Parts??prVW68Parts??cpParts??prTW541Parts??scsParts);const fjWingStart=fjAttachments?tris.length:0;const prErgaWing=prErga?tris.length:0;const defW=prDef?tris.length:0;const prRetroWing=prRetro?tris.length:0;
+ const fjAttachments=deltaG16||hi200||x?.id===788&&!footprintOnly?{}:(prGC8Parts??prNA6Parts??prVW68Parts??cpParts??prTW541Parts??scsParts);const fjWingStart=fjAttachments?tris.length:0;const carryWing=prCarry?tris.length:0;const prErgaWing=prErga?tris.length:0;const defW=prDef?tris.length:0;const prRetroWing=prRetro?tris.length:0;
  const fixedWing=group==='F'||group==='B'&&P[4]===4||N===616;
  if(!fixedWing&&o.wing===1&&id!==1&&id!==2&&id!==3){
   const w=prCenturyRoles?1.67:prNB388?1.38:Math.min(1.755,D*1.05),z=prCenturyRoles?-1.60:prNB388?-1.074:-D+.155;
@@ -5429,7 +5431,7 @@ if(N===357){
   if(prNB388&&!fine)box(0,root+.313+.024,z-.105,w,.026,.033,M);
  }
  if(o.wing===0&&id>=1&&id<=3){const z=-D+.089;box(0,(approvedExige101?anchor(z,0,wingBase):wingBase)+.028,z,1.517,.086,.211,T)}
- if(fjAttachments)fjAttachments.wing=deltaFamilyWing??[fjWingStart,tris.length];const fjRoofStart=fjAttachments?tris.length:0;
+ if(fjAttachments)fjAttachments.wing=deltaFamilyWing??[fjWingStart,tris.length];const fjRoofStart=fjAttachments?tris.length:0;if(prCarry)prCarryParts.wing=[carryWing,tris.length];const carryRoof=prCarry?tris.length:0;
  if(prErga)prErgaParts.wing=[prErgaWing,tris.length];const prErgaRoof=prErga?tris.length:0;if(prDef)prDefParts.wing=[defW,tris.length];const defR=prDef?tris.length:0;
  if(prRetro)prRetroPack.wing=[prRetroWing,tris.length];const prRetroRoof=prRetro?tris.length:0;
  if(o.roof){
@@ -5456,7 +5458,7 @@ if(N===357){
    box(0,mount+.264,z+.274,.176,.05,.116,A);for(let s of both)disc(.078*s,mount+.293,z+.245,.022,K)
   }
  }
- if(fjAttachments)fjAttachments.roof=[fjRoofStart,tris.length];const fjIntakeStart=fjAttachments?tris.length:0;
+ if(fjAttachments)fjAttachments.roof=[fjRoofStart,tris.length];const fjIntakeStart=fjAttachments?tris.length:0;if(prCarry)prCarryParts.roof=[carryRoof,tris.length];const carryIntake=prCarry?tris.length:0;
  if(prErga)prErgaParts.roof=[prErgaRoof,tris.length];const prErgaIntake=prErga?tris.length:0;if(prDef)prDefParts.roof=[defR,tris.length];const defI=prDef?tris.length:0;
  if(prRetro)prRetroPack.roof=[prRetroRoof,tris.length];const prRetroIntake=prRetro?tris.length:0;
  if(o.intake){
@@ -5470,7 +5472,7 @@ if(N===357){
    box(x,h+.053,z,.367,.159,.491,T);rect(x,h+.079,z+.251,.287,.091,K)
   }
  }
- if(fjAttachments)fjAttachments.intake=[fjIntakeStart,tris.length];
+ if(fjAttachments)fjAttachments.intake=[fjIntakeStart,tris.length];if(prCarry)prCarryParts.intake=[carryIntake,tris.length];const carryStripe=prCarry?tris.length:0;
  if(prErga)prErgaParts.intake=[prErgaIntake,tris.length];const prErgaStripe=prErga?tris.length:0;if(prDef)prDefParts.intake=[defI,tris.length];const defS=prDef?tris.length:0;
  if(prRetro)prRetroPack.intake=[prRetroIntake,tris.length];
  if(!prTW541&&!prVW68&&!prNA6&&!prGC8&&!prRetro&&o.stripe!=null&&o.stripe!==2){
@@ -5504,6 +5506,7 @@ if(N===357){
 
  if(prDef)prDefParts.stripe=[defS,tris.length];
  if(prErga)prErgaParts.stripe=[prErgaStripe,tris.length];
+ if(prCarry)prCarryParts.stripe=[carryStripe,tris.length];
  if(id===2){
   const j=x.exige;
   const trim=[0xf5edda,0x101a22,0x201f29,0x2b3744,0x141727,0xff3745,0xffcc18][j];
@@ -8004,6 +8007,169 @@ let zr=-.267;poly(alloy,[s*.928,.861,zr-.083],[s*.928,.892,zr-.063],[s*.928,.894
  for(const [kind,pack] of Object.entries(mounted)){if(!pack.length)continue;let low=Infinity,z0=Infinity,z1=-Infinity;for(const tri of pack)for(let i=0;i<9;i+=3){low=Math.min(low,tri[i+1]);z0=Math.min(z0,tri[i+2]);z1=Math.max(z1,tri[i+2]);}const [rootZ,rootY]=mounts[kind];for(const r of pack){const a=r.slice();for(let i=0;i<9;i+=3){a[i+1]+=rootY-low-.003;a[i+2]+=rootZ-(z0+z1)/2;}tris.push(a);}}
  if(o.stripe!=null&&o.stripe!==2){const check=o.stripe===3;for(const sg of both)for(let i=0;i<8;i++)for(let j=0;j<(check?2:1);j++){const z=.15+i*.205,y=1.777+j*.055,c=check&&(i+j)%2?0x222528:o.stripe===1?0x243039:0xe8eae8;flank(sg,[[z,y],[z+.205,y+.038],[z+.205,y+.093],[z,y+.055]],c,.033);}}
  }
+ if(prCarry){
+  // Suzuki Carry KC 8; geometry only. Source: 2026 3BD-DA16T-KKCS-8.
+  // Retain original chassis station calculation and all four rolling assemblies.
+  const parts=Object.fromEntries(Object.entries(prCarryParts).map(([k,[a,b]])=>[k,tris.slice(a,b)]));
+  tris.length=0;
+  const cc=paint, glass=0x293c4a, bright=0x758994, rubber=0x272c32, frame=0x333435;
+  const cabFront=1.326, cabBack=.242, bedBack=-1.345, bedFront=.231;
+  function q(col,...a){poly(col,...a);}
+  function cap(col,rr,sg){q(col,...(sg>0?rr:rr.slice().reverse()));}
+  function walls(A,B,colors){for(let i=0;i<A.length;i++){const j=(i+1)%A.length;q(colors[i%colors.length],A[i],A[j],B[j],B[i]);}}
+  function joinShell(rr,colors){cap(colors[0],rr[0],-1);for(let i=1;i<rr.length;i++)walls(rr[i-1],rr[i],colors);cap(colors[1],rr.at(-1),1);}
+  // Closed solid: upper deck is a true horizontal surface; the side rail is separate.
+  function slab(x0,x1,y0,y1,z0,z1,col,k=.018){
+   const kx=Math.min(k,(x1-x0)*.32),ky=Math.min(k,(y1-y0)*.32),kz=Math.min(k,(z1-z0)*.32);
+   const rr=(z,a,b,c,d)=>[[a+kx,c,z],[b-kx,c,z],[b,c+ky,z],[b,d-ky,z],[b-kx,d,z],[a+kx,d,z],[a,d-ky,z],[a,c+ky,z]];
+   const plain=z=>[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]];
+   if(Math.min(x1-x0,y1-y0,z1-z0)<.104||k<.016)
+     joinShell([plain(z0),plain(z1)],[tint(col,.71),tint(col,.87),tint(col,1.08),tint(col,.92)]);
+   else
+     joinShell([rr(z0,x0,x1,y0,y1),rr(z1,x0,x1,y0,y1)],
+      [tint(col,.71),tint(col,.84),tint(col,.94),tint(col,1.03),tint(col,1.09),tint(col,1.02),tint(col,.97),tint(col,.83)]);
+  }
+  const fr=axles.find(a=>a.center>0),rr=axles.find(a=>a.center<0),fz=fr.center,fy=fr.radius,ar=fy+.043;
+  const cy=[[cabBack,1.701,.789],[.269,1.768,.841],[.318,1.816,.877],[.410,1.842,.896],[.734,1.842,.899],[.856,1.839,.897],[.945,1.809,.890],[.995,1.724,.883],[1.053,1.623,.876],[1.117,1.492,.870],[1.200,1.331,.877],[1.250,1.268,.882],[1.282,1.185,.871],[1.311,1.126,.857],[cabFront,1.084,.834]];
+  function curve(z){let i=cy.findIndex(a=>a[0]>=z);if(i<=0)return cy[Math.max(0,i)];const a=cy[i-1],b=cy[i],k=(z-a[0])/(b[0]-a[0]);return [z,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];}
+  const zcuts=[...new Set([...cy.map(v=>v[0]),...Array.from({length:11},(_,i)=>fz+ar*Math.cos(i*Math.PI/10))].filter(z=>z>=cabBack&&z<=cabFront))].sort((a,b)=>a-b);
+  const rings=zcuts.map(z=>{
+    const [,h,w]=curve(z),s=h-.12,b=.397+Math.sqrt(Math.max(0,ar*ar-(z-fz)*(z-fz))),y=Math.min(s-.106,Math.max(.399,b));
+    return [[-w*.643,.352,z],[w*.643,.352,z],[w*.859,y-.045,z],[w,y,z],[w*.994,s,z],[w*.914,h-.033,z],[w*.796,h,z],[-w*.796,h,z],[-w*.914,h-.033,z],[-w*.994,s,z],[-w,y,z],[-w*.859,y-.045,z]];
+  });
+  joinShell(rings,[tint(cc,.67),tint(cc,.78),tint(cc,.9),cc,tint(cc,1.02),tint(cc,1.11),tint(cc,1.13),tint(cc,1.09),tint(cc,1.01),tint(cc,.96),tint(cc,.87),tint(cc,.75)]);
+  const cabN=tris.length;
+  function scan(ax,u,v,sign=1,n=tris.length){
+    let top=-10;const b=(ax+1)%3,d=(ax+2)%3;
+    for(let i=0;i<n;i++){const a=tris[i],x=a[b],y=a[d],X=a[b+3],Y=a[d+3],p=a[b+6],q=a[d+6];
+      if(u<x&&u<X&&u<p||u>x&&u>X&&u>p||v<y&&v<Y&&v<q||v>y&&v>Y&&v>q)continue;
+      const det=(X-x)*(q-y)-(p-x)*(Y-y);if(Math.abs(det)<1e-10)continue;
+      const s=((u-x)*(q-y)-(v-y)*(p-x))/det,t=((X-x)*(v-y)-(Y-y)*(u-x))/det;
+      if(s>-.00001&&t>-.00001&&s+t<1.00001)top=Math.max(top,sign*((1-s-t)*a[ax]+s*a[ax+3]+t*a[ax+6]));
+    }return top;
+  }
+  function cabFace(points,c,off=.008,sg=1){
+    const f=points.map(([x,y])=>[x,y,sg*(scan(2,x,y,sg,cabN)+off)]);
+    if(f.some(p=>Math.abs(p[2])>2))throw Error('Carry front glazing sample not on cab '+JSON.stringify(points));
+    q(c,...f);
+  }
+  function sideGlass(s,c,pts,o=.008){
+    const p=pts.map(([z,y])=>[s*(scan(0,y,z,s,cabN)+o),y,z]);
+    if(p.some(p=>Math.abs(p[0])>2))throw Error('Carry side glazing sample not on cab '+JSON.stringify(pts));
+    q(c,...p);
+  }
+  function front(s,col,P,z,edge=.046){q(col,...P.map(([x,y])=>[s*x,y,z-edge*Math.pow(Math.abs(x)/.868,3)]));}
+  function blockpoly(s,col,P,z0,z1,edge=.045){
+    const p=P.map(([x,y])=>[s*x,y,z1-edge*Math.pow(Math.abs(x)/.868,3)]), b=P.map(([x,y])=>[s*x,y,z0-edge*Math.pow(Math.abs(x)/.868,3)]);
+    joinShell(s>0?[b,p]:[b.slice().reverse(),p.slice().reverse()],[tint(col,.64),col,tint(col,.86),tint(col,.95)]);
+  }
+  function mark(r,f){let j=tris.length;f();for(;j<tris.length;j++)prCarryRoles.push([j,r]);}
+  // Near-vertical windshield and two short door lights have rounded, recessed-looking corners.
+  cabFace([[-.746,1.266],[.746,1.266],[.737,1.527],[.651,1.766],[-.651,1.766],[-.737,1.527]],rubber,.012);
+  for(const s of both) cabFace([[.016*s,1.313],[.669*s,1.313],[.663*s,1.523],[.594*s,1.731],[.016*s,1.742]],glass,.025);
+  cabFace([[-.561,1.509],[.589,1.497],[.570,1.526],[-.560,1.542]],0x344c5b,.031);
+  for(const s of both){
+    cabFace([[.08*s,1.307],[.533*s,1.336],[.571*s,1.355],[.10*s,1.324]],0x22282a,.039);
+    sideGlass(s,rubber,[[.337,1.241],[.341,1.695],[.415,1.725],[.866,1.710],[1.015,1.568],[1.092,1.404],[1.127,1.273],[1.085,1.244]]);
+    sideGlass(s,glass,[[.371,1.270],[.374,1.680],[.415,1.692],[.844,1.678],[.984,1.548],[1.055,1.388],[1.083,1.282],[1.030,1.270]],.026);
+    sideGlass(s,bright,[[.358,1.620],[.849,1.594],[.895,1.567],[.358,1.588]],.029);
+    sideGlass(s,0x434951,[[.314,1.196],[.470,1.196],[.481,1.219],[.318,1.229]],.019);
+    sideGlass(s,tint(cc,.70),[[.335,1.137],[.345,1.137],[.344,.582],[.332,.578]],.008);
+    sideGlass(s,tint(cc,.85),[[.380,1.130],[1.092,1.105],[1.142,1.078],[.389,1.103]],.009);
+    const u=s*.878;
+    slab(u-.056,u+.056,1.225,1.297,1.018,1.105,0x30343a,.015);
+    slab(u-.079,u+.079,1.286,1.407,1.009,1.097,0x2f3337,.021);
+    rect(u,1.344,1.003,.111,.071,0x718590);
+  }
+  // Wrapped eight-type black headlamp with a continuous thin LED bar and independent optic.
+  const outer=[[.441,.889],[.847,.909],[.884,.962],[.846,1.038],[.467,1.010]];
+  const dark=[[.463,.904],[.837,.926],[.868,.967],[.832,1.021],[.474,.998]];
+  for(const s of both){
+    blockpoly(s,0x34393e,outer,1.299,1.366,.025);
+    front(s,0x1d252d,dark,1.367,.025);
+    mark(1,()=>{front(s,0xe1faff,[[.489,.989],[.828,1.004],[.838,.992],[.494,.979]],1.370,.025);
+      front(s,0xc7e4ef,[[.620,.921],[.687,.924],[.704,.951],[.674,.969],[.635,.959]],1.371,.025);});
+    front(s,0xb57137,[[.763,.925],[.830,.935],[.848,.961],[.769,.948]],1.370,.025);
+    q(0x232e36,[s*.839,.920,1.345],[s*.900,.930,1.212],[s*.898,1.006,1.199],[s*.835,1.022,1.346]);
+  }
+  const panel=(col,P,z,d=.02)=>front(1,col,P,z,d);
+  // Upper small intake is separate from the broad, low black bumper inlet.
+  blockpoly(1,tint(cc,1.03),[[-.456,.885],[.456,.885],[.487,1.035],[.420,1.071],[-.420,1.071],[-.487,1.035]],1.318,1.366,.025);
+  panel(0x32393d,[[-.351,.912],[.351,.912],[.429,.949],[-.429,.949]],1.367,.033);
+  panel(0xa5adb1,[[-.029,1.004],[.023,1.017],[.041,1.000],[.022,.978],[-.034,.977],[-.044,.989]],1.372);
+  blockpoly(1,tint(cc,.94),[[-.798,.327],[.797,.327],[.871,.399],[.892,.783],[.778,.841],[-.778,.841],[-.892,.783],[-.871,.399]],1.258,1.362,.059);
+  blockpoly(1,0x4d5254,[[-.474,.488],[.474,.488],[.551,.556],[.526,.675],[-.526,.675],[-.551,.556]],1.342,1.372,.015);
+  panel(0x22292c,[[-.458,.513],[.458,.513],[.518,.557],[.494,.656],[-.494,.656],[-.518,.557]],1.374,.014);
+  for(let j=0;j<3;j++){const y=.539+j*.039;panel(0x3d464a,[[-.448,y],[.448,y],[.455,y+.009],[-.455,y+.009]],1.377);}
+  rect(0,.489,1.386,.256,.108,0xc3b562);
+  // Rear cabin bulkhead's vertical rolled stampings and window guard, not a painted rectangle.
+  cabFace([[-.586,1.258],[.586,1.258],[.575,1.650],[.521,1.692],[-.521,1.692],[-.575,1.650]],rubber,.016,-1);
+  cabFace([[-.535,1.299],[.535,1.299],[.515,1.636],[-.515,1.636]],glass,.021,-1);
+  for(const x of [-.359,0,.359])slab(x-.019,x+.019,1.222,1.737,.196,.274,tint(cc,.92),.008);
+  for(const x of [-.491,-.333,-.166,0,.166,.333,.491])slab(x-.013,x+.013,.947,1.191,.196,.243,tint(cc,.92),.005);
+  for(const s of both){
+    slab(s*.311-.043,s*.311+.043,.422,.674,bedBack+.02,.215,0x3b4546,.021);
+    slab(s*.604-.083,s*.604+.083,.450,.630,-.405,.036,0x474a46,.019);
+  }
+  slab(-.836,.836,.826,.929,bedBack+.022,bedFront,cc,.021);
+  // Pressed ridges and the three separate stamped drop gates; open cargo bed retained.
+  for(let i=-3;i<=3;i++){const x=i*.180;top(x,.935,-.588,.079,1.435,tint(cc,.89));}
+  for(const s of both){
+    const side=s*.862; slab(side-.038,side+.038,.887,1.111,bedBack+.032,bedFront-.044,tint(cc,.96),.017);
+    const u=s*.904;for(const y of [.941,1.052])q(tint(cc,y>1?1.035:.83),[u,y,-1.283],[u,y,.114],[u,y+.019,.114],[u,y+.019,-1.283]);
+    for(const z of [-1.172,-.848,-.525,-.197,.057]){
+      const a=s*.878;box(a,.967,z,.071,.073,.047,tint(cc,.84));
+    }
+    slab(s*.811-.071,s*.811+.071,.333,.715,rr.center-.493,rr.center-.450,0x41464a,.009);
+  }
+  slab(-.903,.903,.865,1.114,bedBack-.011,bedBack+.044,cc,.019);
+  for(const y of [.924,1.049])rect(0,y,bedBack-.014,1.699,.022,tint(cc,y>.98?1.039:.85));
+  for(const s of both){
+    slab(s*.681-.077,s*.681+.077,.890,.983,bedBack-.025,bedBack+.022,tint(cc,.85),.010);
+    rect(s*.626,.915,bedBack-.031,.099,.032,0xb32d32);
+    // Amber is outermost and has no brake role. Red brake portion is tagged only.
+    slab(s*.699-.152,s*.699+.152,.650,.803,bedBack-.012,bedBack+.043,0x51575a,.013);
+    rect(s*.681,.725,bedBack-.017,.206,.113,0x69252b);
+    mark(2,()=>rect(s*.667,.725,bedBack-.020,.182,.101,0xb9323a));
+    rect(s*.805,.725,bedBack-.021,.078,.104,0xd58540);
+    disc(s*.851,.786,bedBack-.018,.026,0x343a40,8);
+    disc(s*.533,.772,bedBack-.018,.026,0x343a40,8);
+    disc(s*.851,.666,bedBack-.018,.021,0x343a40,8);
+  }
+  slab(-.160,.160,.560,.650,bedBack+.002,bedBack+.064,0x323940,.010);
+  rect(0,.594,bedBack-.005,.216,.093,0xaf9e54);
+  for(const s of both)rect(s*.178,.660,bedBack-.017,.081,.066,0xe3e9e8);
+  for(const t of tris)for(const k of [1,4,7])if(t[k]>1.37)t[k]=1.37+(t[k]-1.37)*.90;
+  const shellN=tris.length;
+  // Same selected attachments with their OEM geometry and pigments; move only the mount.
+  for(const [key,p] of Object.entries(parts)){
+    if(!p.length||key==='stripe')continue;
+    const z=key==='wing'?-1.142:key==='roof'?.444:.831;
+    const h=scan(1,z,0,1,shellN),fallback=key==='wing'?.927:1.838;
+    const goal=h>0?h:fallback;
+    let minY=Infinity,z0=Infinity,z1=-Infinity;
+    for(const t of p)for(let i=0;i<9;i+=3){minY=Math.min(minY,t[i+1]);z0=Math.min(z0,t[i+2]);z1=Math.max(z1,t[i+2]);}
+    const dy=goal-minY-.012,dz=z-(z0+z1)*.5;
+    for(const tri of p){const T=tri.slice();for(let i=0;i<9;i+=3){T[i+1]+=dy;T[i+2]+=dz;}tris.push(T);}
+  }
+  if(o.stripe!=null&&o.stripe!==2){
+    const check=o.stripe===3,solid=o.stripe===1?0x171b20:0xf4f4ef,C=(i)=>check&&(i%2)?0x1f2529:solid;
+    for(const s of both){
+      for(let i=0;i<(check?8:4);i++){
+        const z=.358+i*.690/(check?8:4),zz=.358+(i+1)*.690/(check?8:4);
+        for(let row=0;row<(check?2:1);row++){
+          const y=1.078+row*.055, Y=y+(check?.055:.034);
+          sideGlass(s,C(i+row),[[z,y],[zz,y],[zz,Y],[z,Y]],.020);
+        }
+      }
+      const t=s*.907;
+      for(let j=0;j<(check?8:2);j++){
+        const z=-1.283+j*1.378/(check?8:2),Z=-1.283+(j+1)*1.378/(check?8:2);
+        for(let row=0;row<(check?2:1);row++){const y=.971+row*.034;q(C(j+row),[t,y,z],[t,y,Z],[t,y+.033,Z],[t,y+.033,z]);}
+      }
+    }
+  }
+ }
  const chassis=tris.length;
  const openAxle=heavy||kart||has('buggy','monster','trike')||group==='A'&&[42,43].includes(B);
  const contacts=[];
@@ -8082,7 +8248,7 @@ let zr=-.267;poly(alloy,[s*.928,.861,zr-.083],[s*.928,.892,zr-.063],[s*.928,.894
   }
  }
  if(deltaG16&&o.brake===true){for(const [i,r] of dgLights)if(r&6)tris[i][9]=0xff7047;}else if(prDef&&o.brake===true){for(const [i,r] of prDefRoles)if(r&2)tris[i][9]=0xff7047;}else if(cpParts&&o.brake===true){for(let [k,r] of cpTags)if(r&6)tris[k][9]=0xff7047;}else if(scsParts&&o.brake===true){for(let [k,r] of scsTags)if(r&6)tris[k][9]=0xff7047;}else if(hi200&&o.brake===true){for(const [i,r] of hi200Lights)if(r&6)tris[i][9]=0xff7047;}
- else if(prNA6&&o.brake===true){for(const [i,r] of prNA6Roles)if(r&6)tris[i][9]=0xff7047;}else if(prVW68&&o.brake===true){for(const [i,r] of prVW68Roles)if(r&6)tris[i][9]=0xff7047;}else if(prErga&&o.brake===true){for(const [i,r] of prErgaRoles)if(r&2)tris[i][9]=0xff7047;}else if(prTW541&&o.brake===true){for(const [i,r] of prTW541Roles)if(r&6)tris[i][9]=0xff7047;}else if(prGC8&&o.brake===true){for(const [i,r] of prGC8Roles)if(r&6)tris[i][9]=0xff7047;}else if(prCoupeLights&&o.brake===true){for(let i=0;i<prCoupeLights.length;i++)if(prCoupeLights[i]&6)tris[i][9]=0xff7047;}
+ else if(prNA6&&o.brake===true){for(const [i,r] of prNA6Roles)if(r&6)tris[i][9]=0xff7047;}else if(prVW68&&o.brake===true){for(const [i,r] of prVW68Roles)if(r&6)tris[i][9]=0xff7047;}else if(prCarry&&o.brake===true){for(const [i,r] of prCarryRoles)if(r&2)tris[i][9]=0xff7047;}else if(prErga&&o.brake===true){for(const [i,r] of prErgaRoles)if(r&2)tris[i][9]=0xff7047;}else if(prTW541&&o.brake===true){for(const [i,r] of prTW541Roles)if(r&6)tris[i][9]=0xff7047;}else if(prGC8&&o.brake===true){for(const [i,r] of prGC8Roles)if(r&6)tris[i][9]=0xff7047;}else if(prCoupeLights&&o.brake===true){for(let i=0;i<prCoupeLights.length;i++)if(prCoupeLights[i]&6)tris[i][9]=0xff7047;}
  else if(fjOpt&&o.brake===true){for(const [k,v] of fjRoles)if(v&2)tris[k][9]=0xff7047;}else if(!prCenturyRoles&&!prNB388&&!prRetro&&o.brake===true)for(let t of tris)if(t[9]===R)t[9]=0xff7047;
 
  if(footprintOnly){
@@ -8091,7 +8257,7 @@ let zr=-.267;poly(alloy,[s*.928,.861,zr-.083],[s*.928,.892,zr-.063],[s*.928,.894
   for(const tri of tris)for(let j=0;j<9;j+=3){w=max(w,abs(Math.fround(tri[j])));l=max(l,abs(Math.fround(tri[j+2])))}
   return {w,l}
  }
- const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);if(deltaG16){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of dgLights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(scsParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of scsTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(cpParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of cpTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(hi200){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of hi200Lights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(fjOpt){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of fjRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prGC8){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prGC8Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prNA6){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prNA6Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prVW68){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prVW68Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prDef){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prDefRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prErga){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prErgaRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prTW541){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prTW541Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}return prCoupeLights?{id,data,n:tris.length,contacts,chassis,lightRoles:Uint8Array.from({length:tris.length},(_,i)=>prCoupeLights[i]||0)}:prCenturyRoles?{id,data,n:tris.length,contacts,chassis,lightRoles:prCenturyRoles}:prNB388?{id,data,n:tris.length,contacts,chassis,lamps:prNB388Role}:{id,data,n:tris.length,contacts,chassis}
+ const data=new Float32Array(tris.length*10);for(let i=0;i<tris.length;i++)data.set(tris[i],i*10);if(deltaG16){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of dgLights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(scsParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of scsTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(cpParts){const lightRoles=new Uint8Array(tris.length);for(let [i,r] of cpTags)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(hi200){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of hi200Lights)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(fjOpt){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of fjRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prGC8){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prGC8Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prNA6){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prNA6Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prVW68){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prVW68Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prDef){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prDefRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prErga){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prErgaRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prTW541){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prTW541Roles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}if(prCarry){const lightRoles=new Uint8Array(tris.length);for(const [i,r] of prCarryRoles)lightRoles[i]=r;return {id,data,n:tris.length,contacts,chassis,lightRoles};}return prCoupeLights?{id,data,n:tris.length,contacts,chassis,lightRoles:Uint8Array.from({length:tris.length},(_,i)=>prCoupeLights[i]||0)}:prCenturyRoles?{id,data,n:tris.length,contacts,chassis,lightRoles:prCenturyRoles}:prNB388?{id,data,n:tris.length,contacts,chassis,lamps:prNB388Role}:{id,data,n:tris.length,contacts,chassis}
 }
 // Nearest surface wins. Output is a tightly fitted RGBA sprite, not a WebGL scene.
 const carWidths=[1.44,1.82,1.86,2.04,2.5,2.5,1.8];
@@ -34140,9 +34306,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.79';
+  document.title='ポケットラリー WORLD 2.11.80';
   */
-  const here='2.11.79',button=el('worldUpdate');
+  const here='2.11.80',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

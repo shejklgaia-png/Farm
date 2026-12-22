@@ -9081,8 +9081,10 @@ let zr=-.267;poly(alloy,[s*.928,.861,zr-.083],[s*.928,.892,zr-.063],[s*.928,.894
  }
 
  if(beat91){
-  // 1991 Honda Beat E-PP1. +Z nose. Original four wheel modules, contacts, option mounts and gameplay footprint are untouched.
-  const addOn=['wing','roof','intake'].flatMap(k=>fjAttachments[k]?tris.slice(...fjAttachments[k]):[]);tris.length=0;
+  // 1991 Honda Beat E-PP1. +Z nose. Wheel modules, contacts, wing/intake mounts and gameplay footprint stay unchanged.
+  const roofPack=fjAttachments.roof?tris.slice(...fjAttachments.roof).map(t=>t.slice()):[];
+  const addOn=[...(fjAttachments.wing?tris.slice(...fjAttachments.wing):[]),...roofPack,
+               ...(fjAttachments.intake?tris.slice(...fjAttachments.intake):[])];tris.length=0;
   const ink=0x19242e, trim=0x283445, seat=0x323843, glass=0x638694, yellow=0xd38740;
   const lerp=(r,z)=>{let j=1;while(j<r.length-1&&r[j][0]<z)j++;let a=r[j-1],b=r[j],t=Math.max(0,Math.min(1,(z-a[0])/(b[0]-a[0])));return a[1]+(b[1]-a[1])*t;};
   function mesh(P,F){
@@ -9160,6 +9162,35 @@ let zr=-.267;poly(alloy,[s*.928,.861,zr-.083],[s*.928,.892,zr-.063],[s*.928,.894
   for(const s of [-1,1]){const zs=[-.42,-.27,.18,.48],R=zs.map((z,i)=>{let w=lerp(ws,z),h=[.367,.359,.368,.387][i];return [[s*(w*.965),h+.044,z],[s*(w+.006),h+.028,z],[s*(w+.01),h-.005,z],[s*(w*.965),h+.002,z]];});loops(R,tint(paint,.81));}
   if(o.stripe===0||o.stripe===1||o.stripe===3){for(const s of [-1,1])plate([[s*.16,.875,.66],[s*.209,.875,.66],[s*.206,.752,1.27],[s*.153,.752,1.27]],[0,-.009,0],o.stripe===0?0x9d9fa5:o.stripe===1?0xe9e7dc:0x30394a);}
   tris.push(...addOn);
+  // The PP1 is an open car: rigidly move generic roof options from the former closed roof to the real rear deck.
+  if(roofPack.length){
+   const mounts=[
+    null,
+    [1.048,-.870,[[-.552,.267,-.870,.063],[.552,.267,-.870,.063]]],
+    [1.047,-.884,[[0,.270,-.969,.064],[0,.270,-.799,.067]]],
+    [1.047,-.875,[[0,.484,-.875,.165]]],
+    [1.047,-.875,[[-.380,.310,-.875,.157],[.380,.310,-.875,.157]]]
+   ];
+   const [y,z,pads]=mounts[o.roof];
+   let bottom=Infinity,lo=Infinity,hi=-Infinity;
+   for(const t of roofPack)for(let j=0;j<9;j+=3)bottom=Math.min(bottom,t[j+1]);
+   for(const t of roofPack)for(let j=0;j<9;j+=3)if(Math.abs(t[j+1]-bottom)<1e-7){lo=Math.min(lo,t[j+2]);hi=Math.max(hi,t[j+2]);}
+   const dy=y-bottom,dz=z-(lo+hi)*.5;
+   for(const t of roofPack)for(let j=0;j<9;j+=3){t[j+1]+=dy;t[j+2]+=dz;}
+   // Small matte pads straddle only the flat center of the deck; follow its already-built station heights.
+   const deckY=z=>{
+    let j=1;while(j<zz.length-1&&zz[j]<z)j++;
+    const q=(z-zz[j-1])/(zz[j]-zz[j-1]);
+    return rows[j-1][5][1]*(1-q)+rows[j][5][1]*q;
+   };
+   for(const [x,w,z,l] of pads){
+    const a=z-l*.5,b=z+l*.5,L=x-w*.5,R=x+w*.5;
+    loops([a,...zz.filter(v=>v>a&&v<b),b].map(k=>{
+     const deck=deckY(k)-.008;
+     return [[L,deck,k],[R,deck,k],[R,y+.004,k],[L,y+.004,k]];
+    }),0x33414a);
+   }
+  }
  }
 
  const chassis=tris.length;
@@ -35649,9 +35680,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.11.90';
+  document.title='ポケットラリー WORLD 2.11.91';
   */
-  const here='2.11.90',button=el('worldUpdate');
+  const here='2.11.91',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

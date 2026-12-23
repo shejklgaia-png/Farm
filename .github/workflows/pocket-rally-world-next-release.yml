@@ -2,7 +2,7 @@ name: Pocket Rally WORLD Next release
 on:
   push:
     branches: [pocket-rally-world-next-signer]
-    paths: [rally-world-next/release-2.11.97-ready.trigger]
+    paths: [rally-world-next/release-2.11.97-publish.trigger]
   workflow_dispatch:
     inputs:
       source_sha:
@@ -14,13 +14,14 @@ concurrency:
   group: pocket-rally-world-next-initial-release
   cancel-in-progress: false
 env:
+  VERSION: 2.11.97
   PREVIOUS: 1f6bd377a791856829e635e1fb170a09243f766d
   PREVIOUS_FEED: a307da33db1296f8a98eef3e456d96f09e5f9a6c21894c3577f3d4a9b3080688
   PUBLIC_KEY: f4150b39d27b353ba45d15bff190d019d1a308c318e9efffa644ec27eda2962f
   GAME: ae13b5d1f9f57d09d82a644cf5de069957a1e2d072b1251a317f1fec1592c22b
 jobs:
   sign:
-    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == 'c92cbeb8264cc0a048a55d2fb39d1a7d80dfdcb7' && github.event.after == github.sha))
+    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == '12d6abe6d9026cf71994d106aa08d5c7dbb84359' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pocket-rally-world-next-signing
@@ -69,3 +70,42 @@ jobs:
           path: ${{ runner.temp }}/verified/
           if-no-files-found: error
           retention-days: 14
+  publish:
+    # Holds no signing key. Runs only after the protected signing job succeeds.
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: pocket-rally-world-next
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: pocket-rally-world-next-data-21197
+          path: ${{ runner.temp }}/verified
+      - name: Verify signature, version and web parity, then publish one file
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PREVIOUS"
+          printf '%s\n' "$PREVIOUS_FEED  world-update.txt" "$PUBLIC_KEY  world-next-public.txt" | sha256sum -c -
+          src="$RUNNER_TEMP/verified"
+          (cd "$src" && sha256sum --check SHA256SUMS)
+          w=$(mktemp -d)
+          head -n 1 "$src/world-update.txt" | tr -d '\n' | base64 -d > "$w/sig"
+          tail -n +2 "$src/world-update.txt" > "$w/message"
+          base64 -d world-next-public.txt > "$w/public.der"
+          openssl pkey -pubin -inform DER -in "$w/public.der" -out "$w/public.pem"
+          openssl dgst -sha256 -verify "$w/public.pem" -signature "$w/sig" "$w/message"
+          test "$(head -n 1 "$w/message")" = "WORLD2 $VERSION"
+          tail -n +2 "$w/message" > "$w/game.html"
+          printf '%s\n' "$GAME  $w/game.html" | sha256sum -c -
+          git fetch --no-tags --depth=1 origin main
+          git show FETCH_HEAD:games/pocket-rally-world/index.html | cmp - "$w/game.html"
+          install -m 644 "$src/world-update.txt" world-update.txt
+          test "$(git status --porcelain)" = " M world-update.txt"
+          git add -- world-update.txt
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Publish signed STRADARIO $VERSION Android update"
+          git push origin HEAD:refs/heads/pocket-rally-world-next

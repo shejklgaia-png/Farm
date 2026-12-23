@@ -1,0 +1,3 @@
+# STRADARIO 2.11.99
+Six refined low-poly vehicle exteriors: Nissan Sakura No.452, Mazda 787B No.1319, Isuzu D-MAX No.927, BMW 2002 turbo No.1718, Toyota SORA No.1136, and Toyota GR Yaris Rally1 No.1273.
+All standard meshes within 2,000 triangles; existing wheel locations, collision and contact positions preserved. Physical closed shells, optional attachment support, all 540 configurations and tyre/exterior intersections were checked, with OEM references and CPU image review. Original saved data, other vehicles and game modes unchanged. Xperia actual device not verified. Supersedes Web 2.11.98 D-MAX: improves wheel arch clearance and side-step attachment. Signed Android updates directly from 2.11.97.

@@ -1,0 +1,1 @@
+2.12.17: Ford F-150 XLT SuperCrew (1,968 tris) and Honda NSX GT3 (1,996 tris). Author and independent PC geometry audits passed. Android real-device verification not performed. Release gated on integrated regression.

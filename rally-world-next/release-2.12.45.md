@@ -1,0 +1,1 @@
+STRADARIO 2.12.45: McLaren MP4/4 1988, Porsche 956 long-tail and Nissan Safari Y60. All three author/independent audits passed. Integrated verification required before release, cumulative 131 refined vehicles. Xperia hardware not verified.

@@ -1,0 +1,1 @@
+STRADARIO WORLD 2.12.65: Peugeot 205 GTI 1.9 1988 ID357 R04 and Toyota GT-One TS020 1999 ID1335 R13. Both author and independent exact FINAL, PC only. GT-One fixed competition wing, existing raw saved equipment unchanged. All other shapes and locks unchanged. Xperia not tested. Cumulative 182.

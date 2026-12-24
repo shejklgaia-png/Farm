@@ -1,0 +1,1 @@
+STRADARIO 2.12.51: Defender 130 R05 (1966 stock tris), IONIQ 5 N R04 (1952), Lancia 037 R08 (1960). 148 refined vehicles. All three author and independent final QA passed; integrated validation pending. 037 competition wing preserves earlier fixed lock categories.

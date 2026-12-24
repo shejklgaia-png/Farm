@@ -1,0 +1,1 @@
+STRADARIO 2.12.48: Ferrari F2004 R04 (2000 stock tris), Honda NSX-NC1 R04 (1974 stock tris). 139 refined vehicles. Author and independent final QA on both; exact normal Web/Android release pending integrated validation. F2004 fixed competition gear preserves established locks and old saved values.

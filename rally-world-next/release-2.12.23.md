@@ -1,0 +1,1 @@
+2.12.23: Equipment-only corrections for Alto Works R03, Toyota Coaster R02, Mazda K360 R09, Suzuki Super Carry R07. All 8,100 stock comparisons identical, selected options corrected including visible contrast. Author/independent/integrated PC audits passed. Refined vehicle count unchanged (86). Xperia real-device not verified.

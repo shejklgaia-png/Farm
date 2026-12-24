@@ -1,0 +1,1 @@
+STRADARIO 2.12.52: Ferrari F2007 R05 (1990 stock tris), Mazda Cosmo Sport L10B R08 (1980 stock tris). 150 refined vehicles. Both author and independent final QA passed; integrated validation in progress. Competition locks and strict/non-strict helper parity preserved.

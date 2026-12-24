@@ -1,0 +1,119 @@
+name: Pocket Rally WORLD3 private APK preparation
+on:
+  push:
+    branches: [pocket-rally-world-next-signer]
+    paths: [rally-world-next/world3-21270-private-prepare.trigger]
+permissions: {}
+concurrency:
+  group: pocket-rally-world-next-initial-release
+  cancel-in-progress: false
+env:
+  DRAFT: world3-prep-2.12.70-00c764bc
+  EXPECTED_INPUT: 00c764bc06d321b78bb6c864bb5e76d907f44d82c448fd11ad81e2bc20c249c4
+  EXPECTED_HTML: 856fbe70e571a72ceacf691eed65bf762db54da80d9ee1a1ef7914e1596996a7
+  EXPECTED_BODY: a2acf86a00fb7a5334ffae1153fd6c9cc8982b298363c19d01fbac4792d460c8
+  EXPECTED_BODY71: 54cd2e658239dbf6fb64296af1912b081ffd48c664c4ae28d5c356f66a335057
+  EXPECTED_CERT: f6f1c1342c5b281726064e276c2276625dd478eb787a25751ca8915e839a9b3f
+  EXPECTED_DATA_SPKI: 9170f8c6d564ac3ac27136c29a7f408dce2bd87a2f2063e53249c3cb86c5d991
+  OUTPUT_APK: Pocket-Rally-WORLD-Next-2.12.70-world3-signed.apk
+jobs:
+  prepare:
+    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && github.event_name == 'push' && github.event.before == '696b31208df33e552757f775d8d09d08b3ce46f8' && github.event.after == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: pocket-rally-world-next-signing
+    permissions:
+      contents: write # draft assets only; established authorized signing route
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch exact private draft input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$EXPECTED_INPUT" "$EXPECTED_BODY" "$EXPECTED_BODY71" | cmp - rally-world-next/world3-21270-private-prepare.trigger
+          meta=$(gh release view "$DRAFT" -R "$GITHUB_REPOSITORY" --json isDraft,name)
+          jq -e '.isDraft == true and .name == "Pocket Rally WORLD3 signing input 2.12.70 (private draft)"' <<< "$meta" >/dev/null
+          gh release download "$DRAFT" -R "$GITHUB_REPOSITORY" --pattern 'Pocket-Rally-WORLD-Next-2.12.70-world3-unsigned.apk' --dir "$RUNNER_TEMP"
+          gh release download "$DRAFT" -R "$GITHUB_REPOSITORY" --pattern 'world3-2.12.70-manifest.body' --dir "$RUNNER_TEMP"
+          gh release download "$DRAFT" -R "$GITHUB_REPOSITORY" --pattern 'world3-2.12.71-manifest.body' --dir "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Pocket-Rally-WORLD-Next-2.12.70-world3-unsigned.apk" "$RUNNER_TEMP/input.apk"
+          printf '%s\n' "$EXPECTED_INPUT  $RUNNER_TEMP/input.apk" "$EXPECTED_BODY  $RUNNER_TEMP/world3-2.12.70-manifest.body" "$EXPECTED_BODY71  $RUNNER_TEMP/world3-2.12.71-manifest.body" | sha256sum -c -
+      - name: Prepare pinned official Android tools and verify exact source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/android-tools"
+          cd "$RUNNER_TEMP/android-tools"
+          curl -fsSL https://dl.google.com/android/repository/build-tools_r35_linux.zip -o tools.zip
+          printf '%s\n' '2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc  tools.zip' | sha1sum -c -
+          unzip -q tools.zip
+          android-15/aapt2 dump badging "$RUNNER_TEMP/input.apk" | grep -F "name='jp.farm.pocketrally.world.next' versionCode='21270' versionName='2.12.70'"
+          android-15/zipalign -c 4 "$RUNNER_TEMP/input.apk"
+          unzip -p "$RUNNER_TEMP/input.apk" assets/index.html | sha256sum | grep -F "$EXPECTED_HTML"
+          printf '%s\n' '4a205362e5d74a0edd2bc983c875a43ba2b8875d9063794e876c31e0b7ff282f  '"$GITHUB_WORKSPACE/rally-world-next/keys-from-secret.py" | sha256sum -c -
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" --disable-pip-version-check install 'cryptography==44.0.3'
+      - name: Sign only verified unsigned APK and test manifest with original keys
+        env:
+          RALLY_KEY_JSON: ${{ secrets.PR_WORLD_NEXT_PKCS8 }}
+          GH_TOKEN: ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$RUNNER_TEMP/android-tools/android-15"
+          work=$(mktemp -d "$RUNNER_TEMP/rally-keys.XXXXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          "$RUNNER_TEMP/venv/bin/python" rally-world-next/keys-from-secret.py "$work/keys" > "$work/public-fingerprints"
+          unset RALLY_KEY_JSON
+          test "$(awk '$1=="apk" {print $3}' "$work/public-fingerprints")" = "$EXPECTED_CERT"
+          test "$(awk '$1=="data" {print $2}' "$work/public-fingerprints")" = "$EXPECTED_DATA_SPKI"
+          out="$RUNNER_TEMP/signed"; mkdir "$out"
+          apk="$out/$OUTPUT_APK"
+          "$tools/apksigner" sign --ks "$work/keys/apk.p12" --ks-key-alias world --ks-pass "file:$work/keys/apk.pass" --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/input.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$work/signer"
+          grep -F 'Number of signers: 1' "$work/signer"
+          grep -F "certificate SHA-256 digest: $EXPECTED_CERT" "$work/signer"
+          "$tools/zipalign" -c 4 "$apk"
+          "$RUNNER_TEMP/venv/bin/python" - "$RUNNER_TEMP/input.apk" "$apk" "$RUNNER_TEMP/world3-2.12.70-manifest.body" "$work/keys" "$out/world3-2.12.70-manifest.signed.txt" <<'PY'
+          import hashlib,sys,zipfile,base64,os
+          from pathlib import Path
+          from cryptography.hazmat.primitives import hashes,serialization
+          from cryptography.hazmat.primitives.asymmetric import padding
+          from cryptography.hazmat.primitives.serialization import pkcs12
+          before,after=map(zipfile.ZipFile,sys.argv[1:3])
+          names={p for p in after.namelist() if not p.startswith('META-INF/')}
+          assert names==set(before.namelist())
+          audio={p for p in names if p.startswith('assets/rally-music/')}
+          expected={f'assets/rally-music/{c}-{i:02d}.ogg' for c in ('race','battle') for i in range(1,11)} | {f'assets/rally-music/drive-{i:02d}.mp3' for i in range(1,7)} | {f'assets/rally-music/pursuit-{i:02d}.ogg' for i in range(1,7)}
+          assert audio==expected
+          for n in names:
+              assert hashlib.sha256(before.read(n)).digest()==hashlib.sha256(after.read(n)).digest()
+              if n in audio: assert after.getinfo(n).compress_type==zipfile.ZIP_STORED
+          body,p,out=map(Path,sys.argv[3:]);raw=body.read_bytes()
+          assert hashlib.sha256(raw).hexdigest()==os.environ['EXPECTED_BODY'] and raw.startswith(b'WORLD3 2.12.70\n')
+          k,_,_=pkcs12.load_key_and_certificates((p/'data.p12').read_bytes(),(p/'data.pass').read_bytes().strip())
+          pub=k.public_key();assert hashlib.sha256(pub.public_bytes(serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)).hexdigest()==os.environ['EXPECTED_DATA_SPKI']
+          sig=k.sign(raw,padding.PKCS1v15(),hashes.SHA256());pub.verify(sig,raw,padding.PKCS1v15(),hashes.SHA256())
+          out.write_bytes(base64.b64encode(sig)+b'\n'+raw)
+          raw71=(body.parent/'world3-2.12.71-manifest.body').read_bytes()
+          assert hashlib.sha256(raw71).hexdigest()==os.environ['EXPECTED_BODY71'] and raw71.startswith(b'WORLD3 2.12.71\n')
+          sig71=k.sign(raw71,padding.PKCS1v15(),hashes.SHA256());pub.verify(sig71,raw71,padding.PKCS1v15(),hashes.SHA256())
+          (out.parent/'world3-2.12.71-manifest.signed.txt').write_bytes(base64.b64encode(sig71)+b'\n'+raw71)
+          print('APK entries unchanged; original embedded assets retained; both WORLD3 test data signatures valid')
+          PY
+          sha256sum "$apk" "$out/world3-2.12.70-manifest.signed.txt" "$out/world3-2.12.71-manifest.signed.txt"
+      - name: Return signed candidate only to the private draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh release view "$DRAFT" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload "$DRAFT" -R "$GITHUB_REPOSITORY" "$RUNNER_TEMP/signed/$OUTPUT_APK" "$RUNNER_TEMP/signed/world3-2.12.70-manifest.signed.txt" "$RUNNER_TEMP/signed/world3-2.12.71-manifest.signed.txt"
+          test "$(gh release view "$DRAFT" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true

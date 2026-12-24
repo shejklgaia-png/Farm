@@ -2013,8 +2013,10 @@ body:has(.prFirstSheet) #startMenu{visibility:hidden}
 #prBusBoard,#prBusDepart{display:none}
 .plazaEdition #drive.prBusLine #hudLeft,#drive.prBusLine #enterSite,#drive.prBusLine #serviceHud,#drive.prBusLine #prButtonHint{display:none!important}
 #topDrive.prBusLine #prDrivePhone,#topDrive.prBusLine [data-act="garage"],#topDrive.prBusLine .wallet{display:none!important}
-#drive.prBusLine #prBusBoard{display:block;position:absolute;z-index:3;left:0;top:calc(var(--pad) + var(--unit) + 50px);width:min(236px,54vw);box-sizing:border-box;padding:8px 11px 9px;border-radius:10px;background:#10213bee;border:1px solid #7696b4;color:#fff;pointer-events:none;line-height:1.25}
+#drive.prBusLine #prBusBoard{display:block;position:absolute;z-index:3;left:0;top:calc(var(--unit) + 10px);width:min(236px,54vw);box-sizing:border-box;padding:8px 11px 9px;border-radius:10px;background:#10213bee;border:1px solid #7696b4;color:#fff;pointer-events:none;line-height:1.25}
 #drive.prBusAuto #steer,#drive.prBusAuto #prLaneKeys,.prBusSheet .bar .wallet{display:none!important}
+#safe:has(#drive.prBusLine) #prPlacementOpen{left:auto;right:0;transform:none}
+#safe:has(#drive.prBusLine) #prPlacementOpen:active:not(:disabled){transform:translateY(2px)!important}
 #prBusBoard .pbTop{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cfe3f6;font-weight:700}
 #prBusBoard .pbTop span{white-space:nowrap}
 #prBusNext{font-size:clamp(17px,4.7vw,22px);font-weight:800;margin:3px 0 1px;word-break:keep-all;overflow-wrap:anywhere}
@@ -24588,6 +24590,7 @@ function driveFrame(c,W,H,g,low){
  cam.weather=prWeatherFrame(cam,roadAt(p));
  if(prWeatherWet(cam.weather)&&!p.lot&&!p.cross&&!p.arc)cam.wetStation=roadAt(p);
  const weatherProject=drawCity(c,W,H,cam,t,actors);g.walkNearby=cam.walk.nearby;
+ if(g.prBusLine&&!prPhoto)prBusBeacon(c,weatherProject,g,t,320);
  if(decor&&cam.weather){
   prPuddleSplash(c,weatherProject,p,b,cam.street,cam.weather);prWeatherParticles(c,W,H,g,low,cam.weather);
   if(window.PR_V5_METRICS?.wet&&weatherProject&&!prPhoto&&p.v>18)prV5TireWash(c,weatherProject,b,p,cam.weather,streetTime(g));
@@ -24905,6 +24908,25 @@ function prBusFinish(g){
  g.gas=g.brake=0;g.go=false;g.p.v=0;b.yardOff=b.riders;b.riders=0;
  g.done={win:true,reason:b.line.depot.name+'に到着',reward:0,rank:q>=85?3:q>=55?2:1};event(g,'finish')
 }
+// A bold downward arrow whose tip points at the stop.
+function prBusArrow(c,x,y,r){
+ const v=[-.36,-.92,.36,-.92,.36,-.08,.86,-.08,0,.92,-.86,-.08,-.36,-.08].map((n,i)=>(i%2?y:x)+n*r);
+ c.save();c.beginPath();for(let i=0;i<v.length;i+=2)c.lineTo(v[i],v[i+1]);c.closePath();c.lineJoin='round';
+ c.strokeStyle='#ffffff';c.lineWidth=r*.34;c.stroke();c.strokeStyle='#14273d';c.lineWidth=r*.2;c.stroke();
+ c.fillStyle='#ff5a1f';c.fill();c.restore()
+}
+// Drawn over the finished street, so shop signs and trees cannot hide it.
+function prBusBeacon(c,project,g,t,range){
+ const b=g.prBusLine,stop=b.stops[b.index];
+ if(!stop||!project||g.rear||g.p.lot||g.done)return;
+ const w=world.ways[stop.h],s=w.len-stop.left,e=w.road,half=prBusHalf(g.car);
+ const at=roadPoint(stop.h,s+half+.9,roadSide(stop.h,stop.left)*(prHalfWidth(e,stop.h&1?w.len-s:s)+.75));
+ if(distance(at,pose(g.p))>range)return;
+ const q=project(at.x,at.z,at.y+3.55);
+ if(!q||q.d<2)return;
+ const M=Math.max(c.canvas.width,c.canvas.height),size=clamp(q.k*1.25,M*.027,M*.05),sway=Math.max(q.k*.2,size*.16)*Math.sin(t*2.6);
+ prBusArrow(c,q.x,q.y-size*1.25+sway,size)
+}
 // Text-free box model for the direct 3D path, simple flat art for CPU/flat views.
 function prBusStopActors(g,actor,t,range){
  const b=g.prBusLine,here=pose(g.p),half=prBusHalf(g.car);
@@ -24920,7 +24942,7 @@ function prBusStopActors(g,actor,t,range){
   function h2(d){return stop.h&1?w.len-d:d}
   const pole=at(half+.9,.75);
   if(distance(pole,here)>range)return;
-  const target=i===b.index,shelter=at(half+4.6,2.75);
+  const shelter=at(half+4.6,2.75);
   actor(pole,(cc,x,y,k,d)=>{
    if(d<1)return;
    if(direct()){
@@ -24928,13 +24950,12 @@ function prBusStopActors(g,actor,t,range){
     const box=(u,f,h,ww,hh,ll,c,m=0)=>PRGPU.ultraVolume(p.x+C*u+S*f,p.y+h,p.z-S*u+C*f,ww,hh,ll,p.a,0,0,c,1,m);
     box(0,0,.08,.62,.16,.62,0x5b6771);box(0,0,1.35,.11,2.5,.11,0xd9e2e6);
     box(0,0,1.55,.66,.92,.12,0xf7f8f2);box(0,-.07,1.55,.52,.72,.02,0x9fb3bf);
-    box(0,0,2.78,1.12,1.12,.14,0x1973b7,1);box(0,-.08,2.78,.86,.3,.04,0xffffff);box(0,.08,2.78,.86,.3,.04,0xffffff);
-    if(target){const lift=4.35+.16*Math.sin(t*3.4);box(0,0,lift,.62,.62,.2,0xffd13f,2);box(0,0,lift-.5,.3,.3,.2,0xffd13f,2)}
+    // The round shape turns about its own x axis, so face it along the road.
+    PRGPU.ultraVolume(p.x,p.y+2.78,p.z,.14,1.12,1.12,p.a+Math.PI*.5,0,0,0x1973b7,1,1);box(0,-.08,2.78,.86,.3,.04,0xffffff);box(0,.08,2.78,.86,.3,.04,0xffffff);
     return
    }
    prGpuRect(cc,x-k*.07,y-k*2.5,k*.14,k*2.5,'#d9e2e6');prGpuRect(cc,x-k*.36,y-k*1.95,k*.72,k*.9,'#f7f8f2');
    circle(cc,x,y-k*2.8,k*.6,'#1973b7',white,k*.09);prGpuRect(cc,x-k*.38,y-k*2.94,k*.76,k*.28,'#ffffff');
-   if(target)star(cc,x,y-k*(4.2+.15*Math.sin(t*3.4)),k*.5)
   },0,.7,5);
   actor(shelter,(cc,x,y,k,d)=>{
    if(d<1)return;

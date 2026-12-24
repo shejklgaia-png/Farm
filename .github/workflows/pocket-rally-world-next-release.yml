@@ -2,7 +2,7 @@ name: Pocket Rally WORLD Next release
 on:
   push:
     branches: [pocket-rally-world-next-signer]
-    paths: [rally-world-next/release-2.13.8-publish.trigger]
+    paths: [rally-world-next/release-2.13.9-publish.trigger]
   workflow_dispatch:
     inputs:
       source_sha:
@@ -14,22 +14,22 @@ concurrency:
   group: pocket-rally-world-next-initial-release
   cancel-in-progress: false
 env:
-  VERSION: 2.13.8
-  PREVIOUS_VERSION: 2.13.7
-  PREVIOUS_WORLD3: 9415280358653708a82edbf6174524e4ad69123d
-  PREVIOUS_MANIFEST: e3002701a58b67fcf38a65b0653d22d0965801e77b7ee66d41a016c3e0e935ea
+  VERSION: 2.13.9
+  PREVIOUS_VERSION: 2.13.8
+  PREVIOUS_WORLD3: 5142f26c6c6bf4a64e0579edd75f9a5326ab30b2
+  PREVIOUS_MANIFEST: 230a3832420d12a85bc721ffbeb2ad2a13ae0e3b33a3cf790b7f66e2baa76730
   LAST_WORLD2: f94b157e55279600d061e7c0142597d1eeb1d29d
   LEGACY_FEED: cc660aa86f96f331dc1b3cc4d67fd16abe76a97cb6f969ca3eef100f8ce38046
   PUBLIC_KEY: f4150b39d27b353ba45d15bff190d019d1a308c318e9efffa644ec27eda2962f
-  PREVIOUS_MAIN: 807b2f0004ca84d5a2320729408d51799895c483
-  PREVIOUS_GAME: 2bd97a77d36e718e8852fb2c23c5ec75ed752b303b4033ab3f29e00ae5f76bc5
-  NEW_MAIN: c7271bf2c3a969824533f4c4a16e14883ef6c1db
-  GAME: f50093a65367a68e9d8324750e491839d4e3efab8b44189ac6b5cec08cd9e3fe
-  WORLD3_BODY_SHA: 231420201dec63774e10ebc70150e0057cb7814cd7bebc22b883d71bf59347fa
+  PREVIOUS_MAIN: c7271bf2c3a969824533f4c4a16e14883ef6c1db
+  PREVIOUS_GAME: f50093a65367a68e9d8324750e491839d4e3efab8b44189ac6b5cec08cd9e3fe
+  NEW_MAIN: 4a97a5b2d22863007d55180f647d2a9d86522771
+  GAME: fface9a25a49bbea7e7a901b878edb22714a3f5ff9872bdacc2ab635f7fb6a41
+  WORLD3_BODY_SHA: cc88c7359f2488f7c4790f3a969f668f3e2cb0956ad42207ecbe9761afe46320
   WORLD3_SIGN_SHA: e276faca19fa0aca828b290de423fad19a4b04df5c2240d6ce6b4a2772ae3f8d
 jobs:
   sign:
-    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == 'c4032f0ca6496cfdf50680f9fbbe52d7feb89d97' && github.event.after == github.sha))
+    if: github.repository == 'shejklgaia-png/Farm' && github.ref == 'refs/heads/pocket-rally-world-next-signer' && ((github.event_name == 'workflow_dispatch' && github.sha == inputs.source_sha) || (github.event_name == 'push' && github.event.before == '25a949f87901c29aec1ac585c80ba4dd285b8fd1' && github.event.after == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: pocket-rally-world-next-signing
@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE/rally-world-next"
-          printf '%s\n' "WORLD3 $VERSION" "$PREVIOUS_MAIN" "$PREVIOUS_WORLD3" "$NEW_MAIN" "$GAME" "$WORLD3_BODY_SHA" "LEGACY-WORLD2-FROZEN $LAST_WORLD2" | cmp - release-2.13.8-ready.trigger
+          printf '%s\n' "WORLD3 $VERSION" "$PREVIOUS_MAIN" "$PREVIOUS_WORLD3" "$NEW_MAIN" "$GAME" "$WORLD3_BODY_SHA" "LEGACY-WORLD2-FROZEN $LAST_WORLD2" | cmp - release-2.13.9-ready.trigger
           p="$RUNNER_TEMP/previous"
           mkdir "$p"
           curl -fsSL "https://raw.githubusercontent.com/shejklgaia-png/Farm/$PREVIOUS_WORLD3/world3-manifest.txt" -o "$p/world3-manifest.txt"
@@ -59,8 +59,8 @@ jobs:
           test "$(head -n 1 "$p/message")" = "WORLD3 $PREVIOUS_VERSION"
           test "$(sed -n '2p' "$p/message")" = "H $PREVIOUS_GAME"
           curl -fsSL "https://raw.githubusercontent.com/shejklgaia-png/Farm/$PREVIOUS_MAIN/games/pocket-rally-world/index.html" -o "$RUNNER_TEMP/baseline.html"
-          printf '%s\n' "$PREVIOUS_GAME  $RUNNER_TEMP/baseline.html" 'c27716fbd8cb2a8067fd914e51635452afbbeaeb5d324863ba9e1b2761db6e73  release-2.13.8.patch' | sha256sum -c -
-          patch --fuzz=0 --batch --forward "$RUNNER_TEMP/baseline.html" --output="$RUNNER_TEMP/candidate.html" < release-2.13.8.patch
+          printf '%s\n' "$PREVIOUS_GAME  $RUNNER_TEMP/baseline.html" '511c6d0c8bf2c5e4122e41bc46e5c9a682c7e541dd63018380a34ef693ec0bb3  release-2.13.9.patch' | sha256sum -c -
+          patch --fuzz=0 --batch --forward "$RUNNER_TEMP/baseline.html" --output="$RUNNER_TEMP/candidate.html" < release-2.13.9.patch
           printf '%s\n' "$GAME  $RUNNER_TEMP/candidate.html" | sha256sum -c -
           curl -fsSL "https://raw.githubusercontent.com/shejklgaia-png/Farm/$NEW_MAIN/games/pocket-rally-world/index.html" -o "$RUNNER_TEMP/new-main.html"
           cmp "$RUNNER_TEMP/new-main.html" "$RUNNER_TEMP/candidate.html"
@@ -75,14 +75,14 @@ jobs:
           umask 077
           cd "$GITHUB_WORKSPACE/rally-world-next"
           mkdir "$RUNNER_TEMP/verified"
-          printf '%s\n' "$WORLD3_BODY_SHA  world3/release-2.13.8.body" "$WORLD3_SIGN_SHA  world3/world3_sign.py" | sha256sum -c -
-          "$RUNNER_TEMP/venv/bin/python" world3/world3_sign.py "world3/release-2.13.8.body" "$VERSION" "$GAME" "$WORLD3_BODY_SHA" "$RUNNER_TEMP/previous/world-next-public.txt" "$RUNNER_TEMP/verified/world3-manifest.txt"
-          install -m 644 release-2.13.8.md "$RUNNER_TEMP/verified/release-notes.md"
+          printf '%s\n' "$WORLD3_BODY_SHA  world3/release-2.13.9.body" "$WORLD3_SIGN_SHA  world3/world3_sign.py" | sha256sum -c -
+          "$RUNNER_TEMP/venv/bin/python" world3/world3_sign.py "world3/release-2.13.9.body" "$VERSION" "$GAME" "$WORLD3_BODY_SHA" "$RUNNER_TEMP/previous/world-next-public.txt" "$RUNNER_TEMP/verified/world3-manifest.txt"
+          install -m 644 release-2.13.9.md "$RUNNER_TEMP/verified/release-notes.md"
           cd "$RUNNER_TEMP/verified"
           sha256sum world3-manifest.txt release-notes.md > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: pocket-rally-world-next-data-2138
+          name: pocket-rally-world-next-data-2139
           path: ${{ runner.temp }}/verified/
           if-no-files-found: error
           retention-days: 14

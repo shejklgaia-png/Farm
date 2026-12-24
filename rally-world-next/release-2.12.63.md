@@ -1,0 +1,1 @@
+WORLD2 2.12.63 — Subaru Forester (813 R05), Chevrolet Corvette C2 (310 R07, day closed/night actual four headlamps), Honda Step WGN AIR (755 R05). Three independently accepted vehicle refinements. PC CPU and direct-setting fallback verification only; GPU and Xperia not verified.

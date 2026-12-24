@@ -1,0 +1,10 @@
+{
+  "version": "2.12.71",
+  "mainCommit": "93d23e5cc1ab114efae36b8d72bb8bff61830746",
+  "world2Commit": "ec598d3b0652f279330f48d6bcf0c6d740110211",
+  "world2HTMLSHA256": "4d13e2bd68c614a150609da9d13526856434fa8d2149e4b9004331d167e8c0fe",
+  "world3ManifestSHA256": "0e2ee44da20667660f5e03d8446d8f4fc16d06c8d9c9ff1fc04307528fdf2e0f",
+  "assetCount": 376,
+  "packCount": 7,
+  "apkPackage": "jp.farm.pocketrally.world.next"
+}

@@ -1,0 +1,119 @@
+--- baseline.html
++++ candidate.html
+@@ -2711 +2711 @@
+-// Refined catalog bodies shipped through 2.12.23. This manifest affects display order only.
++// Refined catalog bodies shipped through 2.12.24. This manifest affects display order only.
+@@ -3257,0 +3258,2 @@
++// 2023 Z Prius, R09: an in-skin contrast rim for almost-matching body paints, no overlay mesh.
++let prius579RimCache;function prius579Rim(){return prius579RimCache??={v:[[0.165,1.3694230769,0.77],[0,1.305,0.88],[0.127,1.3034606061,0.88],[0.165,1.303,0.88],[0,1.3714230769,0.77],[-0.165,1.303,0.88],[-0.127,1.3034606061,0.88],[0.7146,1.287,0.88],[0.165,1.2950459682,0.918],[0.165,1.2567410256,1.101],[0,1.2970459682,0.918],[0.127,1.2955065743,0.918],[0,1.2587410256,1.101],[0.127,1.2928070241,0.9308969697],[0.1366289593,1.2953898596,0.918],[0.127,1.2572016317,1.101],[-0.165,1.2950459682,0.918],[-0.127,1.2955065743,0.918],[-0.165,1.2567410256,1.101],[-0.127,1.2678552137,1.0501030303],[-0.0283710407,1.2967020768,0.918],[-0.127,1.2572016317,1.101],[-0.7236023077,1.2407410256,1.101],[0,1.2072051282,1.3],[0.127,1.2453327584,1.146830303],[0.127,1.2056657343,1.3],[0.165,1.2052051282,1.3],[-0.165,1.2052051282,1.3],[-0.127,1.2175346076,1.254169697],[-0.127,1.2056657343,1.3],[0.7240615385,1.1892051282,1.3],[0.165,1.1658410256,1.452],[0.165,1.156,1.49],[0,1.1678410256,1.452],[0.033,1.1674410256,1.452],[0.127,1.1943336441,1.3437575758],[0,1.158,1.49],[0.127,1.1663016317,1.452],[0.127,1.1564606061,1.49],[-0.165,1.1658410256,1.452],[-0.132,1.1662410256,1.452],[-0.127,1.1677926962,1.4462424242],[-0.165,1.156,1.49],[-0.127,1.1663016317,1.452],[-0.127,1.1564606061,1.49],[-0.7245,1.14,1.49],[0,1.111,1.59],[-0.165,1.109,1.5827608696]],map:new Map([[681,0,1,2,0,0,2,3,0],[683,4,5,6,0,4,6,1,0],[722,7,3,8,0,7,8,9,0],[724,2,1,10,2,2,10,11,2,10,12,13,1,10,13,11,1,3,2,11,2,3,11,14,2,11,13,14,2],[725,13,12,15,1,3,14,8,2,14,13,15,2,14,15,9,2,14,9,8,2],[726,6,5,16,2,6,16,17,2,16,18,19,2,16,19,17,2,1,6,17,2,1,17,20,2,17,19,20,1],[727,19,18,21,2,1,20,10,2,20,19,21,1,20,21,12,1,20,12,10,1],[729,22,18,16,0,22,16,5,0],[768,15,12,23,1,15,23,24,1,9,15,24,2],[769,24,23,25,1,9,24,25,2,9,25,26,2],[770,21,18,27,2,21,27,28,2,12,21,28,1],[771,28,27,29,2,12,28,29,1,12,29,23,1],[810,30,26,31,0,30,31,32,0],[812,25,23,33,1,25,33,34,1,25,34,35,1,33,36,34,2,26,25,35,2],[813,35,34,37,1,34,36,38,2,34,38,37,2,26,35,37,2,26,37,31,2,37,38,32,2,37,32,31,2],[814,29,27,39,2,29,39,40,2,29,40,41,2,39,42,40,2,23,29,41,1],[815,41,40,43,2,40,42,44,2,40,44,43,2,23,41,43,1,23,43,33,1,43,44,36,2,43,36,33,2],[817,45,42,39,0,45,39,27,0],[856,38,36,46,0,38,46,32,0],[858,44,42,47,0,44,47,36,0]].map(([i,...r])=>[i,r]))}};
+@@ -4206 +4208,4 @@
+-tris.length=0;const memo=prZG18.m||(prZG18.m=new Map()),key=[o.paint,o.stripe,o.wing===1,o.intake,o.roof,o.roof===4?(phase&1):0].join('/');if(memo.has(key)){let v=memo.get(key);for(let t of v[0])tris.push(t);return v[1]}const R=[],P=/^#[\da-f]{6}$/i.test(o.paint)?parseInt(o.paint.slice(1),16):0xead4a1,K=0x252a29,chrome=0xc9c6ac,bright=0xece7cb,G=0x40585c,red=0xa5322b,cream=tint(P,1.05);
++tris.length=0;const memo=prZG18.m||(prZG18.m=new Map()),key=[o.paint,o.stripe,(o.wing===1?1:o.wing===2?2:0),o.intake,o.roof,o.roof===4?(phase&1):0].join('/');if(memo.has(key)){let v=memo.get(key);for(let t of v[0])tris.push(t);return v[1]}const R=[],P=/^#[\da-f]{6}$/i.test(o.paint)?parseInt(o.paint.slice(1),16):0xead4a1,K=0x252a29,chrome=0xc9c6ac,bright=0xece7cb,G=0x40585c,red=0xa5322b,cream=tint(P,1.05);
++const zgLine=o.stripe===1?0x373b3d:0xdae0dd,zgWhite=0xdae0dd,zgBlack=0x373b3d;
++const zgContrast=Math.hypot((P>>16)-(zgLine>>16),(P>>8&255)-(zgLine>>8&255),(P&255)-(zgLine&255));
++const zgBand=o.stripe!==2;
+@@ -4224 +4229 @@
+-if(z>1.49 && h>=3&&h<=6)c=0x484f52;if(h===9&&z>-.69&&z<.12)c=0x87918e;if(z>=.272&&z<1.49&&h===13)c=tint(P,.98);if(h===14&&o.stripe!==2&&z>-.706&&z<1.49)c=o.stripe===1?0x373b3d:o.stripe===0?0xdae0dd:tint(P,.84);
++if(z>1.49 && h>=3&&h<=6)c=0x484f52;if(h===9&&z>-.69&&z<.12)c=0x87918e;if(z>=.272&&z<1.49&&h===13)c=tint(P,.98);// Optional stripes follow the already formed body at the end; do not recolor glass during shell generation.
+@@ -4257 +4262 @@
+-{let X=[-.741,-.60,-.32,0,.32,.60,.741],V=[],F=[],Li=X.map(x=>{let z0=-1.551+.026*Math.pow(Math.abs(x)/.741,4),z1=-1.431-.008*Math.pow(Math.abs(x)/.741,4),p=[];for(let[z,dy]of [[z0,-.036],[z1,-.036],[z1,.028],[z0,.083]])p.push(V.push([x,tp(x,z)+dy,z])-1);return p});for(let j=1;j<Li.length;j++)for(let k=0;k<4;k++){let h=(k+1)%4;q(F,Li[j-1][k],Li[j-1][h],Li[j][h],Li[j][k],k===2?0x4f5352:0x3a4041)}q(F,...Li[0].slice().reverse(),0x3b4142);q(F,...Li.at(-1),0x3b4142);batch(V,F);}
++if(o.wing!==2){let X=[-.741,-.60,-.32,0,.32,.60,.741],V=[],F=[],Li=X.map(x=>{let z0=-1.551+.026*Math.pow(Math.abs(x)/.741,4),z1=-1.431-.008*Math.pow(Math.abs(x)/.741,4),p=[];for(let[z,dy]of [[z0,-.036],[z1,-.036],[z1,.028],[z0,.083]])p.push(V.push([x,tp(x,z)+dy,z])-1);return p});for(let j=1;j<Li.length;j++)for(let k=0;k<4;k++){let h=(k+1)%4;q(F,Li[j-1][k],Li[j-1][h],Li[j][h],Li[j][k],k===2?0x4f5352:0x3a4041)}q(F,...Li[0].slice().reverse(),0x3b4142);q(F,...Li.at(-1),0x3b4142);batch(V,F);}
+@@ -4268 +4273,18 @@
+-const war=(a)=>{let [x,y,z]=a,w=Math.min(1,Math.max(0,(z-1.411)/.161));return [x,y,z-w*w*(3-2*w)*.079*Math.abs(x)]};const tri0=tris.splice(0),rs=R.splice(0);for(let j=0;j<tri0.length;j++){let t=tri0[j],v=[t.slice(0,3),t.slice(3,6),t.slice(6,9)].map(p=>Math.abs(p[0])<1e-9?[0,p[1],p[2]]:p),polys=[v];if(Math.max(...v.map(a=>a[2]))>1.434&&v.some(a=>a[0]<-1e-9)&&v.some(a=>a[0]>1e-9)){polys=[];for(let s of [-1,1]){let p=[];for(let k=0;k<3;k++){let a=v[k],b=v[(k+1)%3];if(a[0]*s>=0)p.push(a);if(a[0]*b[0]<0){let [lo,hi]=a[0]<0?[a,b]:[b,a],f=-lo[0]/(hi[0]-lo[0]);p.push([0,lo[1]+f*(hi[1]-lo[1]),lo[2]+f*(hi[2]-lo[2])])}}polys.push(p)}}for(let p of polys)for(let k=1;k<p.length-1;k++){tris.push([...war(p[0]),...war(p[k]),...war(p[k+1]),t[9]]);R.push(rs[j])}}if(memo.size>=4)memo.delete(memo.keys().next().value);memo.set(key,[tris.slice(),R]);return R}
++const war=(a)=>{let [x,y,z]=a,w=Math.min(1,Math.max(0,(z-1.411)/.161));return [x,y,z-w*w*(3-2*w)*.079*Math.abs(x)]};const tri0=tris.splice(0),rs=R.splice(0);let zgTopEnd=0;for(let j=0;j<tri0.length;j++){if(j===nc)zgTopEnd=tris.length;let t=tri0[j],v=[t.slice(0,3),t.slice(3,6),t.slice(6,9)].map(p=>Math.abs(p[0])<1e-9?[0,p[1],p[2]]:p),polys=[v];if(Math.max(...v.map(a=>a[2]))>1.434&&v.some(a=>a[0]<-1e-9)&&v.some(a=>a[0]>1e-9)){polys=[];for(let s of [-1,1]){let p=[];for(let k=0;k<3;k++){let a=v[k],b=v[(k+1)%3];if(a[0]*s>=0)p.push(a);if(a[0]*b[0]<0){let [lo,hi]=a[0]<0?[a,b]:[b,a],f=-lo[0]/(hi[0]-lo[0]);p.push([0,lo[1]+f*(hi[1]-lo[1]),lo[2]+f*(hi[2]-lo[2])])}}polys.push(p)}}for(let p of polys)for(let k=1;k<p.length-1;k++){tris.push([...war(p[0]),...war(p[k]),...war(p[k+1]),t[9]]);R.push(rs[j])}}
++ // Stripe tile cuts are in the existing surface, not added plates.
++ if(zgBand){
++  const V=t=>[t.slice(0,3),t.slice(3,6),t.slice(6,9)],diff=(a,b)=>a.map((v,j)=>v-b[j]),dot=(a,b)=>a.reduce((s,v,j)=>s+v*b[j],0),d2=(a,b)=>dot(diff(a,b),diff(a,b)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
++  const id=a=>a.map(v=>Math.round(v*1e9)).join(','),edge=(a,b)=>[id(a),id(b)].sort().join('|'),edges=new Map(),eps=1e-8;
++  const cut=(P,k,h,s)=>{let Q=[];for(let j=0;j<P.length;j++){let a=P[j],b=P[(j+1)%P.length],u=(a[k]-h)*s,v=(b[k]-h)*s;if(u>=-eps)Q.push(a);if((u>eps&&v< -eps)||(u< -eps&&v>eps)){let t=(h-a[k])/(b[k]-a[k]),c=a.map((x,k)=>x+t*(b[k]-x));c[k]=h;Q.push(c);}}return Q.filter((a,j)=>d2(a,Q[(j+Q.length-1)%Q.length])>eps*eps)};
++  const area=P=>P.length<3?0:Math.hypot(...P.slice(1,-1).reduce((S,b,j)=>{let A=cross(diff(b,P[0]),diff(P[j+2],P[0]));return S.map((x,k)=>x+A[k])},[0,0,0]));
++  const tiles=o.stripe===3,ys=tiles?[0]:[-.174,.174],zs=[-.706,-.259,.107,1.49,...(tiles?Array.from({length:9},(_,i)=>-.706+(i+1)*.22):[])].sort((a,b)=>a-b);
++  const originals=tris.splice(0),oldRoles=R.splice(0),items=originals.map((t,i)=>({t,role:oldRoles[i],P:V(t),ps:null,mark:i<zgTopEnd&&V(t).every(p=>Math.abs(p[0])<=.2490001&&p[1]>.7)&&Math.min(...V(t).map(p=>p[2]))<1.49&&Math.max(...V(t).map(p=>p[2]))>-.706}));
++  const add=(a,b,c)=>{const k=edge(a,b),at=edges.get(k)||new Map();at.set(id(c),c);edges.set(k,at);};
++  for(let it of items)if(it.mark){let parts=[it.P];for(let [axis,coords] of [[0,ys],[2,zs]])for(let h of coords){parts=parts.flatMap(P=>{const vals=P.map(v=>v[axis]-h);if(Math.min(...vals)>=-eps||Math.max(...vals)<=eps)return[P];return[cut(P,axis,h,1),cut(P,axis,h,-1)].filter(Q=>area(Q)>1e-11);})}
++   it.ps=parts;for(let P of parts)for(let c of P)for(let j=0;j<3;j++){let a=it.P[j],b=it.P[(j+1)%3],ab=diff(b,a),ac=diff(c,a),t=dot(ac,ab)/dot(ab,ab);if(t>eps&&t<1-eps&&d2(c,a.map((x,k)=>x+t*ab[k]))<eps*eps)add(a,b,c)}
++  }
++  const tri=(c,a,b,d,r)=>{tris.push([...a,...b,...d,c]);R.push(r||0)};const mean=P=>P[0].map((_,k)=>P.reduce((s,v)=>s+v[k],0)/P.length),emit=(P,c,r)=>{let Q=P.slice();while(Q.length>3){let ok=false;for(let j=0;j<Q.length;j++){let a=Q[(j+Q.length-1)%Q.length],b=Q[j],d=Q[(j+1)%Q.length],L=Q.filter((_,k)=>k!==j);if(area([a,b,d])<=1e-11||area(L)<=1e-11)continue;tri(c,a,b,d,r);Q=L;ok=true;break}if(!ok)throw Error('AQ stripe triangulation');}if(area(Q)<=1e-11)throw Error('AQ stripe zero-area');tri(c,...Q,r)};
++  for(let it of items){if(it.ps){for(let P of it.ps){let mid=mean(P),n=Math.floor((mid[2]+.706)/.22),c=(mid[2]<-.706||mid[2]>1.49||mid[2]>=-.259&&mid[2]<.107)?it.t[9]:tiles?((n+(mid[0]>ys[0]?1:0))%2===0?zgWhite:zgBlack):(zgContrast<80&&(mid[0]<ys[0]||mid[0]>ys[1])?o.stripe===0?zgBlack:zgWhite:zgLine);emit(P,c,it.role)}}else{let P=it.P.flatMap((a,j)=>{let b=it.P[(j+1)%3],m=edges.get(edge(a,b));return [a,...(m?[...m.values()].sort((u,v)=>d2(u,a)-d2(v,a)):[])]});if(P.length===3){tris.push(it.t);R.push(it.role)}else emit(P,it.t[9],it.role)}}
++ }
++
++if(memo.size>=4)memo.delete(memo.keys().next().value);memo.set(key,[tris.slice(),R]);return R}
+@@ -12146,0 +12169,3 @@
++ const aqDeckStart=tris.length,aqLine=o.stripe===1?0x34414d:0xe2e5dc;
++ const aqContrast=Math.hypot((p>>16)-(aqLine>>16),(p>>8&255)-(aqLine>>8&255),(p&255)-(aqLine&255));
++ const aqMark=o.stripe===3||((o.stripe===0||o.stripe===1)&&aqContrast<80);
+@@ -12151 +12176 @@
+- if(j===1&&o.stripe!==2&&k<14)return o.stripe===1?0x34414d:o.stripe===3&&k%3===1?0x384853:0xe2e5dc;
++ if(j===1&&o.stripe!==2&&k<14)return aqMark?-1:aqLine;
+@@ -12152,0 +12178,15 @@
++ // Stripe tile cuts are in the existing surface, not added plates.
++ if(aqMark){
++  const V=t=>[t.slice(0,3),t.slice(3,6),t.slice(6,9)],diff=(a,b)=>a.map((v,j)=>v-b[j]),dot=(a,b)=>a.reduce((s,v,j)=>s+v*b[j],0),d2=(a,b)=>dot(diff(a,b),diff(a,b)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
++  const id=a=>a.map(v=>Math.round(v*1e9)).join(','),edge=(a,b)=>[id(a),id(b)].sort().join('|'),edges=new Map(),eps=1e-8;
++  const cut=(P,k,h,s)=>{let Q=[];for(let j=0;j<P.length;j++){let a=P[j],b=P[(j+1)%P.length],u=(a[k]-h)*s,v=(b[k]-h)*s;if(u>=-eps)Q.push(a);if((u>eps&&v< -eps)||(u< -eps&&v>eps)){let t=(h-a[k])/(b[k]-a[k]),c=a.map((x,k)=>x+t*(b[k]-x));c[k]=h;Q.push(c);}}return Q.filter((a,j)=>d2(a,Q[(j+Q.length-1)%Q.length])>eps*eps)};
++  const area=P=>P.length<3?0:Math.hypot(...P.slice(1,-1).reduce((S,b,j)=>{let A=cross(diff(b,P[0]),diff(P[j+2],P[0]));return S.map((x,k)=>x+A[k])},[0,0,0]));
++  const tiles=o.stripe===3,ys=tiles?[1.7915]:[1.62,1.96],zs=tiles?Array.from({length:17},(_,i)=>-3.53+(i+1)*.32):[];
++  const originals=tris.splice(aqDeckStart),items=originals.map(t=>({t,P:V(t),ps:null}));
++  const add=(a,b,c)=>{const k=edge(a,b),at=edges.get(k)||new Map();at.set(id(c),c);edges.set(k,at);};
++  for(let it of items)if(it.t[9]===-1){let parts=[it.P];for(let [axis,coords] of [[1,ys],[2,zs]])for(let h of coords){parts=parts.flatMap(P=>{const vals=P.map(v=>v[axis]-h);if(Math.min(...vals)>=-eps||Math.max(...vals)<=eps)return[P];return[cut(P,axis,h,1),cut(P,axis,h,-1)].filter(Q=>area(Q)>1e-11);})}
++   it.ps=parts;for(let P of parts)for(let c of P)for(let j=0;j<3;j++){let a=it.P[j],b=it.P[(j+1)%3],ab=diff(b,a),ac=diff(c,a),t=dot(ac,ab)/dot(ab,ab);if(t>eps&&t<1-eps&&d2(c,a.map((x,k)=>x+t*ab[k]))<eps*eps)add(a,b,c)}
++  }
++  const mean=P=>P[0].map((_,k)=>P.reduce((s,v)=>s+v[k],0)/P.length),emit=(P,c)=>{let Q=P.slice();while(Q.length>3){let ok=false;for(let j=0;j<Q.length;j++){let a=Q[(j+Q.length-1)%Q.length],b=Q[j],d=Q[(j+1)%Q.length],L=Q.filter((_,k)=>k!==j);if(area([a,b,d])<=1e-11||area(L)<=1e-11)continue;tri(c,a,b,d);Q=L;ok=true;break}if(!ok)throw Error('AQ stripe triangulation');}if(area(Q)<=1e-11)throw Error('AQ stripe zero-area');tri(c,...Q)};
++  for(let it of items){if(it.ps){for(let P of it.ps){let mid=mean(P),n=Math.floor((mid[2]+3.53)/.32),c=tiles?((n+(mid[1]>ys[0]?1:0))%2===0?0xe2e5dc:0x303639):(mid[1]<ys[0]||mid[1]>ys[1]?o.stripe===0?0x303639:0xe2e5dc:aqLine);emit(P,c)}}else{let P=it.P.flatMap((a,j)=>{let b=it.P[(j+1)%3],m=edges.get(edge(a,b));return [a,...(m?[...m.values()].sort((u,v)=>d2(u,a)-d2(v,a)):[])]});if(P.length===3)tris.push(it.t);else emit(P,it.t[9])}}
++ }
+@@ -12211,2 +12251,2 @@
+- if(o.intake){for(let s of o.intake===1?[0]:[-1,1]){let x=s*.300,z=2.06,a=.119,b=.129,y=seat(x,z,a*2,b*2+.010);Xprof([x-a,x+a],[[z-b,y],[z+b,y],[z+b,y+.085],[z+b-.011,y+.095],[z+b-.011,y+.156],[z+b+.004,y+.161],[z+b+.004,y+.184],[z-b,y+.103]],tint(p,.80),i=>i===3?0x1c2730:i===0?seal:tint(p,.84));}}
+- if(o.wing){let z=-2.90;for(let s of [-1,1])brick(s*.57-.049,s*.57+.049,3.743,(o.wing===1?3.915:3.823)+.055,z-.076,z+.075,black);
++ if(o.intake){for(let s of o.intake===1?[0]:[-1,1]){let x=s*.300,z=2.06,a=.119,b=.129,y=seat(x,z,a*2,b*2+.010);Xprof([x-a,x+a],[[z-b,y],[z+b,y],[z+b,y+.085],[z+b-.011,y+.095],[z+b-.011,y+.156],[z+b+.004,y+.161],[z+b+.004,y+.184],[z-b,y+.103]],tint(p,.80),i=>i===3?0x1c2730:i===0?seal:i===6&&Math.max(p>>16,p>>8&255,p&255)<100?0x7f8b90:tint(p,.84));}}
++ if(o.wing===1){let z=-2.90;for(let s of [-1,1])brick(s*.57-.049,s*.57+.049,3.743,3.970,z-.076,z+.075,black);
+@@ -13302,0 +13343,2 @@
++ const f150LineColor=o.stripe===0?0xe7e7df:0x25292b,f150LineRim=o.stripe===0?0x25292b:0xe7e7df;
++ const f150HoodPigment=tint(p,1.025),f150LineNear=(o.stripe===0||o.stripe===1)&&Math.hypot(...[16,8,0].map(shift=>((f150HoodPigment>>shift)&255)-((f150LineColor>>shift)&255)))<85;
+@@ -13310 +13352,21 @@
+- const bpath=i=>{let a=Math.min(i,21-i),all=zs.map((_,n)=>n);if(a===0)return [0,all.length-1];if(a>=1&&a<=4||a===7||a===8)return all;if(a>=5&&a<=7)return all.filter(n=>n===0||n===all.length-1||[rr.center,ff.center,-.846,.95].includes(zs[n]));if(a>=9)return all.filter(n=>n===0||n===all.length-1||[-2.077,-2.01,-.938,-.846,ff.center,.95].includes(zs[n]));return all};const chosen=[0,1,3,4,6,7,8,9,10,11,12,13,14,15,17,18,20,21];skin(bodyRows.map(row=>chosen.map(i=>row[i])),i=>bpath(chosen[i]),(rawi,j)=>{let i=chosen[rawi];return((i,j)=>{let a=i<11?i:20-i,z=zs[j];if(i===21||a<2)return 0x30383d;if(a===2)return tint(p,.79);if(a===3)return tint(p,.89);if(a===4)return p;if(a>=7&&z<-.80&&z>-2.05)return a===7?0x353d42:0x485052;return tint(p,a===6?1.09:1.025)})(i,j)},p);
++ const bpath=i=>{let a=Math.min(i,21-i),all=zs.map((_,n)=>n);if(a===0)return [0,all.length-1];if(a>=1&&a<=4||a===7||a===8)return all;if(a>=5&&a<=7)return all.filter(n=>n===0||n===all.length-1||[rr.center,ff.center,-.846,.95].includes(zs[n]));if(a>=9)return all.filter(n=>n===0||n===all.length-1||[-2.077,-2.01,-.938,-.846,ff.center,.95].includes(zs[n]));return all};const chosen=[0,1,3,4,6,7,8,9,10,11,12,13,14,15,17,18,20,21];skin(bodyRows.map(row=>chosen.map(i=>row[i])),i=>bpath(chosen[i]),(rawi,j)=>{let i=chosen[rawi];return((i,j)=>{let a=i<11?i:20-i,z=zs[j];if(i===21||a<2)return 0x30383d;if(a===2)return tint(p,.79);if(a===3)return tint(p,.89);if(a===4)return p;if(a>=7&&z<-.80&&z>-2.05)return a===7?0x353d42:0x485052;if(a>=9&&z>.950001&&o.stripe!==2){if(o.stripe===0||o.stripe===1)return f150LineNear?-2013:f150LineColor;if(o.stripe===3)return ((a===10?1:0)^(z>ff.center+.000001?1:0))?0x25292b:0xe7e7df;}return tint(p,a===6?1.09:1.025)})(i,j)},p);
++ // A near-matching paint gets contrasting 0.078m side keylines cut into the existing hood facets, never a floating overlay or a colour-value lookup.
++ if(f150LineNear){
++ const boundary=.313,old=tris.splice(bodyShellStart),splitEdges=new Map();
++ const P=t=>[t.slice(0,3),t.slice(3,6),t.slice(6,9)],key=v=>v.map(x=>Math.round(x*1e9)).join(','),ek=(a,b)=>[key(a),key(b)].sort().join('|');
++ const intersect=(u,v,x)=>{let a=key(u)<key(v)?u:v,b=a===u?v:u,t=(x-a[0])/(b[0]-a[0]);return [x,mix(a[1],b[1],t),mix(a[2],b[2],t)]};
++ const pts=(a,b)=>{let k=ek(a,b),v=splitEdges.get(k)||[];const ax=[0,1,2].sort((i,j)=>Math.abs(b[j]-a[j])-Math.abs(b[i]-a[i]))[0];return v.slice().sort((u,w)=>(u[ax]-w[ax])*Math.sign(b[ax]-a[ax]))};
++ for(const t of old)if(t[9]===-2013){const q=P(t);for(let i=0;i<3;i++)for(const x of [-boundary,boundary]){
++ let a=q[i],b=q[(i+1)%3];if((a[0]-x)*(b[0]-x)<-1e-14){let k=ek(a,b),v=splitEdges.get(k)||[],u=intersect(a,b,x);if(!v.some(w=>key(w)===key(u)))v.push(u);splitEdges.set(k,v);}
++ }}
++ const clean=v=>v.filter((p,i)=>i===0||key(p)!==key(v[i-1])).filter((p,i,w)=>i!==w.length-1||key(p)!==key(w[0]));
++ const clip=(v,x,sign)=>{let out=[];for(let i=0;i<v.length;i++){let a=v[i],b=v[(i+1)%v.length],da=sign*(a[0]-x),db=sign*(b[0]-x);if(da>=0)out.push(a);if(da*db<-1e-14)out.push(intersect(a,b,x))}return clean(out)};
++ const size=(a,b,c)=>{let u=b.map((v,i)=>v-a[i]),v=c.map((w,i)=>w-a[i]);return Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])};
++ const drawPoly=(q,c)=>{if(q.length<3)return;let r=q;for(let i=0;i<q.length;i++){r=q.slice(i).concat(q.slice(0,i));if(r.slice(1,-1).every((v,j)=>size(r[0],v,r[j+2])>1e-10)){for(let k=1;k<r.length-1;k++)tri(c,r[0],r[k],r[k+1]);return;}}
++ let center=[0,1,2].map(i=>q.reduce((s,p)=>s+p[i],0)/q.length);for(let i=0;i<q.length;i++){if(size(center,q[i],q[(i+1)%q.length])<=1e-10)throw Error('F150 stripe cap degeneracy');tri(c,center,q[i],q[(i+1)%q.length]);}};
++ for(const t of old){const q=P(t);if(t[9]===-2013){
++ drawPoly(clip(q,-boundary,-1),f150LineRim);
++ drawPoly(clip(clip(q,-boundary,1),boundary,-1),f150LineColor);
++ drawPoly(clip(q,boundary,1),f150LineRim);
++ }else{let r=[];for(let i=0;i<3;i++){r.push(q[i],...pts(q[i],q[(i+1)%3]));}if(r.length===3)tris.push(t);else drawPoly(r,t[9]);}}
++ }
+@@ -13316,2 +13378,2 @@
+- const cpath=i=>{let a=Math.min(i,13-i);if(a===0)return [0,13];if(a===1)return [0,1,4,5,7,8,9,10,12,13];if(a===2||a===3)return [0,2,4,5,6,7,8,9,10,11,13];if(a===4)return [0,2,4,5,8,10,11,13];return [0,1,2,3,4,5,8,10,11,13]};skin(cabRows,cpath,(i,t)=>{let a=i<7?i:12-i;if(a===2){if([6,8,9,10].includes(t))return win;if(t===7)return graphite;return p}if(a>=5&&(t===2||t===11))return win;if(a===6&&t===3)return tail;return a===1?0x424a4e:a===0?tint(p,.92):tint(p,1.025)},p);
+- for(let i=cabStart;i<tris.length;i++)if(tris[i][9]===tail)f150q.push([i,2]);
++ const cpath=i=>{let a=Math.min(i,13-i);if(a===0)return [0,13];if(a===1)return [0,1,4,5,7,8,9,10,12,13];if(a===2||a===3)return [0,2,4,5,6,7,8,9,10,11,13];if(a===4)return [0,2,4,5,8,10,11,13];return [0,1,2,3,4,5,8,10,11,13]};skin(cabRows,cpath,(i,t)=>{let a=i<7?i:12-i;if(a===2){if([6,8,9,10].includes(t))return win;if(t===7)return graphite;return p}if(a>=5&&(t===2||t===11))return win;if(a===6&&t===3)return -2002;return a===1?0x424a4e:a===0?tint(p,.92):tint(p,1.025)},p);
++ for(let i=cabStart;i<tris.length;i++)if(tris[i][9]===-2002){tris[i][9]=tail;f150q.push([i,2]);}
+@@ -13356 +13418 @@
+- if(o.wing){let z=-1.81,h=o.wing===1?1.594:1.570;for(let s of [-1,1])brick(s*1.012-.022,s*1.012+.022,1.510,h+.037,z-.019,z+.010,black);side(-1.047,1.047,[[z-.097,h+.040],[z+.088,h],[z+.088,h+.033],[z-.097,h+.079]],o.wing===1?black:p);}
++ if(o.wing===1){let z=-1.81,h=1.594;for(let s of [-1,1])brick(s*1.012-.022,s*1.012+.022,1.510,h+.037,z-.019,z+.010,black);side(-1.047,1.047,[[z-.097,h+.040],[z+.088,h],[z+.088,h+.033],[z-.097,h+.079]],o.wing===1?black:p);}
+@@ -13358 +13420 @@
+- if(o.stripe!==2){const acc=o.stripe===0?0x28333a:o.stripe===1?0xc5ced3:0xecd5af;for(let t of tris)if(t[9]===tint(p,.79))t[9]=acc;}
++ // Paint and option colors are independent: mark only the intended closed hood panels above.
+@@ -13519 +13581 @@
+- if(h===9&&z>.88&&z<1.49&&o.stripe!==2)return o.stripe===0?0xe0e4df:o.stripe===1?dk:0xf1c568;
++ if(h===9&&z>.88&&z<1.49&&o.stripe!==2)return o.stripe===0?0xe0e4df:o.stripe===1?dk:(((j===9?0:1)+(z<1.101?0:z<1.30?1:2))%2?0x252a2d:0xe0e4df);
+@@ -13523,0 +13586 @@
++ if(o.stripe===0||o.stripe===1){const lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,lum=col=>.2126*lin(col>>16&255)+.7152*lin(col>>8&255)+.0722*lin(col&255),paintY=lum(tint(C,1.015)),lineY=lum(o.stripe===0?0xe0e4df:dk);if((Math.max(paintY,lineY)+.05)/(Math.min(paintY,lineY)+.05)<1.7){const rim=prius579Rim(),done=[];for(let k=0;k<tris.length;k++){let t=tris[k],r=rim.map.get(k);if(!r){done.push(t);continue}for(let i=0;i<r.length;i+=4){let role=r[i+3],col=role===0?t[9]:(o.stripe===0?(role===1?0xffffff:0x30373b):(role===1?0x111315:0xf0ede2));done.push([...rim.v[r[i]],...rim.v[r[i+1]],...rim.v[r[i+2]],col])}}tris.length=0;for(let t of done)tris.push(t);}}
+@@ -13560 +13623 @@
+- if(o.wing){let z=-1.518,y=yieldY(0,z,1.110,.118,1)+.109+(o.wing===1?.035:0);for(let s of both)deck(.49*s,z,.070,.075,y+.013);bx(0,y+.035,z,1.46,.070,.137,o.wing===1?dk:tint(C,.87));}
++ if(o.wing===1){let z=-1.518,y=yieldY(0,z,1.110,.118,1)+.109+.035;for(let s of both)deck(.49*s,z,.070,.075,y+.013);bx(0,y+.035,z,1.46,.070,.137,o.wing===1?dk:tint(C,.87));}
+@@ -40477 +40540 @@
+-  document.title='ポケットラリー WORLD 2.12.23';
++  document.title='ポケットラリー WORLD 2.12.24';
+@@ -40479 +40542 @@
+-  const here='2.12.23',button=el('worldUpdate');
++  const here='2.12.24',button=el('worldUpdate');

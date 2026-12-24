@@ -1,12 +1,12 @@
 {
-  "version": "2.12.99",
-  "mainCommit": "6f8d7ca15b6607d759b2315d1f16ad5faf782e99",
+  "version": "2.13.0",
+  "mainCommit": "1b172cccb74846a5aa7338697da225a747d4209d",
   "world2Commit": "f94b157e55279600d061e7c0142597d1eeb1d29d",
   "world2HTMLSHA256": "547a2bdf71311599dc861f50f636ab0f6a5bc82d4b2e325582febc45890b0961",
   "world2FileSHA256": "cc660aa86f96f331dc1b3cc4d67fd16abe76a97cb6f969ca3eef100f8ce38046",
   "legacyFrozenVersion": "2.12.93",
-  "world3HTMLSHA256": "59c6524f3602ab0a55bc39d582a1c99824c8a6daae5457f4d9f63259679251cd",
-  "world3ManifestSHA256": "54170011db11b4f8dd14fe839da3e9fa6761afcebc5632d577111e70267731ab",
+  "world3HTMLSHA256": "590908da50d89aee8a93f89b5aa0b70192223581aab38c063cd0482895f91488",
+  "world3ManifestSHA256": "10b284d34eab4f9a3dae862673a15d53ddecdd06b033e1f77b251b4eebaffe81",
   "assetCount": 503,
   "packCount": 19,
   "apkPackage": "jp.farm.pocketrally.world.next"

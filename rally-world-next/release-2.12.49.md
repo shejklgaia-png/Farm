@@ -1,0 +1,1 @@
+STRADARIO 2.12.49: Toyota GR010 Hybrid R04 (1980 stock tris), Yaris R05 (1992), Cadillac Eldorado R07 (1970), Volvo 850 Estate R05 (1952). 143 refined vehicles. All four author and independent final QA passed; integrated validation pending. GR010 fixed competition wing preserves F2004/MP4 and earlier locks.

@@ -1,0 +1,1 @@
+STRADARIO 2.12.41: Honda N360, Rimac Nevera, Ford Crown Victoria Taxi. All three author and independent candidate audits passed; integrated regression required before publication. Cumulative 118 refined vehicles. Xperia hardware not verified.

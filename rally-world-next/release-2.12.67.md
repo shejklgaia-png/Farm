@@ -1,0 +1,1 @@
+STRADARIO WORLD 2.12.67: Mercedes-Benz O305 R10, Nissan NV200 DX R07, Hyundai IONIQ 6 R07. Exact dual FINAL, all previously packed vehicle data byte-identical; standard 8MiB signed cap preserved. Existing saves and unrelated models/locks unchanged. PC only, Xperia not tested. Cumulative 186.

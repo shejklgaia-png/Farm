@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.2"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.3"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -2008,6 +2008,48 @@ body:has(.prFirstSheet) #startMenu{visibility:hidden}
 .plazaEdition #plazaTitleBack{min-width:32px;min-height:32px;white-space:nowrap;font-size:11px}
 .plazaEdition #startMenu[hidden],.plazaEdition #startMenu [hidden]{display:none!important}
 </style>
+<style>
+/* Farm Plaza bus service */
+#prBusBoard,#prBusDepart{display:none}
+.plazaEdition #drive.prBusLine #hudLeft,#drive.prBusLine #enterSite,#drive.prBusLine #serviceHud,#drive.prBusLine #prButtonHint{display:none!important}
+#topDrive.prBusLine #prDrivePhone,#topDrive.prBusLine [data-act="garage"],#topDrive.prBusLine .wallet{display:none!important}
+#drive.prBusLine #prBusBoard{display:block;position:absolute;z-index:3;left:0;top:calc(var(--pad) + var(--unit) + 50px);width:min(236px,54vw);box-sizing:border-box;padding:8px 11px 9px;border-radius:10px;background:#10213bee;border:1px solid #7696b4;color:#fff;pointer-events:none;line-height:1.25}
+#drive.prBusAuto #steer,#drive.prBusAuto #prLaneKeys,.prBusSheet .bar .wallet{display:none!important}
+#prBusBoard .pbTop{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cfe3f6;font-weight:700}
+#prBusBoard .pbTop span{white-space:nowrap}
+#prBusNext{font-size:clamp(17px,4.7vw,22px);font-weight:800;margin:3px 0 1px;word-break:keep-all;overflow-wrap:anywhere}
+#prBusHint{font-size:14px;font-weight:700;color:#ffe272}
+#prBusDots{display:flex;align-items:center;margin:7px 0 6px}
+#prBusDots i{flex:none;width:11px;height:11px;border-radius:50%;background:#10213b;border:2px solid #a9c0d6;box-sizing:border-box;position:relative}
+#prBusDots i+i{margin-left:14px}
+#prBusDots i+i:before{content:"";position:absolute;right:9px;top:2.5px;width:14px;height:2px;background:#a9c0d6}
+#prBusDots i.past{background:#a9c0d6}#prBusDots i.now{background:#ffd13f;border-color:#ffd13f;transform:scale(1.3)}
+#prBusDots i.yard{border-radius:2px}
+#prBusBoard .pbSeats{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:15px;font-weight:800}
+#prBusFlow{font-size:13px;color:#cfe3f6}
+#drive.prBusLine #prBusDepart:not([hidden]){display:block;position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:clamp(150px,30vh,280px);min-width:min(240px,58vw);min-height:78px;border-radius:16px;border:3px solid #fff;background:#ffd13f;color:#18263a;font-size:32px;font-weight:900;letter-spacing:.14em;text-indent:.14em;box-shadow:0 6px 18px #0815277a}
+#prBusDepart:active{background:#f4bb12}
+.prBusSheet .prBusRow{display:flex;align-items:center;gap:11px;width:100%;box-sizing:border-box;min-height:74px;margin:0 0 8px;padding:8px 11px;text-align:left;background:#fff;color:#182638;border:2px solid #9fb2c3;border-radius:9px;line-height:1.35}
+.prBusSheet .prBusRow span{display:block;flex:1;min-width:0;text-align:left}.prBusSheet .prBusRow b{display:block;font-size:17px;overflow-wrap:anywhere}.prBusSheet .prBusRow small{display:block;font-size:13px;color:#4a5d70}
+.prBusSheet .prBusRow.on{border-color:#1973b7;background:#e5f2fc;box-shadow:inset 0 0 0 1px #1973b7}
+.prBusSheet .prBusRow canvas{flex:none;width:96px;height:62px}
+.prBusList{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 8px}
+.prBusStyles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:4px 0 7px}
+.prBusStyles button{min-height:58px;padding:4px;border:2px solid #9fb2c3;border-radius:9px;background:#fff;color:#182638;font-size:clamp(14px,3.9vw,17px);font-weight:800}
+.prBusStyles button[aria-pressed=true]{background:#1973b7;border-color:#1973b7;color:#fff}
+.sheet .prBusNote{font-size:14px;min-height:1.5em}
+.sheet .prBusBegin{min-height:66px;font-size:22px}
+.sheet .prBusBack{position:sticky;bottom:0}
+.prBusSheet #big{display:block;width:100%;max-width:min(420px,52vh);height:auto;margin:0 auto 8px;border-radius:9px}
+.prBusStops{list-style:none;margin:0 0 10px;padding:0}
+.prBusStops li{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;border-bottom:1px solid #c5d2dd;font-size:15px}
+.prBusStops li.past{color:#5b6b7a}.prBusStops li.now{background:#ffeeb0}.prBusStops span{white-space:nowrap}
+.sheet .prBusScore{font-size:17px}.prBusScore b{font-size:36px}.prBusScore b small{font-size:18px;margin-left:2px}.prBusScore span{color:#a56a00;font-size:22px;white-space:nowrap}
+@media (orientation:landscape) and (max-height:560px){
+ #drive.prBusLine #prBusBoard{width:min(228px,30vw);padding:6px 9px;top:calc(var(--unit) + 8px)}
+ #drive.prBusLine #prBusDepart:not([hidden]){bottom:16px;min-height:66px;font-size:27px}
+}
+</style>
 </head>
 <body class="plazaEdition">
 <canvas id="scene"></canvas>
@@ -2040,7 +2082,7 @@ body:has(.prFirstSheet) #startMenu{visibility:hidden}
   </div>
  </header>
  <nav id="startMenu" aria-label="遊ぶモード">
- <div class="plazaHeading"><b>ファーム広場版</b><small>進行は今回のプレイのみ</small></div><button type="button" class="action plazaAction" data-plaza-mode="truck" data-act="plaza.truck"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v12H2z M14 9h4l4 4v4h-8 M4 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><b>トラック配送</b><small>積み荷を届ける</small></button><button type="button" class="action plazaAction" data-plaza-mode="race" data-act="plaza.race"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V3m0 1c6-5 10 5 16 0v11c-6 5-10-5-16 0m7-11v10m-7-4c6-5 10 5 16 0"/></svg><b>レース</b><small>公式の入門レース</small></button><button type="button" class="action plazaAction gold" data-plaza-mode="drive" data-act="plaza.drive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21l4-18h8l4 18M12 4v3m0 4v3m0 4v3"/></svg><b>ドライブ</b><small>青葉の街を自由に走る</small></button><button type="button" class="action plazaAction" data-plaza-mode="bus" data-act="plaza.bus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v11zM4 12h16m-12 6v3m8-3v3m-9-6h2m6 0h2"/></svg><b>バス運送</b><small>停留所で乗客を送迎</small></button><button type="button" class="action plazaAction" data-plaza-mode="battle" data-act="plaza.battle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14h6l5-11-1 8h10l-6 5h-4l-4 6 1-8"/></svg><b>バトル</b><small>ライバルと1対1</small></button><button hidden id="run">ドライブ開始</button><button hidden id="worldUpdate">更新</button></nav>
+ <div class="plazaHeading"><b>ファーム広場版</b><small>進行は今回のプレイのみ</small></div><button type="button" class="action plazaAction" data-plaza-mode="truck" data-act="plaza.truck"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h12v12H2z M14 9h4l4 4v4h-8 M4 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M16 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><b>トラック配送</b><small>積み荷を届ける</small></button><button type="button" class="action plazaAction" data-plaza-mode="race" data-act="plaza.race"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V3m0 1c6-5 10 5 16 0v11c-6 5-10-5-16 0m7-11v10m-7-4c6-5 10 5 16 0"/></svg><b>レース</b><small>公式の入門レース</small></button><button type="button" class="action plazaAction gold" data-plaza-mode="drive" data-act="plaza.drive"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21l4-18h8l4 18M12 4v3m0 4v3m0 4v3"/></svg><b>ドライブ</b><small>青葉の街を自由に走る</small></button><button type="button" class="action plazaAction" data-plaza-mode="bus" data-act="plaza.bus"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v11zM4 12h16m-12 6v3m8-3v3m-9-6h2m6 0h2"/></svg><b>バス運転</b><small>バスと路線を選んで運行</small></button><button type="button" class="action plazaAction" data-plaza-mode="battle" data-act="plaza.battle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14h6l5-11-1 8h10l-6 5h-4l-4 6 1-8"/></svg><b>バトル</b><small>ライバルと1対1</small></button><button hidden id="run">ドライブ開始</button><button hidden id="worldUpdate">更新</button></nav>
  <div id="drive" hidden>
   <div id="hudLeft">
    <div id="nav"><span id="arrow"></span><div><div id="goal"></div><div id="next"></div><div id="bend"></div></div></div>
@@ -2052,6 +2094,8 @@ body:has(.prFirstSheet) #startMenu{visibility:hidden}
    <button id="serviceHud" data-act="map"></button>
   </div>
   <button id="gps" data-act="map" aria-label="全体地図とカーナビ"><canvas id="mini" width="320" height="320"></canvas></button>
+  <section id="prBusBoard" aria-label="運行案内"><div class="pbTop"><b id="prBusTitle"></b><span id="prBusStep"></span></div><div id="prBusNext" role="status"></div><div id="prBusHint"></div><div id="prBusDots" aria-hidden="true"></div><div class="pbSeats"><b id="prBusRiders"></b><span id="prBusFlow"></span></div></section>
+  <button type="button" id="prBusDepart" hidden>発車</button>
   <button id="enterSite" hidden><strong>入店</strong><span></span></button>
   <div id="dragMeter" hidden><i></i></div>
   <div id="prTouchSteerViz" hidden aria-hidden="true">
@@ -6833,7 +6877,7 @@ function assignPublicRestAreas(m){
 }
 function prParkingCanEnter(game,site){
  const p=game?.p;
- if(!site?.prRestArea||game.mode!=='free'&&!prFreightRestParking(game,site)||!p||p.arc||p.cross||p.h!==site.enterH||p.v>.25||
+ if(!site?.prRestArea||game.mode!=='free'&&!game.prBusLine&&!prFreightRestParking(game,site)||!p||p.arc||p.cross||p.h!==site.enterH||p.v>.25||
     p.lot||game.parked||game.passedShop===site.id)return false;
  const delta=p.left-siteLeft(site,p.h);
  // Entry is from the near lane before the turning nose, never by reversing on
@@ -7617,7 +7661,7 @@ function accessPlan(g,s){
  const deep=plan.through&&s.city===1&&(s.id&1)!==0;
  const lane=plan.lane+(deep?4.08:0);
  const berth=plan.k===0&&s.city===1?-.91*side:0;
- return {...plan,canal,lane,deep,bay:plan.through?lane:plan.bay,id:s.id,site:s,side,flow:-side,near,hand,width:e.width,delivery,loop,berth,
+ return {...plan,canal,lane,deep,bay:g.prBusLine?clamp(24.9-prBusHalf(g.car),17.3,22.7):plan.through?lane:plan.bay,id:s.id,site:s,side,flow:-side,near,hand,width:e.width,delivery,loop,berth,
   outGate:s.prRestArea?PR_REST.outGate:loop?11.1:gate,parkedCar:delivery?g.arrivalCar:null,
   entryX:old?.entryX??(siteLeft(s,p.h)-LOT_APPROACH-p.left),
   entryY:old?.entryY??(p.lane*side-e.width),exitY:s.prRestArea?Math.max(PR_LANE_OUT,e.width-2.55)-e.width:outLane*side-e.width,
@@ -8045,6 +8089,7 @@ function tickLot(g,dt){
  for(const k of ['lead','entryLead','aimOffset','lean','zoom','trail','slip','dive','diveSpeed','scrape','hit'])f[k]*=Math.exp(-dt*7);
  if(l.t<path.time)return;
  g.go=false;g.brake=g.gas=0;p.v=0;g.key='';
+ if(g.prBusLine){prBusFinish(g);return}
  if(!path.out){g.parked=q.id;return}
  // At t=end the trajectory is tangent to the road and p.left already
  // matches it. Relinquish the parcel pose without advancing the vehicle.
@@ -9679,9 +9724,10 @@ function getPath(g){
  const t=prKazamiTourState(g);if(t)return prKazamiTourPath(g,t);
  const p=g.p,site=g.via&&siteById(g.via);
  const passed=site&&direction(p).road.site===site&&(p.cross||p.left<siteLeft(site,p.h)-.05);
- const key=p.h+':'+g.goal+':'+g.finishRoad+':'+g.via+':'+!!passed;
+ const lap=g.prBusLine&&prBusPassed(g);
+ const key=p.h+':'+g.goal+':'+g.finishRoad+':'+g.via+':'+!!passed+(lap?':lap':'');
  if(g.key!==key){
-  g.path=site?(siteRoute(p,site)?.path||[]):route(p,g.goal,g.finishRoad,g.mode==='free'||prFreightContract(g));
+  g.path=lap?prBusLap(g):site?(siteRoute(p,site)?.path||[]):route(p,g.goal,g.finishRoad,g.mode==='free'||prFreightContract(g));
   g.key=key
  }
  return g.path
@@ -9948,7 +9994,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  const sampler=missionSampler(g),target=sampler.target;
  Object.defineProperty(g,'prWallet',{value:save});
  Object.defineProperty(p,'prTravelFree',{configurable:true,get:()=>g.mode==='free'&&!g.meeting&&!g.rolling&&!g.prFreight});
- if(names[mode]){
+ if(names[mode]&&!busTrial?.line){
   target(115,315);if(g.prBusPilot)target(140,320);if(!g.prRegularTaxi)target(335,610);g.clock=Math.ceil((mode==='rescue'?28:40)+sampler.total/(mode==='rescue'?18:16));
   if(mode==='delivery'&&s.body==='food')g.clock+=12;
  }
@@ -9968,6 +10014,7 @@ function newGame(mode,save,zone=0,origin=null,busTrial=false,regularTaxi=false){
  g.goal=g.goals[0]||null;
  if(mode==='chase')g.goal=p.i;
  g.title=g.prBusLease?prBusLeaseTitle:g.prBusPilot?prBusPilotTitle:g.prRegularTaxi?prRegularTaxiTitle:m[0];
+ if(busTrial?.line)prBusStart(g,busTrial.line,busTrial.style);
  g.prLaneTrialSession=PR_LANE_PILOT&&!!prTrialWorlds.get(world)?.length;
  const start=pose(p);
  // Separate traffic from gameplay RNG; restarting the same city starts
@@ -10511,7 +10558,7 @@ function prepareDrive(g,dt){
 // their original commands; changing the label never starts movement.
 function prRoadReverseReady(g){
  const p=g?.p;
- return !!(p&&!g.buttonDrive&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&!p.prAir&&
+ return !!(p&&!(g.prBusLine&&(g.prBusLine.visit||prBusAuto(g)))&&!g.buttonDrive&&!g.launch&&!p.lot&&!p.arc&&!p.cross&&!p.prAir&&
   !g.done&&!g.parked&&!g.wait&&!g.count&&!(g.intro>0)&&!g.prFreightDock&&!g.prFreight?.faintActive&&
   g.duel?.phase!=='count'&&!g.gas&&p.v<=.05)
 }
@@ -10531,7 +10578,7 @@ function prStopRoadReverse(g){
  return true
 }
 function buttonDriveToggle(g){
- if(!g?.buttonDrive||g.prFreightDock||g.done||g.wait||g.count||g.intro>0||g.parked||g.duel?.phase==='count')return;
+ if(!g?.buttonDrive||g.prBusLine?.visit||g.prFreightDock||g.done||g.wait||g.count||g.intro>0||g.parked||g.duel?.phase==='count')return;
  if(g.p.lot){
   const starting=g.p.lot.stopped;
   command(g,starting?'gas':'brake');
@@ -10544,7 +10591,8 @@ function buttonDriveToggle(g){
  event(g,'tap')
 }
 function command(g,k){
- if(g.prFreightDock)return;
+ if(g.prFreightDock||g.prBusLine?.visit)return;
+ if(g.prBusLine&&(k==='brake'||k==='hand'))g.prBusLine.held=true;
  if(g.duel?.phase==='count'||g.meeting&&(g.intro>0||g.count>0))return;
  if(g.done||g.wait>0||g.parked)return;
  if(g.p.lot){
@@ -10605,6 +10653,8 @@ function command(g,k){
  event(g,'tap');
 }
 function harm(g,n){
+ // Passengers may be shaken, but a service never ends in failure.
+ if(g.prBusLine){g.quality=Math.max(10,g.quality-Math.ceil(n*.5));return}
  if((g.mode==='taxi'||g.mode==='rescue'||g.mode==='delivery')&&(g.stage===1||g.prBusPilot&&g.stage===2)){
   const a=g.s.body,soft=a==='ambulance'&&g.mode==='rescue'||a==='taxi'&&g.mode==='taxi';
   g.quality=Math.max(0,g.quality-Math.ceil(n*(soft?.45:1)*(1-.09*g.s.shield)));
@@ -10646,7 +10696,7 @@ function visit(g){
  }
 }
 function collectStar(g){
- if(g.prFreight||g.prRoadStage)return;
+ if(g.prFreight||g.prRoadStage||g.prBusLine)return;
  const star=world.stars.indexOf(g.p.i);
  if(star>=0&&!(g.stars&(1<<star))){
   g.stars|=1<<star;take(g,g.s.body==='van'?300:150,g.stars===65535?'スター全制覇！':'観光スター！');
@@ -10675,6 +10725,7 @@ function prRaceNavApproach(g){
  return {title:event.title,left:h===event.h?event.left:event.s}
 }
 function guidedStop(g){
+ if(g.prBusLine)return false;
  const meet=prRaceNavApproach(g);
  if(meet&&g.navGas&&g.gas&&!g.p.queued&&g.p.left>=meet.left-2)return true;
  if(g.prFreight)return !!g.gas&&(g.via?g.navGas&&!!roadside(g):atGoal(g));
@@ -10705,7 +10756,7 @@ function passNode(g){
   else if(g.mode==='free'&&!g.via)arrive(g);
   else if(names[g.mode]&&!g.via)event(g,'tap','通過しました ・ 再案内中');
  }
- if(signal(p.h,streetTime(g))<0&&(g.mode==='taxi'||g.mode==='rescue')&&g.stage){
+ if(signal(p.h,streetTime(g))<0&&(g.mode==='taxi'||g.mode==='rescue')&&g.stage&&(!g.prBusLine||prBusRedFor(g)>2)){
   harm(g,13);event(g,'tap','赤信号 ・ 快適度ダウン');
  }
 }
@@ -12022,7 +12073,7 @@ function prClassMergeRoom(g){
 // regaining cruising speed after impact. Driver inputs still own their lane.
 function prNavFollowingRoom(g){
  const p=g.p;
- if(!g.navGas||g.mode!=='free'||g.duel||g.prTask||g.prFreight||g.prTransitTrip||
+ if(g.prBusLine?p.cross||!g.traffic.length:!g.navGas||g.mode!=='free'||g.duel||g.prTask||g.prFreight||g.prTransitTrip||
     g.buttonDrive||g.easyDrag||g.sim||g.p.cross||g.override||!g.traffic.length)return Infinity;
  const look=80,turn=p.arc,front=prTrialHalfLength(g,p),atExit=direction(p).len-world.nodes[direction(p).from].r;
  let room=Infinity,next;
@@ -12087,6 +12138,7 @@ function advanceTraffic(g,dt,inLot){
    a.lane+=clamp(aim-a.lane,-tick*4.7,tick*4.7)
   }
   metres=Math.min(metres,prRailMargin(g,a));
+  if(g.prBusLine&&!inLot)metres=prBusWake(g,a,metres,tick);
   if(a.arc){
    a.arc.s+=metres;
    if(a.arc.s>=a.arc.len){a.left-=a.arc.s-a.arc.len;a.arc=null}
@@ -12202,6 +12254,7 @@ function step(g,dt){
  }
  if(g.duel?.fixed!=null&&g.duel.phase==='count'){g.p.v=0;duelStep(g,dt);return}
  const p=g.p,s=g.s;
+ if(g.prBusLine&&prBusTick(g,dt))return;
  const beforeJump=g.meeting?prJumpBefore(p,g):null;
  g.time+=dt;
  if(g.prRest>0)g.prRest=Math.max(0,g.prRest-dt);
@@ -12300,7 +12353,9 @@ function step(g,dt){
   p.aim=trialMove.target;
  }
  if(surface.prCountry?.snow&&["packed","ice","deepSnow"].includes(surface.prOpen||surface.prRoadSurface))pedalDec*=.32+.68*power;
- const dec=Math.max(pedalDec,railMargin<46?80:0,
+ const busCap=g.prBusLine?prBusCap(g):Infinity;
+ vMax=Math.min(vMax,busCap);
+ const dec=Math.max(pedalDec,busCap<p.v?34:0,railMargin<46?80:0,
   permit<=p.v+7?Math.max(70,(p.v*p.v-400)/(7.2*Math.max(1,Math.abs(surface.tollS-roadAt(p))-5))):(power<1&&(!g.easyDrag||!g.dragBrake||surfaceOverspeed))?(surface.prCountry?34*power:49):0);
  if(autoStop)vMax=Math.min(vMax,Math.sqrt(7.2*dec*Math.max(0,p.left-entry)));
  const followingRoom=prNavFollowingRoom(g);
@@ -12357,7 +12412,7 @@ function step(g,dt){
     p.lane=clamp(p.lane,-edge,edge)
    }
    if(prRoadMedian(surface,roadAt(p))>.08&&p.aim*p.lane<0)p.aim=Math.sign(p.lane)*PR_LANE_IN;
-   const laneRate=dt*(s.body==='kei'?16:11)*(g.prRest>0?1.2:1),shift=clamp(p.aim-p.lane,-laneRate,laneRate);
+   const laneRate=dt*(g.prBusLine?3.4:s.body==='kei'?16:11)*(g.prRest>0?1.2:1),shift=clamp(p.aim-p.lane,-laneRate,laneRate);
    p.lane+=shift;
    p.yaw+=((g.racing?0:shift/dt*.014)-p.yaw)*Math.min(1,dt*10);
    p.left-=ds
@@ -12382,7 +12437,7 @@ function step(g,dt){
    if(prPropertyPresent(g,g.prPropertyGoal))window.prCivicOnPropertyArrive?.(g,g.prPropertyGoal);
    return
   }
-  if(!propertyStop&&!g.via&&(autoStop||g.brake&&p.i===g.goal&&names[g.mode]&&(!g.prFreight||atGoal(g)))&&p.left<=stopRange(p)){
+  if(!propertyStop&&!g.via&&!g.prBusLine&&(autoStop||g.brake&&p.i===g.goal&&names[g.mode]&&(!g.prFreight||atGoal(g)))&&p.left<=stopRange(p)){
    p.left=Math.max(r,p.left);
    p.v=Math.min(p.v,Math.max(0,(p.left-r)*5));
    if(p.v<2&&(!autoStop||p.left-r<=.4)){
@@ -22727,7 +22782,7 @@ const radio = (function () {
   coin:[.064,.21,784,1047],start:[.068,.19,392,523,784,1047],
   finish:[.1,.35,523,659,784,988,1175,1047],fail:[.14,.32,494,392,349,294],
   level:[.065,.26,523,659,784,1047,1319],tick:[.04,.098,880],
-  pickup:[.09,.24,659,784,659],buy:[.063,.21,659,880,988,1319]
+  pickup:[.09,.24,659,784,659],busbell:[.19,.42,784,659],busdoor:[.09,.2,440,587],busclose:[.09,.2,587,440],buson:[.04,.08,880],busoff:[.04,.08,660],buy:[.063,.21,659,880,988,1319]
  };
  function chirp(t,f,end,len,vol){
   const s=ac.createOscillator(),g=bus(fx,0);
@@ -23306,7 +23361,7 @@ function drawMap(c,g,large=false){
   }
   // Only the current road and any unfinished arc move under the car.
   const w=world.ways[p.h];
-  const dest=g.via&&siteById(g.via);
+  const dest=g.prBusLine?!prBusPassed(g)&&prBusTarget(g).site:g.via&&siteById(g.via);
   const end=w.len-(dest&&path.length===1?siteLeft(dest,p.h):world.nodes[w.to].r);
   for(let d=w.len-p.left;d<end;d+=6)points.push(roadPoint(p.h,d));
   c.beginPath();for(const q of points)c.lineTo(X(q),Y(q));
@@ -23314,21 +23369,22 @@ function drawMap(c,g,large=false){
   c.lineJoin='round';c.lineCap='round';c.strokeStyle=ink;c.lineWidth=marker*(large?35:21);c.stroke();
   c.strokeStyle=aqua;c.lineWidth=marker*(large?21:13);c.stroke();
  }
- world.stars.forEach((k,n)=>{
+ if(g.prBusLine)prBusMapMarks(c,g,X,Y,marker,large);
+ else world.stars.forEach((k,n)=>{
   if(g.stars&(1<<n))return;
   const pt=mapNode(world.nodes[k]),x=X(pt),y=Y(pt),r=marker*(large?43:18);
   if(x>=-2*r&&y>=-2*r&&x<=W+2*r&&y<=W+2*r)star(c,x,y,r)
  });
- for(const site of world.sites){
+ if(!g.prBusLine)for(const site of world.sites){
   const x=X(site.center),y=Y(site.center);
   if(x<-18||y<-18||x>W+18||y>W+18)continue;
   shopMarker(c,x,y,marker*(large?30:17),prService(site),g.via===site.id);
  }
- if(g.goal&&!g.via){
+ if(g.goal&&!g.via&&!g.prBusLine){
   const p=mapNode(world.nodes[g.goal]);circle(c,X(p),Y(p),marker*(large?38:17),'#ff3f57',white,marker*4);
   circle(c,X(p),Y(p),marker*5,white)
  }
- for(const r of raceMeets()){
+ if(!g.prBusLine)for(const r of raceMeets()){
   const x=X(r.center),y=Y(r.center);if(x<0||y<0||x>W||y>W)continue;
   const k=marker*(large?22:14);circle(c,x,y,k,r.street?'#8e39c9':'#e74b3f',white,Math.max(1,k*.15));
   type(c,r.street?'VS':r.rank,x,y,k*1.18,white,null)
@@ -24333,6 +24389,7 @@ function driveFrame(c,W,H,g,low){
   }
  }
  prMeetingProps(g,t,b,actor,cam,scale);
+ if(g.prBusLine)prBusStopActors(g,actor,t,(cam.panorama?(low?170:248):(low?118:181))*scale);
  prSharedNavWorld(g,actor);
  if(g.meeting)for(let i=0;i<g.racers.length;i++){
   const ai=g.racers[i];if(!ai.finished)addCar(pose(ai.p),ai.car,'',ai.p)
@@ -24379,7 +24436,7 @@ function driveFrame(c,W,H,g,low){
    for(let i=0;i<6;i++)prGpuRect(cc,x-side*(i+.5)*k*.97,y-k*.05,k*.99,Math.max(1,k*.10),i%2?s[3]:white)
   },0,9,5);
  }
- if(g.goal&&!g.via&&g.mode!=='chase'){
+ if(g.goal&&!g.via&&!g.prBusLine&&g.mode!=='chase'){
   const path=getPath(g),last=path[path.length-1];
   const v=world.nodes[g.goal],w=world.ways[last];
   const finalRace=g.meeting&&!g.rolling&&g.stage===g.goals.length-1;
@@ -24558,6 +24615,393 @@ function driveFrame(c,W,H,g,low){
  }
  if(g.count>0&&!g.meeting)type(c,Math.ceil(g.count),W/2,H*.41,H*.17,lemon);
 
+}
+</script>
+<script id="prBusRoute">
+// Farm Plaza bus service. A line is a directed path over the existing streets:
+// kerbside stops, a terminus, then a yard that serves as the depot. Nothing
+// here changes the road graph, the ordinary taxi mission or any saved data.
+const PRbusLines=[
+ {id:'jp-any',group:'日本',name:'日本のどこか',note:'毎回ちがう街を走る'},
+ {id:'jp-city',group:'日本',name:'青葉市街線',note:'市街・繁華街・ビル街',city:0,zones:[0,1,2]},
+ {id:'jp-sea',group:'日本',name:'夕凪海岸線',note:'下町から海辺へ',city:0,zones:[6,7]},
+ {id:'jp-port',group:'日本',name:'みなと工業線',note:'港と工場の通勤路線',city:0,zones:[8,2]},
+ {id:'jp-hill',group:'日本',name:'こむぎ峠線',note:'麦畑と峠道',city:0,zones:[3,4]},
+ {id:'us',group:'海外',name:'リバティ線',note:'アメリカ',city:1},
+ {id:'vegas',group:'海外',name:'ラスベガス線',note:'アメリカ',city:5},
+ {id:'uk',group:'海外',name:'ロンドン線',note:'イギリス',city:2},
+ {id:'fr',group:'海外',name:'ベルリーヴ線',note:'フランス',city:3},
+ {id:'nl',group:'海外',name:'ハーヴェン線',note:'オランダ',city:4},
+ {id:'ru',group:'海外',name:'ロシア線',note:'ロシア北西部',city:0,country:'ru'},
+ {id:'za',group:'海外',name:'ハイベルト線',note:'南アフリカ',city:0,country:'za'}
+];
+const PRbusStopNames=[
+ ['市民会館前','桜通り','本町一丁目','中央公園前','青葉小学校前','商店街入口'],['ネオン横丁','劇場通り','繁華街入口','夜市前','映画館前','アーケード前'],
+ ['オフィス街','展望タワー前','ビル街中央','合同庁舎前','けやき広場','郵便局前'],['麦の里','直売所前','水車小屋','農協前','こむぎ駅前','パン工房前'],
+ ['見晴台','杉並木','峠の茶屋','風見峠下','湧水前','山の分校前'],[],
+ ['石畳通り','ちょうちん横丁','銭湯前','夕凪二丁目','神社前','駄菓子屋前'],['海岸通り','松林前','ビーチ入口','灯台前','海の家前','水族館前'],
+ ['第一工場前','クレーン前','貨物駅前','みなと橋','倉庫街','港湾病院前']
+];
+const PRbusPlaces=['中央','公園前','図書館前','郵便局前','一丁目','二丁目','三丁目','学校前'];
+const PR_BUS_LEAD=14,PR_BUS_EASE=13;
+const prBusInt=(n,rand)=>Math.min(n,Math.floor(rand()*(n+1)));
+// Rounded, game-only ratings. Nobody can board beyond this number.
+function prBusCapacity(x){
+ if(/ポンチョ/.test(x.name))return 36;
+ if(/ローザ|コースター|シビリアン|ジャーニー|リエッセ|^J6$/.test(x.name))return 29;
+ if(/エルガミオ|レインボー|エアロミディ|RM$|^F8$|ガーラミオ/.test(x.name))return x.shape==='coach'?33:58;
+ if(/エアロキング|ダブルデッカー|スカイライナー|S531DT|TDX/.test(x.name))return 75;
+ return {artic:120,double:85,coach:50}[x.shape]||75
+}
+function prBusHalf(car){
+ const x=PRcars[car.prid];
+ if(!x)return 5.4;
+ const seats=prBusCapacity(x);
+ return x.shape==='artic'?8.6:seats<=36&&x.shape!=='coach'?3.45:seats<=58&&x.shape!=='coach'?4.4:5.6
+}
+// The single place where a head count changes. Never below zero or above the rating.
+function prBusExchange(riders,waiting,capacity,first,last,rand){
+ const off=last?riders:first?0:prBusInt(riders,rand);
+ const on=last?0:Math.max(0,Math.min(waiting,capacity-(riders-off)));
+ return {off,on,after:riders-off+on}
+}
+function prBusRoadOK(e){
+ return !e.link&&!e.prOpen&&!e.tunnel&&!e.bridge&&!e.tollS&&!e.prTaper&&!prTrialEdge(e)&&e.zone!==5&&
+  e.kind!=='express'&&e.prRoadSurface!=='gravel'&&e.run>=84
+}
+// Stops face the travel direction and keep clear of junctions, driveways,
+// level crossings and tight bends.
+function prBusSpots(h){
+ const w=world.ways[h],e=w.road;
+ if(!prBusRoadOK(e))return [];
+ const lo=world.nodes[w.from].r+38,hi=w.len-world.nodes[w.to].r-32,rail=world.prRailCrossing?.get(h&~1);
+ const canon=s=>h&1?w.len-s:s,out=[];
+ for(const f of [.5,.35,.65,.2,.8,.05,.95]){
+  const s=lo+(hi-lo)*f,c=canon(s);
+  if(hi<lo||e.site&&Math.abs(e.site.s-c)<(e.site.prRestArea?64:42)||rail&&Math.abs(rail.s-c)<34)continue;
+  if(Math.abs(wrap(roadAngle(w,h,s+13)-roadAngle(w,h,s-10)))>.22||out.some(x=>Math.abs(x-s)<170))continue;
+  out.push(s)
+ }
+ return out.sort((a,b)=>a-b)
+}
+function prBusPathLength(path){return routeDistance({left:world.ways[path[0]].len-world.nodes[world.ways[path[0]].from].r},path)}
+function prBusPlan(start,site,wallet){
+ const target=world.ways[site.enterH].to,path=route({h:start,prCivicWallet:wallet},target,site.enterH);
+ if(path.length<4||new Set(path.map(h=>h&~1)).size!==path.length)return null;
+ if(path.some(h=>world.ways[h].road.link))return null;
+ const spots=[];let from=0;
+ for(let i=0;i<path.length-1;i++){
+  const w=world.ways[path[i]],n=world.nodes[w.from];
+  for(const s of prBusSpots(path[i]))spots.push({h:path[i],s,left:w.len-s,at:from+(s-n.r)});
+  from+=w.road.length3-n.r
+ }
+ if(!spots.length||spots[0].h!==start)return null;
+ const total=from,first=spots[0],tail=spots.filter(x=>x.at<=total-60&&x.at-first.at>450);
+ const last=tail[tail.length-1];
+ if(!last||total-last.at>900)return null;
+ const span=last.at-first.at,count=clamp(Math.round(span/360)+1,4,6),stops=[first];
+ for(let i=1;i<count-1;i++){
+  const want=first.at+span*i/(count-1),prior=stops[stops.length-1];
+  const pick=spots.filter(x=>x.at-prior.at>=150&&last.at-x.at>=150).sort((a,b)=>Math.abs(a.at-want)-Math.abs(b.at-want))[0];
+  if(pick)stops.push(pick)
+ }
+ stops.push(last);
+ return stops.length<4?null:{path,stops,metres:total-first.at,site}
+}
+function prBusBuild(def,wallet,rand=Math.random){
+ const yards=world.sites.filter(s=>s.prRestArea&&s.prRestArea!=='link'&&s.city===def.city&&Number.isInteger(s.enterH)&&!world.ways[s.enterH].road.link);
+ const starts=[];
+ for(let h=0;h<world.ways.length;h++){
+  const e=world.ways[h].road;
+  if(e.city===def.city&&!e.link&&prBusSpots(h).length)starts.push({h,home:!def.zones||def.zones.includes(e.zone)})
+ }
+ for(let i=starts.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[starts[i],starts[j]]=[starts[j],starts[i]]}
+ starts.sort((a,b)=>b.home-a.home);
+ let best=null;
+ for(const {h,home} of starts.slice(0,46))for(const site of yards){
+  const plan=prBusPlan(h,site,wallet);if(!plan)continue;
+  const zones=plan.stops.map(x=>world.ways[x.h].road.zone);
+  const match=def.zones?zones.filter(z=>def.zones.includes(z)).length/zones.length:.7;
+  const far=Math.max(0,1200-plan.metres,plan.metres-2200)/700;
+  const score=match*2.4+home*.8+plan.stops.length*.11-far-(site.prRestArea==='highway')*.9+rand()*.45;
+  if(!best||score>best.score)best={...plan,score}
+ }
+ if(!best)return null;
+ const used=new Set(),town=world.country?def.name.replace(/線$/,''):prLocalTown(def.city);
+ const stops=best.stops.map((x,i)=>{
+  const e=world.ways[x.h].road,ward=prLocalWard(e.ward),jp=!world.country&&def.city===0;
+  const pool=(jp?PRbusStopNames[e.zone]:PRbusPlaces).slice(),base=jp?'':ward+' ';
+  const from=Math.floor(rand()*Math.max(1,pool.length));
+  let name=pool.map((_,k)=>base+pool[(from+k)%pool.length]).find(n=>!used.has(n));
+  for(let k=2;!name;k++)if(!used.has(ward+k+'丁目'))name=ward+k+'丁目';
+  used.add(name);
+  const len=world.ways[x.h].len;
+  return {...x,name,id:i,site:{s:x.h&1?x.left-LOT_APPROACH:len-x.left+LOT_APPROACH}}
+ });
+ const site=best.site,h=site.enterH,left=siteLeft(site,h)+PR_BUS_LEAD;
+ return {def,name:def.name,path:best.path,stops,metres:best.metres,town,
+  depot:{h,left,depot:true,name:town+'営業所',yard:site,site:{s:h&1?left-LOT_APPROACH:world.ways[h].len-left+LOT_APPROACH}}}
+}
+// The yard keeps its geometry. Only its name and parked vehicles change.
+function prBusDressDepot(line,prid){
+ const y=line.depot.yard;y.restName=line.depot.name;y.prBusDepot=true;y.restCars=null;
+ const roster=prRestCars(y),flow=-y.side*(y.enterH&1?-1:1),fleetBus=[prid,1117,prid,prid,1117];
+ roster.out=[[-19.5,20.4],[-11.7,20.4],[7.8,20.4],[15.6,20.4],[14.75,29.6]].map(([x,z],i)=>{
+  const p=lotPoint(y,x*flow,z);p.a=y.center.a+y.side*Math.PI*.5+Math.PI;
+  return {p,car:prCar(fleetBus[i])}
+ })
+}
+function prBusPose(line){
+ const t=line.stops[0],w=world.ways[t.h];
+ return driver(t.h,Math.min(w.len-world.nodes[w.from].r-1,t.left+62),roadSide(t.h,t.left)*PR_LANE_OUT)
+}
+function prBusStart(g,line,style,rand=Math.random){
+ const x=PRcars[g.car.prid],cap=prBusCapacity(x),crowd=clamp(Math.round(cap*.2),7,11);
+ g.prBusLine={line,cap,rand,style,riders:0,index:0,carried:0,visit:null,ready:true,held:false,clock:0,rang:false,gone:[],
+  stops:line.stops.map((t,i)=>({...t,left0:0,off:0,on:0,wait:i===line.stops.length-1?0:i?prBusInt(crowd,rand):1+prBusInt(crowd-1,rand),
+   looks:Array.from({length:crowd},(_,k)=>npcLook(world.ways[t.h].road.city,(world.seed^Math.imul(t.h+3,40503)^Math.imul(k+1,15731)^Math.floor(rand()*65536))>>>0,7))}))};
+ g.go=true;g.encounter=0;
+ g.goals=line.stops.map(t=>world.ways[t.h].to);g.clock=0;g.title=line.name;prBusAim(g)
+}
+const prBusAuto=g=>!g.sim&&!g.easyDrag;
+function prBusTarget(g){const b=g.prBusLine;return b.stops[b.index]||b.line.depot}
+function prBusAim(g){const t=prBusTarget(g);g.goal=world.ways[t.h].to;g.finishRoad=t.h;g.stage=g.prBusLine.index;g.key=''}
+function prBusHere(g,past=.6){
+ const p=g.p,t=prBusTarget(g);
+ return t.h===p.h&&!p.arc&&!p.cross&&!p.lot&&p.left>=t.left-past?t:null
+}
+function prBusDistance(g){
+ const p=g.p,t=prBusTarget(g),path=getPath(g);
+ if(p.lot||!path.length)return 0;
+ return siteDistance(p,path,t.site)
+}
+// Only a driver can run past a stop. The depot is then reached by going round again.
+function prBusPassed(g){const p=g.p,t=prBusTarget(g);return t.h===p.h&&!p.arc&&!p.lot&&(p.cross||p.left<(t.depot?siteLeft(t.yard,t.h)-.5:t.left-9))}
+function prBusLap(g){
+ let best=[],metres=Infinity;
+ for(const q of choices(g.p)){
+  const path=route({h:q.h,prCivicWallet:g.prWallet},g.goal,g.finishRoad);if(!path.length)continue;
+  const all=[g.p.h,...path],d=routeDistance(g.p,all);if(d<metres){best=all;metres=d}
+ }
+ return best
+}
+function prBusKerb(p){return roadSide(p.h,p.left)*Math.max(PR_LANE_IN,prHalfWidth(direction(p).road,roadAt(p))-1.8)}
+// One comfortable speed envelope for the automatic modes: lead cars, bends,
+// red lights and the next stop. Manual driving keeps its original physics.
+function prBusCap(g){
+ const b=g.prBusLine,p=g.p,r=tangent(p),t=prBusHere(g);
+ if(!prBusAuto(g))return Infinity;
+ const ease=(metres,c=PR_BUS_EASE)=>metres<=0?0:Math.min(Math.sqrt(7.2*c*metres),1.1+metres*5.5);
+ let cap=g.gas===2?68:50;
+ if(p.arc)return Math.min(cap,p.arc.cap*.82);
+ if(p.cross)return cap;
+ const exit=selectedExit(g)||branch(p,defaultTurn(p));
+ if(exit&&exit.angle>=14)cap=Math.min(cap,Math.sqrt((bendLimit(g.s,exit)*.8)**2+7.2*PR_BUS_EASE*Math.max(0,p.left-r)));
+ const half=prBusHalf(g.car),line=p.left-r-4.2-half;
+ if(signal(p.h,streetTime(g))<0&&line>-3){
+  // A light that changes too late for a gentle stop is passed like an amber.
+  const need=p.v*p.v/(7.2*Math.max(line,.2));
+  if(b.redStop!==p.h&&(p.v<3||need<17)){b.redStop=p.h;b.redEase=clamp(need*1.08,PR_BUS_EASE,18)}
+  if(b.redStop===p.h)cap=Math.min(cap,ease(line,b.redEase))
+ }else b.redStop=null;
+ const room=prNavFollowingRoom(g);
+ if(room<Infinity)cap=Math.min(cap,ease(room));
+ if(b.back&&!t&&prTrialGap(g,p,b.back)){p.aim=b.back;b.back=0}
+ const away=prBusPassed(g)?Infinity:prBusDistance(g);
+ if(away<150)cap=Math.min(cap,Math.max(1.1,ease(t?p.left-t.left:away)));
+ if(t&&p.left-t.left<70)p.aim=prBusKerb(p);
+ if(!b.rang&&away<95&&g.gas){b.rang=true;if(b.index<b.stops.length)event(g,'busbell')}
+ return cap
+}
+// Seconds since the light at the end of this road turned red.
+function prBusRedFor(g){
+ let t=0;while(t<5&&signal(g.p.h,streetTime(g)-t)<0)t+=.25;return t
+}
+// Traffic behind the service queues instead of driving into its back.
+function prBusWake(g,a,metres,tick){
+ const p=g.p,pad=prBusHalf(g.car)+prTrialHalfLength(g,a)+1.7;let room=Infinity;
+ if(p.lot||a.cross||Math.abs(a.lane-p.lane)>=2.7)return metres;
+ if(a.arc){
+  if(p.arc&&p.arc.node===a.arc.node&&p.arc.prev===a.arc.prev)room=p.arc.s-a.arc.s;
+  else if(!p.arc&&a.h===p.h)room=a.arc.len-a.arc.s+direction(p).len-world.nodes[direction(p).from].r-p.left;
+ }else if(p.arc)room=p.arc.prev===a.h?a.left-tangent(a)+p.arc.s:Infinity;
+ else if(a.h===p.h){
+  room=a.left-p.left;
+  if(room>=0&&room<70)for(const c of g.traffic)
+   if(c!==a&&c.h===a.h&&!c.arc&&!c.cross&&c.left>p.left&&c.left<a.left&&Math.abs(c.lane-a.lane)<2.2)
+    room=Math.min(room,a.left-c.left+prBusHalf(g.car)-prTrialHalfLength(g,c))
+ }
+ if(!(room>=0&&room<70))return metres;
+ room=Math.max(0,room-pad);
+ return Math.min(metres,room,Math.sqrt(9*room)*tick)
+}
+function prBusOpen(g){
+ const b=g.prBusLine,p=g.p,stop=b.stops[b.index],last=b.index===b.stops.length-1;
+ const q=prBusExchange(b.riders,stop.wait,b.cap,!b.index,last,b.rand);
+ g.gas=g.brake=0;g.navGas=false;g.sidePulse=0;p.v=p.boost=0;p.queued=0;
+ const pace=Math.max(.3,.62-.02*(q.off+q.on)),events=[];let at=.95;
+ for(let i=0;i<q.off;i++){events.push({at,kind:'off',i});at+=pace}
+ if(q.off&&q.on)at+=.5;
+ for(let i=0;i<q.on;i++){events.push({at,kind:'on',i});at+=pace}
+ b.visit={stop,last,t:0,plan:q,events,next:0,off:0,on:0,end:at+(events.length?1.1:.8),queue:stop.wait};
+ b.ready=false;event(g,'busdoor')
+}
+function prBusClose(g){
+ const b=g.prBusLine,v=b.visit;
+ v.stop.off=v.off;v.stop.on=v.on;b.visit=null;b.index++;b.clock=0;b.rang=false;b.ready=true;b.held=false;
+ // Return to the ordinary lane once the car alongside has gone.
+ if(prBusAuto(g))b.back=prClassNearest(roadSide(g.p.h,g.p.left)*PR_LANE_OUT,direction(g.p).road);
+ prBusAim(g);event(g,'busclose')
+}
+// Returns true while the doors are open; the street keeps moving meanwhile.
+function prBusTick(g,dt){
+ const b=g.prBusLine,p=g.p;
+ for(const x of b.gone)x.t+=dt;
+ if(b.gone.length&&b.gone[0].t>9)b.gone.shift();
+ if(b.visit){
+  const v=b.visit;v.t+=dt;g.time+=dt;g.gas=g.brake=0;p.v=p.boost=0;
+  while(v.next<v.events.length&&v.t>=v.events[v.next].at){
+   const e=v.events[v.next++];
+   if(e.kind==='off'){
+    b.riders=Math.max(0,b.riders-1);v.off++;
+    b.gone.push({t:0,h:p.h,s:direction(p).len-p.left,look:v.stop.looks[(e.i*3+1)%v.stop.looks.length],k:e.i})
+   }else{b.riders=Math.min(b.cap,b.riders+1);v.on++;b.carried++;v.stop.wait=Math.max(0,v.stop.wait-1)}
+   event(g,e.kind==='off'?'busoff':'buson')
+  }
+  if(v.t>=v.end)prBusClose(g);
+  prDriveAfterMotion(g,dt,0,0,geometry(p));return true
+ }
+ const missed=b.stops[b.index];
+ if(missed&&(prBusPassed(g)||b.near===b.index&&p.h!==missed.h)){
+  missed.skip=true;b.index++;b.near=null;prBusAim(g);event(g,'tap');return false
+ }
+ if(p.arc||p.cross)return false;
+ if(missed&&p.h===missed.h)b.near=b.index;
+ const t=prBusHere(g,prBusTarget(g).depot?14:8);
+ if(t){
+  const metres=p.left-t.left,side=roadSide(p.h,p.left),auto=prBusAuto(g);
+  const near=auto||p.lane*side>prHalfWidth(direction(p).road,roadAt(p))-5.2;
+  if(auto&&g.gas&&metres<=.16||p.v<1.5&&Math.abs(metres)<(auto?3:7)&&near){
+   if(!t.depot){prBusOpen(g);return true}
+   p.v=0;p.left=Math.max(p.left,siteLeft(t.yard,p.h));
+   if(!auto)p.lane=side*Math.max(1,p.lane*side);
+   if(startLot(g,t.yard)){b.yard=true;return true}
+  }
+ }
+ if(g.gas){b.ready=false;b.held=false;b.clock=0}
+ else if(p.v<.5){
+  b.ready=true;b.clock+=dt;
+  if(b.style==='full'&&prBusAuto(g)&&!b.held&&b.clock>1.1)prBusGo(g)
+ }
+ return false
+}
+function prBusGo(g){
+ const b=g?.prBusLine;
+ if(!b||b.visit||g.done||g.p.lot||g.gas)return false;
+ g.go=true;g.gas=g.buttonDrive?2:1;g.brake=0;g.sidePulse=0;b.ready=false;b.held=false;b.clock=0;event(g,'start');return true
+}
+function prBusFinish(g){
+ const q=g.quality,b=g.prBusLine;
+ g.gas=g.brake=0;g.go=false;g.p.v=0;b.yardOff=b.riders;b.riders=0;
+ g.done={win:true,reason:b.line.depot.name+'に到着',reward:0,rank:q>=85?3:q>=55?2:1};event(g,'finish')
+}
+// Text-free box model for the direct 3D path, simple flat art for CPU/flat views.
+function prBusStopActors(g,actor,t,range){
+ const b=g.prBusLine,here=pose(g.p),half=prBusHalf(g.car);
+ const direct=()=>window.PR_DIRECT_ACTOR&&window.prUltra3DActive?.();
+ const person=(pos,look,phase,yaw,alpha=1)=>actor(pos,(cc,x,y,k)=>{
+  if(direct()){prUltraPerson(pos.x,pos.y,pos.z,1,yaw,phase,look.shade,0,alpha,false,look);return}
+  const old=cc.globalAlpha;cc.globalAlpha=old*alpha;raceSpectator(cc,x,y,k,0,false,phase?t*2:0,false,look);cc.globalAlpha=old
+ },0,.5,2);
+ b.stops.forEach((stop,i)=>{
+  if(i<b.index-1)return;
+  const w=world.ways[stop.h],s=w.len-stop.left,side=roadSide(stop.h,stop.left),e=w.road;
+  const at=(u,v)=>roadPoint(stop.h,clamp(s+u,1,w.len-1),side*(prHalfWidth(e,h2(s))+v));
+  function h2(d){return stop.h&1?w.len-d:d}
+  const pole=at(half+.9,.75);
+  if(distance(pole,here)>range)return;
+  const target=i===b.index,shelter=at(half+4.6,2.75);
+  actor(pole,(cc,x,y,k,d)=>{
+   if(d<1)return;
+   if(direct()){
+    const p=pole,C=Math.cos(p.a),S=Math.sin(p.a);PRGPU.ultraEntity('busStop');
+    const box=(u,f,h,ww,hh,ll,c,m=0)=>PRGPU.ultraVolume(p.x+C*u+S*f,p.y+h,p.z-S*u+C*f,ww,hh,ll,p.a,0,0,c,1,m);
+    box(0,0,.08,.62,.16,.62,0x5b6771);box(0,0,1.35,.11,2.5,.11,0xd9e2e6);
+    box(0,0,1.55,.66,.92,.12,0xf7f8f2);box(0,-.07,1.55,.52,.72,.02,0x9fb3bf);
+    box(0,0,2.78,1.12,1.12,.14,0x1973b7,1);box(0,-.08,2.78,.86,.3,.04,0xffffff);box(0,.08,2.78,.86,.3,.04,0xffffff);
+    if(target){const lift=4.35+.16*Math.sin(t*3.4);box(0,0,lift,.62,.62,.2,0xffd13f,2);box(0,0,lift-.5,.3,.3,.2,0xffd13f,2)}
+    return
+   }
+   prGpuRect(cc,x-k*.07,y-k*2.5,k*.14,k*2.5,'#d9e2e6');prGpuRect(cc,x-k*.36,y-k*1.95,k*.72,k*.9,'#f7f8f2');
+   circle(cc,x,y-k*2.8,k*.6,'#1973b7',white,k*.09);prGpuRect(cc,x-k*.38,y-k*2.94,k*.76,k*.28,'#ffffff');
+   if(target)star(cc,x,y-k*(4.2+.15*Math.sin(t*3.4)),k*.5)
+  },0,.7,5);
+  actor(shelter,(cc,x,y,k,d)=>{
+   if(d<1)return;
+   if(direct()){
+    const p=shelter,C=Math.cos(p.a),S=Math.sin(p.a);PRGPU.ultraEntity('busShelter');
+    const box=(u,f,h,ww,hh,ll,c,a=1)=>PRGPU.ultraVolume(p.x+C*u*side+S*f,p.y+h,p.z-S*u*side+C*f,ww,hh,ll,p.a,0,0,c,a);
+    box(-.2,0,2.62,1.9,.13,5.2,0x2d6f9f);box(-.2,0,2.53,1.7,.07,5,0xe8eef0);
+    for(const f of [-2.35,0,2.35])box(.62,f,1.28,.09,2.5,.09,0x71818c);
+    box(.62,0,1.5,.04,1.5,4.6,0x9fd0de,.42);box(.28,0,.5,.44,.09,3.2,0xb1763f);
+    for(const f of [-1.3,1.3])box(.28,f,.25,.3,.46,.09,0x71818c);return
+   }
+   prGpuRect(cc,x-k*1.2,y-k*2.6,k*2.4,k*.2,'#2d6f9f');
+   for(const u of [-1.1,1.02])prGpuRect(cc,x+u*k,y-k*2.4,k*.09,k*2.4,'#71818c');
+   prGpuRect(cc,x-k*.9,y-k*.55,k*1.8,k*.13,'#b1763f')
+  },0,2.6,3);
+  const v=b.visit?.stop===stop?b.visit:null,inward=pole.a-side*Math.PI*.5,queue=v?v.queue-v.on:stop.wait;
+  const last=v?.events[v.next-1],moving=v&&last?.kind==='on'?clamp(1-(v.t-last.at)/.32,0,1):0;
+  for(let j=0;j<Math.min(queue,11);j++){
+   const pt=at(half-.75+(j+moving)*.82,1.5+(j%2)*.16),look=stop.looks[((v?v.on:0)+j)%stop.looks.length];
+   person(pt,look,moving?t*9:.1*Math.sin(t*2+j),v?pt.a+Math.PI:inward)
+  }
+  // The person who has just been counted steps from the kerb to the front door.
+  if(moving){const u=1-moving,pt=at(half-1.1,1.3-2.2*u);person(pt,stop.looks[(v.on-1)%stop.looks.length],t*11,inward,clamp(moving*3,0,1))}
+ });
+ for(const x of b.gone){
+  const w=world.ways[x.h],side=roadSide(x.h,w.len-x.s),u=x.t,step=clamp(u/.7,0,1),fade=clamp((7.6-u)/1.4,0,1);
+  if(fade<=0)continue;
+  const s=clamp(x.s-.4-Math.max(0,u-.6)*(1.2+.07*(x.k%4)),1,w.len-1);
+  const pt=roadPoint(x.h,s,side*(prHalfWidth(w.road,x.h&1?w.len-s:s)-.5+step*(2+.35*(x.k%3))));
+  if(distance(pt,here)<range)person(pt,x.look,t*9+x.k,step<1?pt.a+side*Math.PI*.5:pt.a+Math.PI,fade)
+ }
+ const yard=b.line.depot.yard;
+ if(distance(yard.center,here)<range*1.3){
+  // A two-storey office at the back of the yard and a gate board by the entrance.
+  const flow=-yard.side*(yard.enterH&1?-1:1),office=lotPoint(yard,-1.5*flow,32.6),gate=lotPoint(yard,(-PR_REST.gate-5.6)*flow,1.9);
+  actor(office,(cc,x,y,k,d)=>{
+   if(d<2)return;
+   if(direct()){
+    const p=office,a=yard.center.a+yard.side*Math.PI*.5,C=Math.cos(a),S=Math.sin(a);PRGPU.ultraEntity('busDepot');
+    const box=(u,f,h,ww,hh,ll,c)=>PRGPU.ultraVolume(p.x+C*u+S*f,p.y+h,p.z-S*u+C*f,ww,hh,ll,a,0,0,c,1,0);
+    box(0,1.6,3.1,19,6.2,4.2,0xe9e4d3);box(0,1.6,6.35,19.6,.3,4.8,0x2d6f9f);box(0,-.56,3.35,19.05,.5,.1,0x1973b7);
+    for(let j=-4;j<=4;j++){box(j*2,-.56,4.85,1.45,1.2,.08,0x6fa4b8);if(j%3)box(j*2,-.56,1.75,1.45,1.5,.08,0x6fa4b8);else box(j*2,-.56,1.35,1.5,2.6,.08,0x4b5c66)}
+   }else{prGpuRect(cc,x-k*8,y-k*6,k*16,k*6,'#e9e4d3');prGpuRect(cc,x-k*8.2,y-k*6.3,k*16.4,k*.4,'#2d6f9f');for(let j=-3;j<=3;j++)prGpuRect(cc,x+(j*2.1-.6)*k,y-k*4.8,k*1.2,k*1.1,'#6fa4b8')}
+   type(cc,b.line.depot.name,x,y-k*7.2,clamp(k*1.25,8,34),'#ffffff','#174f7c')
+  },0,9,8);
+  actor(gate,(cc,x,y,k,d)=>{
+   if(d<2)return;
+   if(direct()){
+    const p=gate,C=Math.cos(p.a),S=Math.sin(p.a);PRGPU.ultraEntity('busDepotSign');
+    const box=(u,h,ww,hh,c)=>PRGPU.ultraVolume(p.x+C*u,p.y+h,p.z-S*u,ww,hh,.2,p.a,0,0,c,1,0);
+    box(-1.3,1.6,.16,3.2,0x71818c);box(1.3,1.6,.16,3.2,0x71818c);box(0,3.2,3.6,1.3,0x1973b7)
+   }else{prGpuRect(cc,x-k*.07,y-k*2.7,k*.14,k*2.7,'#71818c');prGpuRect(cc,x-k*1.8,y-k*3.9,k*3.6,k*1.3,'#1973b7')}
+   type(cc,'バス営業所',x,y-k*3.2,clamp(k*.56,6,26),'#ffffff','#1973b7')
+  },0,2,4.4)
+ }
+}
+function prBusMapMarks(c,g,X,Y,m,large){
+ const b=g.prBusLine,mark=(p,fill,text,on)=>{
+  const x=X(p),y=Y(p);if(x<-20||y<-20||x>c.canvas.width+20||y>c.canvas.width+20)return;
+  const r=large?c.canvas.width*(on?.03:.024):m*(on?19:14);circle(c,x,y,r,fill,on?lemon:white,m*(on?6:3));type(c,text,x,y,r*1.25,white,null)
+ };
+ if(large){
+  c.beginPath();for(const q of roadTrace(b.line.path,b.line.depot.site))c.lineTo(X(q),Y(q));
+  c.lineJoin=c.lineCap='round';c.strokeStyle='#17314d';c.lineWidth=c.canvas.width*.02;c.stroke();c.strokeStyle='#ffd13f';c.lineWidth=c.canvas.width*.011;c.stroke()
+ }
+ b.stops.forEach((s,i)=>mark(roadPoint(s.h,world.ways[s.h].len-s.left),i<b.index?'#7b8894':'#1973b7',String(i+1),i===b.index));
+ const d=b.line.depot;mark(d.yard.center,'#c4473d','営',b.index>=b.stops.length)
 }
 </script>
 <script id="prHousingCatalog">
@@ -25966,7 +26410,7 @@ function sheet(key,name,html,cls=''){
   '<a class="prFarmBack" href="../../index.html">広場へ</a>'+btn('close','×','close')+'</div><div class="inner">'+html+'</div></section>';
  overlay.querySelector('.prFarmBack').addEventListener('click',()=>saveNow());
  money();overlay.hidden=false;prFocusJob(key);prSpeechMount(overlay);
- if(prDebugDisk&&['result','freightEnd','regularTaxiSettle'].includes(key)){
+ if(prDebugDisk&&!g?.prBusLine&&['result','freightEnd','regularTaxiSettle'].includes(key)){
   const plaza=document.body.classList.contains('plazaEdition');
   const endAction=!plaza?btn('debugMenu','別のテストを選ぶ','action wide'):
    g?.prBusLease||key==='regularTaxiSettle'?'':btn('plazaBack','タイトルに戻る','action wide');
@@ -26043,6 +26487,7 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false,travelOrigin=
  mileage=0;mapAt=0;
  el('farm').hidden=!!g;
  el('drive').classList.toggle('prBusPilot',!!g?.prBusPilot);
+ for(const id of ['drive','topDrive'])el(id).classList.toggle('prBusLine',!!g?.prBusLine);
  visible('drive',!!g);visible('topDrive',!!g);visible('topHome',!g);visible('startMenu',!g);
  if(g){g.view=cameraView;g.road=district(g.p);hud(true);if(!g.launch)radio.play('start')}
  launchUI();resize();
@@ -26148,6 +26593,7 @@ async function prRegularTaxiSettle(game){
 }
 function results(){
  if(panel==='prDialogue'||panel==='result')return;
+ if(g?.prBusLine){prBusResult();return}
  if(g?.prBusLease){prBusLeaseResult(g);return}
  if(g?.prRegularTaxi&&g.done.win&&!g.done.taxiSettled){if(panel!=='regularTaxiSettle')prRegularTaxiSettle(g);return}
  prMailRecord(g);
@@ -27225,6 +27671,7 @@ function photoMode(spot=null){
 }
 function pause(){
  saveNow();
+ if(g.prBusLine){prBusPause();return}
  if(g.prFreight){prFreightBrief();return}
  if(g.p.lot&&!g.parked){
   if(g.launch){sheet('pause','一時停止',btn('close','運転に戻る','action gold wide')+(g.launch.phase==='ready'?btn('prefs','オプション','action wide'):'')+btn('home','タイトルへ','action wide')+audioButtons(),'slim');return}
@@ -30638,9 +31085,147 @@ async function prDebugStart(row,key){
  }finally{prDebugBusy=false}
 }
 
+// Farm Plaza bus service: choosing a bus and line, the stop board and results.
+const PRbusStyles=[['auto','オートマ','発車を押すだけ。停留所と赤信号で自動停止'],['full','おまかせ','発車も自動。見ているだけで営業所まで'],['manual','自分で運転','ハンドルもブレーキも自分で']];
+const PRbusGroups=[[19,'路線バス'],[20,'観光・高速バス'],[21,'海外のバス']];
+let prBusPick={bus:1117,line:'jp-any',style:'auto'},prBusBusy=false,prBusDepotDress=null,prBusThumbs=null;
+const prBusModels=()=>PRcars.filter(x=>x&&x.cat>=19&&x.cat<=21&&['bus','artic','double','coach'].includes(x.shape));
+const prBusLabel=x=>x.id===1117?'横浜市営バス':x.make+' '+x.name;
+const prBusInfo=x=>(x.id===1117?x.make+' '+x.name+' ・ ':'')+'定員 '+prBusCapacity(x)+'人';
+function prBusRow(act,head,title,sub,on=false,thumb=null){
+ return '<button type="button" class="prBusRow'+(on?' on':'')+'" data-act="'+act+'"'+(on?' aria-current="true"':'')+'>'+
+  (thumb==null?'':'<canvas width="96" height="62" data-bus="'+thumb+'" aria-hidden="true"></canvas>')+
+  '<span>'+(head?'<small>'+head+'</small>':'')+'<b>'+phTxt(title)+'</b>'+(sub?'<small>'+phTxt(sub)+'</small>':'')+'</span></button>'
+}
+function prBusPictures(){
+ prBusThumbs?.disconnect();
+ prBusThumbs=new IntersectionObserver(list=>{
+  for(const e of list)if(e.isIntersecting&&e.target.isConnected){prBusThumbs.unobserve(e.target);prPreview(e.target,prCar(+e.target.dataset.bus))}
+ },{root:overlay.querySelector('.inner'),rootMargin:'140px'});
+ overlay.querySelectorAll('canvas[data-bus]').forEach(c=>prBusThumbs.observe(c))
+}
+function prBusSetup(message=''){
+ const x=PRcars[prBusPick.bus],line=PRbusLines.find(l=>l.id===prBusPick.line),style=PRbusStyles.find(s=>s[0]===prBusPick.style);
+ sheet('busSetup','バス運転',
+  (message?'<p role="alert">'+phTxt(message)+'</p>':'')+
+  prBusRow('busPick.bus','バス（押して変更）',prBusLabel(x),prBusInfo(x),false,x.id)+
+  prBusRow('busPick.line','路線（押して変更）',line.name,line.note)+
+  '<div class="prBusStyles" role="group" aria-label="運転のしかた">'+PRbusStyles.map(s=>'<button type="button" data-act="busStyle.'+s[0]+'" aria-pressed="'+(s===style)+'">'+s[1]+'</button>').join('')+'</div>'+
+  '<p class="prBusNote">'+style[2]+'</p>'+
+  btn('busBegin','出発する','action gold wide prBusBegin'),'slim prBusSheet');
+ prBusPictures()
+}
+function prBusChooser(kind){
+ if(kind==='bus'){
+  const all=prBusModels();
+  sheet('busPick','バスを選ぶ',PRbusGroups.map(([cat,name])=>'<h3>'+name+'</h3><div class="prBusList">'+all.filter(x=>x.cat===cat).sort((a,b)=>(b.id===1117)-(a.id===1117)).map(x=>
+   prBusRow('busChoose.bus.'+x.id,'',prBusLabel(x),prBusInfo(x),x.id===prBusPick.bus,x.id)).join('')+'</div>').join('')+
+   btn('busSetup','もどる','action wide prBusBack'),'prBusSheet');
+  prBusPictures()
+ }else sheet('busPick','路線を選ぶ',['日本','海外'].map(group=>'<h3>'+group+'</h3><div class="prBusList">'+PRbusLines.filter(l=>l.group===group).map(l=>
+  prBusRow('busChoose.line.'+l.id,'',l.name,l.note,l.id===prBusPick.line)).join('')+'</div>').join('')+btn('busSetup','もどる','action wide prBusBack'),'prBusSheet');
+ overlay.querySelector('.prBusRow.on')?.scrollIntoView({block:'nearest'})
+}
+function prBusFindLine(){
+ const pick=PRbusLines.find(l=>l.id===prBusPick.line),home=PRbusLines.filter(l=>l.group==='日本'&&l.zones);
+ for(let i=home.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[home[i],home[j]]=[home[j],home[i]]}
+ // A random city can lack one theme. Try another Japanese line before giving up.
+ for(const def of pick.zones||pick.group==='海外'?[pick,...home]:home){
+  prChooseCountry(def.country||'world');
+  const line=prBusBuild(def,save);if(line)return line
+ }
+ return null
+}
+function prBusControls(style){
+ if(style==='manual'){if(!save.sim&&!save.drag){save.drag=true;save.buttonDrive=false}}
+ else save.drag=save.sim=save.oneHand=save.racing=false;
+ applyLayout()
+}
+function prBusLaunch(line){
+ if(prBusDepotDress)Object.assign(prBusDepotDress.site,prBusDepotDress.old);
+ const yard=line.depot.yard;prBusDepotDress={site:yard,old:{restName:yard.restName,restCars:null,prBusDepot:false}};
+ prBusDressDepot(line,prBusPick.bus);prBusControls(prBusPick.style);
+ const origin=prBusPose(line);previousWorld=world;stoppedAt=origin;
+ start('taxi',false,{line,style:prBusPick.style},false,origin);
+ if(!g?.prBusLine)throw Error('バスを出発できませんでした。')
+}
+function prBusBegin(again=false){
+ if(prBusBusy)return;
+ prBusBusy=true;radio.enable();
+ const button=overlay.querySelector('.prBusBegin');if(button){button.disabled=true;button.textContent='路線を準備中…'}
+ const line=again?g?.prBusLine?.line:null;
+ // A changed but unused selection must not alter a restart.
+ if(line)prBusPick={...prBusPick,bus:g.car.prid,style:g.prBusLine.style};
+ // Let the button repaint before the short route search.
+ setTimeout(()=>{
+  try{
+   clearInput();close();g=null;prPriorRaceWorld=prPriorRaceGame=null;
+   prDebugWallet(prCar(prBusPick.bus));
+   if(line)prChooseCountry(line.def.country||'world');
+   const next=line||prBusFindLine();
+   if(!next)throw Error('この街では路線を組めませんでした。別の路線を選んでください。');
+   prBusLaunch(next)
+  }catch(err){console.warn(err);g=null;start(null);prBusSetup(err.message||'出発できませんでした。')}
+  finally{prBusBusy=false}
+ },40)
+}
+function prBusDepart(){
+ if(!g?.prBusLine||panel)return;
+ if(g.p.lot){command(g,'gas');hud(true);dirty=true;return}
+ if(prBusGo(g)){radio.enable();hud(true);dirty=true}
+}
+function prBusHud(){
+ const b=g.prBusLine,v=b.visit,t=prBusTarget(g),n=b.stops.length,lot=g.p.lot,auto=prBusAuto(g);
+ const metres=v||lot?0:Math.max(0,Math.round(prBusDistance(g)/10)*10),last=b.index===n-1;
+ set('prBusTitle',b.line.name);
+ set('prBusStep',b.index<n?'停留所 '+(b.index+1)+' / '+n:'回送');
+ set('prBusNext',lot?t.name+'に到着':(v?'':t.depot?'':last?'終点 ':b.index?'つぎは ':'始発 ')+t.name);
+ const red=!v&&!lot&&!g.p.arc&&!g.p.cross&&g.p.left-tangent(g.p)<34&&signal(g.p.h,streetTime(g))<0;
+ let hint='あと '+(metres>=1000?(metres/1000).toFixed(1)+' km':metres+' m');
+ if(lot)hint=lot.stopped?'停止中':'車庫へ入ります';
+ else if(v)hint=v.next>=v.events.length?'ドアが閉まります':v.events[v.next].kind==='off'?'お客さんが降りています':'お客さんが乗っています';
+ else if(b.ready)hint=b.style==='full'&&auto&&!b.held?'まもなく発車':b.index?'乗り降り完了':'発車できます';
+ else if(red&&g.p.v<14)hint='赤信号です';
+ else if(metres<90&&!auto)hint='左右を寄せて停留所の横で停止';
+ else if(metres<90)hint=t.depot?'まもなく営業所':'まもなく停車します';
+ set('prBusHint',hint);
+ set('prBusRiders','車内 '+b.riders+' / '+b.cap+'人');
+ const prior=v||(b.ready&&b.index?b.stops[b.index-1]:null);
+ set('prBusFlow',prior?'降車 '+prior.off+'　乗車 '+prior.on:'');
+ const dots=b.stops.map((_,i)=>'<i class="'+(i<b.index?'past':i===b.index?'now':'')+'"></i>').join('')+'<i class="yard'+(b.index>=n?' now':'')+'"></i>',box=el('prBusDots');
+ el('drive').classList.toggle('prBusAuto',auto);
+ if(box._html!==dots)box.innerHTML=box._html=dots;
+ const go=!panel&&!g.done&&(lot?lot.stopped:!v&&b.ready&&!g.gas&&g.p.v<1);
+ visible('prBusDepart',go);if(go)set('prBusDepart',lot?'再開':'発車')
+}
+function prBusPause(){
+ const b=g.prBusLine;
+ sheet('pause','一時停止','<h3>'+b.line.name+'　'+prBusLabel(PRcars[g.car.prid])+'</h3>'+
+  btn('close','運転に戻る','action gold wide')+btn('map','路線図','action wide')+btn('again','はじめから','action wide')+btn('busSetup','バス・路線を選び直す','action wide')+
+  btn('prefs','オプション','action wide')+btn('home','タイトルへ','action wide')+audioButtons(),'slim')
+}
+function prBusRouteMap(){
+ const b=g.prBusLine,d=b.line.depot,pts=[...b.stops.map(s=>roadPoint(s.h,world.ways[s.h].len-s.left)),d.yard.center,pose(g.p)];
+ const xs=pts.map(p=>p.x),zs=pts.map(p=>p.z),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+ g.mapView={zoom:clamp(MAP_SIZE/(Math.max(x1-x0,z1-z0,260)*1.35),1,12),u:((x0+x1)/2-MAP_X)/MAP_SIZE+.5,v:.5-((z0+z1)/2-MAP_Z)/MAP_SIZE};
+ sheet('map','路線図','<canvas id="big" width="600" height="600" role="img" aria-label="'+b.line.name+'の路線図"></canvas><ol class="prBusStops">'+
+  b.stops.map((s,i)=>'<li class="'+(i<b.index?'past':i===b.index?'now':'')+'"><b>'+(i+1)+'　'+s.name+'</b><span>'+(i<b.index?(s.skip?'通過':'降車 '+s.off+'　乗車 '+s.on):i===b.index?'つぎ':'')+'</span></li>').join('')+
+  '<li class="'+(b.index>=b.stops.length?'now':'')+'"><b>営　'+d.name+'</b><span>終着</span></li></ol>'+btn('close','運転に戻る','action gold wide'),'slim prBusSheet');
+ drawMap(el('big').getContext('2d'),g,true)
+}
+function prBusResult(){
+ if(panel)return;
+ const b=g.prBusLine,r=g.done,sec=Math.round(g.time);
+ sheet('result','運行終了','<h3>'+r.reason+'しました</h3><p class="prBusScore"><b>'+b.carried+'<small>人</small></b>を運びました　<span aria-label="評価 '+r.rank+' / 3">'+starsText(r.rank)+'</span></p>'+
+  '<ol class="prBusStops">'+b.stops.map((s,i)=>'<li><b>'+(i+1)+'　'+s.name+'</b><span>'+(s.skip?'通過':'降車 '+s.off+'　乗車 '+s.on)+'</span></li>').join('')+(b.yardOff?'<li><b>営　'+b.line.depot.name+'</b><span>降車 '+b.yardOff+'</span></li>':'')+'</ol>'+
+  '<p>'+b.line.name+' ・ '+(g.p.dist/1000).toFixed(1)+' km ・ '+Math.floor(sec/60)+'分'+sec%60+'秒 ・ 快適 '+g.quality+'%</p>'+
+  btn('again','同じ路線をもう一度','action gold wide')+btn('busSetup','バス・路線を選ぶ','action wide')+btn('plazaBack','タイトルに戻る','action wide'),'slim prBusSheet')
+}
+el('prBusDepart').onclick=prBusDepart;
 let prPlazaBusy=false;
 async function prPlazaStart(mode){
  if(g||panel||prPlazaBusy)return;
+ if(mode==='bus'){prBusSetup();return}
  const allowed=['truck','race','drive','bus','battle'];
  if(!allowed.includes(mode))return;
  prPlazaBusy=true;el('startMenu').setAttribute('aria-busy','true');
@@ -30678,6 +31263,18 @@ function runAction(k){if(prCalRunning)return;if(prPlacement){if(k==='close')prPl
  const [a,b,c]=k.split('.');
  if(a==='plaza'){prPlazaStart(b);return}
  if(a==='plazaBack'){prDebugLeave();return}
+ if(a==='busSetup'){prBusSetup();return}
+ if(a==='busPick'){prBusChooser(b);return}
+ if(a==='busChoose'){prBusPick[b]=b==='bus'?+c:c;prBusSetup();return}
+ if(a==='busStyle'){prBusPick.style=b;prBusSetup();return}
+ if(a==='busBegin'){prBusBegin();return}
+ if(a==='close'&&panel==='busPick'){prBusSetup();return}
+ if(a==='close'&&g?.prBusLine&&g.done){const from=panel;close();if(from==='busSetup')prBusResult();else prBusSetup();return}
+ if(g?.prBusLine){
+  if(a==='again'){prBusBegin(true);return}
+  if(a==='map'){if(!g.done)prBusRouteMap();return}
+  if(['phone','garage','jobs','job','clear','site','continue'].includes(a))return
+ }
  if(a==='debugEnter'||a==='debugMenu'||a==='debugFirst'||a==='debugStart')return;
 
  if(a==='debugLeave'&&prDebugDisk){prDebugLeave();return}
@@ -31278,7 +31875,7 @@ function hud(force){
  prRoadBrakeLabel(g);prBorderHud(g);
  visible('prPlacementOpen',!!g&&!panel&&!g.done&&!g.launch&&!(g.intro>0)&&!g.prFreight?.faintActive);
  prSightCameraHud();
- launchUI();showEntry();updateDragMeter();
+ launchUI();showEntry();updateDragMeter();if(g.prBusLine)prBusHud();
  const lot=g.p.lot,button=!!g.buttonDrive,transition=!!g.launch&&g.launch.phase!=='merge',busy=g.done||g.count>0||g.intro>0||g.duel?.phase==='count'||g.wait>0||g.parked;
  visible('prLaneKeys',button&&!lot&&!transition&&!busy);
  const lessonEntry=prFirstPractice?.g===g&&prFirstPractice?.step===4&&!lot;

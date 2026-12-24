@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101923">
+<title>ストラダーリオ｜リファイン車両</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--dark:#101923;--surface:#f1f7fa;--line:#c5d4e2}
+body{margin:0;background:linear-gradient(165deg,#162a41,#101923 65%);color:#f1f7fa;font-family:Arial,"Noto Sans CJK JP","Hiragino Sans","Yu Gothic",sans-serif}
+button,input,select,a{font:inherit;touch-action:manipulation}
+button,a{cursor:pointer}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #1afde9;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+header{border-bottom:1px solid #3b566e;padding:18px clamp(14px,4vw,40px);background:#101923}
+.head{max-width:1200px;margin:auto;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.brand{font-size:clamp(20px,4vw,30px);font-weight:900;letter-spacing:.04em;line-height:1.1}
+.brand small{display:block;font-size:11px;color:#a5cbdf;letter-spacing:.22em;margin-bottom:5px}
+.toplink{display:inline-flex;align-items:center;border:1px solid #6a839c;padding:10px 13px;border-radius:8px;font-size:13px;white-space:nowrap;font-weight:800}
+main{max-width:1200px;margin:0 auto;padding:22px 18px 40px}
+h1{margin:0;font-size:clamp(24px,5.5vw,38px);letter-spacing:.01em}
+h1 span{color:var(--yellow)}
+.intro{font-size:14px;line-height:1.6;color:#b7c9d8;margin:8px 0 20px}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.stat{border:1px solid #4a657e;background:#20364b;border-radius:10px;padding:10px 14px;min-width:142px;flex:1}
+.stat strong{display:block;font-size:clamp(22px,5vw,30px);font-weight:900;color:var(--yellow);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.stat small{color:#c1d2e2;font-size:12px}
+#status{margin:0 0 12px;font-size:13px;line-height:1.5;color:#c4d7e6;min-height:20px}
+#status[data-state="error"]{color:#ffdf9f}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;align-items:start}
+.panel{border:1px solid #4a657e;border-radius:14px;overflow:hidden;background:#1b3045;box-shadow:0 5px 18px #0a141d40;min-width:0}
+.panelHead{padding:13px 15px;border-bottom:1px solid #4a657e;background:#20384e;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.panelHead h2{font-size:16px;margin:0;letter-spacing:.09em}
+.badge{font-size:11px;border-radius:4px;background:var(--yellow);color:var(--ink);padding:4px 7px;font-weight:900;white-space:nowrap}
+.preview{position:relative;background:radial-gradient(ellipse at 50% 35%,#e9faff 0,#b5d7e6 52%,#7faaba 100%);min-height:190px}
+.preview::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 49.8%,#d2eff430 50%,transparent 50.2%);opacity:.4}
+canvas{width:100%;height:auto;display:block;max-height:430px;aspect-ratio:560/330;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.hint{position:absolute;bottom:6px;right:10px;background:#17344ca8;color:#fff;border-radius:6px;padding:5px 8px;font-size:11px;pointer-events:none}
+.modelInfo{padding:14px 16px 8px;min-height:76px}
+#modelName{margin:0;font-size:clamp(20px,4vw,27px);font-weight:900;overflow-wrap:anywhere}
+#modelMeta{color:#b7c9d8;font-size:12px;margin:5px 0}
+.controls{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 14px;align-items:center}
+.controls button{border:1px solid #7891a8;background:#243e55;color:#fff;border-radius:8px;padding:10px 12px;min-height:43px;font-size:13px;font-weight:850}
+.controls button[aria-pressed="true"]{background:var(--blue);border-color:#84d9ff}
+.controls label{font-size:13px;font-weight:800;color:#d3e3ed}
+.controls select{min-height:43px;max-width:150px;border:1px solid #7891a8;background:#172b3b;color:white;border-radius:8px;padding:5px 8px}
+.controls .paint{display:flex;align-items:center;gap:6px;margin-left:auto}
+.listFilters{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,.6fr);gap:8px}
+.listFilters input,.listFilters select{width:100%;min-height:46px;border:1px solid #7d9ab3;background:#142536;color:#fff;border-radius:9px;padding:11px 10px;font-size:15px}
+.listFilters input::placeholder{color:#9fb5c9}
+.listFilters label{font-size:11px;font-weight:bold;color:#c7d7e5;display:block;margin-bottom:5px}
+.listHeader{font-size:13px;color:#b7c9d8;padding:0 14px 9px;display:flex;justify-content:space-between}
+#carList{display:grid;gap:1px;background:#425a70;max-height:430px;overflow:auto;overscroll-behavior:contain;scrollbar-color:#9db4c8 #20364b}
+#carList button{text-align:left;display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:11px 14px;background:#1c3043;border:0;color:#ecf5fc;min-height:59px}
+#carList button:hover{background:#29455d}
+#carList button[aria-selected="true"]{background:#075cce;border-left:4px solid var(--yellow);padding-left:10px}
+.num{font-size:12px;color:#9fc8e6;font-variant-numeric:tabular-nums;font-weight:900}
+.name{font-size:15px;font-weight:900;overflow-wrap:anywhere}
+.make{display:block;font-size:11px;color:#bfdaef;margin-bottom:2px}
+.kind{font-size:10px;color:#c6d8e7;border:1px solid #607d96;padding:4px 6px;border-radius:5px;white-space:nowrap}
+.empty{padding:25px 14px;color:#c5d4e2;background:#1c3043;font-size:14px}
+.bottom{display:flex;flex-wrap:wrap;gap:10px;margin-top:17px}
+.action{display:inline-flex;justify-content:center;align-items:center;background:var(--blue);border:1px solid #5b9ddd;border-radius:10px;font-weight:900;font-size:15px;min-height:47px;padding:9px 18px}
+.action.secondary{background:transparent;border-color:#7891a8;color:#d0ddea}
+footer{padding:17px 0 0;color:#a8bacb;font-size:12px;line-height:1.6}
+@media(max-width:700px){main{padding:15px 12px 26px}.grid{grid-template-columns:1fr}.panelHead{padding:10px 12px}.preview{min-height:145px}.modelInfo{padding:10px 12px 3px;min-height:62px}.controls{padding:6px 10px 10px;gap:5px}.controls button{padding:8px 10px;min-height:42px}.controls .paint{margin-left:0}#carList{max-height:48vh}.intro{margin:5px 0 12px}.summary{margin-bottom:10px}.stat{padding:8px 10px}.hint{font-size:10px}.head{gap:8px}.toplink{padding:8px 10px}#carList button{padding:10px 11px}.kind{font-size:9px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="head"><a class="brand" href="../../../index.html"><small>FARM / STRADARIO</small>ストラダーリオ</a><a class="toplink" href="../../../index.html">← ゲームひろば</a></div></header>
+<main>
+<h1><span>リファイン</span>車両カタログ</h1>
+<p class="intro">実車を参考にブラッシュアップした車両だけを収録。車種を選び、360°の造形やボディカラーを確認できます。</p>
+<div class="summary"><div class="stat"><small>リファイン済み / 全車種</small><strong id="count">— / 2,025</strong></div><div class="stat"><small>署名済み公開版</small><strong id="version">—</strong></div></div>
+<p id="status" data-state="loading" role="status" aria-live="polite">最新の車両データを読み込んでいます…</p>
+<div class="grid">
+<section class="panel" aria-label="車両ビューワー"><div class="panelHead"><h2>3D VIEWER</h2><span class="badge">リファイン済み</span></div>
+<div class="preview"><canvas id="modelCanvas" width="560" height="330" aria-label="選択車両の3Dモデル"></canvas><span class="hint">ドラッグで回転</span></div>
+<div class="modelInfo"><h2 id="modelName">車両を選択</h2><p id="modelMeta">読み込み中…</p></div>
+<div class="controls"><button id="rotateLeft" aria-label="左回転" disabled>◀</button><button id="rotateRight" aria-label="右回転" disabled>▶</button><button data-angle="2.45" disabled>斜め</button><button data-angle="3.141592653589793" disabled>正面</button><button data-angle="1.5707963267948966" disabled>側面</button><button data-angle="0" disabled>後面</button><div class="paint"><label for="paint">塗装</label><select id="paint" disabled><option>読み込み中</option></select></div></div>
+</section>
+<section class="panel" aria-label="リファイン済み車両一覧"><div class="panelHead"><h2>車両一覧</h2><span class="badge">ILLUSTRATED CATALOG</span></div>
+<div class="listFilters"><div><label for="search">車種・メーカー・番号</label><input id="search" type="search" placeholder="例：V90、トヨタ" disabled></div><div><label for="shape">車種カテゴリー</label><select id="shape" disabled><option value="">すべて</option></select></div></div>
+<div class="listHeader"><span id="filteredCount">—</span><span>図鑑番号順</span></div>
+<div id="carList" role="listbox" aria-label="車両を選択"><div class="empty">読み込み中…</div></div></section>
+</div>
+<div class="bottom"><a class="action" href="../index.html">ストラダーリオをプレイ</a><a class="action secondary" href="../../../index.html">ゲームひろばへ戻る</a><button class="action secondary" id="reload" type="button">最新データを再読込</button></div>
+<footer>署名済み公開版の車両データと照合し、未配信の候補を含めずゲーム本編と同じモデルを読み込みます。車両の閲覧・塗装変更のみで、ゲーム内のセーブデータは変更しません。</footer>
+</main>
+<script src="refined-catalog.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),api=window.StradarioRefined;
+const names={kei:'軽自動車',micro:'マイクロカー',trike:'三輪車',microvan:'軽バン',compact:'コンパクト',hatch:'ハッチバック',truck:'トラック',flatbed:'平ボディ',trailer:'牽引車',crane:'クレーン車',tanker:'タンク車',fire:'消防車',ambulance:'救急車',roadster:'ロードスター',bus:'バス',artic:'連節バス',double:'二階建てバス',coach:'観光バス',police:'警察車両',jeep:'オフロード',suv:'SUV',army:'特殊車両',amphib:'水陸両用',raid:'ラリーレイド',buggy:'バギー',rally:'ラリー',monster:'モンスター',food:'移動販売車',taxi:'タクシー',pickup:'ピックアップ',mpv:'ミニバン',estate:'ワゴン',camper:'キャンピングカー',van:'バン',dump:'ダンプ',loader:'ローダー',tractor:'トラクター',excavator:'ショベル',trash:'ごみ収集車',plow:'除雪車',race:'レースカー',coupe:'クーペ',sedan:'セダン',sports:'スポーツカー',super:'スーパーカー',gt:'GT',classic:'クラシック',bike:'バイク',formula:'フォーミュラ',proto:'プロトタイプ',wagon:'ワゴン',salo:'セダン',spyder:'スパイダー'};
+const shapeName=x=>names[x]||x;
+let data=null,selected=null,car=null,angle=2.45,pitch=.28,drag=null,raf=0;
+const canvas=$('modelCanvas'),buttons=[...document.querySelectorAll('.controls button')];
+function draw(){
+ if(!data||!car){canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);return}
+ try{data.preview(canvas,car,angle,pitch)}
+ catch(e){$('status').dataset.state='error';$('status').textContent='モデル表示でエラーが発生しました。再読込してください。';console.error(e)}
+}
+function scheduleDraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
+function choose(v){
+ selected=v||null;car=v?data.car(v.id):null;angle=2.45;pitch=.28;
+ $('modelName').textContent=v?v.make+' '+v.name:'該当車両なし';
+ $('modelMeta').textContent=v?'図鑑 No.'+(v.id+1)+'  •  '+shapeName(v.shape)+'  •  '+v.country:'検索条件を変更してください。';
+ buttons.forEach(x=>x.disabled=!v);$('paint').disabled=!v;
+ if(v){const value=car.paint.toLowerCase();if(!$('paint').querySelector('option[value="'+value+'"]')){const o=document.createElement('option');o.value=value;o.textContent='純正色';$('paint').appendChild(o)}$('paint').value=value}
+ document.querySelectorAll('#carList button').forEach(x=>x.setAttribute('aria-selected',String(v&&+x.dataset.id===v.id)));
+ draw();
+}
+function list(){
+ const rows=api.filterCars(data.cars,$('search').value,$('shape').value),frag=document.createDocumentFragment();
+ $('filteredCount').textContent=rows.length+' 車種';
+ if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent='該当する車両がありません。検索条件を変更してください。';frag.appendChild(e)}
+ for(const v of rows){const b=document.createElement('button');b.type='button';b.dataset.id=v.id;b.setAttribute('role','option');b.setAttribute('aria-selected',String(selected&&v.id===selected.id));const n=document.createElement('span');n.className='num';n.textContent='No.'+String(v.id+1).padStart(4,'0');const text=document.createElement('span');text.className='name';const brand=document.createElement('span');brand.className='make';brand.textContent=v.make;text.append(brand,document.createTextNode(v.name));const kind=document.createElement('span');kind.className='kind';kind.textContent=shapeName(v.shape);b.append(n,text,kind);b.addEventListener('click',()=>choose(v));frag.append(b)}
+ $('carList').replaceChildren(frag);
+ const same=selected&&rows.find(v=>v.id===selected.id);if(!same)choose(rows[0]||null);else choose(same)
+}
+async function load(){
+ $('status').dataset.state='loading';$('status').textContent='最新の車両データを読み込んでいます…';
+ $('search').disabled=$('shape').disabled=true;$('reload').disabled=true;buttons.forEach(b=>b.disabled=true);$('paint').disabled=true;
+ try{
+  // Explicit relative same-origin URL. The page never starts or modifies the game.
+  const feed='https://raw.githubusercontent.com/shejklgaia-png/Farm/pocket-rally-world-next-v3/';
+  const [response,signed]=await Promise.all([fetch('../index.html',{cache:'no-cache',credentials:'same-origin'}),fetch(feed+'world3-manifest.txt',{cache:'no-cache',credentials:'omit'})]);
+  if(!response.ok||!signed.ok)throw Error('公開データ取得に失敗しました');
+  const manifest=await signed.text();let source=await response.text(),verifiedVersion;
+  try{verifiedVersion=await api.verifyPublishedGame(source,manifest)}
+  catch(first){
+   // The Web index can change before the signed branch. Use the exact published
+   // commit only when the signed bytes, version and SHA match its receipt.
+   const rec=await fetch(feed+'source-receipt.json',{cache:'no-cache',credentials:'omit'});
+   if(!rec.ok)throw first;
+   const receipt=await rec.json();
+   if(!/^[a-f0-9]{40}$/.test(receipt.mainCommit))throw first;
+   const pinned=await fetch('https://raw.githubusercontent.com/shejklgaia-png/Farm/'+receipt.mainCommit+'/games/pocket-rally-world/index.html',{cache:'no-cache',credentials:'omit'});
+   if(!pinned.ok)throw first;
+   source=await pinned.text();verifiedVersion=await api.verifyPublishedGame(source,manifest,receipt)
+  }
+  const fresh=api.loadRefinedCatalog(source);if(fresh.version!==verifiedVersion)throw Error('公開版のバージョンが一致しません');
+  const old=selected&&selected.id;data=fresh;selected=old===null?null:fresh.cars.find(c=>c.id===old)||null;
+  $('count').textContent=data.cars.length.toLocaleString('ja-JP')+' / '+data.total.toLocaleString('ja-JP');$('version').textContent=data.version;
+  const prev=$('shape').value;$('shape').replaceChildren(new Option('すべて',''));
+  [...new Set(data.cars.map(x=>x.shape))].sort((a,b)=>shapeName(a).localeCompare(shapeName(b),'ja')).forEach(x=>$('shape').appendChild(new Option(shapeName(x),x)));
+  if([...$('shape').options].some(o=>o.value===prev))$('shape').value=prev;
+  $('paint').replaceChildren(...data.palette.map(([v,n])=>new Option(n,v.toLowerCase())));
+  $('search').disabled=$('shape').disabled=false;list();
+  $('status').dataset.state='ready';$('status').textContent='署名済み公開版のリファイン車両を読み込みました。';
+ }catch(e){
+  $('status').dataset.state='error';$('status').textContent='最新データを取得できませんでした。再読込してください。';console.error(e);
+ }finally{$('reload').disabled=false}
+}
+$('search').addEventListener('input',list);$('shape').addEventListener('change',list);
+$('rotateLeft').addEventListener('click',()=>{angle-=Math.PI/8;scheduleDraw()});$('rotateRight').addEventListener('click',()=>{angle+=Math.PI/8;scheduleDraw()});
+document.querySelectorAll('[data-angle]').forEach(b=>b.addEventListener('click',()=>{angle=Number(b.dataset.angle);pitch=.18;scheduleDraw()}));
+$('paint').addEventListener('change',()=>{if(car){car.paint=$('paint').value;scheduleDraw()}});
+canvas.addEventListener('pointerdown',e=>{if(!car)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;angle+=(e.clientX-drag.x)*.012;pitch=Math.max(.05,Math.min(.95,pitch+(e.clientY-drag.y)*.008));drag={x:e.clientX,y:e.clientY};scheduleDraw()});
+canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+$('reload').addEventListener('click',load);load();
+})();
+</script>
+</body>
+</html>

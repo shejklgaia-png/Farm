@@ -1,0 +1,1 @@
+2.12.22: Lamborghini Miura P400 R08 (2,000 tris), Chevrolet Camaro ZL1 NASCAR R04 (2,000 tris). Author and independent PC audit passed; Camaro factory racing spoiler fixed, unavailable custom purchase correctly disabled. Integrated regression passed. Xperia real-device not verified.

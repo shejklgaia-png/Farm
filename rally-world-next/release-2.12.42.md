@@ -1,0 +1,1 @@
+STRADARIO 2.12.42: Toyota Quick Delivery, BMW M3 Touring G81, MAN Lion’s City A21. All three author and independent candidate audits passed; integrated regression required before publication. Cumulative 121 refined vehicles. Xperia hardware not verified.

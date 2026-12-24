@@ -1,0 +1,1 @@
+STRADARIO WORLD 2.12.64: Nissan Cima Y31 1988 ID582 R06 and Komatsu WA600-8 ID1858 R03. Both author and independent exact FINAL, PC only. Preserve old saves and all other car shapes. Xperia not tested. Cumulative 180.

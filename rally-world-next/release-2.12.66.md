@@ -1,0 +1,1 @@
+STRADARIO WORLD 2.12.66: Peugeot 205 GTI, Toyota GT-One TS020 and Chevrolet C10. Exact dual FINAL. Lossless LZ4 model data only, reversible canonical HTML, existing Android 8MiB cap unchanged; all shape data byte-identical. Previous signed release 2.12.64, .65 never signed. PC only, Xperia not tested. Cumulative 183.

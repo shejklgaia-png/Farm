@@ -106,8 +106,11 @@ function draw(){
  catch(e){$('status').dataset.state='error';$('status').textContent='モデル表示でエラーが発生しました。再読込してください。';console.error(e)}
 }
 function scheduleDraw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
-function choose(v){
- selected=v||null;car=v?data.car(v.id):null;angle=2.45;pitch=.28;
+function choose(v,preserve=false){
+ const keep=preserve&&v&&selected&&car&&v.id===selected.id;
+ const paint=keep?car.paint:null;
+ selected=v||null;car=v?data.car(v.id):null;
+ if(keep)car.paint=paint;else{angle=2.45;pitch=.28}
  $('modelName').textContent=v?v.make+' '+v.name:'該当車両なし';
  $('modelMeta').textContent=v?'図鑑 No.'+(v.id+1)+'  •  '+shapeName(v.shape)+'  •  '+v.country:'検索条件を変更してください。';
  buttons.forEach(x=>x.disabled=!v);$('paint').disabled=!v;
@@ -115,17 +118,23 @@ function choose(v){
  document.querySelectorAll('#carList button').forEach(x=>x.setAttribute('aria-selected',String(v&&+x.dataset.id===v.id)));
  draw();
 }
-function list(){
+function list(preferred=null,fresh=false){
+ if(!data)return;
  const rows=api.filterCars(data.cars,$('search').value,$('shape').value),frag=document.createDocumentFragment();
  $('filteredCount').textContent=rows.length+' 車種';
  if(!rows.length){const e=document.createElement('div');e.className='empty';e.textContent='該当する車両がありません。検索条件を変更してください。';frag.appendChild(e)}
  for(const v of rows){const b=document.createElement('button');b.type='button';b.dataset.id=v.id;b.setAttribute('role','option');b.setAttribute('aria-selected',String(selected&&v.id===selected.id));const n=document.createElement('span');n.className='num';n.textContent='No.'+String(v.id+1).padStart(4,'0');const text=document.createElement('span');text.className='name';const brand=document.createElement('span');brand.className='make';brand.textContent=v.make;text.append(brand,document.createTextNode(v.name));const kind=document.createElement('span');kind.className='kind';kind.textContent=shapeName(v.shape);b.append(n,text,kind);b.addEventListener('click',()=>choose(v));frag.append(b)}
  $('carList').replaceChildren(frag);
- const same=selected&&rows.find(v=>v.id===selected.id);if(!same)choose(rows[0]||null);else choose(same)
+ const same=selected&&rows.find(v=>v.id===selected.id);
+ const requested=preferred!==null&&rows.find(v=>v.id===preferred);
+ if(requested)choose(requested);
+ else if(!same)choose(rows[0]||null);
+ else if(fresh)choose(same,true)
 }
 async function load(){
  $('status').dataset.state='loading';$('status').textContent='最新の車両データを読み込んでいます…';
- $('search').disabled=$('shape').disabled=true;$('reload').disabled=true;buttons.forEach(b=>b.disabled=true);$('paint').disabled=true;
+ $('reload').disabled=true;
+ if(!data){$('search').disabled=$('shape').disabled=true;buttons.forEach(b=>b.disabled=true);$('paint').disabled=true}
  try{
   // Explicit relative same-origin URL. The page never starts or modifies the game.
   const feed='https://raw.githubusercontent.com/shejklgaia-png/Farm/pocket-rally-world-next-v3/';
@@ -145,19 +154,24 @@ async function load(){
    source=await pinned.text();verifiedVersion=await api.verifyPublishedGame(source,manifest,receipt)
   }
   const fresh=api.loadRefinedCatalog(source);if(fresh.version!==verifiedVersion)throw Error('公開版のバージョンが一致しません');
-  const old=selected&&selected.id;data=fresh;selected=old===null?null:fresh.cars.find(c=>c.id===old)||null;
+  const firstLoad=!data;data=fresh;
+  const param=firstLoad?new URLSearchParams(location.search).get('no'):null;
+  const requestedNo=param&&/^[1-9][0-9]{0,3}$/.test(param)?Number(param):null;
+  const preferred=requestedNo!==null&&requestedNo<=fresh.total&&fresh.cars.some(v=>v.id===requestedNo-1)?requestedNo-1:null;
   $('count').textContent=data.cars.length.toLocaleString('ja-JP')+' / '+data.total.toLocaleString('ja-JP');$('version').textContent=data.version;
   const prev=$('shape').value;$('shape').replaceChildren(new Option('すべて',''));
   [...new Set(data.cars.map(x=>x.shape))].sort((a,b)=>shapeName(a).localeCompare(shapeName(b),'ja')).forEach(x=>$('shape').appendChild(new Option(shapeName(x),x)));
   if([...$('shape').options].some(o=>o.value===prev))$('shape').value=prev;
   $('paint').replaceChildren(...data.palette.map(([v,n])=>new Option(n,v.toLowerCase())));
-  $('search').disabled=$('shape').disabled=false;list();
+  $('search').disabled=$('shape').disabled=false;list(preferred,true);
   $('status').dataset.state='ready';$('status').textContent='署名済み公開版のリファイン車両を読み込みました。';
  }catch(e){
-  $('status').dataset.state='error';$('status').textContent='最新データを取得できませんでした。再読込してください。';console.error(e);
+  $('status').dataset.state='error';
+  $('status').textContent=data?'最新データを取得できませんでした。確認済み '+data.version+' の車両は引き続き閲覧できます。再読込してください。':'最新データを取得できませんでした。再読込してください。';
+  console.warn('Catalog refresh failed:',e);
  }finally{$('reload').disabled=false}
 }
-$('search').addEventListener('input',list);$('shape').addEventListener('change',list);
+$('search').addEventListener('input',()=>list());$('shape').addEventListener('change',()=>list());
 $('rotateLeft').addEventListener('click',()=>{angle-=Math.PI/8;scheduleDraw()});$('rotateRight').addEventListener('click',()=>{angle+=Math.PI/8;scheduleDraw()});
 document.querySelectorAll('[data-angle]').forEach(b=>b.addEventListener('click',()=>{angle=Number(b.dataset.angle);pitch=.18;scheduleDraw()}));
 $('paint').addEventListener('change',()=>{if(car){car.paint=$('paint').value;scheduleDraw()}});

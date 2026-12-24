@@ -1,0 +1,1 @@
+STRADARIO 2.12.47: Cadillac Escalade, Volvo FH16 6x4 (real axle connection) and Daihatsu Hijet Truck (rear mirrors and tail lamp layout). All three author/independent audits passed. Integrated verification required before release, cumulative 137 refined vehicles. Xperia hardware not verified.

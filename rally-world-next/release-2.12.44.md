@@ -1,0 +1,1 @@
+STRADARIO 2.12.44: Honda Today, Lancia Aurelia B20 GT, Hino Ranger. All three author and independent candidate audits passed; integrated regression required before publication. Cumulative 128 refined vehicles. Xperia hardware not verified.

@@ -1,0 +1,1 @@
+STRADARIO 2.12.46: Mitsubishi Debonair A30, Nissan Civilian W41, Honda Fit HOME. All three author/independent audits passed. Integrated verification required before release, cumulative 134 refined vehicles. Xperia hardware not verified.

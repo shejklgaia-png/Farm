@@ -1,0 +1,1 @@
+STRADARIO 2.12.43: Alpine A110 first generation, Datsun 240Z Safari, Mitsubishi Delica Star Wagon, Volvo 850 Estate BTCC. All four author and independent candidate audits passed; integrated regression required before publication. Cumulative 125 refined vehicles. Xperia hardware not verified.

@@ -156,15 +156,17 @@ async function load(){
   const fresh=api.loadRefinedCatalog(source);if(fresh.version!==verifiedVersion)throw Error('公開版のバージョンが一致しません');
   const firstLoad=!data;data=fresh;
   const param=firstLoad?new URLSearchParams(location.search).get('no'):null;
-  const requestedNo=param&&/^[1-9][0-9]{0,3}$/.test(param)?Number(param):null;
+  const requestedNo=param===null?null:api.catalogNo(param);
   const preferred=requestedNo!==null&&requestedNo<=fresh.total&&fresh.cars.some(v=>v.id===requestedNo-1)?requestedNo-1:null;
+  const missingRequested=param!==null&&preferred===null;
+  if(missingRequested)$('search').value='No.'+(requestedNo??0);
   $('count').textContent=data.cars.length.toLocaleString('ja-JP')+' / '+data.total.toLocaleString('ja-JP');$('version').textContent=data.version;
   const prev=$('shape').value;$('shape').replaceChildren(new Option('すべて',''));
   [...new Set(data.cars.map(x=>x.shape))].sort((a,b)=>shapeName(a).localeCompare(shapeName(b),'ja')).forEach(x=>$('shape').appendChild(new Option(shapeName(x),x)));
   if([...$('shape').options].some(o=>o.value===prev))$('shape').value=prev;
   $('paint').replaceChildren(...data.palette.map(([v,n])=>new Option(n,v.toLowerCase())));
   $('search').disabled=$('shape').disabled=false;list(preferred,true);
-  $('status').dataset.state='ready';$('status').textContent='署名済み公開版のリファイン車両を読み込みました。';
+  $('status').dataset.state='ready';$('status').textContent=missingRequested?'指定した車両番号はリファイン一覧にありません。検索条件を変更してください。':'署名済み公開版のリファイン車両を読み込みました。';
  }catch(e){
   $('status').dataset.state='error';
   $('status').textContent=data?'最新データを取得できませんでした。確認済み '+data.version+' の車両は引き続き閲覧できます。再読込してください。':'最新データを取得できませんでした。再読込してください。';

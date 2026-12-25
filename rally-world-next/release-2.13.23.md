@@ -1,0 +1,1 @@
+Four vehicles: MG Metro 6R4 (1985), Honda e (2020), Citroen C6 (2006), Toyota Voxy (2022). Independent real-photo form, closed geometry, original wheel/contact, fixed competition wing and equipment verified.

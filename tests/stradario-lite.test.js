@@ -14,17 +14,19 @@ for (const [id, name] of Object.entries(cars)) {
   assert.deepEqual(far.data, mesh.data, name + ' must be one model at every distance');
   assert.equal(red.n, mesh.n);
   assert(mesh.data.every(Number.isFinite));
-  let low = Infinity, head = 0, tail = 0, painted = 0;
+  let low = Infinity, painted = 0;
+  const head = [0, 0], tail = [0, 0];
   for (let i = 0; i < mesh.data.length; i += 10) {
-    const t = mesh.data.subarray(i, i + 10), z = (t[2] + t[5] + t[8]) / 3, x = Math.abs(t[0] + t[3] + t[6]) / 3;
+    const t = mesh.data.subarray(i, i + 10), z = (t[2] + t[5] + t[8]) / 3, x = (t[0] + t[3] + t[6]) / 3, side = x > 0 ? 1 : 0;
     low = Math.min(low, t[1], t[4], t[7]);
-    // The night lamp pass looks for exactly these colours away from the centre.
-    if (x > .225 && z > .55 && (t[9] === 0xfffef1 || t[9] === 0xe3edf1)) head++;
-    if (x > .225 && z < -.55 && t[9] === 0xf21e37) tail++;
+    // The night lamp pass looks for exactly these colours away from the centre
+    // and puts one glow on each side, so every side needs its own lamp.
+    if (Math.abs(x) > .225 && z > .55 && (t[9] === 0xfffef1 || t[9] === 0xe3edf1)) head[side]++;
+    if (Math.abs(x) > .225 && z < -.55 && t[9] === 0xf21e37) tail[side]++;
     if (red.data[i + 9] !== t[9]) painted++;
   }
   assert(Math.abs(low) < .02, name + ' floats at ' + low);
-  assert(head >= 4 && tail >= 4, name + ' lamps ' + head + '/' + tail);
+  for (const lamps of [head, tail]) assert(lamps[0] >= 1 && lamps[0] === lamps[1], name + ' lamps ' + head + ' / ' + tail);
   if (name !== 'ポンチョ') assert(painted >= 8, name + ' ignores its paint');
   assert.equal(mesh.contacts.length, 4);
   for (let i = 0; i < 4; i += 2) assert.equal(mesh.contacts[i][0], -mesh.contacts[i + 1][0]);

@@ -64,6 +64,7 @@
 - ゴロゴロ！3D　`node tests/tumble-shape.test.js`
 - バスの運転　`node tests/bus-drive.test.js`
 - ストラダーリオ（ファーム広場版）のバス運転　`node tests/stradario-bus.test.js`
+- ストラダーリオ（ファーム広場版）の軽量車両　`node tests/stradario-lite.test.js`、全車の形状　`node tests/world-500.js games/stradario-farm/index.html`
 - ポケットラリー　`node tests/pocket-rally.test.js`、`node tests/pocket-rally-view.test.js`
 
 対象端末での実機検証は別途必要です。

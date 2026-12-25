@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.4"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.5"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -2528,7 +2528,7 @@ const PRcats=["", "国産スポーツ", "ライトウェイト", "スーパー�
  return {id,make,name,line,cat,country,sign,price,shape,offroad,seed,exige}
 }
 );
-const PRstarter=PRcars.find(x=>x.name==='エキシージS2').id;
+const PRstarter=PRcars.find(x=>x.name==='GT-R-R32').id;
 const prHas=(save,id)=>save.cars.some(x=>x.prid===id);
 const prBuy=(save,car,price)=>PRcars[car?.prid]&&purchase(save,car,price);
 const PRbody={kei:1,micro:1,trike:1,microvan:1,compact:1,hatch:1,truck:2,flatbed:2,trailer:2,crane:2,tanker:2,fire:3,ambulance:4,roadster:5,bus:6,artic:6,double:6,coach:6,police:7,jeep:8,suv:8,army:8,amphib:8,raid:8,buggy:8,rally:8,monster:8,food:9,taxi:10,pickup:11,mpv:12,estate:12,camper:12,van:12,dump:13,loader:13,tractor:13,excavator:13,trash:14,plow:14};
@@ -5724,18 +5724,35 @@ function bake(mesh,angle,pitch,size,live,pose){
 
 function masterId(x){return x.exige>=0?2:({'ジムニーJA11':0,'GT-R-R34':1,'787B':3,'エルガ初代':4,'プロフィア':5}[x.name]??6)}
 const meshes=new Map(),images=new Map();let bytes=0;
+// The plaza edition shows the lightweight models only. Any other car is drawn as the
+// closest of them, tyre contacts and footprint included, so no full model is ever made
+// for a drive, a shop or the garage. The full models stay for the modelling tools.
+const liteKinds=new Map(Object.entries({
+ 27:'coupe super hyper gt muscle rally prototype gt3 touring formula racer drag sport',385:'roadster buggy',
+ 579:'sedan hatch estate ev vintage police',387:'kei microvan micro trike compact',469:'pickup',737:'mpv limo',
+ 883:'suv jeep raid monster army amphib',955:'van camper ambulance food',1100:'bus coach artic double',1786:'taxi',
+ 1013:'truck flatbed trailer tanker crane fire dump trash plow loader excavator tractor'
+}).flatMap(([id,shapes])=>shapes.split(' ').map(shape=>[shape,+id])));
+function lite(x){
+ if(liteCars[x.id])return x.id;
+ if(x.cat===1&&x.shape!=='roadster')return 27;
+ if(x.cat===8)return ['roadster','super'].includes(x.shape)?385:387;
+ if(x.cat===9)return x.shape==='flatbed'?469:387;
+ if(x.shape==='bus'&&/ローザ|コースター|シビリアン|ジャーニー|リエッセ|^J6$/.test(x.name))return 1117;
+ return liteKinds.get(x.shape)
+}
+const looks=o=>PRcars[lite(PRcars[o.prid]||old[carId(o)]||PRcars[0])];
 const old=['GT-R-R34','アルト','エルフ','ポンプ 消防','ハイメディック 救急','ビート','エルガ初代','クラウン 警察','ジムニーJA11','キッチンカー 架装','クラウンコンフォート タクシー','ハイラックス','カムロード','ダンプ 架装','清掃 公共'].map(n=>PRcars.find(x=>x.name===n)||PRcars.find(x=>x.name.includes(n))||PRcars[0]);
 const mob=PRcars.filter(x=>[1,7,8,10,11,12,13,14,15,16,17,18,19,29,30,31,33].includes(x.cat));
 function traffic(m){
  if(Number.isInteger(m.prid)&&PRcars[m.prid]){
-  const x=PRcars[m.prid];return {prid:x.id,body:fleet[PRbody[x.shape]??0][0],paint:m.paint,stripe:0}
+  const x=PRcars[lite(PRcars[m.prid])];return {prid:x.id,body:fleet[PRbody[x.shape]??0][0],paint:m.paint,stripe:0}
  }
- if(m.id%17>=12)return {body:fleet[m.id%17+3][0],paint:m.paint,stripe:2};
  const x=mob[(m.id*137+(m.prRoad||0)*53+61)%mob.length];return {prid:x.id,body:fleet[PRbody[x.shape]??0][0],paint:m.paint,stripe:2}
 }
 let roadCanvas;
 function pic(o,a,p,size,q,live){
- let x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
+ let x=looks(o);
  let phase=(o.roof===4&&Math.floor((o.t||0)*4)%2)||0;
  const roll=live?0:Math.round((o.prVisRoll||0)*30)/30,nose=live?0:Math.round((o.prVisNose||0)*40)/40;
  let mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,phase,q,!!o.brake,false,false].join(),key=[mk,size,a,p].join();
@@ -5881,7 +5898,7 @@ function road(c,pos,o,a,p,k,project,grade,slip,hero){
 const fronts=new Map();
 function frontContacts(o){
  if(isBike(o))return [[0,.72,.27,.13]];
- const x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
+ const x=looks(o);
  const frontKey=x.id;
  if(fronts.has(frontKey))return fronts.get(frontKey);
  let mesh;
@@ -5899,14 +5916,14 @@ function curbBody(o){
  const key=[o.prid,carId(o),o.intake,o.wing,o.wheels,o.roof].join(',');
  const found=curbBodies.get(o);
  if(found?.key===key)return found;
- const x=PRcars[o.prid]||old[carId(o)]||PRcars[0];
+ const x=looks(o);
  const footprint=build(masterId(x),0,0,o,x,0,false,true);
  const value={key,...footprint};curbBodies.set(o,value);return value
 }
 // The close-up is framed around the real rendered mesh, including mirrors,
  // cargo body and wheels. A swept radius bounds every rotation of that mesh.
 function freightEnvelope(o){
- const x=PRcars[o.prid]||old[carId(o)]||PRcars[0],q=2;
+ const x=looks(o),q=2;
  const mk=[x.id,o.paint,o.stripe,o.intake,o.wing,o.wheels,o.roof,0,q,false].join();
  let mesh=meshes.get(mk);
  if(!mesh){mesh=build(masterId(x),q,0,o,x,0);if(meshes.size>=38)meshes.delete(meshes.keys().next().value);meshes.set(mk,mesh);}
@@ -5917,9 +5934,13 @@ function freightEnvelope(o){
  }
  return {radius:radius+.05,lo:lo-.035,hi:hi+.035};
 }
-return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody,freightEnvelope}
+return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody,freightEnvelope,lite}
 })();
 function prPreview(...args){PRmodel.preview(...args)}
+// Lists, shops, traffic and rivals name the same twelve cars that are drawn.
+const prLite=x=>x&&PRcars[PRmodel.lite(x)];
+const prShown=PRcars.filter(x=>prLite(x)===x);
+const prPool=test=>[...new Set(PRcars.filter(test).map(prLite))];
 
 const parts={
  engine:['エンジン',['純正','高回転型','トルク型'],[0,550,450]],
@@ -5975,8 +5996,8 @@ const FOLLOW_DEFAULT=100;
 const drawDistancePercent=n=>Number.isFinite(n)?clamp(Math.round(n),10,500):100;
 const drawDistanceScale=n=>drawDistancePercent(n)/100;
 const prResolutionChoices=[100,75,50,25];
-// The old 60% preset no longer exists; map it to the nearer new 50%.
-const prResolutionPercent=n=>n===60?50:prResolutionChoices.includes(n)?n:100;
+// The plaza edition starts at half resolution. The options screen still offers the rest.
+const prResolutionPercent=n=>prResolutionChoices.includes(n)?n:50;
 const orbitDegrees=percent=>Math.round(percent*90/400*2)/2;
 // Passenger routes in this fictional driving world, not real timetables.
 // US city nodes are distinct: both ends must be reachable without using an ocean bridge.
@@ -6326,7 +6347,7 @@ function profile(data={}){
   drag:data.buttonDrive!==true&&data.drag===true&&!data.sim&&!data.oneHand,racing:false,hand:data.hand==='left'?'left':'right',
   drawDistance:drawDistancePercent(data.drawDistance),
   resolution:prResolutionPercent(data.resolution),
-  renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'auto',
+  renderer:['auto','cpu','direct'].includes(data.renderer)?data.renderer:'direct', // falls back to the CPU without WebGL2
   graphics:prFormerUpper(data.graphics)?'ultra':['standard','ultra','flat'].includes(data.graphics)?data.graphics:'standard',motionBlur:data.motionBlur===true,
   prReflections:data.prReflections!==false,prDecorFx:data.prDecorFx!==false,
   renderAuto:data.renderAuto&&typeof data.renderAuto.key==='string'&&['cpu','direct'].includes(data.renderAuto.mode)?data.renderAuto:null,
@@ -6426,7 +6447,7 @@ function lotFor(save){
  const first=save.lot?roll(fleet.length):1;
  for(let j=0;j<fleet.length;j++){
   const n=(first+7*j)%fleet.length;
-  if(hasEdition(save,n,2))continue;
+  if(hasEdition(save,n,2)||isBike({body:fleet[n][0]}))continue;
   const car=edition(n,2);
   car.odo=200000+roll(5400000);
   car.hp=45+roll(49);car.fuel=20+roll(53);
@@ -6500,8 +6521,9 @@ function prGrantGarageReward(save,rewardId,model,setup={}){
  save.cars.push(o);return true;
 }
 function readCollection(data){
- const cars=fleet.map((_,i)=>defaults(i)), identities=new Set(cars.map(o=>o.garageId));
- if(!Array.isArray(data.cars))return [...cars,prCar(PRstarter)];
+ // Motorcycles have no lightweight model, so the plaza garage leaves them out.
+ const cars=fleet.map((_,i)=>defaults(i)), identities=new Set(cars.map(o=>o.garageId)),shown=list=>list.filter(o=>!isBike(o));
+ if(!Array.isArray(data.cars))return shown([...cars,prCar(PRstarter)]);
  for(const [i,record] of data.cars.slice(0,fleet.length*3+PRcars.length+512).entries()){
   if(!record)continue;
   let o=cars[i];
@@ -6517,7 +6539,7 @@ function readCollection(data){
   }
   prRestoreCarSetup(o,record)
  }
- if(!identities.has('catalog:'+PRstarter))cars.push(prCar(PRstarter));return cars
+ if(!identities.has('catalog:'+PRstarter))cars.push(prCar(PRstarter));return shown(cars)
 }
 
 // World coordinates are metres. Bearings are clockwise from north.
@@ -9644,7 +9666,9 @@ function prService(site){
 function prStock(site){
  const d=prStore(site);
  if(!d||!['dealer','special'].includes(d.kind))return [];
- return d.stock||(d.stock=PRcars.filter(v=>(!d.make||v.make===d.make)&&(!d.cats||d.cats.includes(v.cat))))
+ if(d.stock)return d.stock;
+ const own=prShown.filter(v=>(!d.make||v.make===d.make)&&(!d.cats||d.cats.includes(v.cat)));
+ return d.stock=own.length?own:prShown
 }
 const prRestConversations=[
  ['遠出帰り','タイヤの熱が落ち着くまで、もう少し休憩してから帰るよ。','愛車の話'],
@@ -10171,7 +10195,7 @@ function prTrafficFactory(e,rand){
  const {local,foreign}=prTrafficCatalog(from,zone),pool=rand()<u?local:foreign;
  const special=e.prCountry?.id==='za'&&[0,1,6].includes(zone)?pool.filter(x=>[13,17,19].includes(x.cat)):[];
  const select=special.length&&rand()<.36?special:pool;
- const vehicle=select[Math.floor(rand()*select.length)];
+ const vehicle=prLite(select[Math.floor(rand()*select.length)]);
  a.prid=vehicle?.id;a.prOrigin=from;a.prClass=vehicle?.cat;
  const heavy=[18,19,20,21,34,36].includes(a.prClass);
  a.cruise=[12,11.6,13.3,14.5,12.1,24.3,10.2,13,13.8][zone]+rand()*(zone===5?8:4.4)-(heavy?2.2:0)+(from===5?1.1:0);
@@ -11466,13 +11490,12 @@ function prKazamiResult(g,win){
   handover:first&&r.route==='direct'?r.connector+'：'+r.connector_line:'',promoted:first&&d.fixed===2}
 }
 
-function duelVehicle(id){
- if(typeof prCar==='function'&&typeof PRcars!=='undefined'){
-  const list=PRcars.filter(o=>/エキシージ|Exige|GT-R|GR86|NSX|スープラ|Viper|コルベット|RX-7|ケイマン|カマロ|シルビア|BRZ|ランサーエボリューション/i.test(o.name));
-  const data=Number.isInteger(id)&&PRcars[id]||list[pick(list.length)];
-  if(data)return {car:prCar(data.id),label:data.make+' '+data.name}
- }
- return {car:{body:'race',paint:'#a262ff',wing:1,stripe:1},label:'MIDNIGHT GT'}
+// Any of the light passenger cars may turn up, never in the paint of the same car it challenges.
+function duelVehicle(id,mine){
+ const list=prShown.filter(x=>[1,8,11,13,15].includes(x.cat)&&x.shape!=='microvan');
+ const data=Number.isInteger(id)&&prLite(PRcars[id])||list[pick(list.length)],car=prCar(data.id);
+ if(mine?.paint===car.paint)car.paint=colors[(colors.indexOf(car.paint)+5)%colors.length];
+ return {car,label:data.make+' '+data.name}
 }
 function passingSide(p){
  const hand=p.lane===0?roadSide(p.h,p.left):Math.sign(p.lane);
@@ -11480,7 +11503,7 @@ function passingSide(p){
 }
 function challenge(g,id){
  const p=g.p,difficulty=prStreetLevel(g.prWallet);
- g.duel={...duelVehicle(id),phase:'approach',sec:1.35,side:passingSide(p),difficulty};
+ g.duel={...duelVehicle(id,g.car),phase:'approach',sec:1.35,side:passingSide(p),difficulty};
  g.encounterTimer=20;g.go=true;
  if(!g.buttonDrive&&!g.gas&&p.v<25&&!prDuelRoadReturn(g)){g.gas=1;g.brake=0}
 }
@@ -11682,7 +11705,7 @@ function prZaHighbeltLongRoute(m){
  return result;
 }
 function prActiveCircuits(){
- if(!world.country)return PRcircuits;
+ if(!world.country)return PRcircuits.filter(r=>!r.bike);
  if(world.country.id==='za')return [countryCircuits.za,prZaHighbeltLong];
  return [countryCircuits[world.country.id]].filter(Boolean)
 }
@@ -11817,7 +11840,7 @@ function raceMeets(m=world){
   for(let k=0;k<PRraceRanks.length;k++){
    const item=options[k];if(!item)continue;
    const r=PRraceRanks[k],e=item.e,h=e.id,s=item.mid,center=sampleRoad(e,h,s),left=m.ways[h].len-s;
-   const pool=PRcars.filter(x=>r.cats.includes(x.cat)),prize=pool[(m.seed+city*17+k*53)%pool.length];
+   const pool=prPool(x=>r.cats.includes(x.cat)),prize=pool[(m.seed+city*17+k*53)%pool.length];
    const id=city*6+k,who=PRdrivers[(city+k)%PRdrivers.length];
    a.push({...r,id,k,city,zone:e.zone,h,s,left,center,prize,who,level:12+city*7+k*3,title:cities[city][1]+' '+r.name});
   }
@@ -11879,7 +11902,7 @@ function raceRoster(r,car){
    return {car:o,who:PRdrivers[i%6],skill:.73+i*.025}
   })
  }
- const rand=randomStream(world.seed^Math.imul(r.id+1,719)),pool=PRcars.filter(x=>r.cats.includes(x.cat)),used=new Set([car.prid]),out=[];
+ const rand=randomStream(world.seed^Math.imul(r.id+1,719)),pool=prPool(x=>r.cats.includes(x.cat)),used=new Set([car.prid]),out=[];
  for(let i=0;i<r.n-1;i++){
   let x=pool[Math.floor(rand()*pool.length)];
   for(let j=0;j<pool.length&&used.has(x.id);j++)x=pool[(pool.indexOf(x)+1)%pool.length];
@@ -24537,8 +24560,8 @@ function driveFrame(c,W,H,g,low){
     addCar(pt,car,label)
    };
    if(!site.prDemo){
-    const stock=site.type===2?prStock(site):PRcars;
-    site.prDemo=stock.length?prCar(stock[((site.id+1)*23)%stock.length].id):prCar((site.id*29)%PRcars.length)
+    const stock=site.type===2?prStock(site):prShown;
+    site.prDemo=stock.length?prCar(stock[((site.id+1)*23)%stock.length].id):prCar(prShown[(site.id*29)%prShown.length].id)
    }
    parked(q.flow*4.35,site.prDemo);
    if(q.delivery)parked(0,q.parkedCar,'P')
@@ -28847,8 +28870,8 @@ function dealer(n){
  const images=panel==='dealer'?document.querySelectorAll('.carIcon'):[];
  const o=edition(n,1),cost=dealerPrice(n),stocked=hasEdition(save,n,1);
  const pos=el('rsList')?.scrollTop||0;
- const list='<div class="catalogue"><b>新車を選ぶ</b><span>RS　/　'+fleet.length+'車種</span></div>'+
- '<div class="shelf cars scroll" id="rsList">'+fleet.map((f,i)=>btn('rs.'+i,
+ const list='<div class="catalogue"><b>新車を選ぶ</b><span>RS　/　'+fleet.filter(f=>!isBike({body:f[0]})).length+'車種</span></div>'+
+ '<div class="shelf cars scroll" id="rsList">'+fleet.map((f,i)=>isBike({body:f[0]})?'':btn('rs.'+i,
   '<canvas class="carIcon" width="96" height="62"></canvas>'+f[1]+'<small>'+(hasEdition(save,i,1)?'所有済み':credit(dealerPrice(i)))+'</small>',n===i?'sel':'')).join('')+'</div>';
  const footer='<span>'+(stocked?'ガレージに保管中':amountLabel(cost,''))+'</span>'+purchase('buy.'+n,stocked?'所有済み':'購入して乗る',stocked?0:cost,stocked);
  shopPanel('dealer',o,list,footer,{tag:'新車　RS',detail:'同じ装備の標準車から  最高速 ＋16　加速 ＋3',stats:shopStat(o,tune(g.car))});
@@ -28858,7 +28881,7 @@ function dealer(n){
 function auction(message=''){
  const lot=lotFor(save);
  if(!lot){
-  shopPanel('auction',g.car,'<div class="scroll win"><b>RX 全20車種</b>コンプリート！</div>',exitShop());return
+  shopPanel('auction',g.car,'<div class="scroll win"><b>RX 全15車種</b>コンプリート！</div>',exitShop());return
  }
  const {car:o,market,value,offset,leader,price,bidders,step}=lot;
  const mod=v=>(v>0?'+':'')+v+'%';
@@ -28892,10 +28915,10 @@ function openAtlas(initial,standaloneAtlas=false){
  node.id='prAtlas';node.setAttribute('aria-label','全車図鑑');
  node.innerHTML='<div class="atTop"><b><em>WORLD</em>全車図鑑</b><button id="atWhite">同じ白で表示</button><button id="atPin">比較する</button>'+(standaloneAtlas?'':'<button id="atExit">戻る</button>')+'</div>'+
  '<div class="atBody"><div class="atLeft"><div class="atStage"></div><div class="atActions">'+['正面','斜め前','側面','斜め後','背面','上面'].map((a,i)=>'<button data-view="'+i+'">'+a+'</button>').join('')+'</div></div>'+
- '<div class="atRight"><div class="atTools"><input id="atQuery" type="search" placeholder="車名・メーカー・No." aria-label="車名・メーカー・No."><select id="atFilter" aria-label="分類"><option value="0">全車種 2,025</option><option value="-1">基本車体 500</option>'+PRcats.slice(1).map((s,i)=>'<option value="'+(i+1)+'">'+s+'</option>').join('')+'</select></div><div class="atTools atPager"><button id="atPrev">‹ 前</button><span role="status"></span><button id="atNext">次 ›</button></div><div class="atResults"></div></div></div>';
+ '<div class="atRight"><div class="atTools"><input id="atQuery" type="search" placeholder="車名・メーカー・No." aria-label="車名・メーカー・No."><select id="atFilter" aria-label="分類"><option value="0">全車種 '+prShown.length+'</option>'+PRcats.map((s,i)=>prShown.some(x=>x.cat===i)?'<option value="'+i+'">'+s+'</option>':'').join('')+'</select></div><div class="atTools atPager"><button id="atPrev">‹ 前</button><span role="status"></span><button id="atNext">次 ›</button></div><div class="atResults"></div></div></div>';
  document.body.append(node);
  const q=s=>node.querySelector(s),stage=q('.atStage'),list=q('.atResults');
- let id=initial,held=-1,white=false,shown=PRcars,page=Math.floor(id/10),angle=2.4,pitch=.24,frame=0,drag=null;
+ let id=prLite(PRcars[initial]).id,held=-1,white=false,shown=prShown,page=Math.floor(shown.findIndex(x=>x.id===id)/10),angle=2.4,pitch=.24,frame=0,drag=null;
  const lookup=s=>s.normalize('NFKC').toLowerCase().replace(/[\s\-・]/g,'');
  const keys=PRcars.map(x=>lookup([x.make,x.sign,x.name,bodyFamilies[x.family][2]].join(' ')));
  const view=(c,i,a,h,mono)=>{const car=prCar(i);if(mono)car.paint='#edf2f7';prPreview(c,car,a,h)};
@@ -28933,7 +28956,7 @@ function openAtlas(initial,standaloneAtlas=false){
  }
  function filter(){
   const cat=+q('#atFilter').value,term=lookup(q('#atQuery').value);
-  shown=(cat===-1?bodyFamilies.map(t=>PRcars[t[3][0]-1]):PRcars).filter(x=>(cat<=0||x.cat===cat)&&(!term||keys[x.id].includes(term)||String(x.id+1)===term));
+  shown=prShown.filter(x=>(!cat||x.cat===cat)&&(!term||keys[x.id].includes(term)||String(x.id+1)===term));
   const exact=shown.findIndex(x=>String(x.id+1)===term);
   page=exact<0?0:Math.floor(exact/10);if(shown.length)id=shown[Math.max(0,exact)].id;
   results();stageUpdate()
@@ -28943,7 +28966,7 @@ function openAtlas(initial,standaloneAtlas=false){
  q('#atPrev').onclick=()=>{page--;results()};
  q('#atPin').onclick=e=>{
   if(held>=0)held=-1;
-  else{held=id;white=true;const j=shown.findIndex(x=>x.id===id);id=shown.length>1?shown[(j+1)%shown.length].id:(id+1)%PRcars.length}
+  else{held=id;white=true;const j=shown.findIndex(x=>x.id===id);id=shown.length>1?shown[(j+1)%shown.length].id:prShown[(prShown.findIndex(x=>x.id===id)+1)%prShown.length].id}
   e.currentTarget.classList.toggle('on',held>=0);e.currentTarget.textContent=held>=0?'比較終了':'比較する';q('#atWhite').classList.toggle('on',white);
   results();stageUpdate()
  };
@@ -29287,7 +29310,7 @@ const prRoadMailCatalog=cities.flatMap((town,city)=>PRraceRanks.flatMap((r,k)=>k
  [{...r,roadInvite:true,k,city,id:city*PRraceRanks.length+k,title:town[1]+' '+r.name}]:[]));
 const prMailKey=r=>(r.roadInvite?'prRoadMail:':'prCircuitMail:')+r.id;
 const prMailCue=r=>prMailKey(r)+':arrival';
-const prCircuitMailCourses=()=>[...PRcircuits,...Object.values(countryCircuits),prZaHighbeltLong];
+const prCircuitMailCourses=()=>[...PRcircuits.filter(r=>!r.bike),...Object.values(countryCircuits),prZaHighbeltLong];
 const prMailCourses=()=>[...prCircuitMailCourses(),...prRoadMailCatalog];
 const prMailPendingKey=r=>prMailKey(r)+':eligible-pending';
 const prRoadMailPendingKey=k=>prRoadMailRankKey(k)+':eligible-pending';
@@ -29578,7 +29601,7 @@ function phSearch(){
  if(ph.make)top+=phRow(phPill(ph.make+' 取扱車')+phBtn('allMakes','全ブランドに戻る'));
  const veh=shop||a&&ph.tab<2||dealer&&ph.tab===2;
  const options=(entries,v)=>entries.map(([i,x])=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+x+'</option>').join('');
- const c=veh?'<select id="phCat" aria-label="ジャンル">'+options(PRcats.map((n,i)=>[i,n||'全ジャンル']),ph.cat)+'</select>':'';
+ const c=veh?'<select id="phCat" aria-label="ジャンル">'+options(PRcats.map((n,i)=>[i,n||'全ジャンル']).filter(([i])=>!i||prShown.some(x=>x.cat===i)),ph.cat)+'</select>':'';
  const region=shop?'':'<select id="phCity" aria-label="都市">'+options([[-1,'全都市'],...cities.map((q,i)=>[i,q[1]])],ph.limit)+'</select>';
  let hint=a?'車名・取扱店・会場を検索':lod?'ホテル・地区名を検索':nav?'例　ビーチ、ETC、ラスベガス':'車名・メーカー・店名を検索';
  const brand=lod?['STAY JOURNAL','YADO','宿泊料・睡眠時間を比較して、行き先へ。']:nav?['DRIVE FIELD NOTES','よりみち','寄り道先を見つけて案内を開始。']:a?['AUCTION CATALOG','BID GARAGE','走行距離・耐久・注目装備で比較。']:['DEALER DIRECTORY','ガレージ街','店頭の風景と、実際に選べる在庫。'];
@@ -29597,7 +29620,7 @@ function phResults(){
  const isA=app==='auction',isD=app==='dealers',inStock=app==='stock';
  const market=isA&&t<2;
  if(inStock||market||isD&&t===2){
-  const all=inStock?prStock(ph.from):PRcars,src=inStock?prStore(ph.from).kind:market?t===1?'cheap':'auction':'maker';
+  const all=inStock?prStock(ph.from):prShown,src=inStock?prStore(ph.from).kind:market?t===1?'cheap':'auction':'maker';
   for(const x of all){
    if(ph.make&&x.make!==ph.make||ph.cat&&x.cat!==ph.cat||src==='cheap'&&!(x.price<=1050||x.seed%4===0))continue;
    const seller=inStock?ph.from:market?phVenueOf(x):phVendor(x);
@@ -29606,7 +29629,7 @@ function phResults(){
   }
  }else if(isD&&t===3){
   const brands=new Map();
-  for(const x of PRcars){
+  for(const x of prShown){
    if(city>=0&&!(ph.byBrand.get(x.make)||[phVendor(x)]).some(s=>s.city===city))continue;
    if(!brands.has(x.make))brands.set(x.make,[]);
    brands.get(x.make).push(x)
@@ -29659,7 +29682,7 @@ function phResults(){
     put(d.name+loc,()=>phDirInn(s,d,loc,metres,nav(s,'ここへ案内')));continue
    }
    if(d.kind!==(isD&&t===1?'special':'dealer'))continue;
-   const stock=prStock(s),n=isA?PRcars.filter(x=>phVendor(x)===s).length:stock.length;
+   const stock=prStock(s),n=isA?prShown.filter(x=>phVendor(x)===s).length:stock.length;
    put(d.name+loc+d.desc+d.sign+(q?' '+stock.map(lookup).join(' '):''),()=>phDirDealer(s,d,loc,metres,phBtn((isA?'vendor.':'store.')+s.id,(isA?'出品 ':'在庫 ')+n+'台')+nav(s)));
   }
  }
@@ -30140,8 +30163,7 @@ function phCustomize(x,r){
 }
 // The roster, paint and bolt-ons are shared by the phone preview and on-site meet.
 function prExhibition(c,epoch){
- const groups=[[1,40,8],[6,15,16],[2,5,24],[7,22,10],[17,18,19,20,21,36],[3,4,5]][c];
- const pool=PRcars.filter(x=>groups.includes(x.cat)),r=randomStream(world.seed^Math.imul(epoch+17,217)^(c*2039));
+ const pool=[...prShown],r=randomStream(world.seed^Math.imul(epoch+17,217)^(c*2039));
  return Array.from({length:12},()=>{
   const [x]=pool.splice(Math.floor(r()*pool.length),1);
   return phCustomize(x,r)
@@ -30604,7 +30626,7 @@ function prDrivePost(tick){
  }else if(kind==='log'){
   [p.title,p.body]=prDriveBeats[Math.floor(r()*prDriveBeats.length)];
  }else{
-  const poolId=kind==='custom'?'tuned':'used',pool=prDrivePools[poolId]||(prDrivePools[poolId]=PRcars.filter(x=>(poolId==='tuned'?[1,2,5,6,7,22,40]:[7,8,9,10,12,13,14,17,32,38]).includes(x.cat)));
+  const poolId=kind==='custom'?'tuned':'used',pool=prDrivePools[poolId]||(prDrivePools[poolId]=prPool(x=>(poolId==='tuned'?[1,2,5,6,7,22,40]:[7,8,9,10,12,13,14,17,32,38]).includes(x.cat)));
   const x=pool[Math.floor(r()*pool.length)];p.car=x.id;p.title=x.make+' '+x.name;
   p.body=kind==='custom'?'仕上がったので一枚。ホイールとラインの組み合わせ、横から見るのが一番好きです。':kind==='gift'?'次に手をかけてくれる人へ。現状のまま、無償で譲ります。':'ガレージを空けるため次の持ち主を募集。写真から状態と価格を確認できます。'
  }
@@ -31130,7 +31152,7 @@ function prDebugVehicles(row){
   row.busLease?'busLease':row.bus?'bus':row.taxi?'taxi':row.set==='winter'||row.atlas?.country==='ru'?'winter':
   (row.set==='za'||row.atlas?.key==='veld')&&row.i===2?'allterrain':'open';
  if(prDebugMakes.has(id))return prDebugMakes.get(id);
- const catalog=row.freight?[prFreightLoanCatalog(row.freight)]:row.busLease?[prBusLeaseModel()]:PRcars;
+ const catalog=row.freight?[prFreightLoanCatalog(row.freight)]:row.busLease?[prBusLeaseModel()]:prShown;
  const profiles=catalog.filter(Boolean).map(x=>({kind:'catalog',id:x.id,key:'c'+x.id,label:row.freight===4?'小型保冷車（冷蔵設定）':x.make+' '+x.name}));
  if(!row.freight&&!row.busLease)fleet.forEach((x,i)=>profiles.push({kind:'fleet',id:i,key:'f'+i,label:carName(defaults(i))+'（標準車）'}));
  const list=profiles.filter(x=>prDebugVehicleOK(row,prDebugCar(x,row)));
@@ -31154,7 +31176,10 @@ function prDebugWallet(car=null){
  const old=save;
  save=profile({...old,cars:undefined,n:0,prCountry:'world',cash:10000,owned:[],records:{},medals:{},social:{},stars:0,km:0,
    prRaceXP:850,prStreetXP:1305,rest:0,prHours:15.5,prCountrySeeds:old.prCountrySeeds});
- if(car){save.cars.push(car);save.n=save.cars.length-1}
+ if(car){
+  const i=car.prid==null?-1:save.cars.findIndex(o=>o.garageId===car.garageId);
+  if(i<0)save.n=save.cars.push(car)-1;else save.cars[save.n=i]=car
+ }
  prDebugDisk.setItem(storage,JSON.stringify(save));
  prDebugDisk.setItem(civicKey(save.lotSeed),JSON.stringify(civicFresh(true)));
  civicBoot(save);persistent=true;prHours=15.5;nextSave=0;
@@ -31314,7 +31339,7 @@ async function prDebugStart(row,key){
 const PRbusStyles=[['auto','オートマ','発車を押すだけ。停留所と赤信号で自動停止'],['full','おまかせ','発車も自動。見ているだけで営業所まで'],['manual','自分で運転','ハンドルもブレーキも自分で']];
 const PRbusGroups=[[19,'路線バス'],[20,'観光・高速バス'],[21,'海外のバス']];
 let prBusPick={bus:1117,line:'jp-any',style:'auto'},prBusBusy=false,prBusDepotDress=null,prBusThumbs=null;
-const prBusModels=()=>PRcars.filter(x=>x&&x.cat>=19&&x.cat<=21&&['bus','artic','double','coach'].includes(x.shape));
+const prBusModels=()=>prShown.filter(x=>x&&x.cat>=19&&x.cat<=21&&['bus','artic','double','coach'].includes(x.shape));
 const prBusLabel=x=>x.id===1117?'横浜市営バス':x.make+' '+x.name;
 const prBusInfo=x=>(x.id===1117?x.make+' '+x.name+' ・ ':'')+'定員 '+prBusCapacity(x)+'人';
 function prBusRow(act,head,title,sub,on=false,thumb=null){
@@ -31343,7 +31368,7 @@ function prBusSetup(message=''){
 function prBusChooser(kind){
  if(kind==='bus'){
   const all=prBusModels();
-  sheet('busPick','バスを選ぶ',PRbusGroups.map(([cat,name])=>'<h3>'+name+'</h3><div class="prBusList">'+all.filter(x=>x.cat===cat).sort((a,b)=>(b.id===1117)-(a.id===1117)).map(x=>
+  sheet('busPick','バスを選ぶ',PRbusGroups.filter(([cat])=>all.some(x=>x.cat===cat)).map(([cat,name])=>'<h3>'+name+'</h3><div class="prBusList">'+all.filter(x=>x.cat===cat).sort((a,b)=>(b.id===1117)-(a.id===1117)).map(x=>
    prBusRow('busChoose.bus.'+x.id,'',prBusLabel(x),prBusInfo(x),x.id===prBusPick.bus,x.id)).join('')+'</div>').join('')+
    btn('busSetup','もどる','action wide prBusBack'),'prBusSheet');
   prBusPictures()
@@ -33332,7 +33357,7 @@ function prFirstInviteAction(id){
 }
 function prFirstResetInviteRuntime(){prPhoneNoticeHide();prPhoneNoticePoll=prPhoneNoticeRetry=prFirstInviteSaveClock=0}
 
-save.renderer='cpu';setup();soundState();money();resize();prInitRenderer();prFirstTeachUI();if(location.hash==='#launch-error'){history.replaceState(null,'',location.pathname+location.search);toast('開始できませんでした。もう一度選んでください。',3500);}if(prFirst.stage==='fresh')prFirstCommit();if(prFirstEligible())prFirstFrontRestore?.(prFirst.stage);requestAnimationFrame(frame);
+setup();soundState();money();resize();prInitRenderer();prFirstTeachUI();if(location.hash==='#launch-error'){history.replaceState(null,'',location.pathname+location.search);toast('開始できませんでした。もう一度選んでください。',3500);}if(prFirst.stage==='fresh')prFirstCommit();if(prFirstEligible())prFirstFrontRestore?.(prFirst.stage);requestAnimationFrame(frame);
 })();
 </script>
 <script id="campCabinRenderer">

@@ -480,7 +480,7 @@
 - **欠けと飛び色の対策**：隣り合う面は同じ辺を使い、すき間を作らない。灯火や窓は車体の面に沿わせ、車体からの浮きを1.5〜5mmにする。重なる部品だけ1.5mmずつ段を足す。これより薄いと、頂点の位置を粗く丸めるGPUで窓や灯火が欠ける。以前は灯火が1〜10cm浮いており、斜めから見ると車体の外に色の点が出ていた。12台を120方向（向き20×高さ6）の投影で調べ、背景が抜ける所、裏返しの面、周囲と違う色の孤立した点を数えて直した。WebGLの描画でも確認した。輪郭に沿う1画素の点は残る。
 - **比率**：車体の長さ、車軸の位置、車幅、高さの倍率は従来の車台に合わせる。接地点、カメラ、当たり判定、走行性能、価格、セーブは変えない。
 - **省いたもの**：タイヤ周りの縁取り、車体側面の丸み、バスの細かな模様、行先の文字、グリルや内装の細部。塗装の変更、ホイール、羽根、吸気口、屋根の飾り、ストライプは引き続き使える。ただし後面のストライプは描かない。ナンバーと灯火に重なるため。
-- **寸法の根拠**：ビート、BNR32、N-BOX、キャリイ、ジムニーの全長・全幅・全高はメーカー資料などで確認。ほかの車は未確認の値を含む。写真やデータは同梱しない。ハイエースは該当する型の写真を入手できず、写真との見比べはしていない。R32、ビート、プリウス、エルフの後面も写真では確認していない。
+- **寸法の根拠**：ビート、BNR32、N-BOX、キャリイ、ジムニーの全長・全幅・全高はメーカー資料などで確認。ほかの車は未確認の値を含む。この版では写真やデータを同梱していない（後の「写真の貼り付け」で変更）。ハイエースは該当する型の写真を入手できず、写真との見比べはしていない。R32、ビート、プリウス、エルフの後面も写真では確認していない。
 - **検証**：`node tests/stradario-lite.test.js` で三角形90〜110、距離によらず同じ形、接地、灯火の色が左右にあること、灯火の浮きが1mmより大きく8mm未満であること、塗装を検査。`node tests/world-500.js games/stradario-farm/index.html 0`（1、2、3も）で全2,025台の形状を検査。Chromiumで5モードの起動、CPU・GPU・平面の各描画、夜間の前照灯と尾灯、ブレーキ灯を確認。Android実機は未検証。
 
 ## ストラダーリオ（ファーム広場版）初期設定と表示車両 plaza-1.0.5（2026-12-26）
@@ -500,3 +500,29 @@
 - **原因**：道路沿いの岩が施設の出入口に近い時は置かない決まりだが、置かなかった岩をその後の処理で使おうとしてエラーになっていた。
 - **修正**：置かなかった岩を飛ばす。WORLD版には同じ対策が先に入っており、2.13.45で同じ街を試して正常だったため変更しない。
 - **検証**：修正前にエラーが出た2つの街（番号24757の米国、602844の英国）で、走行画面が出ることをChromiumで確認。ほかの62の街の6都市でも景色の組み立てにエラーがないことを確認。Android実機は未検証。
+
+## ストラダーリオ（ファーム広場版）軽量車両への写真の貼り付け（plaza-1.0.6より後・未配布）
+対象は `games/stradario-farm/index.html` と `tests/stradario-lite.test.js`。WORLD版は変更しない。
+- **内容**：軽量車両12台の面に、実車の写真から作った絵を貼る。形は1台98〜110三角形のままで増やさない。形の一部は写真に合わせて直した。
+- **絵**：1台1枚、幅1024px、高さ320〜784pxのWebP。12枚で約442KBを `liteSkins` としてHTMLに埋め込む。外部への通信はない。ファイル全体は約3.12MBから約3.71MBになる。
+- **塗装**：不透明度255は写真のまま、160は塗装面（明るさだけを持ち、車の色を掛ける）、0は切り抜き。色の変更、ホイール色、羽根、吸気口、屋根の飾り、ストライプは引き続き使える。ポンチョは従来どおり配色固定、エルガは下の帯と線が車の色になる。
+- **灯火**：ブレーキ中は尾灯の絵を明るくする。夜間の光の位置は従来の灯火の面から求める。
+- **読み込み**：絵は使う時に展開し、届くまでは従来の単色で描く。展開できない端末でも単色のまま遊べる。CPU描画と一覧の画像は縦横半分の絵を使う。12台すべてを使った時の絵のメモリは、計算上GPU約40MB、CPU約10MB。
+- **初期の白いストライプ**：写真の側面と重なって見づらいため、標準車と一般車の初期値を「なし」にした。カスタムでは従来どおり選べる。
+- **写真の加工**：車体の平面に合わせて変形し、背景、映り込み、人物、会社名、実在のナンバーを消した。ナンバーは架空の「ファーム」表記、バスの文字は「ファーム広場」にした。車に付いたメーカーの小さなマークは残る。写真の片側を反対側にも使う車があるため、左右で違う部分は実車どおりではない場合がある。
+- **写真の出典**：すべてWikimedia Commons。CC0またはパブリックドメインと表示されたものだけを使った。
+  - ビート：`1992 Honda Beat.jpg`（TTTNIS、CC0）、`Honda BEAT rear.JPG`（Tokumeigakarinoaoshima、CC0）
+  - BNR32：`The frontview of Nissan SKYLINE GT-R (E-BNR32).jpg`、`The rearview of Nissan SKYLINE GT-R (E-BNR32).jpg`（Tokumeigakarinoaoshima、CC0）
+  - エルフ：`Nippon Rent-A-Car Isuzu Elf NJR85A.jpg`、`Nippon Rent-A-Car Isuzu Elf NJR85A rear.jpg`（Ypy31、CC0）
+  - ポンチョ：`Advanced Smart Mobility Hino Poncho HX9JLCE.jpg`（Ypy31、CC0）、`2009 Hino Poncho BDG-HX6JLAE Tomotetsu rear.jpg`（TTTNIS、CC0）、`Enoden Bus 359 Poncho HX Enoden 500 color.jpg`（Comyu、CC0）
+  - エルガ：`2016 Isuzu Erga QDG-LV290N1 Hiroshima Bus.jpg`（TTTNIS、CC0）、`Nagasaki bus 1667 20170326.jpg`、`Nagasaki bus 1745 20171103（02）.jpg`（Houjyou-Minori、CC0）、`2007 Isuzu Erga PJ-LV234L1 Hiroko rear.jpg`（TTTNIS、CC0）
+  - クラウンコンフォート：`Seibu Hire 906 Toyota Crown Comfort.jpg`、`Seibu Hire 906 Toyota Crown Comfort rear.jpg`（Ypy31、CC0）
+  - N-BOX：`2017-2020 Honda N-BOX.jpg`、`2017-2020 Honda N-BOX rear.jpg`（TTTNIS、CC0）
+  - プリウス：`2010 Toyota Prius front.JPG`、`2010 Toyota Prius rear.JPG`（Corvettec6r、パブリックドメイン）
+  - ハイエース：`2017-2020 Toyota Hiace Super GL.jpg`、`2017-2020 Toyota Hiace Super GL rear.jpg`（TTTNIS、CC0）
+  - キャリイ：`Suzuki Carry KC special DA16T.jpg`（Ypy31、CC0）、`Suzuki CARRY (DA16T) rear.JPG`、`Suzuki CARRY freezer (DA16T) front.JPG`（Tokumeigakarinoaoshima、CC0）
+  - ジムニー：`Suzuki Jimny XC.jpg`、`Suzuki Jimny XC rear.jpg`（TTTNIS、CC0）
+  - アルファード：`2018-2023 Toyota Alphard X.jpg`、`2018-2023 Toyota Alphard X rear.jpg`（TTTNIS、CC0）
+- **実車と違う点**：エルガ2代目の後面は、使える写真が見つからず初代の後面を元にした。車体の丸みは面が少ないため絵の陰影だけで表している。
+- **描画の負担**：開発環境のChromiumで、一覧の車1台の画像作成は幅96pxで約1.6ミリ秒（以前は約0.7）、幅320pxで約7.5ミリ秒（以前は約2.3）。一度作った画像は使い回す。
+- **検証**：`node tests/stradario-lite.test.js` に、灯火の面の角が車体に付いていること、絵の座標・大きさ・枚数・容量、塗装、ブレーキ灯、ホイールの検査を加えた。灯火は車体の面の一部になったため、浮き8mm未満の検査は、先に並ぶ面だけでなくすべての面を相手に行う形へ変えた。`tests/world-500.js`（0〜3）、`tests/stradario-bus.test.js`、`tests/stradario-plaza-start.test.js` も通過。Chromiumで5モード、GPU・CPU・平面描画、夜間とブレーキ、横画面、スマホの車一覧、WebGL2なし、絵を展開できない場合を確認。`tools/modeling/` の画像出力は単色のままで、写真は映らない。Android実機での見え方、速度、メモリは未検証。

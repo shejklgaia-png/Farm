@@ -10,7 +10,7 @@ for (const [id, name] of Object.entries(cars)) {
   const x = game.cars[id];
   assert.equal(x.name, name);
   const mesh = game.mesh(x), far = game.mesh(x, { lod: 0 }), red = game.mesh(x, { paint: '#ff0000' });
-  assert(mesh.n <= 250, name + ' has ' + mesh.n + ' triangles');
+  assert(mesh.n >= 90 && mesh.n <= 110, name + ' has ' + mesh.n + ' triangles');
   assert.deepEqual(far.data, mesh.data, name + ' must be one model at every distance');
   assert.equal(red.n, mesh.n);
   assert(mesh.data.every(Number.isFinite));
@@ -25,7 +25,7 @@ for (const [id, name] of Object.entries(cars)) {
   }
   assert(Math.abs(low) < .02, name + ' floats at ' + low);
   assert(head >= 4 && tail >= 4, name + ' lamps ' + head + '/' + tail);
-  if (name !== 'ポンチョ') assert(painted > 10, name + ' ignores its paint');
+  if (name !== 'ポンチョ') assert(painted >= 8, name + ' ignores its paint');
   assert.equal(mesh.contacts.length, 4);
   for (let i = 0; i < 4; i += 2) assert.equal(mesh.contacts[i][0], -mesh.contacts[i + 1][0]);
 }

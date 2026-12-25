@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.7"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.8"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -3433,13 +3433,16 @@ function liteTexture(id){
  if(!t&&typeof Image==='function'&&liteSkins[id]){
   liteTextures.set(id,t={levels:null,image:new Image()});
   const next=t.image.onerror=()=>{const k=Object.keys(liteSkins).find(k=>!liteTextures.has(+k));if(k)setTimeout(()=>liteTexture(+k),30)}; // the others follow one by one
-  t.image.onload=()=>{
+  const ready=from=>{
    const w=t.image.naturalWidth>>1,h=t.image.naturalHeight>>1,c=document.createElement('canvas');c.width=w;c.height=h;
-   const cc=c.getContext('2d',{willReadFrequently:true});cc.imageSmoothingQuality='high';cc.drawImage(t.image,0,0,w,h);
-   const levels=[{w,h,d:cc.getImageData(0,0,w,h).data}];
-   while(levels.length<5){
-    const s=levels.at(-1),W=s.w>>1,H=s.h>>1,d=new Uint8ClampedArray(W*H*4);
-    for(let y=0,n=0;y<H;y++)for(let x=0;x<W;x++)for(let k=0;k<4;k++,n++){const i=(y*2*s.w+x*2)*4+k;d[n]=(s.d[i]+s.d[i+4]+s.d[i+s.w*4]+s.d[i+s.w*4+4]+2)>>2}
+   const cc=c.getContext('2d',{willReadFrequently:true});cc.imageSmoothingQuality='high';cc.drawImage(from,0,0,w,h);from.close?.();
+   const levels=[{w,h,d:cc.getImageData(0,0,w,h).data}],M=0xff00ff,two=0x20002;
+   while(levels.length<5){ // the mean of four points, two channels at a time
+    const s=levels.at(-1),W=s.w>>1,H=s.h>>1,d=new Uint8ClampedArray(W*H*4),from=new Uint32Array(s.d.buffer),to=new Uint32Array(d.buffer);
+    for(let y=0,n=0;y<H;y++)for(let x=0,i=y*2*s.w;x<W;x++,i+=2){
+     const a=from[i],b=from[i+1],c=from[i+s.w],e=from[i+s.w+1];
+     to[n++]=((a&M)+(b&M)+(c&M)+(e&M)+two>>>2&M)|((a>>>8&M)+(b>>>8&M)+(c>>>8&M)+(e>>>8&M)+two>>>2&M)<<8
+    }
     levels.push({w:W,h:H,d})
    }
    t.levels=levels;
@@ -3449,6 +3452,11 @@ function liteTexture(id){
    PRmodel.redraw?.();
    next()
   };
+  // Unpacked by a helper thread of the browser, so that the game does not stop for it.
+  // t.full waits for PRGPU, which takes one per frame and then lets go of it.
+  t.image.onload=()=>typeof createImageBitmap==='function'?fetch(t.image.src).then(r=>r.blob())
+   .then(b=>Promise.all([createImageBitmap(b),createImageBitmap(b,{premultiplyAlpha:'none'})]))
+   .then(([half,full])=>{if(window.PR_RENDER_MODE==='direct')t.full=full;else full.close();ready(half)},()=>ready(t.image)):ready(t.image);
   t.image.src='data:image/webp;base64,'+liteSkins[id]
  }
  return t?.levels?t:null
@@ -6001,8 +6009,9 @@ function freightEnvelope(o){
  }
  return {radius:radius+.05,lo:lo-.035,hi:hi+.035};
 }
-return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody,freightEnvelope,lite,liteTexture}
+return {preview,draw,flatRoad,traffic,road,frontContacts,curbBody,freightEnvelope,lite,liteTexture,liteTextures}
 })();
+PRmodel.liteTexture(27);
 function prPreview(...args){PRmodel.preview(...args)}
 // Lists, shops, traffic and rivals name the same twelve cars that are drawn.
 const prLite=x=>x&&PRcars[PRmodel.lite(x)];
@@ -6084,47 +6093,61 @@ function prTransitRoadOpen(e){return !e.link||e.link[0]===3&&e.link[1]===4||e.li
 // rendered paving, vehicle motion and map anchors. No image assets or LOD variants.
 const prTransitFacilityMeshes=new WeakMap(),prTransitBorderCache=new WeakMap(),prTransitHubs=new WeakMap();
 const prTransitLocalHand=(m,city)=>m.country?.hand??(city===0||city===2?-1:1);
-function prTransitSiteCandidate(m,e,mode,preferred=null){
- const shore=mode==='sea',w=m.ways[e.id],island=m.islands[e.city],hand=prTransitLocalHand(m,e.city);
- if(!w||!island||e.run<(shore?55:70)||e.high>.19||e.site||e.link||e.bridge||e.tunnel||e.prOpen||e.prScenic||m.prRailCrossing?.has(e.id)||e.rail||e.prLevelCross)return null;
- const candidates=[];
- for(const u of [.52,.40,.61,.32,.69]){
-  const s=e.lo+e.run*u,center=sampleRoad(e,e.id,s);
-  if(Math.min(s-e.lo,e.hi-s)<23)continue;
-  const a=sampleRoad(e,e.id,s-18),b=sampleRoad(e,e.id,s+18);
-  if(Math.abs(wrap(a.a-b.a))>.43||Math.abs(a.y-b.y)>3.3)continue;
-  for(const flip of [0,1]){
-   const side=hand*(flip?-1:1),h=e.id+flip,at=(x,z)=>offset(center,center.a,side*(e.width+z),x*(flip?-1:1));
-   const pts=[];for(const x of [-21,-10,0,10,21])for(const z of [2,10,20,30])pts.push(at(x,z));
-   const future=[at(-3,43),at(-3,52),at(-3,61),at(6,52),at(-10,52)],
-    water=future.filter(p=>!island.inside(p.x-island.x,p.z-island.z)).length;
-   if(!shore&&pts.filter(p=>!island.inside(p.x-island.x,p.z-island.z)).length>2)continue;
-   const center2=at(0,16);
-   if(m.sites.some(p=>distance(p.center,center2)<25||distance(p.plot,center2)<33))continue;
-   if(preferred&&distance(preferred.point,center2)<47)continue;
-   let clear=true;
-   for(const r of m.roads){
-    if(r===e||center2.x<r.minX-42||center2.x>r.maxX+42||center2.z<r.minZ-42||center2.z>r.maxZ+42)continue;
-    const access=shore?pts.concat(future):pts;
-    for(let j=1;j<r.points.length&&clear;j++){
-     const a=r.points[j-1],b=r.points[j];
-     if(a.x<center2.x-70&&b.x<center2.x-70||a.x>center2.x+70&&b.x>center2.x+70||a.z<center2.z-70&&b.z<center2.z-70||a.z>center2.z+70&&b.z>center2.z+70)continue;
-     if(access.some(p=>lineDistance(p,a,b)<r.width+6))clear=false
+// The best free place for a terminal: every place gets its score first, then the
+// places are tried from the best one down and the first free one is taken.
+function prTransitBestSite(m,city,mode,preferred=null){
+ const shore=mode==='sea',island=m.islands[city],hand=prTransitLocalHand(m,city),places=[];
+ if(!island)return null;
+ const wet=p=>!island.inside(p.x-island.x,p.z-island.z);
+ for(const e of m.roads){
+  if(e.city!==city||e.id===(preferred?.h&~1)||e.run<(shore?55:70)||e.high>.19||e.site||e.link||e.bridge||e.tunnel||e.prOpen||e.prScenic||m.prRailCrossing?.has(e.id)||e.rail||e.prLevelCross)continue;
+  const w=m.ways[e.id];if(!w||!w.choices.some(q=>!m.ways[q.h].road.link))continue;
+  for(const u of [.52,.40,.61,.32,.69]){
+   const s=e.lo+e.run*u;
+   if(Math.min(s-e.lo,e.hi-s)<23)continue;
+   let center=null;
+   for(const flip of [0,1]){
+    // Sites are small curbside terminals set inside the game map; ferry ports
+    // prefer a genuinely wet shoreline, then the original city's quay frontage.
+    let water=null;
+    if(shore){
+     center??=sampleRoad(e,e.id,s);const side=hand*(flip?-1:1);
+     water=[[-3,43],[-3,52],[-3,61],[6,52],[-10,52]].filter(([x,z])=>wet(offset(center,center.a,side*(e.width+z),x*(flip?-1:1)))).length
     }
-    if(!clear)break
+    const grade=shore?water*460+(e.kind==='shore'?560:0)+(e.zone===7?130:0):(e.zone===8?520:e.zone===3?210:e.zone===7?-120:0);
+    places.push({e,w,u,s,flip,water,score:grade+Math.min(e.run,200)-e.high*210-Math.abs(u-.52)*50+flip*.15})
    }
-   if(!clear)continue;
-   // Sites are small curbside terminals set inside the game map; ferry ports
-   // prefer a genuinely wet shoreline, then the original city's quay frontage.
-   const terrain=pts.map(p=>m.ground(p.x,p.z)),peak=Math.max(...terrain);
-   if(peak>center.y+(shore?4.6:3.1))continue;
-   const grade=shore?water*460+(e.kind==='shore'?560:0)+(e.zone===7?130:0):(e.zone===8?520:e.zone===3?210:e.zone===7?-120:0);
-   const score=grade+Math.min(e.run,200)-e.high*210-Math.abs(u-.52)*50+flip*.15;
-   const d=flip?w.len-s:s;
-   candidates.push({h,node:m.ways[h].to,left:w.len-d,point:center,s,water,score,site:{h:e.id,enterH:h,s,side,center,city:e.city,zone:e.zone,width:e.width,nearY:Math.max(PR_LANE_OUT,e.width-2.6)-e.width,prTransitFacility:true}})
   }
  }
- return candidates.sort((a,b)=>b.score-a.score)[0]||null
+ places.sort((a,b)=>b.score-a.score||a.e.id-b.e.id);
+ for(const {e,w,s,flip,water,score} of places){
+  const a=sampleRoad(e,e.id,s-18),b=sampleRoad(e,e.id,s+18);
+  if(Math.abs(wrap(a.a-b.a))>.43||Math.abs(a.y-b.y)>3.3)continue;
+  const center=sampleRoad(e,e.id,s),side=hand*(flip?-1:1),h=e.id+flip,at=(x,z)=>offset(center,center.a,side*(e.width+z),x*(flip?-1:1));
+  const center2=at(0,16);
+  if(m.sites.some(p=>within(p.center,center2,25)||within(p.plot,center2,33)))continue;
+  if(preferred&&within(preferred.point,center2,47))continue;
+  const pts=[];for(const x of [-21,-10,0,10,21])for(const z of [2,10,20,30])pts.push(at(x,z));
+  const future=[at(-3,43),at(-3,52),at(-3,61),at(6,52),at(-10,52)];
+  if(!shore&&pts.filter(wet).length>2)continue;
+  const access=shore?pts.concat(future):pts;
+  let clear=true;
+  for(const r of m.roads){
+   if(r===e||center2.x<r.minX-42||center2.x>r.maxX+42||center2.z<r.minZ-42||center2.z>r.maxZ+42)continue;
+   for(let j=1;j<r.points.length&&clear;j++){
+    const a=r.points[j-1],b=r.points[j];
+    if(a.x<center2.x-70&&b.x<center2.x-70||a.x>center2.x+70&&b.x>center2.x+70||a.z<center2.z-70&&b.z<center2.z-70||a.z>center2.z+70&&b.z>center2.z+70)continue;
+    if(access.some(p=>lineWithin(p,a,b,r.width+6)))clear=false
+   }
+   if(!clear)break
+  }
+  if(!clear)continue;
+  const peak=Math.max(...pts.map(p=>m.ground(p.x,p.z)));
+  if(peak>center.y+(shore?4.6:3.1))continue;
+  const d=flip?w.len-s:s;
+  return {h,node:m.ways[h].to,left:w.len-d,point:center,s,water:water??future.filter(wet).length,score,site:{h:e.id,enterH:h,s,side,center,city:e.city,zone:e.zone,width:e.width,nearY:Math.max(PR_LANE_OUT,e.width-2.6)-e.width,prTransitFacility:true}}
+ }
+ return null
 }
 function prTransitBorder(m){
  if(!m||m.country||m.prEventOnly)return null;if(prTransitBorderCache.has(m))return prTransitBorderCache.get(m);
@@ -6375,11 +6398,7 @@ function prTransitTerminal(m,id,mode){
  let cache=prTransitTerminals.get(m);if(!cache){cache={};prTransitTerminals.set(m,cache)}
  const key=id+':'+mode;if(Object.hasOwn(cache,key))return cache[key];
  const other=mode==='air'?prTransitTerminal(m,id,'sea'):null;
- const found=[];for(const e of m.roads){
-  if(e.city!==city||e.id===(other?.h&~1)||!m.ways[e.id].choices.some(q=>!m.ways[q.h].road.link))continue;
-  const t=prTransitSiteCandidate(m,e,mode,other);if(t)found.push(t)
- }
- const t=found.sort((a,b)=>b.score-a.score||a.h-b.h)[0];if(!t)return cache[key]=null;
+ const t=prTransitBestSite(m,city,mode,other);if(!t)return cache[key]=null;
  t.id=id;t.mode=mode;t.name=label.split('・').at(-1)+(mode==='air'?'空港・車両受付':'港・フェリー受付');
  return cache[key]=t
 }
@@ -6640,6 +6659,17 @@ function offset(p,a,side,forward=0){
 function lineDistance(p,a,b){
  const x=b.x-a.x,z=b.z-a.z,u=clamp(((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z),0,1);
  return Math.hypot(p.x-a.x-u*x,p.z-a.z-u*z);
+}
+// The same yes or no as distance(a,b)<r and lineDistance(p,a,b)<r. The exact length is
+// slow, so it is only worked out right at the edge. Used where a town is searched.
+function shorter(x,z,r){
+ const d=x*x+z*z,q=r*r;
+ return r>0&&d<q*1.000001&&(d<q*.999999||Math.hypot(x,z)<r)
+}
+const within=(a,b,r)=>shorter(a.x-b.x,a.z-b.z,r);
+function lineWithin(p,a,b,r){
+ const x=b.x-a.x,z=b.z-a.z,u=clamp(((p.x-a.x)*x+(p.z-a.z)*z)/(x*x+z*z),0,1);
+ return shorter(p.x-a.x-u*x,p.z-a.z-u*z,r)
 }
 function cross(a,b,p){return (b.x-a.x)*(p.z-a.z)-(b.z-a.z)*(p.x-a.x)}
 function intersects(a,b,c,d){
@@ -6971,6 +7001,7 @@ function createWorld(seed,city){
   }
   return ok
  }
+ const spacing=[]; // of the nodes placed so far, by index
  for(let k=0;k<1300;k++){
   let x=between(80,979),z=between(82,901);
   if(city===5&&k<842){
@@ -6988,13 +7019,14 @@ function createWorld(seed,city){
   }
   const zone=area(x,z);
   if(zone===4||x<353&&z>537||!inside(x,z))continue;
-  const p={x,z};
-  if(nodes.some(n=>n&&distance(n,p)<(localSpacing(x,z,zone)+localSpacing(n.x,n.z,n.zone))*.5))continue;
-  if(raw.some(e=>lineDistance(p,nodes[e.a],nodes[e.b])<48))continue;
+  const p={x,z},room=localSpacing(x,z,zone);
+  if(nodes.some((n,i)=>n&&within(n,p,(room+(spacing[i]??=localSpacing(n.x,n.z,n.zone)))*.5)))continue;
+  if(raw.some(e=>lineWithin(p,nodes[e.a],nodes[e.b],48)))continue;
   node(x,z,zone)
  }
  const candidates=[];
- for(const a of nodes.slice(1))for(const b of nodes.slice(a.id+1)){
+ for(const a of nodes.slice(1))for(let i=a.id+1;i<nodes.length;i++){
+  const b=nodes[i];if((a.x-b.x)**2+(a.z-b.z)**2>45000)continue; // 212 and a little
   const d=distance(a,b);
   if(d>212||d<52||a.touch.includes(b.id))continue;
   if(a.zone===4&&b.zone===4)continue;
@@ -7009,7 +7041,7 @@ function createWorld(seed,city){
   const da=bearing(a,b);
   if(a.touch.some(id=>Math.abs(wrap(da-bearing(a,nodes[id])))<55*DEG)||
      b.touch.some(id=>Math.abs(wrap(da+Math.PI-bearing(b,nodes[id])))<55*DEG))return false;
-  if(nodes.some(n=>n&&n!==a&&n!==b&&lineDistance(n,a,b)<39))return false;
+  if(nodes.some(n=>n&&n!==a&&n!==b&&lineWithin(n,a,b,39)))return false;
   return !raw.some(e=>intersects(a,b,nodes[e.a],nodes[e.b]))
  }
  candidates.sort((a,b)=>a.score-b.score);
@@ -7139,7 +7171,7 @@ function assignPublicRestAreas(m){
       if(Math.max(r[n-1].x,r[n].x)<x0||Math.min(r[n-1].x,r[n].x)>x1||
        Math.max(r[n-1].z,r[n].z)<z0||Math.min(r[n-1].z,r[n].z)>z1)continue;
       const bridgeClear=kind==='highway'&&Math.abs(center.y-(r[n-1].y+r[n].y)*.5)>7.5;
-      if(!bridgeClear&&nominal.some(p=>lineDistance(p,r[n-1],r[n])<a))safe=false;
+      if(!bridgeClear&&nominal.some(p=>lineWithin(p,r[n-1],r[n],a)))safe=false;
      }
      if(!safe)break;
     }
@@ -8579,8 +8611,8 @@ function sampleRoad(e,h,s,lane=0){
  const w=e,points=Math.abs(lane)>=e.width+.48?prTrialBaselines.get(e)||e.points:e.points,d=(h&1)?w.len-s:s;
  const i=roadSegment(points,d);
  const a=points[i],b=points[i+1],u=clamp((d-a.s)/(b.s-a.s),0,1);
- const angle=a.a+a.da*u+((h&1)?Math.PI:0);
- return offset({x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,y:roadY(e,d)},angle,lane)
+ const angle=a.a+a.da*u+((h&1)?Math.PI:0),cos=Math.cos(angle),sin=Math.sin(angle);
+ return {x:a.x+(b.x-a.x)*u+cos*lane+sin*0,z:a.z+(b.z-a.z)*u-sin*lane+cos*0,y:roadY(e,d),a:angle}
 }
 function driver(h,left,lane=roadSide(h,left)*PR_LANE_IN){
  const w=world.ways[h];
@@ -9811,8 +9843,8 @@ function assignSites(m){
      if(plot.x<other.minX-30||plot.x>other.maxX+30||plot.z<other.minZ-30||plot.z>other.maxZ+30)continue;
      const r=other.width+(other===e?10.2:12.2),q=other.points;
      for(let j=1;j<q.length;j++){
-      if(lineDistance(plot,q[j-1],q[j])<r||
-       other!==e&&lineDistance(fore,q[j-1],q[j])<r){clear=false;break}
+      if(lineWithin(plot,q[j-1],q[j],r)||
+       other!==e&&lineWithin(fore,q[j-1],q[j],r)){clear=false;break}
      }
      if(!clear)break
     }
@@ -12331,8 +12363,9 @@ function prClassMergeRoom(g){
  const downstream=new Map();
  const note=(key,room)=>{if(groups.has(key))downstream.set(key,Math.min(downstream.get(key)??Infinity,room))};
  const occupy=p=>{
-  if(!p||p.lot||p.cross)return;const w=direction(p),c=prClassCentres(w.road);
-  const key=p.h*4+prClassIndex(p.lane,c);
+  if(!p||p.lot||p.cross)return;const w=direction(p),after=p.arc?0:w.len-world.nodes[w.from].r-p.left;
+  if(!(after>=-.25&&after<24))return;
+  const c=prClassCentres(w.road),key=p.h*4+prClassIndex(p.lane,c);if(!groups.has(key))return;
   if(p.arc){
    // One junction can span many vehicle lengths. A cleared leading car
    // need not vacate the whole junction; account for turn radius/spacing.
@@ -12340,8 +12373,7 @@ function prClassMergeRoom(g){
    const swing=Math.abs(p.arc.delta)*offset*.55;
    note(key,p.arc.s-prTrialHalfLength(g,p)-swing-4.8);return
   }
-  const after=w.len-world.nodes[w.from].r-p.left;
-  if(after>=-.25&&after<24)note(key,after-prTrialHalfLength(g,p));
+  note(key,after-prTrialHalfLength(g,p));
  };
  for(const a of g.traffic)occupy(a);occupy(g.p);
  // A moving player keeps their right of way. This guard holds NPCs only.
@@ -12395,11 +12427,12 @@ function advanceTraffic(g,dt,inLot){
  const mergeRoom=prClassMergeRoom(g);
  if(g.prLaneTrialSession&&!g.prTrialFrame)prTrialPrepare(g);
  const p=g.p,s=g.s,car=pose(p),reserved=inLot?-1:turningNode(g),approach=p.arc?p.arc.prev:p.h;
+ const near=Math.max(360,240*drawDistanceScale(g.drawDistance));
  for(const a of g.traffic){
   // Continue advancing distant drivers in small simulation batches. The
   // conservative bounds use actual road coordinates, including junctions;
   // no actor is respawned to the camera and all visible traffic is full-rate.
-  const close=trafficNear(a,car,Math.max(360,240*drawDistanceScale(g.drawDistance)));
+  const close=trafficNear(a,car,near);
   let tick=dt+(a.prStep||0);
   if(!close&&tick<.19){a.prStep=tick;continue}
   a.prStep=0;
@@ -17087,6 +17120,11 @@ const PRGPU = (() => {
  function makeProgram(vs,fs){const compile=(type,s)=>{const o=gl.createShader(type);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
  function locations(p,keys){const m={};for(const k of keys)m[k]=gl.getUniformLocation(p,k);return m}
  function makeDirect(){
+  // All of them go to the driver before the first one is waited for.
+  const started=[],makeProgram=(vs,fs)=>{
+   const p=gl.createProgram(),parts=[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]].map(([type,s])=>{const o=gl.createShader(type);gl.shaderSource(o,s);gl.compileShader(o);gl.attachShader(p,o);return o});
+   gl.linkProgram(p);started.push([p,parts]);return p
+  };
   const fullVS=`#version 300 es
   precision highp float;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.0-1.0,0.,1.);}`;
   postProgram=makeProgram(fullVS,`#version 300 es
@@ -17396,6 +17434,7 @@ const PRGPU = (() => {
    outColor=vec4(clamp(c,0.,1.),clipAlpha.z);
   }
   `);
+  for(const [p,parts] of started)if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(parts.map(o=>gl.getShaderInfoLog(o)).join(' ')+gl.getProgramInfoLog(p));
   modelLoc=locations(modelProgram,['size','kmax','origin','delta','forward','tr0','tr1','clipAlpha','stance','scenDepth','studio','basePaint','opticsEnv','opticsBody','mirrorEmitters[0]','mirrorTints[0]','carSkin']);
   postLoc=locations(postProgram,['sceneColor','night','scenDepth','hazeAmount','kmax','hazeFalloff','hazeTint','fatigueSoft','v5Camera','v5Time','v5Film','v5Reflect','mvNow','mvPrior','mvTR','mvExtra','mvScale']);lightLoc=locations(lightProgram,['size','scenDepth','kmax','lightPremium','coneProjection']);beamLoc=locations(beamProgram,['size','scenDepth','kmax','camera','focus','opts','lowCone','conePortal','conePortalMask']);actorLoc=locations(actorProgram,['size','scenDepth','kmax','actorTile']);
   postVAO=gl.createVertexArray();lightVAO=gl.createVertexArray();lightVBO=gl.createBuffer();gl.bindVertexArray(lightVAO);gl.bindBuffer(gl.ARRAY_BUFFER,lightVBO);[2,4,2,3].reduce((off,n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,11*4,off*4);return off+n},0);
@@ -17533,11 +17572,14 @@ const PRGPU = (() => {
   let tex=skinTextures.get(id);const t=PRmodel.liteTexture(id);if(tex||!t)return tex;
   tex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);texConfig(tex);const s=t.levels[0];
   if(window.PR_NATIVE_TEST)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,s.w,s.h,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(s.d.buffer));
-  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t.image);
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,t.full||t.image);
+  t.full?.close();t.full=null;
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   const sharp=gl.getExtension?.('EXT_texture_filter_anisotropic');if(sharp)gl.texParameteri(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,4);
   gl.activeTexture(gl.TEXTURE0);skinTextures.set(id,tex);return tex
  }
+ // One waiting picture per frame, so that no car holds up the drive when it first comes into view.
+ function warmSkin(){for(const [id,t] of PRmodel.liteTextures)if(t.full){skinTexture(id);return}}
  function meshModel(mesh,live){
   if(!actorInfo)return;
   const audit=window.PR_UPPER_VEHICLE_STATS;
@@ -17925,7 +17967,7 @@ const PRGPU = (() => {
     if(atlasFrame-a.last>=2){a.live=false;gl.deleteTexture(a.t);atlas.splice(i,1)}
     else i++;
    }
-   setup(w,h);W=w;H=h;K=F*4+10;direct=wantDirect;directUsed=false;if(direct){directSetup(w,h);beginDirectFrame();if(timerExt&&window.PR_GPU_TIMING){directTimer=gl.createQuery();gl.beginQuery(timerExt.TIME_ELAPSED_EXT,directTimer)}}used=indicesUsed=worldVertexBytes=worldIndexBytes=0;state=null;draws=tris=uploaded=0;backgroundUploadBytes=skyParameterBytes=skyTextureUploadBytes=skyUsed=skyDrawCalls=0;start=performance.now();
+   setup(w,h);W=w;H=h;K=F*4+10;direct=wantDirect;directUsed=false;if(direct){directSetup(w,h);warmSkin();beginDirectFrame();if(timerExt&&window.PR_GPU_TIMING){directTimer=gl.createQuery();gl.beginQuery(timerExt.TIME_ELAPSED_EXT,directTimer)}}used=indicesUsed=worldVertexBytes=worldIndexBytes=0;state=null;draws=tris=uploaded=0;backgroundUploadBytes=skyParameterBytes=skyTextureUploadBytes=skyUsed=skyDrawCalls=0;start=performance.now();
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,W,H);gl.useProgram(program);gl.bindVertexArray(vao);
    gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform2f(uSize,W,H);gl.uniform1f(uK,K);gl.uniform1i(uDirect,direct?1:0);gl.uniform1f(uV5RoadMask,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskTex);gl.activeTexture(gl.TEXTURE0);
    gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.depthMask(true);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clearDepth(0);gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -17970,9 +18012,11 @@ const PRGPU = (() => {
   gl.depthMask(write);gl.depthFunc(always?gl.ALWAYS:gl.GEQUAL);gl.drawBuffers([gl.COLOR_ATTACHMENT0,write?gl.COLOR_ATTACHMENT1:gl.NONE]);gl.uniform1i(uPortal,portal?1:0);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);
  }
- function vert(p,u,v,ink,rect,side,fog,bias,person,mat){
+ const quadOrder=[0,1,2,0,2,3];
+ function vert(p,u,v,ink,rect,side,fog,bias,person,mat){vertex(p[0],p[1],p[2],u,v,ink,rect,side,fog,bias,person,mat)}
+ function vertex(x,y,z,u,v,ink,rect,side,fog,bias,person,mat){
   if(used+N>batch.length){const b=new Float32Array(batch.length*2),bytes=new Uint8Array(b.buffer);bytes.set(batchBytes);batch=b;batchBytes=bytes}
-  batch[used++]=p[0];batch[used++]=p[1];batch[used++]=p[2];
+  batch[used++]=x;batch[used++]=y;batch[used++]=z;
   batch[used++]=rect?(rect.x+Math.max(.00001,Math.min(.99999,u))*rect.w)/S:0;batch[used++]=rect?(rect.y+Math.max(.00001,Math.min(.99999,v))*rect.h)/S:0;
   const b=used*4;
   batchBytes[b]=ink&255;batchBytes[b+1]=ink>>>8&255;batchBytes[b+2]=ink>>>16&255;batchBytes[b+3]=ink>>>24;used++;
@@ -18016,13 +18060,70 @@ const PRGPU = (() => {
   emit(points[ids[0]],points[ids[1]],points[ids[2]])
  }
  function middleSurfaces(x,z,c,s,lens,mask){gl.useProgram(program);gl.uniform4f(uMiddleWorld,x,z,c,s);gl.uniform1f(uMiddleLens,lens);gl.uniform1f(uV5RoadMask,mask?1:0);}
- function path(xy,z,n,ink,write,always,portal,bias,material){
-  const p=[];for(let i=0;i<n;i+=2)p.push([xy[i],xy[i+1],z[i>>1]]);poly(p,ink,write,always,portal,bias,null,0,0,false,material)
+ // Most of a frame comes through here, so on the direct path the corners go straight
+ // into the batch, without a list for each of them. Same corners, same order as poly.
+ function room(corners,indices){
+  while(used+corners*N>batch.length){const b=new Float32Array(batch.length*2),bytes=new Uint8Array(b.buffer);bytes.set(batchBytes);batch=b;batchBytes=bytes}
+  while(indicesUsed+indices>indexBatch.length){const next=new Uint16Array(indexBatch.length*2);next.set(indexBatch);indexBatch=next}
  }
+ function path(xy,z,n,ink,write,always,portal,bias,material){
+  const count=n>>1;
+  if(count<3)return;
+  if(!direct){const p=[];for(let i=0;i<n;i+=2)p.push([xy[i],xy[i+1],z[i>>1]]);poly(p,ink,write,always,portal,bias,null,0,0,false,material);return}
+  let sign=0,concave=false;
+  if(count>3)for(let i=0;i<count&&!concave;i++){
+   const a=i*2,b=(i+1)%count*2,c=(i+2)%count*2,k=(xy[b]-xy[a])*(xy[c+1]-xy[a+1])-(xy[b+1]-xy[a+1])*(xy[c]-xy[a]);
+   if(Math.abs(k)<.0001)continue;
+   if(sign&&Math.sign(k)!==sign)concave=true;else sign=Math.sign(k)
+  }
+  set(null,write,always,portal);
+  if(used/N+count>65536)flush();
+  room(count,(count-2)*3);
+  const first=used/N,mark=material?material+1:0;
+  for(let i=0;i<count;i++){
+   batch[used]=xy[i*2];batch[used+1]=xy[i*2+1];batch[used+2]=z[i];batch[used+3]=batch[used+4]=0;
+   let b=(used+5)*4;batchBytes[b]=ink&255;batchBytes[b+1]=ink>>>8&255;batchBytes[b+2]=ink>>>16&255;batchBytes[b+3]=ink>>>24;
+   batch[used+6]=batch[used+7]=0;b+=12;batchBytes[b]=mark;batchBytes[b+1]=0;batch[used+9]=bias;used+=N
+  }
+  tris+=count-2;
+  if(!concave){for(let i=1;i<count-1;i++)corner3(first,0,i,i+1);return}
+  // Cut the ears off a road junction, the same way as in poly.
+  let area=0;for(let i=0;i<count;i++){const a=i*2,b=(i+1)%count*2;area+=xy[a]*xy[b+1]-xy[b]*xy[a+1]}
+  const turn=Math.sign(area)||1;
+  if(ears.length<count)ears=new Int32Array(count*2);
+  const ids=ears;let left=count;for(let i=0;i<count;i++)ids[i]=i;
+  while(left>3){
+   let found=false;
+   for(let i=0;i<left;i++){
+    const ia=ids[(i+left-1)%left],ib=ids[i],ic=ids[(i+1)%left],ax=xy[ia*2],ay=xy[ia*2+1],bx=xy[ib*2],by=xy[ib*2+1],cx=xy[ic*2],cy=xy[ic*2+1];
+    if(((bx-ax)*(cy-ay)-(by-ay)*(cx-ax))*turn<.00001)continue;
+    let inside=false;
+    for(let n=0;n<left;n++){
+     const j=ids[n];if(j===ia||j===ib||j===ic)continue;
+     const x=xy[j*2],y=xy[j*2+1];
+     if(((bx-ax)*(y-ay)-(by-ay)*(x-ax))*turn>0&&((cx-bx)*(y-by)-(cy-by)*(x-bx))*turn>0&&((ax-cx)*(y-cy)-(ay-cy)*(x-cx))*turn>0){inside=true;break}
+    }
+    if(!inside){corner3(first,ia,ib,ic);left--;for(let n=i;n<left;n++)ids[n]=ids[n+1];found=true;break}
+   }
+   if(!found){for(let i=1;i<left-1;i++)corner3(first,ids[0],ids[i],ids[i+1]);return}
+  }
+  corner3(first,ids[0],ids[1],ids[2])
+ }
+ let ears=new Int32Array(64);
+ function corner3(first,a,b,c){indexBatch[indicesUsed++]=first+a;indexBatch[indicesUsed++]=first+b;indexBatch[indicesUsed++]=first+c}
  function quad(x,y,w,h,k,ink,img,opacity=1,flip=false,fog=0,write=true,bias=1,person=false){
   if(w<=0||h<=0||x+w<=0||x>=W||y+h<=0||y>=H)return;
   if(img)ink=(Math.round(opacity*255)<<24|0xffffff)>>>0;
   const u=flip?1:0,v=1-u;
+  if(direct){
+   const rect=page(img);set(rect,write,false,false);
+   if(used/N+4>65536)flush();
+   room(4,6);const first=used/N;
+   vertex(x,y,k,u,0,ink,rect,0,fog,bias,person,0);vertex(x+w,y,k,v,0,ink,rect,0,fog,bias,person,0);
+   vertex(x+w,y+h,k,v,1,ink,rect,0,fog,bias,person,0);vertex(x,y+h,k,u,1,ink,rect,0,fog,bias,person,0);
+   for(const i of quadOrder)indexBatch[indicesUsed++]=first+i;
+   tris+=2;return
+  }
   poly([[x,y,k,u,0],[x+w,y,k,v,0],[x+w,y+h,k,v,1],[x,y+h,k,u,1]],ink,write,false,false,bias,img,0,fog,person)
  }
  function portal(l,r){flush();for(let j=0;j<H;j++){maskData[j*4]=l[j]&255;maskData[j*4+1]=l[j]>>8;maskData[j*4+2]=r[j]&255;maskData[j*4+3]=r[j]>>8}gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,maskTex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,H,gl.RGBA,gl.UNSIGNED_BYTE,maskData);gl.activeTexture(gl.TEXTURE0);state=null}
@@ -20255,16 +20356,18 @@ const drawCity = (function () {
    const u=256-t;
    return (0xff000000|((((bg&16711935)*u+(fg&16711935)*t)>>>8)&16711935)|((((bg&65280)*u+(fg&65280)*t)>>>8)&65280))>>>0
   }
+  let lastName,lastInk;
   function color(s){
+   if(s===lastName)return lastInk;
    let result=inks.get(s);
-   if(result!==undefined)return result;
+   if(result!==undefined){lastName=s;return lastInk=result}
    if(s[0]==='#'){
     result=(parseInt(s.slice(1,3),16)|parseInt(s.slice(3,5),16)<<8|parseInt(s.slice(5,7),16)<<16|(s.length===9?parseInt(s.slice(7),16):255)<<24)>>>0
    }else{
     const a=s.slice(5,-1).split(',').map(Number);
     result=(a[0]|a[1]<<8|a[2]<<16|Math.round(255*a[3])<<24)>>>0
    }
-   if(inks.size<140)inks.set(s,result);
+   if(inks.size>=4096)inks.clear();inks.set(s,result);
    return result
   }
   const ultraRequested=window.PR_RENDER_MODE==='direct'&&!!window.prUltra3DActive?.();
@@ -23971,8 +24074,10 @@ function scene(c,W,H,g,low){
  if(main&&window.PR_RENDER_MODE==='direct'){
   c.clearRect(0,0,W,H);window.PR_DIRECT_TARGET=c.canvas;
   let ok=false,why='GPU unavailable';
-  try{driveFrame(c,W,H,g,low);ok=PRGPU.wasDirect();
-   if(ok&&!window.PR_NATIVE_TEST&&++prGpuHealthFrames%120===0&&!PRGPU.healthy()){ok=false;why='GPU error'}
+  try{
+   // Asking for errors waits for the driver, so it is done before a frame is sent, not right after.
+   if(!window.PR_NATIVE_TEST&&PRGPU.wasDirect()&&++prGpuHealthFrames%120===0&&!PRGPU.healthy())why='GPU error';
+   else{driveFrame(c,W,H,g,low);ok=PRGPU.wasDirect()}
    if(ok){
     const scale=motion&&!prPhoto?1+Math.abs(Math.sin(roll))*Math.max(H/W,W/H)+shake*.029:1;
     PRGPU.displayFor(c.canvas,motion&&!prPhoto?-roll:0,motion&&!prPhoto?Math.cos(g.time*89)*.009*shake:0,motion&&!prPhoto?Math.sin(g.time*111)*.012*shake:0,scale);
@@ -25460,7 +25565,7 @@ function prHousingCatalog(m){
    }
  }
  const clear=(p,self,throat=false)=>!(grid.get(gk(Math.floor(p.x/q),Math.floor(p.z/q)))??[]).some(s=>
-   !(throat&&s.e===self)&&lineDistance(p,s.a,s.b)<s.pad);
+   !(throat&&s.e===self)&&lineWithin(p,s.a,s.b,s.pad));
  // District 5 is the motorway itself in the road graph, so never attach
  // residential driveways to it. Use the nearest ground-access interchange
  // catchment (network distance, not as-the-crow-flies distance).
@@ -25516,8 +25621,8 @@ function prHousingCatalog(m){
    const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>offset(center,c.a,side*y*depth/2,x*width/2));
    const edges=[center,...corners,...corners.map((a,i)=>{const b=corners[(i+1)%4];return {x:(a.x+b.x)/2,z:(a.z+b.z)/2};})];
    if(!edges.every(p=>m.inside(p.x,p.z)&&clear(p,e))||!m.inside(pad.x,pad.z)||!clear(mouth,e,true)||!clear(pad,e,true))continue;
-   if(occupied.some(p=>distance(p,center)<p.radius+radius+3||distance(p.pad,pad)<7.5))continue;
-   if(m.sites.some(p=>distance(p.plot,center)<radius+18||distance(p.center,mouth)<23||distance(p.plot,pad)<15))continue;
+   if(occupied.some(p=>within(p,center,p.radius+radius+3)||within(p.pad,pad,7.5)))continue;
+   if(m.sites.some(p=>within(p.plot,center,radius+18)||within(p.center,mouth,23)||within(p.plot,pad,15)))continue;
    let visualWater=null;
    if(type==='overwater'){
     for(let run=depth*.5+4;run<=55;run+=3){

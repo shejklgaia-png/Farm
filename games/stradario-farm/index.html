@@ -3248,7 +3248,8 @@ function prV6Exige(o,paint,compact=false){
 // height scale of the game, taken from the chassis these bodies replace.
 // line: the outline [z,y,x, colour of the panel up to the next point] from the
 // lower nose over the roof to the lower tail. glass: the two outline points where
-// the side windows start and end; post: where the rear pillar starts (0-1).
+// the side windows start and end; post: where the rear pillar starts
+// at the belt and at the roof (0-1).
 // art: details, laid on panel n of the outline (0 nose, -1 tail) at x and height
 // 0-1 of that panel: [n,colour,x,from,to] joined, [n,colour,x,h,x,h...] mirrored,
 // 'o' round lamp, 's' side, 'l' left side, 'x' joined, 'q' mirrored free panel,
@@ -3257,74 +3258,74 @@ const CREAM=0xf5ead2,KEI=0xffcf33,GLASS=0x223d50,SCREEN=0x33566c,DARK=0x1a2c39,A
 const liteCars={
  // ホンダ ビート PP1 (1991)
  385:{size:[329.5,139.5,117.5,49.5,228,28],fit:[1.405,-1.413,.939,-.882,.874,1.235],open:1,glass:[3,4],rim:[.52,0xc3ccd4],
-  line:[[0,20,57,0],[1,40,61,0],[17,60,65,0],[106,82,67,T],[208,84,67,0],[322,79,61,0],[329.5,24,60]],
-  art:[['x',SCREEN,58,82,106,48,115,145],['x',K,48.6,114.5,144.4,47,120,150],['q',K,57,82,105.6,63,82,105.6,49,120,150],['q',T,14,72,186,46,72,186,43,106,206,17,106,206],['x',T,62,86,214,58,90,252],
-   ['s',K,212,54,240,50,234,70],[1,W,35,.12,58,.02,61,.72,46,1.02],[0,K,42,.06,.3],[0,KEI,16,.46,1.02],
-   [-1,K,59,.62,.92],[-1,R,28,.66,57,.66,57,.88,28,.88],[-1,KEI,16,.28,.52],['m',0,118,82,16,10]]},
+  line:[[0,20,60,0],[1,40,64,0],[17,60,67,0],[106,82,69.5,T],[208,84,69.5,0],[322,79,67,0],[329.5,20,69]],
+  art:[['x',SCREEN,58,82,106,47.5,114,143.5],['q',K,58,82,106,47.5,114,143.5,51,114,143.5],['x',K,51,114,143.5,50,118,148.2],['q',T,14,84,186,46,84,186,43,106,206,17,106,206],['x',T,66,84,208,58,90,250],
+   ['s',K,212,54,240,50,234,70],[1,W,35,.12,58,.02,64,.72,47,1],[0,K,42,0,.28],[0,KEI,16,.44,1],
+   [-1,K,62,.62,.92],[-1,R,29,.66,59,.66,59,.88,29,.88],[-1,KEI,16,.28,.52],['m',0,118,82,16,10]]},
  // 日産 スカイラインGT-R BNR32 (1989)
- 27:{size:[454.5,175.5,134,88,261.5,31.6],fit:[1.689,-1.704,1.089,-.988,1.05,1.16],glass:[2,5],post:.82,rim:[.62,0xaab3bd],
-  line:[[0,20,82,0],[7,67,84,0],[142,90,84,SCREEN],[206,132,60,0],[272,133.5,60,SCREEN],[354,98,82,.74],[450,96,84,0],[454.5,30,85]],
-  art:[[0,K,46,.76,.93],[0,W,46,.72,71,.72,71,.95,46,.95],[0,A,71,.72,83,.72,83,.95,71,.95],[0,K,50,.12,.48],
-   ['o',R,-1,68,.76,9.5,5],['o',R,-1,44,.76,9,5],[-1,W,17,.5,.66],
-   ['x',1,77,120,424,77,110,452],['q',.7,76,95,428,76,95,449,76,113,446],[-1,K,66,.06,.24],['m',0,166,92,17,11]]},
+ 27:{size:[454.5,175.5,134,88,261.5,31.6],fit:[1.689,-1.704,1.089,-.988,1.05,1.16],glass:[2,5],post:[.82],rim:[.62,0xaab3bd],
+  line:[[0,21,84,0],[7,67,86,0],[142,90,87.5,SCREEN],[206,132,61,0],[272,133.5,61,SCREEN],[354,98,87.5,.74],[450,96,87.5,0],[454.5,21,87.5]],
+  art:[[0,K,46,.78,1],[0,W,46,.74,71,.74,71,1,46,1],[0,A,71,.74,90,.74,90,1,71,1],[0,K,50,0,.42],
+   ['o',R,-1,68,.77,9.5,5],['o',R,-1,44,.77,9,5],[-1,W,17,.52,.67],
+   ['x',.92,78,113,424,78,120,447],['x',1,78,120,447,78,109,453],['q',.7,77,96,428,77,96,448,77,117,446],[-1,K,66,0,.2],['m',0,166,92,17,11]]},
  // いすゞ エルフ 標準キャブ 平ボディ
- 1013:{size:[469,169.5,197,108,250,33],fit:[1.941,-1.926,1.253,-1.159,.969,1.1],glass:[1,4],rim:[.5,0xb9c2c9],pane:[[30,114],[60,184],[122,186],[126,122]],bed:[172,469,80,113,78,0xa88860],
-  line:[[0,34,78,0],[5,106,81,SCREEN],[40,192,70,0],[158,196,70,0],[166,106,81,0],[166,40,81]],
-  art:[['x',GLASS,54,132,165.3,50,180,161],[0,K,48,.4,.54],['h',0x5b6b78,0,48,.28,79,.34,80,.64,54,.56],[0,K,70,.03,.17],[0,W,17,.05,.2],
-   ['x',K,72,44,468,72,64,468],['q',R,48,46,469,70,46,469,70,62,469,48,62,469],['x',W,17,47,469,17,61,469],['m',K,28,122,24,46]]},
+ 1013:{size:[469,169.5,197,108,250,33],fit:[1.941,-1.926,1.253,-1.159,.969,1.1],glass:[1,4],rim:[.5,0xb9c2c9],pane:[[26,112],[54,184],[124,186],[130,112]],bed:[166,469,78,113,83,0xa88860],
+  line:[[0,28,83,0],[5,106,84.5,SCREEN],[40,192,71,0],[158,196,71,0],[166,106,84.5,0],[166,28,84.5]],
+  art:[[3,GLASS,54,.28,.86],[0,K,48,.46,.58],['h',0x5b6b78,0,48,.34,90,.4,90,.68,54,.6],[0,K,99,-.05,.17],[0,W,17,.05,.2],
+   ['x',K,83,46,468,83,78,468],['q',R,48,49,468.6,72,49,468.6,72,65,468.6,48,65,468.6],['x',W,17,50,468.6,17,64,468.6],['m',K,28,122,24,46]]},
  // 日野 ポンチョ ロング 横浜市営バス色
- 1117:{size:[699,208,310,90,482.5,38.6],fit:[2.333,-2.334,1.448,-1.46,1.096,.98],glass:[1,4],rim:[.5,0xb9c2c9],body:CREAM,dark:1,pane:[[44,126],[64,264],[666,266],[684,126]],
-  line:[[0,36,90,CREAM],[4,112,100,DARK],[36,286,94,CREAM],[672,290,94,CREAM],[697,122,100,CREAM],[699,38,98]],
-  art:[['s',0x1f6fc0,3,90,3,112,697,112,697,90],['s',0xf2a93b,606,54,640,54,692,120,658,120],['l',K,120,42,120,262,212,262,212,42],
-   [1,A,40,.88,.95],['o',W,0,72,.52,10,5],[0,0x215a44,20,.12,.3],
-   [-2,DARK,82,.2,.9],[-2,A,36,.8,.87],[-1,R,82,.4,95,.4,95,.86,82,.86],[-1,0x215a44,20,.3,.48],
-   ['x',0xeee5cd,58,308,230,58,308,480],['x',0xcfc5ae,60,288,486,58,308,480],['m',K,6,190,24,42]]},
+ 1117:{size:[699,208,310,90,482.5,38.6],fit:[2.333,-2.334,1.448,-1.46,1.096,.98],glass:[1,4],rim:[.5,0xb9c2c9],body:CREAM,dark:1,pane:[[42,113],[62,264],[668,266],[686,121]],
+  line:[[0,31,104,CREAM],[4,112,104,DARK],[36,286,95,CREAM],[672,290,95,CREAM],[697,120,104,CREAM],[699,31,104]],
+  art:[['s',0x1f6fc0,3,90,3.9,111,697.1,119,697.8,90],['s',0xf2a93b,612,64,646,64,684,119,650,118.5],['l',DARK,122,31,122,113,212,115,212,31],
+   [1,A,40,.88,.95],['o',W,0,76,.52,10,5],[0,0x215a44,20,.12,.3],
+   [-2,DARK,82,.2,.9],[-2,A,36,.8,.87],[-1,R,84,.42,110,.42,110,.86,84,.86],[-1,0x215a44,20,.3,.48],
+   ['x',0xeee5cd,58,286,230,58,308,480],['x',0xcfc5ae,58,288,481,58,308,480],['q',0xdcd2bb,58,286,230,58,308,480,58,288,481],['m',K,6,190,24,42]]},
  // いすゞ エルガ LV290 (2015)
- 1100:{size:[1043,248.5,304.5,231,530,47.8],fit:[3.242,-3.225,1.967,-1.674,1.292,1.03],glass:[1,4],rim:[.5,0xb9c2c9],body:CREAM,dark:1,pane:[[40,114],[44,240],[1004,240],[1004,114]],
-  line:[[0,30,116,CREAM],[4,100,121,SCREEN],[20,284,115,CREAM],[1026,286,115,CREAM],[1040,108,121,CREAM],[1043,34,120]],
-  art:[['l',K,62,38,62,240,162,240,162,38],['l',K,500,38,500,240,640,240,640,38],['s',0,1,32,3,64,1041,64,1042,32],
-   [1,K,113,.78,.98],[1,A,66,.83,.95],[0,0,116,.02,.42],[0,K,62,.46,117,.46,117,.92,74,.86],[0,W,80,.54,110,.54,110,.8,84,.78],
-   [-2,DARK,100,.42,.94],[-2,A,54,.8,.9],[-1,0,119,.02,.4],[-1,R,98,.5,115,.5,115,1.02,98,1.02],[-1,0x215a44,22,.46,.66],
-   ['x',0xeee5cd,84,306,300,84,306,620],['x',0xcfc5ae,88,285,628,84,306,620],['m',K,8,176,32,56]]},
+ 1100:{size:[1043,248.5,304.5,231,530,47.8],fit:[3.242,-3.225,1.967,-1.674,1.292,1.03],glass:[1,4],rim:[.5,0xb9c2c9],body:CREAM,dark:1,pane:[[40,101],[44,240],[1004,240],[1004,107]],
+  line:[[0,32,124,CREAM],[4,100,124,SCREEN],[20,284,115,CREAM],[1026,286,115,CREAM],[1040,108,124,CREAM],[1043,32,124]],
+  art:[['s',0,0,32,1.9,64,1041.7,64,1043,32],[0,0,150,0,.47],[-1,0,150,0,.42],['l',DARK,62,32,62,101,162,102,162,32],['l',DARK,500,32,500,104,640,105,640,32],
+   [1,K,150,.78,.98],[1,A,66,.83,.95],[0,K,62,.46,117,.46,117,.94,74,.88],[0,W,80,.56,110,.56,110,.82,84,.8],
+   [-2,DARK,100,.42,.94],[-2,A,54,.8,.9],[-1,R,102,.52,150,.52,150,1,102,1],[-1,0x215a44,22,.48,.68],
+   ['x',0xeee5cd,84,284,300,84,306,620],['x',0xcfc5ae,84,285,621,84,306,620],['q',0xdcd2bb,84,284,300,84,306,620,84,285,621],['m',K,8,176,32,56]]},
  // トヨタ クラウンコンフォート タクシー
- 1786:{sign:1,size:[469.5,169.5,151.5,82,278.5,31],fit:[1.709,-1.712,1.078,-1.021,1.006,1.17],glass:[2,5],post:.88,rim:[.56,ALLOY],
-  line:[[0,26,81,0],[3,76,82,0],[126,94,81,SCREEN],[180,149,64,0],[314,151.5,64,SCREEN],[368,98,81,0],[466,95,81,0],[469.5,30,82]],
-  art:[['s',0,238,96,246,96,246,149,238,149],['s',K,4,50,4,56,465,56,465,50],
-   [0,M,42,.62,.94],[0,W,42,.6,64,.6,64,.96,42,.96],[0,A,64,.6,81,.6,81,.96,64,.96],[0,K,83,.06,.48],
-   [-1,R,48,.6,79,.6,79,.92,48,.92],[-1,K,84,.04,.36],[-1,W,17,.56,.78],['x',W,20,150,214,18,166,223],['x',0xd9dde2,20,150,232,18,166,223],['m',K,96,90,12,13]]},
+ 1786:{sign:1,size:[469.5,169.5,151.5,82,278.5,31],fit:[1.709,-1.712,1.078,-1.021,1.006,1.17],glass:[2,5],post:[.88],rim:[.56,ALLOY],
+  line:[[0,25,84.5,0],[3,76,84.5,0],[126,94,84.5,SCREEN],[180,149,65,0],[314,151.5,65,SCREEN],[368,98,84.5,0],[466,95,84.5,0],[469.5,25,84.5]],
+  art:[['s',0,238,96,246,96,246,150,238,150],['s',K,1.8,50,2.1,57,467.9,57,468.2,50],
+   [0,M,42,.62,1],[0,W,42,.6,64,.6,64,1,42,1],[0,A,64,.6,99,.6,99,1,64,1],[0,K,99,0,.46],
+   [-1,R,48,.62,99,.62,99,.93,48,.93],[-1,K,99,0,.34],[-1,W,17,.56,.78],['x',W,20,149,214,18,166,223],['x',0xd9dde2,20,149,232,18,166,223],['q',0xeef0ee,20,149,214,20,149,232,18,166,223],['m',K,96,90,12,13]]},
  // ホンダ N-BOX JF3 (2017)
- 387:{size:[339.5,147.5,179,44,252,28],fit:[1.331,-1.339,.868,-.811,.918,1.17],glass:[2,5],rim:[.6,ALLOY],
-  line:[[0,22,69,0],[3,82,70,0],[36,100,71.5,SCREEN],[98,175,63,0],[326,178,63,0],[338,104,71,0],[339.5,26,71]],
-  art:[['s',0,226,101,236,101,236,177,226,177],['s',0,302,102,336,102,328,178,302,178],['s',K,8,22,8,32,332,32,332,22],
-   [0,K,42,.72,.9],[0,M,42,.9,.96],[0,W,41,.64,68,.64,68,.98,41,.98],[0,K,54,.06,.36],[0,KEI,16,.18,.42],
-   [-2,DARK,57,.12,.94],[-2,R,58,-.3,69,-.3,65,.66,57,.66],[-1,KEI,16,.6,.8],[-1,K,60,.04,.2],['m',0,74,104,17,16]]},
+ 387:{size:[339.5,147.5,179,44,252,28],fit:[1.331,-1.339,.868,-.811,.918,1.17],glass:[2,5],post:[.9,.88],rim:[.6,ALLOY],
+  line:[[0,22,73.5,0],[3,82,73.5,0],[36,100,73.5,SCREEN],[98,175,64,0],[326,178,64,0],[338,104,73.5,0],[339.5,22,73.5]],
+  art:[['s',0,226,102,236,102,236,177,226,177],['s',K,0,22,.6,33,339.3,33,339.5,22],
+   [0,K,42,.72,.9],[0,M,42,.9,1],[0,W,41,.64,90,.64,90,1,41,1],[0,K,55,0,.34],[0,KEI,16,.18,.42],
+   [-2,DARK,55,.14,.94],[-2,R,57,0,90,0,90,.72,57,.72],[-1,KEI,16,.62,.8],[-1,K,60,0,.16],['m',0,74,104,17,16]]},
  // トヨタ プリウス ZVW30 (2009)
- 579:{size:[446,174.5,149,92,270,31.7],fit:[1.704,-1.707,1.101,-1.079,1.049,1.17],glass:[3,7],post:.86,rim:[.6,ALLOY],
-  line:[[0,22,74,0],[2,48,79,0],[24,74,81,0],[94,93,83,SCREEN],[208,147,59,0],[250,149,59,0],[334,141,60,DARK],[432,109,75,0],[446,34,78]],
-  art:[[0,K,50,.12,.62],[0,W,17,.66,1],[1,K,34,.24,.5],['h',0x5b6b78,1,46,.16,75,.3,77,1.02,64,.96],['s',0x5b6b78,14,60,48,80,24,75],
-   [-2,0,66,.12,.22],[-1,R,55,.58,77,.54,73,1,57,.98],[-1,K,54,.78,.96],[-1,W,17,.46,.64],[-1,K,66,.04,.22],['m',0,146,97,18,13]]},
+ 579:{size:[446,174.5,149,92,270,31.7],fit:[1.704,-1.707,1.101,-1.079,1.049,1.17],glass:[3,7],post:[.86],rim:[.6,ALLOY],
+  line:[[0,22,83,0],[2,48,85,0],[24,74,86,0],[94,93,87,SCREEN],[208,147,60,0],[250,149,60,0],[334,141,61,DARK],[432,109,82,0],[446,22,87]],
+  art:[[0,K,50,0,.56],[0,W,17,.62,1],[1,K,34,.24,.5],['h',0x5b6b78,1,46,.16,99,.3,99,1,64,1],['s',0x5b6b78,14,60,48,80,24,74],
+   [-2,0,66,.12,.22],[-1,R,55,.6,99,.56,99,1,57,1],[-1,K,54,.78,1],[-1,W,17,.48,.65],[-1,K,66,0,.18],['m',0,146,97,18,13]]},
  // トヨタ ハイエース 200系 バン
- 955:{size:[469.5,169.5,198,97.5,257,34],fit:[1.804,-1.823,1.272,-1.207,1.021,1.12],glass:[2,5],rim:[.52,0xb9c2c9],
-  line:[[0,24,78,0],[3,76,80,0],[20,103,82,SCREEN],[98,194,71,0],[458,198,71,0],[468,110,81,0],[469.5,28,82]],
-  art:[['s',0,154,104,166,104,166,196,154,196],['s',0,302,107,314,107,314,197,302,197],['s',0,436,109,466,109,458,198,436,198],
-   [0,K,50,.74,.94],['h',0x5b6b78,0,50,.62,79.5,.68,80,1.06,60,1.02],[0,K,66,.06,.34],[0,W,17,.4,.6],
-   [-2,DARK,64,.1,.86],[-1,R,69,.6,82,.6,81,1.12,69,1.12],[-1,W,17,.68,.86],[-1,K,79,.04,.22],['m',K,66,112,19,24]]},
+ 955:{size:[469.5,169.5,198,97.5,257,34],fit:[1.804,-1.823,1.272,-1.207,1.021,1.12],glass:[2,5],post:[.93,.94],rim:[.52,0xb9c2c9],
+  line:[[0,24,83,0],[3,76,84,0],[20,103,84.5,SCREEN],[98,194,72,0],[458,198,72,0],[468,110,84.5,0],[469.5,24,84.5]],
+  art:[['s',0,154,105,166,105,166,195,154,195],['s',0,302,107,314,107,314,197,302,197],
+   [0,K,50,.74,.94],['h',0x5b6b78,0,50,.62,99,.68,99,1,60,1],[0,K,68,0,.3],[0,W,17,.42,.6],
+   [-2,DARK,64,.1,.86],[-1,R,69,.6,99,.6,99,1,69,1],[-1,W,17,.68,.84],[-1,K,79,0,.18],['m',K,66,112,19,24]]},
  // スズキ キャリイ DA16T (2013)
- 469:{size:[339.5,147.5,176.5,68,190.5,27],fit:[1.331,-1.362,.868,-.726,.918,1.15],glass:[1,4],rim:[.52,0xb9c2c9],pane:[[38,102],[72,167],[122,168],[126,102]],bed:[143,339.5,64,94,71,.62],
-  line:[[0,24,68,0],[8,93,71,SCREEN],[60,170,61,0],[128,176.5,61,0],[140,98,71,0],[140,24,71]],
-  art:[['x',GLASS,50,116,138.3,47,162,130.3],[0,K,42,.7,.77],['h',0x5b6b78,0,45,.46,69.5,.48,70,.92,50,.86],[0,K,54,.07,.26],[0,KEI,16,.3,.46],
-   ['x',K,62,40,338.6,62,58,338.6],['q',R,36,42,339.5,60,42,339.5,60,57,339.5,36,57,339.5],['x',KEI,16,39,339.6,16,56,339.6],['m',K,50,108,17,22]]},
+ 469:{size:[339.5,147.5,176.5,68,190.5,27],fit:[1.331,-1.362,.868,-.726,.918,1.15],glass:[1,4],rim:[.52,0xb9c2c9],pane:[[34,97],[70,167],[122,168],[128,98]],bed:[140,339.5,60,94,72,.62],
+  line:[[0,22,72,0],[8,93,73.5,SCREEN],[60,170,62,0],[128,176.5,62,0],[140,98,73.5,0],[140,22,73.5]],
+  art:[[3,GLASS,49,.24,.82],[0,K,42,.7,.77],['h',0x5b6b78,0,45,.48,90,.5,90,.93,50,.87],[0,K,54,0,.2],[0,KEI,16,.27,.44],
+   ['x',K,72,38,338.6,72,60,338.6],['q',R,36,41,339.2,62,41,339.2,62,55,339.2,36,55,339.2],['x',KEI,16,40,339.2,16,56,339.2],['m',K,50,108,17,22]]},
  // スズキ ジムニー JB64 (2018)
- 883:{size:[339.5,147.5,172.5,55,225,34.5],fit:[1.447,-1.5,.912,-.846,.873,1.16],glass:[2,5],rim:[.52,0x76818d],flare:1,
-  line:[[6,40,64,0],[9,97,64,0],[98,104,65,SCREEN],[122,167,61,T],[318,171,61,0],[324,104,66,0],[324,38,66]],
-  art:[['s',0,196,104,206,104,206,168,196,168],[0,K,61,.46,.88],['o',W,0,47,.67,11,5],[0,T,72,-.1,.34],[0,KEI,17,.02,.26],
-   [-2,DARK,54,.14,.88],[-1,T,72,-.08,.28],[-1,R,50,.04,69,.04,69,.24,50,.24],['w',M,86,34,340],['m',K,112,108,18,21]]},
+ 883:{size:[339.5,147.5,172.5,55,225,34.5],fit:[1.447,-1.5,.912,-.846,.873,1.16],glass:[2,5],rim:[.52,0x76818d],flare:71,
+  line:[[6,34,71,0],[9,97,71,0],[98,104,71,SCREEN],[122,167,61,T],[318,171,61,0],[324,104,71,0],[324,34,71]],
+  art:[['s',0,196,104,206,104,206,169,196,169],[0,K,61,.5,.9],['o',W,0,47,.7,11,5],[0,T,99,-.11,.4],[0,KEI,17,.08,.32],
+   [-2,DARK,54,.14,.88],[-1,T,99,-.1,.32],[-1,R,50,.07,99,.07,99,.27,50,.27],['w',M,86,34,325],['m',K,112,108,18,21]]},
  // トヨタ アルファード 30系 (2015)
  737:{size:[494.5,185,193.5,93,300,34.5],fit:[1.86,-1.878,1.179,-1.053,1.104,1.13],glass:[2,5],rim:[.62,ALLOY],
-  line:[[0,24,86,0],[10,94,88,0],[78,111,89,SCREEN],[182,189,73,0],[454,193,73,DARK],[490,114,89,0],[494.5,32,90]],
-  art:[['s',0,206,110,232,110,262,192,240,192],['s',R,452,108,492,98,489.5,113],['s',0x5b6b78,9,84,50,101,11,95],['s',K,8,24,8,33,488,33,488,24],
-   [0,T,58,.1,.96],[0,L,56,.3,.37],[0,L,56,.5,.57],[0,L,56,.7,.77],['h',0x5b6b78,0,60,.78,87,.85,87.5,1,60,.98],[0,W,17,.1,.26],
-   [-1,R,50,.8,86,.76,85,1.1,52,1],[-1,L,50,.84,.95],[-1,W,17,.54,.7],[-1,K,82,.04,.18],['x',.8,70,194.5,450,70,192.5,474],['m',0,114,114,19,15]]}
+  line:[[0,24,92.3,0],[10,94,92.3,0],[78,111,92.3,SCREEN],[182,189,73,0],[454,193,73,DARK],[490,114,92.3,0],[494.5,24,92.3]],
+  art:[['s',0,206,111,232,111,262,192,240,192],['s',R,452,108,491,97,490,114],['s',0x5b6b78,8.6,84,50,104,10,94],['s',K,0,24,1.3,33,494,33,494.5,24],
+   [0,T,58,.08,1],[0,L,56,.3,.37],[0,L,56,.5,.57],[0,L,56,.7,.77],['h',0x5b6b78,0,60,.78,99,.86,99,1,60,1],[0,W,17,.12,.27],
+   [-1,R,50,.8,99,.8,99,1,52,1],[-1,L,50,.84,.95],[-1,W,17,.54,.7],[-1,K,99,0,.1],['x',.8,71,193,454,69,189.5,472],['m',0,114,114,19,15]]}
 };
 // The shape is worked out once per model. A negative colour is a shade of the
 // paint, so every other colour of the same car only repaints the panels.
@@ -3334,8 +3335,9 @@ function liteBody(car,paint){
 }
 function liteShape(car){
  const [L,wide,,fa,wb,tyre]=car.size,[nose,tail,front,rear,edge,k]=car.fit,sy=k/100;
- const tris=[],sx=(edge-.022)/(wide/2),ra=fa+wb,mid=[0,.55,(nose+tail)/2],body=car.body||0;
+ const tris=[],sx=(edge-.008)/(wide/2),ra=fa+wb,body=car.body||0;
  const Z=z=>z<fa?nose+(front-nose)*z/fa:z<ra?front+(rear-front)*(z-fa)/wb:rear+(tail-rear)*(z-ra)/(L-ra);
+ const mid=[0,.55,(nose+Z(car.bed?car.bed[0]:L))/2]; // the bed of a truck stands behind the cab
  const at=(x,y,z)=>[x*sx,y*sy,Z(z)],flip=p=>p.map(([x,y,z])=>[-x,y,z]);
  const ink=(c,f=1)=>c<2?-(c||1)*f:f===1?c:tint(c,f);
  const put=(c,p)=>{for(let i=2;i<p.length;i++)tris.push([...p[0],...p[i-1],...p[i],c])};
@@ -3349,66 +3351,82 @@ function liteShape(car){
  // One fixed light from the upper right.
  const skin=(c,p)=>{const [x,y,z]=normal(p);put(ink(c,.88+(y>0?.23:.36)*y+.05*x+.04*z),p)};
  const both=(c,p)=>{skin(c,p);skin(c,flip(p))};
- const line=car.line,P=line.map(q=>at(q[2],q[1],q[0])),e=line.length-1,[i,j]=car.glass;
+ const lerp=(a,b,t)=>a+(b-a)*t,line=car.line,[i,j]=car.glass,e=line.length-1,P=line.map(q=>at(q[2],q[1],q[0]));
+ // Half width (0) and height (1) of the belt line. The cabin side is one flat plane above it.
+ const low=P[i],high=P[i+1],end=P[j],belt=(z,n)=>lerp(low[n],end[n],(z-low[2])/(end[2]-low[2]));
+ if(!car.open){const lean=(belt(high[2],0)-high[0])/(high[1]-belt(high[2],1));for(let n=i+2;n<j;n++)P[n][0]=belt(P[n][2],0)-(P[n][1]-belt(P[n][2],1))*lean}
  for(let n=0;n<e;n++)skin(line[n][3],[P[n],P[n+1],...flip([P[n+1],P[n]])]);
  both(body,[...P.slice(0,i+1),...P.slice(j)]);
- const low=line[i],high=line[i+1];
- // Half width of the side at a point: the lower body, or the slope of the cabin.
- const rail=line.filter((q,n)=>n>0&&n<e&&(n<=i||n>=j)),end=line[e];
- function wall(y,z){
-  if(y>low[1]&&!car.open&&z>low[0]-6)return low[2]+(high[2]-low[2])*(y-low[1])/(high[1]-low[1])+1;
-  let n=1;while(n<rail.length-1&&rail[n][0]<z)n++;
-  const a=rail[n-1],b=rail[n],t=max(0,min(1,(z-a[0])/(b[0]-a[0]))),X=a[2]+(b[2]-a[2])*t,Y=a[1]+(b[1]-a[1])*t;
-  const u=max(0,min(1,(z-line[0][0])/(end[0]-line[0][0]))),x=line[0][2]+(end[2]-line[0][2])*u,v=line[0][1]+(end[1]-line[0][1])*u;
-  return x+(X-x)*max(0,min(1,(y-v)/(Y-v)))+1
+ // Details on the side lie exactly on the panels: the width is read from the triangle
+ // under the point, the height snaps to the roof and to the belt line. cy: the middle
+ // of the detail, which tells whether it belongs to the cabin or to the lower body.
+ const skins=[[...P.slice(0,i+1),...P.slice(j)],P.slice(i,j+1)];
+ function wall(y,z,lift=0,cy=y){
+  const p=at(0,y,z);let n=1;while(n<e-2&&P[n+1][2]>p[2])n++;
+  const roof=lerp(P[n][1],P[n+1][1],(p[2]-P[n][2])/(P[n+1][2]-P[n][2])),sill=belt(p[2],1),near=.03*sy*100;cy*=sy;
+  if(abs(p[1]-sill)<near)p[1]=sill;else if(p[1]>roof-near)p[1]=roof;
+  let best=-1,x=0;
+  for(const s of [skins[car.open||cy<sill?0:1]])for(let k=2;k<s.length;k++){
+   const [o,q,t]=[s[0],s[k-1],s[k]],d=(q[2]-o[2])*(t[1]-o[1])-(t[2]-o[2])*(q[1]-o[1]),Y=p[1]-o[1],H=p[2]-o[2];
+   const u=(H*(t[1]-o[1])-(t[2]-o[2])*Y)/d,v=((q[2]-o[2])*Y-H*(q[1]-o[1]))/d,m=min(u,v,1-u-v);
+   if(m>best+1e-9){best=m;x=o[0]+u*(q[0]-o[0])+v*(t[0]-o[0])}
+  }
+  return [x+lift,p[1]+(p[1]===sill&&cy<sill?.006:0),p[2]]
  }
  if(!car.open){
   const side=P.slice(i,j+1);
-  if(car.pane){both(body,side);pair(car.dark?DARK:GLASS,car.pane.map(([z,y])=>at(wall(y,z),y,z)))}
-  else if(car.post){ // the rear pillar is part of the panel, not laid on it
-   const a=side[0],b=side[side.length-1],m=a.map((v,n)=>v+(b[n]-v)*car.post);
-   both(GLASS,[...side.slice(0,-1),m]);both(body,[side[side.length-2],b,m])
+  if(car.pane){both(body,side);pair(car.dark?DARK:GLASS,car.pane.map(([z,y])=>wall(y,z,.0002,line[i+1][1])))}
+  else if(car.post){ // the rear pillar is part of the panel, not laid on it: where it starts at the belt and at the roof
+   const [a,b,c,d]=[side[0],side[side.length-1],...side.slice(-3,-1)],[t,u=1]=car.post,m=a.map((v,n)=>lerp(v,b[n],t)-[.001,.015,0][n]);
+   const k=u<1?c.map((v,n)=>lerp(v,d[n],u)-[.01,.002,0][n]):d;
+   both(GLASS,[...side.slice(0,-2),k,m]);both(body,u<1?[k,d,b,m]:[d,b,m])
   }else both(GLASS,side)
  }
  if(car.bed){
   const [z,q,y,h,x,c]=car.bed;
   both(0,[at(x,y,z),at(x,y,q),at(x,h,q),at(x,h,z)]);skin(0,[at(x,y,q),at(x,h,q),...flip([at(x,h,q),at(x,y,q)])]);
-  join(ink(c),[at(x-1,y+1,z),at(x-1,y+1,q)]);put(T,[at(0,y-32,z-4),at(0,y-32,q-6),at(0,y-3,q-6),at(0,y-3,z-4)])
+  join(ink(c),[at(x,y,z),at(x,y,q)]);put(T,[at(0,y-32,z-4),at(0,y-32,q-6),at(0,y-3,q-6),at(0,y-3,z-4)])
  }
- let lay=.008; // every later detail sits a little higher, so none cuts into another
+ // Each panel counts its own layers of details. The renderers let the later triangle
+ // win a tie, so less than a millimetre keeps the order; more would show as dots at the edge.
+ const layers={},layer=n=>.0002+.0001*(layers[n]=(layers[n]??-1)+1);
+ let lay=0;
  function on(n,x,h){
   let a=P[n],b=P[n+1];if(a[1]>b[1])[a,b]=[b,a];
-  const m=normal([a,b,...flip([b,a])]);return [x*sx,a[1]+(b[1]-a[1])*h+m[1]*lay,a[2]+(b[2]-a[2])*h+m[2]*lay]
+  const m=normal([a,b,...flip([b,a])]);return [min(x*sx,lerp(a[0],b[0],h)),lerp(a[1],b[1],h)+m[1]*lay,lerp(a[2],b[2],h)+m[2]*lay]
  }
  for(const [kind,colour,...q] of car.art){
-  const c=ink(colour);lay+=.005;
+  const c=ink(colour);lay=layer(kind>=0?kind:kind<0?e+kind:kind==='o'||kind==='h'?(q[0]<0?e+q[0]:q[0]):'side');
   if(kind==='x')join(c,list(q,3).map(p=>at(...p)));
   else if(kind==='q')pair(c,list(q,3).map(p=>at(...p)));
-  else if(kind==='s'||kind==='l'){const v=list(q,2),door=v.some(p=>p[1]>low[1])&&v.some(p=>p[1]<low[1]-20),p=v.map(([z,y])=>at((door&&y<low[1]?wide/2+.7:wall(y,z))+lay*30,y,z));put(colour<2?ink(colour,.86):c,flip(p));if(kind==='s')put(colour<2?ink(colour,.92):c,p)}
-  else if(kind==='m'){const [z,y,w,h]=q,x=wall(y,z)-2;pair(c,[at(x,y,z),at(x+w,y,z),at(x+w,y+h,z),at(x,y+h,z)])}
+  else if(kind==='s'||kind==='l'){const v=list(q,2),cy=v.reduce((a,p)=>a+p[1],0)/v.length,p=v.map(([z,y])=>wall(y,z,lay,cy));put(colour<2?ink(colour,.83):c,flip(p));if(kind==='s')put(colour<2?ink(colour,.93):c,p)}
+  else if(kind==='m'){const [z,y,w,h]=q,x=wall(y,z)[0]/sx-2;pair(c,[at(x,y,z),at(x+w,y,z),at(x+w,y+h,z),at(x,y+h,z)])}
   else if(kind==='w'){const [y,w,z]=q,h=(n,k,m)=>[cos((m+.5)*TAU/n)*w*k*sx,y*sy+sin((m+.5)*TAU/n)*w*k*sx,Z(z)-(n<6?.01:0)];put(K,[0,1,2,3,4,5].map(m=>h(6,1,m)));put(c,[0,1,2,3].map(m=>h(4,.62,m)))} // spare wheel
   else if(kind==='h'){const [n,...v]=q,p=list(v,2).map(([x,h])=>on(n<0?e+n:n,x,h));pair(W,p.slice(0,3));pair(c,[p[0],p[2],p[3]])}
-  else if(kind==='o'){const [n,x,h,r,m=6]=q,o=on(n<0?e+n:n,x,h),p=[];for(let k=0;k<m;k++)p.push([o[0]+cos((k+.5)*TAU/m)*r*sx,o[1]+sin((k+.5)*TAU/m)*r*sx,o[2]]);pair(c,p)}
+  else if(kind==='o'){const [f,x,h,r,m=6]=q,n=f<0?e+f:f,d=r*sx/Math.hypot(P[n][1]-P[n+1][1],P[n][2]-P[n+1][2]),p=[];for(let k=0;k<m;k++)p.push(on(n,x+cos((k+.5)*TAU/m)*r,h+sin((k+.5)*TAU/m)*d));pair(c,p)}
   else{const n=kind<0?e+kind:kind;if(q.length===3)join(c,[on(n,q[0],q[1]),on(n,q[0],q[2])]);else pair(c,list(q,2).map(([x,h])=>on(n,x,h)))}
  }
  const r=tyre*sy,deck=P[j][1];
- return {tris,axles:[rear,front].map(z=>({z,r,edge})),bare:!!car.bed,rim:car.rim,flare:car.flare,half:min(nose,-tail),top:max(...tris.map(t=>max(t[1],t[4],t[7]))),mid:(P[i+1][2]+P[j-1][2])/2,deck}
+ return {tris,axles:[[rear,ra],[front,fa]].map(([z,q])=>({z,r,edge:car.flare||car.bed&&z<0?edge:min(edge,max(...TYRE.map(([a,b])=>wall(tyre*(1+b),q+tyre*a,.006,0)[0])))})),bare:!!car.bed,rim:car.rim,flare:car.flare*sx,half:min(nose,-tail),top:max(...tris.map(t=>max(t[1],t[4],t[7]))),mid:(P[i+1][2]+P[j-1][2])/2,deck}
 }
-// Eight-sided tyre with a flat foot, a square rim and one panel of tread on the
-// side that shows. rim: size and colour of the wheel. flare: a wide black arch. A dark panel at the rear axle closes the view under the car.
+// Seven-sided tyre with a flat foot and a square rim. The tread that shows from the
+// end of the car and the lower inner side are there too, so no tyre looks chipped.
+// The rear tyres of a truck stand free and get both treads and the whole inner side.
+// rim: size and colour of the wheel. flare: a wide black arch, from the body out.
+const TYRE=[[.43,-1],[1.05,-.26],[.86,.66],[0,1.08],[-.86,.66],[-1.05,-.26],[-.43,-1]];
 function liteWheels(tris,axles,o,{bare,rim:[size,alloy]=[.54,ALLOY],flare}){
  const contacts=[],rim=o.wheels===2?0xff8fba:o.wheels===1?0xffc13f:alloy;
  const put=(c,p)=>{for(let i=2;i<p.length;i++)tris.push([...p[0],...p[i-1],...p[i],c])};
  for(const {z,r,edge} of axles){
-  const thick=r*.6,R=r/cos(TAU/16);
+  const thick=r*.6,front=z>0,free=bare&&!front;
   for(const s of [-1,1]){
-   const at=(i,k,d,n=8)=>[s*(edge+d),r+R*k*sin((i+.5)*TAU/n),z+R*k*cos((i+.5)*TAU/n)];
+   const at=([a,b],d)=>[s*(edge+d),r+r*b,z+r*a],tread=n=>put(0x141b2a,[at(TYRE[n],0),at(TYRE[n+1],0),at(TYRE[n+1],-thick),at(TYRE[n],-thick)]);
    contacts.push([s*(edge-thick*.5),z,r,thick]);
-   for(const [a,b] of bare&&z<0?[[5,8],[6,3]]:z<0?[[5,3]]:[[6,8]])put(0x141b2a,[at(a,1,0),at(b,1,0),at(b,1,-thick),at(a,1,-thick)]);
-   if(flare)put(T,[[-1.62,.72],[-.95,2.2],[.95,2.2],[1.62,.72]].map(([a,b])=>[s*(edge-.012),r*b,z+r*a]));
-   put(0x1b2436,[0,1,2,3,4,5,6,7].map(i=>at(i,1,0)));put(rim,[0,1,2,3].map(i=>at(i,size,.008,4)))
+   if(front||free)tread(0);if(!front)tread(5);
+   put(0x141b2a,(free?[6,0,1,2,4,5]:[6,0,1,5]).map(i=>at(TYRE[i],-thick)));
+   if(flare)put(T,[[-1.12,.95],[-.75,2.12],[.75,2.12],[1.12,.95]].map(([a,b])=>[s*(b>1?flare:edge-.004),r*b,z+r*a]));
+   put(0x1b2436,TYRE.map(p=>at(p,0)));put(rim,[[-1,-1],[1,-1],[1,1],[-1,1]].map(p=>at(p.map(v=>v*size*.76),.003)))
   }
-  if(z<0){const w=edge-thick,h=bare?r*1.45:r;put(K,[[w,r*.4,z],[w,h,z],[-w,h,z],[-w,r*.4,z]])}
  }
  return contacts
 }

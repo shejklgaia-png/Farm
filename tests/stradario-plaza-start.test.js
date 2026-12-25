@@ -61,4 +61,7 @@ new Function('assert', 'window', ['simulation', 'prBusRoute', 'prHousingCatalog'
 // Nothing may put the start back on the CPU, and a missing GPU must still fall back to it.
 assert(!/save\.renderer='cpu'/.test(html));
 assert(html.includes("window.PR_RENDER_FAILURE=reason=>{"));
+// A roadside rock next to a shop entrance may be refused a place. Without this guard the
+// drawing stopped for good in about one town in fifty.
+assert.match(html, /const o=put\(p,n===19\|\|n===20\?'rock':'wall',[^\n]*\n\s*if\(!o\)continue;/);
 console.log('STRADARIO plaza start: ok');

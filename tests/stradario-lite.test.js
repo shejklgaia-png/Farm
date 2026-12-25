@@ -50,6 +50,11 @@ for (const [id, name] of Object.entries(cars)) {
       for (let j = 0; j < i; j += 10) gap = Math.min(gap, distance(t.subarray(k, k + 3), mesh.data.subarray(j, j + 9)));
       assert(gap < .008, name + ' has a lamp ' + (gap * 100).toFixed(1) + ' cm off the body');
     }
+    // GPUs round corners to a fraction of a pixel, so a lamp needs at least a millimetre.
+    const middle = [0, 1, 2].map(k => (t[k] + t[k + 3] + t[k + 6]) / 3);
+    for (let j = 0; j < i; j += 10) {
+      if (mesh.data[j + 9] !== t[9]) assert(distance(middle, mesh.data.subarray(j, j + 9)) > .001, name + ' has a lamp that a GPU may cut');
+    }
   }
   assert.equal(mesh.contacts.length, 4);
   for (let i = 0; i < 4; i += 2) assert.equal(mesh.contacts[i][0], -mesh.contacts[i + 1][0]);

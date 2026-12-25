@@ -3373,9 +3373,17 @@ function liteShape(car){
   }
   return [x+lift,p[1]+(p[1]===sill&&cy<sill?.006:0),p[2]]
  }
+ // How far a detail stands off its panel: one step more for each detail below it. A GPU
+ // rounds corners to 1/16 pixel at worst, so a thinner step leaves cuts in the colours
+ // and a thicker one shows as dots at the edge of the car.
+ const laid=[],lift=(n,v)=>{
+  const [a,b]=[0,1].map(k=>v.map(p=>p[k])),q=[min(...a),max(...a),min(...b),max(...b)];
+  const l=1+max(-1,...laid.filter(p=>p[4]===n&&p[0]<q[1]&&q[0]<p[1]&&p[2]<q[3]&&q[2]<p[3]).map(p=>p[5]));
+  laid.push([...q,n,l]);return (n==='side'?.002:.0015)+.0015*l
+ };
  if(!car.open){
   const side=P.slice(i,j+1);
-  if(car.pane){both(body,side);pair(car.dark?DARK:GLASS,car.pane.map(([z,y])=>wall(y,z,.0002,line[i+1][1])))}
+  if(car.pane){const h=lift('side',car.pane);both(body,side);pair(car.dark?DARK:GLASS,car.pane.map(([z,y])=>wall(y,z,h,line[i+1][1])))}
   else if(car.post){ // the rear pillar is part of the panel, not laid on it: where it starts at the belt and at the roof
    const [a,b,c,d]=[side[0],side[side.length-1],...side.slice(-3,-1)],[t,u=1]=car.post,m=a.map((v,n)=>lerp(v,b[n],t)-[.001,.015,0][n]);
    const k=u<1?c.map((v,n)=>lerp(v,d[n],u)-[.01,.002,0][n]):d;
@@ -3387,24 +3395,21 @@ function liteShape(car){
   both(0,[at(x,y,z),at(x,y,q),at(x,h,q),at(x,h,z)]);skin(0,[at(x,y,q),at(x,h,q),...flip([at(x,h,q),at(x,y,q)])]);
   join(ink(c),[at(x,y,z),at(x,y,q)]);put(T,[at(0,y-32,z-4),at(0,y-32,q-6),at(0,y-3,q-6),at(0,y-3,z-4)])
  }
- // Each panel counts its own layers of details. The renderers let the later triangle
- // win a tie, so less than a millimetre keeps the order; more would show as dots at the edge.
- const layers={},layer=n=>.0002+.0001*(layers[n]=(layers[n]??-1)+1);
- let lay=0;
- function on(n,x,h){
+ function on(n,v){
+  const lay=lift(n,v);
   let a=P[n],b=P[n+1];if(a[1]>b[1])[a,b]=[b,a];
-  const m=normal([a,b,...flip([b,a])]);return [min(x*sx,lerp(a[0],b[0],h)),lerp(a[1],b[1],h)+m[1]*lay,lerp(a[2],b[2],h)+m[2]*lay]
+  const m=normal([a,b,...flip([b,a])]);return v.map(([x,h])=>[min(x*sx,lerp(a[0],b[0],h)),lerp(a[1],b[1],h)+m[1]*lay,lerp(a[2],b[2],h)+m[2]*lay])
  }
  for(const [kind,colour,...q] of car.art){
-  const c=ink(colour);lay=layer(kind>=0?kind:kind<0?e+kind:kind==='o'||kind==='h'?(q[0]<0?e+q[0]:q[0]):'side');
+  const c=ink(colour);
   if(kind==='x')join(c,list(q,3).map(p=>at(...p)));
   else if(kind==='q')pair(c,list(q,3).map(p=>at(...p)));
-  else if(kind==='s'||kind==='l'){const v=list(q,2),cy=v.reduce((a,p)=>a+p[1],0)/v.length,p=v.map(([z,y])=>wall(y,z,lay,cy));put(colour<2?ink(colour,.83):c,flip(p));if(kind==='s')put(colour<2?ink(colour,.93):c,p)}
+  else if(kind==='s'||kind==='l'){const v=list(q,2),cy=v.reduce((a,p)=>a+p[1],0)/v.length,h=lift('side',v),p=v.map(([z,y])=>wall(y,z,h,cy));put(colour<2?ink(colour,.83):c,flip(p));if(kind==='s')put(colour<2?ink(colour,.93):c,p)}
   else if(kind==='m'){const [z,y,w,h]=q,x=wall(y,z)[0]/sx-2;pair(c,[at(x,y,z),at(x+w,y,z),at(x+w,y+h,z),at(x,y+h,z)])}
   else if(kind==='w'){const [y,w,z]=q,h=(n,k,m)=>[cos((m+.5)*TAU/n)*w*k*sx,y*sy+sin((m+.5)*TAU/n)*w*k*sx,Z(z)-(n<6?.01:0)];put(K,[0,1,2,3,4,5].map(m=>h(6,1,m)));put(c,[0,1,2,3].map(m=>h(4,.62,m)))} // spare wheel
-  else if(kind==='h'){const [n,...v]=q,p=list(v,2).map(([x,h])=>on(n<0?e+n:n,x,h));pair(W,p.slice(0,3));pair(c,[p[0],p[2],p[3]])}
-  else if(kind==='o'){const [f,x,h,r,m=6]=q,n=f<0?e+f:f,d=r*sx/Math.hypot(P[n][1]-P[n+1][1],P[n][2]-P[n+1][2]),p=[];for(let k=0;k<m;k++)p.push(on(n,x+cos((k+.5)*TAU/m)*r,h+sin((k+.5)*TAU/m)*d));pair(c,p)}
-  else{const n=kind<0?e+kind:kind;if(q.length===3)join(c,[on(n,q[0],q[1]),on(n,q[0],q[2])]);else pair(c,list(q,2).map(([x,h])=>on(n,x,h)))}
+  else if(kind==='h'){const [n,...v]=q,p=on(n<0?e+n:n,list(v,2));pair(W,p.slice(0,3));pair(c,[p[0],p[2],p[3]])}
+  else if(kind==='o'){const [f,x,h,r,m=6]=q,n=f<0?e+f:f,d=r*sx/Math.hypot(P[n][1]-P[n+1][1],P[n][2]-P[n+1][2]),p=[];for(let k=0;k<m;k++)p.push([x+cos((k+.5)*TAU/m)*r,h+sin((k+.5)*TAU/m)*d]);pair(c,on(n,p))}
+  else{const n=kind<0?e+kind:kind;if(q.length===3)join(c,on(n,[[q[0],q[1]],[q[0],q[2]],[0,q[1]]]).slice(0,2));else pair(c,on(n,list(q,2)))}
  }
  const r=tyre*sy,deck=P[j][1];
  return {tris,axles:[[rear,ra],[front,fa]].map(([z,q])=>({z,r,edge:car.flare||car.bed&&z<0?edge:min(edge,max(...TYRE.map(([a,b])=>wall(tyre*(1+b),q+tyre*a,.006,0)[0])))})),bare:!!car.bed,rim:car.rim,flare:car.flare*sx,half:min(nose,-tail),top:max(...tris.map(t=>max(t[1],t[4],t[7]))),mid:(P[i+1][2]+P[j-1][2])/2,deck}

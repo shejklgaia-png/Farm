@@ -1,1 +1,13 @@
-{"version":"2.13.33","mainCommit":"d34c5e41abddb149c37aae9e3598627233b54c5c","world2Commit":"f94b157e55279600d061e7c0142597d1eeb1d29d","world2HTMLSHA256":"547a2bdf71311599dc861f50f636ab0f6a5bc82d4b2e325582febc45890b0961","world2FileSHA256":"cc660aa86f96f331dc1b3cc4d67fd16abe76a97cb6f969ca3eef100f8ce38046","legacyFrozenVersion":"2.12.93","world3HTMLSHA256":"0184cc511b360831824a6d8b28ba902a5fac193f4efe5780f9306a3d6295cc6c","world3ManifestSHA256":"dd39f4db48f1796bdab08b5ba2f1f6273440b311064626a314660d7910b35dd1","assetCount":673,"packCount":34,"apkPackage":"jp.farm.pocketrally.world.next"}
+{
+  "version": "2.13.34",
+  "mainCommit": "c63d62d10452b176b33d0c9cb66ab36fd2fb8cbf",
+  "world2Commit": "f94b157e55279600d061e7c0142597d1eeb1d29d",
+  "world2HTMLSHA256": "547a2bdf71311599dc861f50f636ab0f6a5bc82d4b2e325582febc45890b0961",
+  "world2FileSHA256": "cc660aa86f96f331dc1b3cc4d67fd16abe76a97cb6f969ca3eef100f8ce38046",
+  "legacyFrozenVersion": "2.12.93",
+  "world3HTMLSHA256": "46a87bf158ee1c26558f98ef1482a20bd9a40bbb2e39dc847236a92d9b2431bb",
+  "world3ManifestSHA256": "c7fe52ec88bc5452e3f9e6c705e4dbc18ca75890b1d1cafaa1ea14d80347b99c",
+  "assetCount": 684,
+  "packCount": 35,
+  "apkPackage": "jp.farm.pocketrally.world.next"
+}

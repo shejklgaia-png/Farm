@@ -67,6 +67,7 @@
 - ストラダーリオ（ファーム広場版）の初期設定と表示車両　`node tests/stradario-plaza-start.test.js`
 - ストラダーリオ（ファーム広場版）の軽量車両　`node tests/stradario-lite.test.js`、全車の形状　`node tests/world-500.js games/stradario-farm/index.html`
 - ストラダーリオのスマホとオプション（両版共通）　`node tests/stradario-phone-menu.test.js`
+- ストラダーリオの起動ロゴ　`node tests/stradario-boot-logo.test.js`
 - ポケットラリー　`node tests/pocket-rally.test.js`、`node tests/pocket-rally-view.test.js`
 
 対象端末での実機検証は別途必要です。

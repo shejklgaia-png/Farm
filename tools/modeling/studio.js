@@ -25,7 +25,7 @@ const usage=`使い方: node studio.js <命令> [車番号|車名] [オプショ
   glb <車>         Blender等で開けるGLB
   diff [車]        変更前(git)と比較。全車から変化した車を洗い出し、並べた画像を出す
   verify           全2,025台の回帰テスト
-オプション: --src world(通常版)|plaza(広場版)|HTMLパス  --lod 0-2  --detail  --paint "#rrggbb"  --ref HEAD`;
+オプション: --src world(通常版)|plaza(広場版)|HTMLパス  --lod 0-2  --detail(広場版のみ)  --paint "#rrggbb"  --ref HEAD`;
 (async()=>{
  if(cmd==='verify'){const f=GAMES[src]?path.join(REPO,GAMES[src]):path.resolve(src);process.exit(cp.spawnSync('node',[path.join(REPO,'tests/world-500.js'),f],{stdio:'inherit'}).status??1)}
  if(!['list','check','sheet','view','glb','diff'].includes(cmd)){console.log(usage);process.exit(cmd?1:0)}
@@ -33,7 +33,7 @@ const usage=`使い方: node studio.js <命令> [車番号|車名] [オプショ
  if(cmd==='list'){const h=g.cars.filter(x=>x.name.includes(pos[0]||'')&&(!opt.refined||hash(g.mesh(x,{lod:0}))===hash(g.mesh(x,{lod:2}))));h.slice(0,opt.refined?999:40).forEach(x=>console.log(no(x),x.name,'/',x.shape));console.log(h.length+'台');return}
  if(cmd==='diff'){
   const o=load(src,opt.ref||'HEAD'),n=Math.max(g.cars.length,o.cars.length),ch=[];
-  for(let i=0;i<n;i++){const a=o.cars[i],b=g.cars[i];if(!a||!b||[0,1,2].some(lod=>hash(o.mesh(a,{lod}))!==hash(g.mesh(b,{lod})))||hash(o.mesh(a,{detail:true}))!==hash(g.mesh(b,{detail:true})))ch.push(i+1)}
+  for(let i=0;i<n;i++){const a=o.cars[i],b=g.cars[i];if(!a||!b||[0,1,2].some(lod=>hash(o.mesh(a,{lod}))!==hash(g.mesh(b,{lod}))))ch.push(i+1)}
   console.log('変化した車:',ch.length+'台',ch.slice(0,60).join(' '));
   const x=pos[0]?g.find(pos[0]):ch.length?g.cars[ch[0]-1]:null;if(!x||!o.cars[x.id])return;
   const A=o.mesh(o.cars[x.id],mo),B=g.mesh(x,mo);

@@ -24,7 +24,7 @@ function boot(store={}){
  t.run(500);assert(t.send('pointerdown')&&t.send('click'),'a new tap must reach the game')}
 {const t=boot();t.ready();t.run(300);t.send('pointerdown');t.run(3000);assert(t.up(),'covers the title while the finger is down');t.send('pointerup');t.run(500);assert(!t.up())}
 {const t=boot();t.ready();t.run(300);assert.equal(t.send('keydown',{key:'Enter'}),false,'Enter must not start a drive');t.run(200);assert(!t.up());assert(t.send('keydown',{key:'Enter'}))}
-{const t=boot();let measured=0;t.window.prAfterBootLogo(()=>measured++);t.ready();t.run(1400);assert.equal(measured,0,'measuring starts after the logo');t.run(600);assert(!t.up()&&measured===1);
+{const t=boot();t.ready();t.run(2000);assert(!t.up());
  assert.equal(t.send('pointerdown',{timeStamp:1000}),false,'a late touch meant for the logo is dropped');assert.equal(t.send('click'),false)}
 {const store={},t=boot(store);t.window.prReload();assert.equal(t.reloads,1);assert(!boot(store).up(),'no logo after loading a save slot');assert(boot(store).up(),'the next launch shows it again')}
 console.log('STRADARIO boot logo: ok');

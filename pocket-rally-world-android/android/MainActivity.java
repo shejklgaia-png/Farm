@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("image/png");
-        intent.putExtra(Intent.EXTRA_TITLE, String.format(Locale.ROOT,"PocketRally_%d.png",System.currentTimeMillis()));
+        intent.putExtra(Intent.EXTRA_TITLE, String.format(Locale.ROOT,"Stradario_%d.png",System.currentTimeMillis()));
         try { startActivityForResult(intent,PICK_PHOTO); }
         catch (RuntimeException ex) { pending=null; message("保存先を選択できませんでした"); }
     }
@@ -126,7 +126,7 @@ public final class MainActivity extends Activity {
     private void note(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
     private void check(){
         if(checking||isFinishing()||isDestroyed())return;
-        checking=true;note("WORLD の更新を確認しています");
+        checking=true;note("ストラダーリオの更新を確認しています");
         new Thread(()->{
             try{
                 javax.net.ssl.HttpsURLConnection con=(javax.net.ssl.HttpsURLConnection)new java.net.URL(URL+"?v="+System.currentTimeMillis()).openConnection();
@@ -136,8 +136,8 @@ public final class MainActivity extends Activity {
                 String[] p=verify(raw);
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
-                    if(code(p[0])<=version){checking=false;note("現在の WORLD は最新版です");return;}
-                    new android.app.AlertDialog.Builder(this).setTitle("WORLD "+p[0]).setMessage("ゲームを保存し、更新して再起動しますか？")
+                    if(code(p[0])<=version){checking=false;note("ストラダーリオは最新版です");return;}
+                    new android.app.AlertDialog.Builder(this).setTitle("ストラダーリオ "+p[0]).setMessage("ゲームを保存し、更新して再起動しますか？")
                     .setNegativeButton("キャンセル",null).setOnDismissListener(d->checking=false)
                     .setPositiveButton("更新する",(d,n)->game.evaluateJavascript("window.worldSave()",ok->{
                         if(!"true".equals(ok)){note("保存できませんでした");return;}

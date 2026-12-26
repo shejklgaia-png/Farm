@@ -1,5 +1,5 @@
 // Run with node tests/stradario-bus.test.js. Exercise the bus service of the
-// STRADARIO Farm Plaza edition embedded in the shipped game.
+// Pocket Rally Farm Plaza edition embedded in the shipped game.
 'use strict';
 const assert = require('assert').strict;
 const fs = require('fs');
@@ -106,4 +106,4 @@ Math.random = randomStream(5);
 Date.now = () => 1790000000000; // the weather and garage numbers follow the clock
 // One function scope keeps the simulation as fast as in the browser.
 new Function('assert', 'window', ['simulation', 'prBusRoute', 'prHousingCatalog'].map(inline).join('\n') + checks)(assert, {});
-console.log('STRADARIO bus service: ok');
+console.log('Pocket Rally bus service: ok');

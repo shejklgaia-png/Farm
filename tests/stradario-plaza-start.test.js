@@ -1,4 +1,4 @@
-// Run with node tests/stradario-plaza-start.test.js. The STRADARIO Farm Plaza edition
+// Run with node tests/stradario-plaza-start.test.js. The Pocket Rally Farm Plaza edition
 // starts at half resolution on the GPU and shows the twelve light models only.
 'use strict';
 const assert = require('assert').strict;
@@ -64,4 +64,4 @@ assert(html.includes("window.PR_RENDER_FAILURE=reason=>{"));
 // A roadside rock next to a shop entrance may be refused a place. Without this guard the
 // drawing stopped for good in about one town in fifty.
 assert.match(html, /const o=put\(p,n===19\|\|n===20\?'rock':'wall',[^\n]*\n\s*if\(!o\)continue;/);
-console.log('STRADARIO plaza start: ok');
+console.log('Pocket Rally plaza start: ok');

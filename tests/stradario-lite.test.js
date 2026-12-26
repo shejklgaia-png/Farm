@@ -1,5 +1,5 @@
 // Run with node tests/stradario-lite.test.js. The light models of real Japanese
-// cars in the STRADARIO Farm Plaza edition: budget, ground contact, lamps and pictures.
+// cars in the Pocket Rally Farm Plaza edition: budget, ground contact, lamps and pictures.
 'use strict';
 const assert = require('assert').strict;
 const { readFileSync } = require('fs');

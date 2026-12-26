@@ -31,6 +31,9 @@ for (let i = 0; i < 20000; i++) {
   assert.equal(prBusExchange(36, 50, 36, false, false, () => 0).on, 0);
 }
 assert.equal(PRcars[1117].name, 'ポンチョ');
+// The same town and traffic every time, so a failure can always be repeated.
+world = generate(12345);
+Math.random = randomStream(12345);
 
 const wallet = prid => ({ cars: [prCar(prid)], n: 0, stars: 0, social: {}, prCivic: { passport: false }, rest: 0,
   orbit: 100, tilt: 100, cornerShift: 100, follow: 50, drawDistance: 100, encounter: 0 });
@@ -64,6 +67,25 @@ PRbusLines.filter(l => l.city != null && !l.country).forEach((l, i) => {
   assert(b.carried > 0);
   assert.equal(g.hurt, 0);
 });
+// Towns and traffic where cross traffic used to start into a bus that was still
+// going straight over the junction after the lights had changed.
+for (const [town, id, prid, seed, traffic] of [
+  [4141274243, 'fr', 1172, 38, [1, 10, 21]],
+  [2832787046, 'nl', 1117, 39, [12]],
+  [578646661, 'vegas', 1100, 36, [2, 26]],
+  [1948148035, 'us', 1117, 35, [5]],
+]) {
+  world = generate(town);
+  for (const k of traffic) {
+    Math.random = randomStream(k);
+    const g = begin(id, prid, seed, 'full');
+    drive(g);
+    assert.equal(g.done?.win, true, id + ' did not finish');
+    assert.equal(g.hurt, 0, id + ' was hit in traffic ' + k);
+  }
+}
+world = generate(12345);
+Math.random = randomStream(5);
 // Automatic: stops by itself at a stop, then waits for the player to depart.
 {
   const g = begin('jp-city', 1117, 5, 'auto'), b = g.prBusLine;
@@ -81,6 +103,7 @@ PRbusLines.filter(l => l.city != null && !l.country).forEach((l, i) => {
   assert.equal(g.done?.win, true);
 }
 `;
+Date.now = () => 1790000000000; // the weather and garage numbers follow the clock
 // One function scope keeps the simulation as fast as in the browser.
 new Function('assert', 'window', ['simulation', 'prBusRoute', 'prHousingCatalog'].map(inline).join('\n') + checks)(assert, {});
 console.log('STRADARIO bus service: ok');

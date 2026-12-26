@@ -35,4 +35,33 @@ for(const [edition,dir] of Object.entries(editions)){
  shared.push(menu.slice(menu.indexOf('function prTile('),menu.indexOf('function prOsHome('))+between('/* Phone home: each tile','/* Official race correspondence'));
 }
 assert.equal(shared[0],shared[1],'the two editions drifted apart');
+
+// Both editions: the entry button stays put while its place is clear, and otherwise
+// moves to a gap that touches neither the map, the controls nor the phone.
+{
+ const [code,other]=Object.values(editions).map(dir=>{
+  const html=fs.readFileSync(path.join(__dirname,'..','games',dir,'index.html'),'utf8'),at=html.indexOf('function prDockEntry(');
+  assert(at>0&&html.includes('prDockEntry(d,phone.getBoundingClientRect());'));return html.slice(at,html.indexOf('\n}\n',at)+2)
+ });
+ assert.equal(code,other,'the two editions place the entry button differently');
+ const box=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+ const run=(screen,home,phone,keys,rest)=>{
+  const button={hidden:true,style:{},getBoundingClientRect:()=>home};
+  const document={querySelectorAll:q=>(q.includes('#buttons')?keys:[...rest,phone]).map(r=>({getBoundingClientRect:()=>r}))};
+  new Function('el','document','clamp',code+';return prDockEntry')(()=>button,document,(x,a,b)=>Math.max(a,Math.min(b,x)))(screen,phone);
+  assert(button.hidden&&!button.style.visibility,'measuring must not reveal the button');
+  if(!button.style.left)return null;
+  const n=k=>parseFloat(button.style[k]),at=box(screen.left+n('left'),screen.bottom-n('bottom')-home.height,n('width'),home.height);
+  for(const r of [...keys,...rest,phone])assert(at.right<=r.left||at.left>=r.right||at.bottom<=r.top||at.top>=r.bottom,'entry button covers a control');
+  assert(at.left>=screen.left&&at.right<=screen.right&&at.top>=screen.top&&at.bottom<=screen.bottom&&at.width>=86);
+  return at
+ };
+ const wide=box(10,10,620,340),map=box(10,254,92,92);
+ // manual, left hand, 640x360: the phone and the grip pad were covered
+ assert(run(wide,box(230,174,179,54),box(381,132,44,44),[box(381,184,180,86),box(381,276,180,70),box(566,184,64,54),box(566,246,64,46),box(566,300,64,46)],[map]));
+ // drag, left hand, 640x360: brake and handbrake were covered
+ assert(run(wide,box(109,261,173,54),box(110,127,44,44),[box(110,180,110,42),box(110,226,110,42),box(110,273,110,42)],[map]));
+ // automatic, portrait: already clear, so nothing moves
+ assert.equal(run(box(10,10,370,824),box(28,541,148,54),box(336,617,44,44),[box(156,669,70,50),box(231,669,70,50),box(307,669,74,50)],[box(10,710,120,120)]),null);
+}
 console.log('phone menu ok');

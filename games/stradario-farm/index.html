@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.10"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.11"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -10383,10 +10383,12 @@ function trafficPose(a){return pose(a)}
 function turningNode(g){
  const p=g.p;
  if(p.cross||manualDrive(g)&&p.left-tangent(p)<32)return p.i;
- if(p.arc)return p.arc.turning?p.arc.node:-1;
+ // A long bus needs several seconds to cross. Others wait for it even when it
+ // goes straight on and the lights change behind it.
+ if(p.arc)return p.arc.turning||g.prBusLine?p.arc.node:-1;
  if(p.v<1||p.left-tangent(p)>clamp(p.v/3.6*2,24,96))return -1;
  const exit=selectedExit(g)||branch(p,defaultTurn(p));
- return exit.t||exit.angle>=14?p.i:-1
+ return exit.t||exit.angle>=14||g.prBusLine&&signal(p.h,streetTime(g))>=0?p.i:-1
 }
 function bendLimit(s,q){
  return Math.round(s.grip*clamp(Math.sqrt(q.radius/17),.69,2.75));
@@ -28416,7 +28418,33 @@ function prDockDrivePhone(){
  phone.style.setProperty('--prPhoneOrigin',left?'left':'right');
  phone.style.setProperty('--prPhoneX',Math.round(x-head.left-phone.offsetLeft)+'px');
  phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
+ prDockEntry(d,phone.getBoundingClientRect());
  const notice=el('prFirstArrivalNotice');if(notice&&!notice.hidden)prFirstInviteNoticePosition(notice);
+}
+// The entry button keeps its usual place while that is clear. Otherwise it moves
+// to a free gap beside the driving controls, or to the row of the phone button.
+function prDockEntry(d,phone){
+ const button=el('enterSite'),hidden=button.hidden;
+ button.style.cssText=hidden?'visibility:hidden':'';button.hidden=false;
+ const r=button.getBoundingClientRect(),shown=s=>[...document.querySelectorAll(s)].map(n=>n.getBoundingClientRect()).filter(q=>q.width&&q.height);
+ const keys=shown('#buttons button,#prLaneKeys button'),taken=[...keys,...shown('#gps,#top .round,#prDrivePhone,#prDriveOptions,#prPlacementOpen,#prLowerInstruments')];
+ const meets=(top,bottom,q)=>q.top<bottom+2&&q.bottom>top-2;
+ if(r.width&&taken.some(q=>meets(r.top,r.bottom,q)&&q.left<r.right+2&&q.right>r.left-2)){
+  const middle=(r.left+r.right)/2;
+  for(const bottom of [Math.max(phone.bottom,...keys.map(q=>q.bottom)),phone.bottom,phone.top-8]){
+   let from=d.left,best=null;
+   for(const q of [...taken.filter(q=>meets(bottom-r.height,bottom,q)).sort((a,b)=>a.left-b.left),{left:d.right+8,right:d.right+8}]){
+    const room=q.left-8-from,width=Math.min(r.width,room);
+    if(room>=104){const left=clamp(middle-width/2,from,from+room-width),off=Math.abs(left+width/2-middle);if(!best||off<best.off)best={left,width,off}}
+    from=Math.max(from,q.right+8)
+   }
+   if(!best)continue;
+   Object.assign(button.style,{left:Math.round(best.left-d.left)+'px',right:'auto',bottom:Math.round(d.bottom-bottom)+'px',width:Math.floor(best.width)+'px',transform:'none'});
+   break
+  }
+ }
+ const placed=button.getBoundingClientRect();
+ button.hidden=hidden;button.style.visibility='';return placed
 }
 function applyLayout(){
  el('drive').classList.toggle('prButtonDrive',save.buttonDrive);

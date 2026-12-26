@@ -2065,6 +2065,8 @@ body:has(#drive:not([hidden])) #prDebugHud,body:has(#drive:not([hidden])) #prPla
 #drive #hudLeft,#drive.prRaceNavLive #hudLeft,#drive.prBusPilot #hudLeft{top:auto!important;bottom:calc(var(--prRailFromBottom) + 8px)!important;left:var(--prRouteLeft,calc(var(--mapSize) + 9px))!important;max-width:var(--prRouteWidth,calc(100% - var(--mapSize) - 128px))!important;pointer-events:none;z-index:2}
 #drive #prBorderCue,#drive.prButtonDrive #prBorderCue{top:auto!important;bottom:calc(var(--prRailFromBottom) + 58px)!important;left:calc(var(--mapSize) + 9px);max-width:calc(100% - var(--mapSize) - 18px)}
 #duelBar{top:auto!important;bottom:var(--prAboveDock,calc(var(--prRailFromBottom,150px) + 64px))!important;left:auto!important;right:var(--pad);transform:none!important;max-width:min(52vw,280px);width:max-content;pointer-events:none}
+/* A battle request rises above the entry button while both are shown. */
+body:has(#drive:not([hidden]) #enterSite:not([hidden])) #duelBar{bottom:max(var(--prAboveDock,0px),var(--prAboveEntry,0px))!important}
 #duelRearModel{display:none!important}#prDuelPhoneHint{font-size:10px;color:#ffdf83;white-space:nowrap}
 #duelName{max-width:28vw}#duelRequest{flex-wrap:wrap;gap:3px}
 body:has(#drive:not([hidden])) .raceTelemetry{top:auto;bottom:var(--prAboveDock,calc(var(--prRailFromBottom,150px) + 62px));max-width:min(54vw,270px)}
@@ -51453,11 +51455,38 @@ function prDockDrivePhone(){
  safe.style.setProperty('--prRailFromBottom',reserve+'px');
  safe.style.setProperty('--prCoachLeft',Math.ceil(map.right-sc.left+8)+'px');
  safe.style.setProperty('--prCoachRight',Math.max(0,Math.ceil(sc.right-d.right))+'px');
+ const place=prDockEntry(d,phone.getBoundingClientRect());
+ safe.style.setProperty('--prAboveEntry',Math.ceil(sc.bottom-place.top+8)+'px');
  const entry=el('enterSite'),r=entry.getBoundingClientRect();
  safe.style.setProperty('--prAboveDock',Math.ceil(sc.bottom-(row?y:y-gap-options.offsetHeight)+8)+'px');
  const obstacle=Math.min(row?y:y-gap-options.offsetHeight,!entry.hidden&&r.width&&r.height?r.top:Infinity);
  safe.style.setProperty('--prCoachBottom',Math.ceil(sc.bottom-obstacle+8)+'px');
  const notice=el('prFirstArrivalNotice');if(notice&&!notice.hidden)prFirstInviteNoticePosition(notice);
+}
+// The entry button keeps its usual place while that is clear. Otherwise it moves
+// to a free gap beside the driving controls, or to the row of the phone button.
+function prDockEntry(d,phone){
+ const button=el('enterSite'),hidden=button.hidden;
+ button.style.cssText=hidden?'visibility:hidden':'';button.hidden=false;
+ const r=button.getBoundingClientRect(),shown=s=>[...document.querySelectorAll(s)].map(n=>n.getBoundingClientRect()).filter(q=>q.width&&q.height);
+ const keys=shown('#buttons button,#prLaneKeys button'),taken=[...keys,...shown('#gps,#top .round,#prDrivePhone,#prDriveOptions,#prPlacementOpen,#prLowerInstruments')];
+ const meets=(top,bottom,q)=>q.top<bottom+2&&q.bottom>top-2;
+ if(r.width&&taken.some(q=>meets(r.top,r.bottom,q)&&q.left<r.right+2&&q.right>r.left-2)){
+  const middle=(r.left+r.right)/2;
+  for(const bottom of [Math.max(phone.bottom,...keys.map(q=>q.bottom)),phone.bottom,phone.top-8]){
+   let from=d.left,best=null;
+   for(const q of [...taken.filter(q=>meets(bottom-r.height,bottom,q)).sort((a,b)=>a.left-b.left),{left:d.right+8,right:d.right+8}]){
+    const room=q.left-8-from,width=Math.min(r.width,room);
+    if(room>=104){const left=clamp(middle-width/2,from,from+room-width),off=Math.abs(left+width/2-middle);if(!best||off<best.off)best={left,width,off}}
+    from=Math.max(from,q.right+8)
+   }
+   if(!best)continue;
+   Object.assign(button.style,{left:Math.round(best.left-d.left)+'px',right:'auto',bottom:Math.round(d.bottom-bottom)+'px',width:Math.floor(best.width)+'px',transform:'none'});
+   break
+  }
+ }
+ const placed=button.getBoundingClientRect();
+ button.hidden=hidden;button.style.visibility='';return placed
 }
 function prHandBrakeLabel(){return save.drag?'ハンドブレーキ':'急停止'}
 function applyLayout(){
@@ -56151,9 +56180,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.13.52';
+  document.title='ポケットラリー WORLD 2.13.53';
   */
-  const here='2.13.52',button=el('worldUpdate');
+  const here='2.13.53',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{

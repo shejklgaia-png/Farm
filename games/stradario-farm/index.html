@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.11"><title>ストラダーリオ</title>
+<meta name="theme-color" content="#101923"><meta name="stradario-edition" content="plaza-1.0.12"><title>ストラダーリオ</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 :root{--ink:#14254a;--blue:#075cce;--yellow:#ffdc45;--hot:#ff4559;--pad:clamp(9px,2vmin,24px);--unit:clamp(38px,6.7vmin,58px)}
@@ -27535,6 +27535,8 @@ function syncDuel(){
   (phase==='approach'||phase==='offer'||phase==='count');
  visible('duelBar',show);
  if(!show)return;
+ // Its own size is observed; the entry button can also appear while it is open.
+ const bar=el('duelBar'),entry=el('enterSite').hidden;if(bar._entry!==entry){bar._entry=entry;prDockDrivePhone()}
  const offer=phase==='offer',approach=phase==='approach',count=phase==='count';
  const roadReturn=prDuelRoadReturn(g),rear=el('duelRearModel'),seen=prDuelWorldCar.get(d)===true;
  // Use the exact challenger’s existing model, no second viewpoint or scene.
@@ -28418,7 +28420,7 @@ function prDockDrivePhone(){
  phone.style.setProperty('--prPhoneOrigin',left?'left':'right');
  phone.style.setProperty('--prPhoneX',Math.round(x-head.left-phone.offsetLeft)+'px');
  phone.style.setProperty('--prPhoneY',Math.round(top-8-phone.offsetHeight-head.top-phone.offsetTop)+'px');
- prDockEntry(d,phone.getBoundingClientRect());
+ prDockEntry(d,phone.getBoundingClientRect());prDockDuel(d);
  const notice=el('prFirstArrivalNotice');if(notice&&!notice.hidden)prFirstInviteNoticePosition(notice);
 }
 // The entry button keeps its usual place while that is clear. Otherwise it moves
@@ -28445,6 +28447,22 @@ function prDockEntry(d,phone){
  }
  const placed=button.getBoundingClientRect();
  button.hidden=hidden;button.style.visibility='';return placed
+}
+// A battle request keeps its usual place while that is clear. Otherwise it takes
+// the next clear line below, so the map and every button stay in view.
+function prDockDuel(d){
+ const bar=el('duelBar');if(bar.hidden)return;
+ bar.style.cssText='';
+ const r=bar.getBoundingClientRect(),base=bar.offsetParent.getBoundingClientRect();
+ const taken=[...document.querySelectorAll('#gps,#top .round,#prDrivePhone,#prPlacementOpen,#enterSite,#hudRight>*,#buttons button,#prLaneKeys button')].map(n=>n.getBoundingClientRect()).filter(q=>q.width&&q.height);
+ const clear=(x,y)=>!taken.some(q=>q.left<x+r.width+3&&q.right>x-3&&q.top<y+r.height+3&&q.bottom>y-3);
+ if(clear(r.left,r.top))return;
+ for(const y of [r.top,...taken.map(q=>q.bottom+6).filter(y=>y>r.top).sort((a,b)=>a-b)]){
+  if(y+r.height>d.bottom)return;
+  const x=[r.left,d.right-r.width,d.left].find(x=>x>=d.left&&clear(x,y));
+  if(x==null)continue;
+  Object.assign(bar.style,{left:Math.round(x-base.left)+'px',right:'auto',top:Math.ceil(y-base.top)+'px',transform:'none'});return
+ }
 }
 function applyLayout(){
  el('drive').classList.toggle('prButtonDrive',save.buttonDrive);
@@ -33181,7 +33199,7 @@ function setup(){
   update.addEventListener('click',()=>saveNow());
  }
  const phoneLayout=new ResizeObserver(prDockDrivePhone);
- for(const id of ['safe','drive','top','topDrive','buttons','pedals','prLaneKeys','gps'])phoneLayout.observe(el(id));
+ for(const id of ['safe','drive','top','topDrive','buttons','pedals','prLaneKeys','gps','duelBar'])phoneLayout.observe(el(id));
  const cam=el('camera');
  cam.addEventListener('contextmenu',e=>e.preventDefault());
  cam.addEventListener('pointerdown',e=>{

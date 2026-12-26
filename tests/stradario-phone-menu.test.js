@@ -64,4 +64,23 @@ assert.equal(shared[0],shared[1],'the two editions drifted apart');
  // automatic, portrait: already clear, so nothing moves
  assert.equal(run(box(10,10,370,824),box(28,541,148,54),box(336,617,44,44),[box(156,669,70,50),box(231,669,70,50),box(307,669,74,50)],[box(10,710,120,120)]),null);
 }
+// Farm Plaza: a battle request must not share space with the map or any button.
+{
+ const html=fs.readFileSync(path.join(__dirname,'..','games',editions.plaza,'index.html'),'utf8'),at=html.indexOf('function prDockDuel(');assert(at>0);
+ const code=html.slice(at,html.indexOf('\n}\n',at)+2);
+ const box=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height}),rect=r=>({getBoundingClientRect:()=>r});
+ const run=(screen,home,taken)=>{
+  const bar={...rect(home),hidden:false,style:{},offsetParent:rect(box(0,0,screen.right+9,screen.bottom+9))};
+  new Function('el','document',code+';return prDockDuel')(()=>bar,{querySelectorAll:()=>taken.map(rect)})(screen);
+  if(!bar.style.top)return null;
+  const now=box(parseFloat(bar.style.left),parseFloat(bar.style.top),home.width,home.height);
+  for(const r of taken)assert(now.right<=r.left||now.left>=r.right||now.bottom<=r.top||now.top>=r.bottom,'request covers a control');
+  assert(now.left>=screen.left&&now.right<=screen.right&&now.bottom<=screen.bottom);return now
+ };
+ const top=box(9,9,300,38),view=box(276,52,88,42);
+ assert(run(box(9,9,622,342),box(190,53,260,54),[top,view,box(9,254,92,92),box(381,132,44,44)]));       // landscape
+ assert(run(box(9,9,622,342),box(178,53,284,54),[top,view,box(9,57,92,92),box(9,202,44,44)]).top>=94);   // landscape, map on top
+ assert(run(box(9,9,302,550),box(68,116,243,54),[top,box(138,52,44,42),box(9,57,108,108)]).top>=165); // 320 px
+ assert.equal(run(box(9,9,372,826),box(121,160,260,54),[top,box(151,52,88,42),box(9,709,121,121)]),null); // already clear
+}
 console.log('phone menu ok');

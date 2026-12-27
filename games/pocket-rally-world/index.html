@@ -1983,10 +1983,13 @@ body:has(#overlay:not([hidden])) #prFirstCoach{display:none}
 .prFirstBay canvas{display:block;width:100%;height:clamp(96px,22vw,180px);object-fit:contain}
 .prFirstBay>span,.prFirstFilmTag{position:absolute;left:8px;top:6px;pointer-events:none;color:#eff7fc;background:#162833c9;border-radius:3px;padding:2px 6px;font:700 9px/1.3 system-ui,sans-serif;letter-spacing:.09em}
 .prFirstGaragePick{min-width:0}
-.prFirstGaragePick label{font-size:12px;font-weight:700;color:#d5e3e7}
-.prFirstGaragePick select{background:#243946;color:#fbfbfb;font-size:15px;border:1px solid #7790a1;border-radius:5px;width:100%;max-width:100%;min-height:46px;padding:0 6px}
-.prFirstGaragePick p{padding-top:5px;overflow-wrap:anywhere}
-.prFirstGaragePick button{width:100%}
+.prFirstCarNav{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+.prFirstCarNav select{background:#243946;color:#fbfbfb;font-size:16px;font-weight:700;border:1px solid #7790a1;border-radius:5px;width:100%;min-height:54px;padding:0 6px}
+.prFirstGaragePick p{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 2px;overflow-wrap:anywhere}
+.prFirstGaragePick p strong{color:#f6fbfb;font-size:17px}
+.prFirstGaragePick p small{flex:none;font-size:12px}
+.prFirstGaragePick .gold{width:100%}
+#overlay:has(.prFirstGarageSheet){background:linear-gradient(180deg,transparent 55%,#0a1622a0 100%)}
 .prFirstSheet button:focus-visible,.prFirstSheet select:focus-visible{outline:2px solid #ffe2ae;outline-offset:2px}
 .prFirstSheet button:disabled{opacity:.48}
 .prFirstModeTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:9px}
@@ -1999,6 +2002,7 @@ body:has(#overlay:not([hidden])) #prFirstCoach{display:none}
 .prFirstModeCopy h3{margin:4px 0;color:#f0f6f8;font-size:clamp(13px,3.2vw,17px);line-height:1.35}
 .prFirstActions{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:8px;margin-top:8px}
 .prFirstSheet .action{min-height:46px;font-size:clamp(12px,3vw,15px);letter-spacing:0}
+.prFirstSheet .prFirstCarNav .action{min-height:54px;padding:0 0 5px;font-size:34px;line-height:1}
 .prFirstSheet .gold{background:#e4bc7c;color:#192a32;font-weight:800;border:1px solid #fbd893}
 .prFirstDemoCar{transform-box:fill-box;transform-origin:center;animation:prFirstDemoDrive 4s ease-in-out infinite}
 .prFirstDemo[data-first-mode=auto] .prFirstDemoCar{animation-name:prFirstAuto}
@@ -2014,7 +2018,8 @@ body:has(#overlay:not([hidden])) #prFirstCoach{display:none}
 @keyframes prFirstPulse{0%,13%,37%,100%{fill:#3c5363}15%,35%{fill:#a17944}}
 @keyframes prFirstFinger{0%,16%{transform:translateX(0)}58%,100%{transform:translateX(51px)}}
 @keyframes prFirstManualFinger{0%,16%{transform:translate(0,0)}42%{transform:translate(0,-15px)}64%,100%{transform:translate(25px,-15px)}}
-@media(max-width:455px){.prFirstModeBody{gap:8px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.prFirstGarageBody{gap:8px;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}.prFirstSheet .inner{padding-inline:10px}.prFirstGaragePick select{font-size:12px}}
+@media(max-width:455px){.prFirstModeBody{gap:8px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.prFirstGarageBody{gap:8px;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}.prFirstSheet .inner{padding-inline:10px}.prFirstCarNav{grid-template-columns:56px minmax(0,1fr) 56px;gap:6px}.prFirstCarNav select{font-size:14px}}
+@media(orientation:landscape) and (max-height:600px){.prFirstCarNav select{font-size:14px}#overlay:has(.prFirstGarageSheet){justify-content:flex-end;background:none}#overlay>.prFirstGarageSheet{width:min(400px,46%);max-height:100%;margin:0}}
 @media(max-height:480px){#overlay>.prFirstSheet{max-height:88vh;max-height:88dvh}.prFirstSheet .inner{padding:8px 10px 10px}.prFirstHeader p{margin-bottom:5px}.prFirstFilm svg{max-height:115px}.prFirstBay canvas{max-height:115px}}
 @media(prefers-reduced-motion:reduce){.prFirstDemoCar,.prFirstDemo .prFirstPulse,.prFirstDemo .prFirstFinger{animation:none!important}.prFirstDemo .prFirstDemoCar{transform:translate(14px,17px)}}
 #prFirstRevealStatus{display:none}
@@ -32906,9 +32911,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.13.55';
+  document.title='ポケットラリー WORLD 2.13.56';
   */
-  const here='2.13.55',button=el('worldUpdate');
+  const here='2.13.56',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{
@@ -33441,11 +33446,12 @@ const prFirstKey=prMainStorage+'.first-drive.v1';
 function prFirstRead(oldGame){
  let raw;try{raw=JSON.parse(prStorage().getItem(prFirstKey)||'null')}catch(_){}
  if(raw?.v===1&&['fresh','garage','mode','road','done','legacy'].includes(raw.stage)){
-  return {v:1,stage:raw.stage,slot:Number.isInteger(raw.slot)&&save.cars[raw.slot]?raw.slot:null,
+  // Journals up to 2.13.55 named a garage slot instead of a car.
+  return {v:1,stage:raw.stage,car:typeof raw.car==='string'?raw.car:save.cars[raw.slot]?.garageId||null,
    mode:['auto','drag','button','manual'].includes(raw.mode)?raw.mode:'auto',
    invites:raw.invites&&typeof raw.invites==='object'&&!Array.isArray(raw.invites)?raw.invites:null};
  }
- return {v:1,stage:oldGame||prDebugDisk&&!prFirstDebug?'legacy':'fresh',slot:null,mode:'auto',invites:null};
+ return {v:1,stage:oldGame||prDebugDisk&&!prFirstDebug?'legacy':'fresh',car:null,mode:'auto',invites:null};
 }
 let prFirstDebug=false,prFirst=prFirstRead(prFirstHasPrior);
 function prFirstCommit(stage){
@@ -33454,11 +33460,30 @@ function prFirstCommit(stage){
  try{prStorage().setItem(prFirstKey,JSON.stringify(prFirst))}catch(_){}
 }
 let prFirstPractice=null,prFirstTeachStamp='',prFirstTeachHide=0;
+// One representative per catalog category, in PRcats order (1 to 40).
+const PR_FIRST_CARS=[29,100,155,201,239,294,343,387,469,491,561,719,737,781,866,917,955,1013,1100,1144,1172,1238,1318,1390,1446,1473,1520,1586,1632,1688,1721,1756,1785,1824,1857,1903,1928,1941,1964,1980];
+const prFirstLoans=new Map();
+function prFirstLoan(id){
+ const own=save.cars.find(o=>o.garageId==='catalog:'+id);if(own)return own;
+ if(!prFirstLoans.has(id))prFirstLoans.set(id,prCar(id));
+ return prFirstLoans.get(id);
+}
+function prFirstCar(){
+ const id=PR_FIRST_CARS.find(id=>prFirst.car==='catalog:'+id);
+ return save.cars.find(o=>o.garageId===prFirst.car)||(id===undefined?save.cars[save.n]:prFirstLoan(id));
+}
+function prFirstChoices(){
+ const rows=PR_FIRST_CARS.map((id,i)=>({tag:PRcats[i+1],car:prFirstLoan(id)}));
+ // A car already chosen in the garage stays selectable when it represents no category.
+ for(const car of new Set([save.cars[save.n],prFirstCar()]))if(!rows.some(r=>r.car===car))rows.unshift({tag:'今のクルマ',car});
+ return rows;
+}
 function prFirstEligible(){return (!prDebugDisk||prFirstDebug)&&!['legacy','done'].includes(prFirst.stage)}
 function prFirstOnDrive(mode){
  if(!prFirstEligible()||!['auto','drag','button','manual'].includes(mode))return;
- const slot=prFirst.slot;
- if(Number.isInteger(slot)&&save.cars[slot])save.n=slot;
+ const car=prFirstCar();
+ if(!save.cars.includes(car)){save.cars.push(car);prFirstLoans.clear()}
+ save.n=save.cars.indexOf(car);prFirst.car=car.garageId;
  prFirst.mode=mode;
  save.buttonDrive=mode==='button';save.drag=mode==='drag';save.oneHand=save.sim=mode==='manual';save.racing=false;
  prFirstCommit('road');
@@ -33630,10 +33655,17 @@ function prFirstFrontShot(now=performance.now()){
  const u=parked?1:moving?ease((now-prFirstFrontRollAt)/PR_FIRST_GARAGE_ROLL):0;
  // The car travels from just behind the opening to the actual first-drive
  // apron pose. Neither this render-only pose nor the selected car persists here.
- const pos=lotVehicle(lot.path,{x:0,y:plan.lane+(plan.wall+1.8-plan.lane)*(1-u),angle:Math.PI});
- const car=save.cars[prFirst.slot]||q.car;
+ // Long bodies stand further in, so every nose rests at the same line.
+ const car=prFirstCar(),rest=plan.wall+Math.max(1.8,PRmodel.curbBody(car).l-.3)+2.4*(1-prFirstFrontArrive(now));
+ const pos=lotVehicle(lot.path,{x:0,y:plan.lane+(rest-plan.lane)*(1-u),angle:Math.PI});
+ // The shutter is painted behind the car, so the bay stays empty until it is up.
  return {...q,car,p:{...q.p,lot:{...lot,at:pos,door:ease(prFirstFrontShutter(now))}},
-  prFirstGarageShot:{carVisible:moving||parked}};
+  prFirstGarageShot:{carVisible:moving||parked||prFirstFrontShutter(now)>=1}};
+}
+// A newly chosen car rolls the last metres up to the opening.
+let prFirstFrontCarAt=0;
+function prFirstFrontArrive(now){
+ return prFirstFrontCarAt&&!prFirstFrontReduced.matches?ease(clamp((now-prFirstFrontCarAt)/520,0,1)):1;
 }
 const prFirstFrontReduced=matchMedia('(prefers-reduced-motion: reduce)');
 const prFirstFrontModes={
@@ -33660,12 +33692,32 @@ function prFirstFrontCamera(cam,W,H,subject){
  const from=lotPoint(s,q.half*(.40-.20*u),facade-(portrait?14.2:10.9));
  const at=lotPoint(s,0,facade-.8,2.18);
  const az=Math.atan2(at.x-from.x,at.z-from.z);
- const lens=portrait?W*1.87:H*(1.42+.09*u);
  const d=Math.hypot(at.x-from.x,at.z-from.z);
- const eye=2.35;
- Object.assign(cam,{x:from.x,z:from.z,a:az,f:lens,eye,alt:from.y,
-  horizon:H*(portrait?.485:.48)+(at.y-from.y-eye)*lens/d,subjectDepth:d,panorama:false,lofty:false,tint:0,grade:0,skew:0,bend:0});
+ const eye=2.35,m=prFirstFrontFocus();
+ let lens=portrait?W*1.87:H*(1.42+.09*u),cx=.5,cy=portrait?.485:.48;
+ if(m){
+  const r=prFirstFrontFree(),near=Math.min((r.right-r.left)*W/5.2,(r.bottom-r.top)*H/4.9)*d;
+  lens+=(near-lens)*m;cx+=((r.left+r.right)/2-cx)*m;cy+=((r.top+r.bottom)/2-cy)*m;
+ }
+ Object.assign(cam,{x:from.x,z:from.z,a:az-Math.atan((cx-.5)*W/lens),f:lens,eye,alt:from.y,
+  horizon:H*cy+(at.y-from.y-eye)*lens/d,subjectDepth:d,panorama:false,lofty:false,tint:0,grade:0,skew:0,bend:0});
  return true;
+}
+// 1 while a car is being chosen, easing back to the wide shot as it drives out.
+let prFirstFrontFocusAt=0,prFirstFrontRoom={left:0,right:1,top:.08,bottom:.6};
+function prFirstFrontFocus(now=performance.now()){
+ if(prFirstFrontRollAt)return 1-ease((now-prFirstFrontRollAt)/PR_FIRST_GARAGE_ROLL);
+ if(panel!=='prFirstGarage')return 0;
+ return prFirstFrontReduced.matches?1:ease((now-prFirstFrontFocusAt)/520);
+}
+// Screen fractions beside or above the car-choice sheet; kept while it is closed for the drive out.
+function prFirstFrontFree(){
+ const box=overlay.querySelector('.prFirstGarageSheet')?.getBoundingClientRect();
+ if(box?.height){
+  const beside=box.left>innerWidth*.3;
+  prFirstFrontRoom={left:0,right:beside?box.left/innerWidth:1,top:54/innerHeight,bottom:beside?1:box.top/innerHeight};
+ }
+ return prFirstFrontRoom;
 }
 function prFirstFrontTitle(){
  if(g)return;
@@ -33693,7 +33745,7 @@ function prFirstFrontFrame(now){
  }
  if(!prFirstFrontOpen()||g||!['prFirstGarage','prFirstMode'].includes(panel)||document.hidden)return;
  const q=prFirstFrontShot(now),t=prFirstFrontShutter(now),car=q.car;
- const key=[panel,car,Math.round(t*60),W,H,window.PR_RENDER_MODE];
+ const key=[panel,car,Math.round(t*60),Math.round(prFirstFrontArrive(now)*60),Math.round(prFirstFrontFocus(now)*60),W,H,window.PR_RENDER_MODE];
  const same=prFirstFrontFrame.last&&key.every((v,i)=>prFirstFrontFrame.last[i]===v);
  if(!same){scene(ctx,W,H,q,low);prFirstFrontFrame.last=key}
  if(t>=1){const b=overlay.querySelector('[data-first-next]');if(b?.disabled)b.disabled=false}
@@ -33702,7 +33754,7 @@ function prFirstFrontStart(){
  if(!prFirstFrontOpen()||g)return false;
  if(prFirstFrontRevealPending||prFirstFrontRollAt)return true;
  if(prFirst.stage==='fresh'){
-  prFirstFrontRevealAt=performance.now();prFirst.slot=save.n;
+  prFirstFrontRevealAt=performance.now();prFirst.car=save.cars[save.n].garageId;
   prFirstCommit('garage');
   if(!prFirstFrontReduced.matches){
    prFirstFrontRevealPending=true;
@@ -33723,19 +33775,20 @@ function prFirstFrontRestore(stage){
  return false;
 }
 function prFirstFrontGarage(){
- const n=Number.isInteger(prFirst.slot)&&save.cars[prFirst.slot]?prFirst.slot:save.n;
- prFirst.slot=n;
- const picks=[n,save.cars.findIndex(x=>x.prid===PRstarter),save.cars.findIndex(x=>x.body==='kei'),save.cars.findIndex(x=>x.body==='spyder')];
- const recommended=[...new Set(picks.filter(i=>i>=0))].slice(0,3);
- const options=prRefinedFirst(recommended,i=>save.cars[i].prid,save.prRefinedPriority).map(i=>'<option value="'+i+'"'+(i===n?' selected':'')+'>'+phTxt(carName(save.cars[i]))+'</option>').join('');
+ const rows=prFirstChoices(),held=prFirstCar();
+ prFirst.car=held.garageId;
+ const options=rows.map((r,i)=>'<option value="'+i+'"'+(r.car===held?' selected':'')+'>'+r.tag+'</option>').join('');
+ const step=(d,mark,name)=>'<button type="button" class="action" data-first-step="'+d+'" aria-label="'+name+'">'+mark+'</button>';
  sheet('prFirstGarage','<span class="prFirstBarTitle">STRADARIO <small>初めてのドライブ</small></span>',
-  '<div class="prFirstHeader"><div class="prFirstKicker">01 / GARAGE</div><h2>最初の一台を選ぶ</h2><p>選べるのは、ガレージにあるクルマです。</p></div>'+
-  '<div>'+
-  '<div class="prFirstGaragePick"><label for="prFirstCarSelect">車種</label><select id="prFirstCarSelect">'+options+'</select><p><strong id="prFirstCarName">'+phTxt(carName(save.cars[n]))+'</strong></p><button type="button" class="action gold" data-first-next'+(prFirstFrontShutter()<1?' disabled':'')+'>操作モードへ <span aria-hidden="true">›</span></button></div></div>',
+  '<div class="prFirstHeader"><div class="prFirstKicker">01 / GARAGE</div><h2>最初の一台を選ぶ</h2><p>選んだ1台がガレージに入ります。</p></div>'+
+  '<div class="prFirstGaragePick"><div class="prFirstCarNav">'+step(-1,'‹','前のカテゴリ')+'<select id="prFirstCarSelect" aria-label="カテゴリ">'+options+'</select>'+step(1,'›','次のカテゴリ')+'</div>'+
+  '<p role="status"><strong id="prFirstCarName"></strong><small id="prFirstCarCount"></small></p><button type="button" class="action gold" data-first-next'+(prFirstFrontShutter()<1?' disabled':'')+'>操作モードへ <span aria-hidden="true">›</span></button></div>',
   'prFirstSheet prFirstGarageSheet');
- const paint=()=>{el('prFirstCarName').textContent=carName(save.cars[prFirst.slot])};
+ prFirstFrontCarAt=prFirstFrontFocusAt=performance.now();
  const selection=el('prFirstCarSelect');
- selection.onchange=()=>{const i=+selection.value;if(!save.cars[i])return;prFirst.slot=i;prFirstCommit('garage');paint()};
+ const paint=()=>{const i=selection.selectedIndex;el('prFirstCarName').textContent=carName(rows[i].car);el('prFirstCarCount').textContent=i+1+' / '+rows.length};
+ selection.onchange=()=>{prFirst.car=rows[selection.selectedIndex].car.garageId;prFirstCommit('garage');prFirstFrontCarAt=performance.now();paint()};
+ for(const b of overlay.querySelectorAll('[data-first-step]'))b.onclick=()=>{selection.selectedIndex=(selection.selectedIndex+Number(b.dataset.firstStep)+rows.length)%rows.length;selection.onchange()};
  overlay.querySelector('[data-first-next]').onclick=()=>{
   if(prFirstFrontReduced.matches){prFirstCommit('mode');prFirstFrontMode();return}
   close();prFirstFrontRollAt=performance.now();

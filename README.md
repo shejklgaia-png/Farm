@@ -70,6 +70,7 @@
 - ポケットラリー（ファーム広場版）の軽量車両　`node tests/stradario-lite.test.js`、全車の形状　`node tests/world-500.js games/stradario-farm/index.html`
 - ストラダーリオとポケットラリー（ファーム広場版）のスマホとオプション　`node tests/stradario-phone-menu.test.js`
 - ストラダーリオの起動ロゴ　`node tests/stradario-boot-logo.test.js`
+- ストラダーリオの「はじめから」の車選び　`node tests/stradario-first-car.test.js`
 - ストラダーリオ WORLDの描画モードと軽量化した車体　`node tests/stradario-baked-cars.test.js`
 - ポケットラリー　`node tests/pocket-rally.test.js`、`node tests/pocket-rally-view.test.js`
 

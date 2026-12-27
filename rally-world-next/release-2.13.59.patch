@@ -1,0 +1,150 @@
+--- a/index.html
++++ b/index.html
+@@ -617,19 +617,7 @@
+ #prTouchLine{stroke:#c4f2ff;stroke-width:1.5;stroke-dasharray:4 4;opacity:.93}
+ #prTouchHome{fill:#152630aa;stroke:#c4f2ff;stroke-width:2}
+ #prTouchTip{fill:#fff;stroke:#102332;stroke-width:1.8}
+-#prTouchCard{position:absolute;box-sizing:border-box;width:min(180px,49vw);padding:6px 8px 5px;background:linear-gradient(112deg,#101e2ff5,#172638ee);border:1px solid #7596a9;border-radius:7px;box-shadow:0 2px 6px #07131d7a;color:#edf4f8;font:500 11px/1.2 system-ui,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+-.prTouchTitle,.prTouchLegend{display:flex;align-items:center;justify-content:space-between;gap:3px}
+-.prTouchTitle{padding-left:5px;border-left:3px solid #74cacf}.prTouchTitle b{font-size:12px;white-space:nowrap}#prTouchTravel{color:#d7e2e8}
+-#prTouchGraph{display:block;width:100%;height:35px;margin:1px 0}
+-.prTouchLegend{font-size:10px;white-space:nowrap}.prTouchLegend span:first-child{color:#ffc882}.prTouchLegend span:nth-child(2){color:#f5b5dc}.prTouchLegend span:last-child{color:#afc0cd}
+-#prTouchHint{font-size:10px;color:#d4e3e8;margin-top:4px;white-space:nowrap}
+-#prTouchSteerViz[data-state="over"] .prTouchTitle{border-color:#ffb857}#prTouchSteerViz[data-state="slide"] .prTouchTitle{border-color:#f599d3}
+-#prTouchSteerViz[data-state="under"] .prTouchTitle{border-color:#8bbdf8}
+ #dragMeter:has(+ #prTouchSteerViz:not([hidden])){visibility:hidden}
+-@media(max-height:440px){#prTouchCard{width:min(170px,42vw);padding:4px 7px}#prTouchGraph{height:28px}#prTouchHint{margin-top:2px}}
+-#prTouchCard{width:min(205px,53vw)}
+-#prTouchTravel{white-space:nowrap;flex:0 0 auto;font-size:11px}
+-.prTouchTitle{gap:5px}.prTouchLegend{font-size:11px}
+ #prTouchChord{stroke:#d2f3ff;stroke-width:1;opacity:.45}
+ #prTouchTrace .prGate{color:#ffcd83}
+ #prTouchTrace .prGate[data-target^="drift"]{color:#ff9fdb}
+@@ -641,9 +629,6 @@
+ #prTouchTrace .prGate[data-ready="locked"] text{opacity:.76}
+ #prTouchTrace .prGate[data-ready="active"] rect{opacity:.36}
+ #prTouchTrace .prGate[data-ready="active"] path{stroke-width:3}
+-#prTouchHint{white-space:normal;min-height:2.4em}
+-@media (max-width:365px){.prTouchTitle b{font-size:11px}.prTouchLegend{font-size:10px}}
+-@media(max-height:440px){#prTouchCard{width:min(189px,45vw)}}
+ 
+ #dragMeter:before{content:"";position:absolute;left:50%;top:0;height:100%;border-left:1px solid white}
+ #dragMeter i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;background:#ffd654;border:2px solid #18274b;border-radius:100%;box-shadow:0 0 0 1px #fff;z-index:1}
+@@ -2296,8 +2281,6 @@
+   <div id="dragMeter" hidden><i></i></div>
+   <div id="prTouchSteerViz" hidden aria-hidden="true">
+    <svg id="prTouchTrace" aria-hidden="true"><g id="prTouchWorldZones"></g><path id="prTouchShadow"/><path id="prTouchLine"/><path id="prTouchChord"/><circle id="prTouchHome" r="8"/><circle id="prTouchTip" r="4.4"/></svg>
+-   <div id="prTouchCard"><div class="prTouchTitle"><b id="prTouchState">グリップ</b><span id="prTouchTravel">原点</span></div>
+-   <div class="prTouchLegend"><span>△ オーバー</span><span>◆ ドリフト</span><span>↙↘</span></div><div id="prTouchHint">左右に操舵</div></div>
+   </div>
+   <div id="buttons">
+    <div id="steer"></div>
+@@ -29538,7 +29521,7 @@
+  sheet('help','運転ガイド',
+  '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。操作や描画の設定は、走行画面の歯車「オプション」（O）から変更できます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
+  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
+- prCornerGuide()+'<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。横ドラッグで旋回、下へ引くほど減速します。深い斜め下でブレーキングドリフト。水平へ戻すと再加速、指を離すと直進します。高速で深く切るとアンダーステアになります。</p>'+
++ prCornerGuide()+'<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。横ドラッグで旋回、下へ引くほど減速します。深い斜め下でブレーキングドリフト。ドラッグ中の目印は△がオーバーステア、◆がドリフトの始まる位置です。水平へ戻すと再加速、指を離すと直進します。高速で深く切るとアンダーステアになります。</p>'+
+  '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。道路上で停止すると「バック」に変わり、押し直している間だけ後退します。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
+  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
+  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、制動でブレーキングドリフト。ハンドブレーキは急停止専用です。低速ではグリップのまま加減速します。</p>'+
+@@ -33060,79 +33043,45 @@
+ }
+ // Gate positions are taken from the same functions as driveTick. uiX/uiY record
+ // pointer pixels only and are never read by steering, brakes, camera or physics.
+-function prSteerCardPosition(v,t){
+- const token=[innerWidth,innerHeight,t.x,t.y,t.id].join(':');if(v.dataset.place===token)return;
+- v.dataset.place=token;
+- const box=el('prTouchCard'),w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight;
+- const left=8,right=Math.max(left,W-w-8),top=clamp(H*.15,43,103),mid=clamp(t.y-h-51,top,Math.max(top,H*.64-h));
+- const spots=[[left,mid],[right,mid],[left,top],[right,top],[left,Math.min(H-h-8,mid+94)],[right,Math.min(H-h-8,mid+94)]];
+- const hud=['header','#buttons button','#gps','#prDrivePhone','#enterSite','#raceHUD','#serviceHud','#prFreightDueHud','#prBorderCue'].flatMap(sel=>[...document.querySelectorAll(sel)].filter(n=>n.offsetWidth&&!n.hidden).map(n=>n.getBoundingClientRect()));
+- const conflict=(x,y,r)=>Math.max(0,Math.min(x+w,r.right)-Math.max(x,r.left))*Math.max(0,Math.min(y+h,r.bottom)-Math.max(y,r.top));
+- const score=([x,y])=>{const keep={left:t.x-53,right:t.x+53,top:t.y-51,bottom:t.y+65};return conflict(x,y,keep)*6+hud.reduce((sum,r)=>sum+conflict(x,y,r),0)*2+Math.abs(y-top)*.18+(x===left?t.x<W*.5:t.x>W*.5)*12};
+- spots.sort((a,b)=>score(a)-score(b));box.style.left=spots[0][0]+'px';box.style.top=spots[0][1]+'px';
+-}
+ // Input-pixel guide only. The same steering/drag thresholds still run in driveTick.
+ function prSteerWorldTargets(v,t,D,b,dr,ovReady,drReady,over,slide,dx){
+  const near=6,W=innerWidth,H=innerHeight;
+  const ox=dragOffset(3+93*b.side),tx=dragOffset(3+93*dr.side);
+  const oy=D.over,ty=dr.y,yFree=H-t.y;
+  const key=[t.x,t.y,W,H,ox,tx,oy,ty,ovReady,drReady,over,slide,(over||slide)?Math.sign(dx):0].join(':');
+- if(v._worldKey===key)return v._worldRoom;
++ if(v._worldKey===key)return;
+  v._worldKey=key;
+- let marks='',ov=0,dv=0,drVisible=0,ovY=yFree>=oy+near,drY=yFree>=ty+near;
++ let marks='';
+  for(const sg of [-1,1]){
+   const allowed=sg<0?t.x:W-t.x,side=sg<0?'left':'right';
+   const mark=(x,y,name,ready,active)=>{
+-   if(allowed<x+near||yFree<y+near)return 0;
++   if(allowed<x+near||yFree<y+near)return;
+    const w=Math.min(49,allowed-x-1),h=Math.min(27,yFree-y-1),edge=sg<0?-w:0;
+    const tag=name==='drift'?'◆':'△',stamp=a=>Number(a.toFixed(2));
+    marks+='<g class="prGate" data-target="'+name+'-'+side+'" data-ready="'+(!ready?'locked':active&&Math.sign(dx)===sg?'active':'ready')+
+     '" transform="translate('+stamp(t.x+sg*x)+' '+stamp(t.y+y)+')"><rect x="'+stamp(edge)+'" width="'+stamp(w)+'" height="'+stamp(h)+'" rx="2"/>'+
+     '<path d="M0 '+stamp(h)+' V0 H'+stamp(sg*w)+'"/><text x="'+stamp(sg*Math.min(w*.56,25))+'" y="'+stamp(h*.52)+'">'+tag+'</text></g>';
+-   return 1;
+   };
+-  ov+=mark(ox,oy,'over',ovReady,over);
+-  if(mark(tx,ty,'drift',drReady,slide)){dv++;drVisible|=sg<0?1:2}
++  mark(ox,oy,'over',ovReady,over);mark(tx,ty,'drift',drReady,slide);
+  }
+  el('prTouchWorldZones').innerHTML=marks;
+- return v._worldRoom={ov,dv,drVisible,ovY,drY};
+ }
+ function prShowSteerTrace(){
+  const v=el('prTouchSteerViz');if(!v)return;
+  const t=stick,vis=!!(t&&g?.easyDrag&&!panel&&!document.hidden&&!g.p.lot&&!g.parked&&!g.done&&!g.wait&&!g.launch&&!g.prFreight&&!g.count&&!g.intro&&g.duel?.phase!=='count');
+- if(!vis){if(!v.hidden){v.hidden=true;delete v.dataset.place}return}
+- if(v.hidden)v.hidden=false;prSteerCardPosition(v,t);
++ if(v.hidden===vis)v.hidden=!vis;
++ if(!vis)return;
+  const x=t.uiX??t.x,y=t.uiY??t.y,dx=x-t.x,D=dragBrakeLimits();
+  const line='M'+t.x+' '+t.y+'H'+x+'V'+y;
+  const attr=(n,k,z)=>{const h=el(n),s=String(z);if(h.getAttribute(k)!==s)h.setAttribute(k,s)};
+- const label=(n,s)=>{const h=el(n);if(h.textContent!==s)h.textContent=s};
+  if(v._line!==line){
+   v._line=line;attr('prTouchLine','d',line);attr('prTouchShadow','d',line);attr('prTouchChord','d','M'+t.x+' '+t.y+'L'+x+' '+y);
+   for(const [id,xx,yy] of [['prTouchHome',t.x,t.y],['prTouchTip',x,y]]){attr(id,'cx',xx);attr(id,'cy',yy)}
+  }
+  const keep=g.p.free?.tech===2,b=PR_TOUCH_OVER,dr=dragDriftGates(g,keep,D);
+  const brakeLock=g.brake===2,ovEnabled=g.go&&g.p.v>b.speed&&!brakeLock,drEnabled=g.go&&g.p.v>=dr.speed&&!brakeLock;
+- const moving=!!(g.go&&g.p.v>.15),driving=moving&&manualDrive(g)&&!!g.p.free,sliding=driving&&g.p.free?.tech===2&&!brakeLock,
+- over=driving&&!sliding&&(g.dragOver||0)>0&&!brakeLock,under=driving&&!over&&!sliding&&(g.dragUnder||0)>0&&!brakeLock;
+- const state=sliding?'slide':over?'over':under?'under':'grip';
+- if(v.dataset.state!==state)v.dataset.state=state;
+- label('prTouchState',sliding?'◆ ドリフト':over?'△ オーバーステア':under?'アンダーステア':moving?'グリップ':'停車中');
+- const px=Math.round(Math.abs(dx));label('prTouchTravel',px?(dx<0?'左 ':'右 ')+px+' px':'原点');
+- const room=prSteerWorldTargets(v,t,D,b,dr,ovEnabled,drEnabled,over,sliding,dx);
+- const driftSpeed=Math.ceil(dr.speed);
+- // Only coach the axis still below the game's real gate; prefer the other side
+- // when the player's current side has no visible drift target.
+- const flip=dx<0&&room.drVisible===2?'右下':dx>0&&room.drVisible===1?'左下':'';
+- const sideShort=dragRaw(g)<dr.side,brakeShort=(g.dragBrake||0)<dr.brake;
+- const next=flip?'◆ がある'+flip+'へ':sideShort&&brakeShort?'斜め外・下へ。◆ からドリフト':
+-  sideShort?'下は十分。外へ引いて ◆ に入る':brakeShort?'横は十分。下へ引いて ◆ に入る':'◆ の角より外・下で開始';
+- const hint=brakeLock?'サイドブレーキ中':sliding?'◆ の角より外・下を保つ':!g.go?'アクセルで発進してから':
+- !room.ovY?'下に引く余白なし。離して上から':!room.dv&&!room.drY?'◆ は余白不足。離して上から':
+- !room.dv?'横に引く余白なし。離して中央から':
+- !ovEnabled?'△ は 24 km/h 超｜◆ '+driftSpeed+' km/h から':
+- !drEnabled?'△ へ引く｜◆ '+driftSpeed+' km/h から':over?next:
+- under?'前輪が外へ膨らんでいます':room.dv===1?'見えている側へ、斜め下に引く':'△ の高さまでは制動なし。斜め下へ';
+- label('prTouchHint',hint);
++ const driving=g.go&&g.p.v>.15&&manualDrive(g)&&!!g.p.free&&!brakeLock,sliding=driving&&keep,over=driving&&!sliding&&(g.dragOver||0)>0;
++ prSteerWorldTargets(v,t,D,b,dr,ovEnabled,drEnabled,over,sliding,dx);
+ }
+ 
+ function updateDragMeter(){
+@@ -33545,9 +33494,9 @@
+  {
+   const update=el('farm');
+   /* Compatibility marker read from HTML source by older Web releases.
+-  document.title='ポケットラリー WORLD 2.13.58';
++  document.title='ポケットラリー WORLD 2.13.59';
+   */
+-  const here='2.13.58',button=el('worldUpdate');
++  const here='2.13.59',button=el('worldUpdate');
+   const titleBrand='ストラダーリオ';
+   document.title=titleBrand+' '+here;
+   button.onclick=async()=>{

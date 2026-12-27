@@ -52,6 +52,29 @@ const people = Array.from({ length: 400 }, (_, i) => S.person({ key: i % 97 + '-
 assert(new Set(people.map(p => p.kind)).size >= 18);
 assert(new Set(people.map(p => [p.kind, p.coat, p.pants, p.hat, p.style].join())).size > 370, 'passers-by repeat');
 
+// ---- open lots: every theme, size and town stays inside its own ground
+const lotThemes = new Set(Object.values(S.lotThemes).flat());
+assert(lotThemes.size >= 20, lotThemes.size + ' uses for open ground');
+const poses = new Set(), pieces = (L, X, Z, name) => {
+  const inside = (u, v, m) => assert(Math.abs(u) <= X + m && Math.abs(v) <= Z + m, `${name}: a piece leaves the lot at ${u.toFixed(1)}, ${v.toFixed(1)}`);
+  for (const [u, v, U, V] of L.pave) { assert(u < U && v < V, name + ': inside-out paving'); inside(u, v, .01); inside(U, V, .01); }
+  for (const [u, v, w, d, y, Y, c] of L.box) { assert(w > 0 && d > 0 && Y > y && c, name + ': empty block'); inside(Math.abs(u) + w / 2, Math.abs(v) + d / 2, .35); }
+  for (const [u, v, w, d] of L.gable) inside(Math.abs(u) + w / 2, Math.abs(v) + d / 2, .6);
+  for (const [k, u, v, size] of L.item) { inside(u, v, 0); assert(size > 0); assert(html.includes(`kind==='${k}'`), k + ' is never drawn'); }
+  for (const [, u, v] of L.tree) inside(u, v, 0);
+  for (const [u, v, , pose] of L.folk) { inside(u, v, 0); poses.add(pose); }
+  for (const [u, v] of L.car) inside(Math.abs(u) + .9, Math.abs(v) + 2.4, 0);
+  for (const [k] of L.move) assert(html.includes(`k==='${k}'`) || ['sheep', 'cow', 'horse'].includes(k), k + ' is never drawn');
+};
+for (const theme of lotThemes) for (const [X, Z] of [[20, 13], ...S.lotSizes]) for (let n = 0; n < 60; n++) {
+  const L = S.lotPlan(theme, X, Z, n * 7919 + 13, n % 6, n % 5 === 4);
+  assert(L.base, theme); assert(L.box.length + L.item.length + L.gable.length + L.car.length > 0, theme + ' is empty');
+  pieces(L, X, Z, `${theme} ${X}×${Z} #${n}`);
+}
+assert.deepEqual(S.lotPlan('garden', 12, 8.5, 99, 3), S.lotPlan('garden', 12, 8.5, 99, 3), 'a lot always looks the same');
+for (let n = 0; n < 400; n++) pieces(S.pausePlan(n, n % 6, n % 9), 2, 1, 'pause ' + n);
+for (const pose of poses) if (pose !== 'idle') assert(html.includes(`==='${pose}'`), 'no drawing for a person who does ' + pose);
+
 // ---- birds belong to a place: rare, never following the camera
 const watch = (x, z, t) => { const out = []; S.flocks(x, z, t, false, q => out.push(q)); return out; };
 const id = q => [q.x, q.y, q.z].map(v => v.toFixed(3)).join();
@@ -68,4 +91,4 @@ for (let r = 0; r < 30; r++) for (let s = 0; s < 400; s++) {
 }
 assert(inView / looks > .01 && inView / looks < .1, 'birds are in view ' + (100 * inView / looks).toFixed(1) + '% of the time');
 for (let t = 0; t < 600; t++) for (const q of watch(0, 0, t)) assert(q.fade >= 0 && q.fade <= 1 && q.y > 12, 'a bird pops in or flies too low');
-console.log(`street variety ok: ${used.size} plants, ${S.trades.length} trades, ${kinds.size} fixtures, birds in view ${(100 * inView / looks).toFixed(1)}%`);
+console.log(`street variety ok: ${used.size} plants, ${S.trades.length} trades, ${kinds.size} fixtures, ${lotThemes.size} lots, birds in view ${(100 * inView / looks).toFixed(1)}%`);

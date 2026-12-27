@@ -20859,7 +20859,7 @@ const drawCity = (function () {
    const homes=PRHousingVisual.plots(world,id).map(p=>({x:p.o.x,z:p.o.z,r:Math.hypot(p.o.dx,p.o.dz)+4}));
    const keep=[...homes,...world.sites.map(s=>({x:s.center.x,z:s.center.z,r:46})),...prTransitFacilityList(world).map(t=>({x:t.point.x,z:t.point.z,r:t.mode==='sea'?98:62})),
     ...tourPads.map(p=>({x:p.x,z:p.z,r:p.rad+3})),...Object.values(world.prSights||{}).flatMap(s=>[s,s.view].filter(v=>v&&Number.isFinite(v.x)).map(v=>({x:v.x,z:v.z,r:70}))),
-    ...(world.prPhotoStops||[]).filter(s=>Number.isFinite(s.x)).map(s=>({x:s.x,z:s.z,r:26})),...[streetRail,countrysideRail].filter(Boolean).map(s=>({x:s.p.x,z:s.p.z,r:42}))].filter(p=>abs(p.x-island.x)<3000&&abs(p.z-island.z)<3000);
+    ...(world.prPhotoStops||[]).filter(s=>Number.isFinite(s.x)).map(s=>({x:s.x,z:s.z,r:26})),...[streetRail,countrysideRail].filter(Boolean).map(s=>({x:s.p.x,z:s.p.z,r:42}))];
    const cutHills=hills.filter(t=>t.prRegionalCut);
    let here=[];
    const claims=[...keep,...cutHills.map(t=>({x:t.x,z:t.z,r:18}))],crowdedBy=(p,r)=>here.some(k=>(k.x-p.x)**2+(k.z-p.z)**2<(k.r+r)**2);
@@ -20885,7 +20885,7 @@ const drawCity = (function () {
        const h=probe.map(landAt),top=max(...h),low=min(...h);if(top-low>1.5||abs(top-road.y)>1.7+back*.16)continue;
        if(collision(p,X+.8,Z+.6,fz,-fx)||probe.some(q=>near(solid,q,.4)||near(taken,q,1.4)))continue;
        if(probe.some(q=>!island.inside(q.x-island.x+fx*7,q.z-island.z+fz*7)||roadConflict(q,1.2,e.id)))continue;
-       if(probe.some(q=>nearAny(centres,q,o=>o.id===e.id&&abs(o.s-s)>X+14&&(q.x-o.x)**2+(q.z-o.z)**2<(o.w+1.2)**2)))continue;
+       if(probe.some(q=>nearAny(centres,q,o=>o.id===e.id&&(q.x-o.x)**2+(q.z-o.z)**2<(edge+.2)**2)))continue;
        const theme=PRScene.lotTheme(p,e.zone,snow),n=PRScene.dice(p,33);
        const o=put({x:p.x,z:p.z,y:max(top+.10,back<1?road.y-.35:-Infinity)},'lot',4,0,{bearing:a,hx:X,hz:Z,low:low-.35,theme,city:id,key:n});
        if(!o)continue;

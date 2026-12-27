@@ -73,8 +73,6 @@ body:has(#overlay:not([hidden])) #prDeliveryCluster{display:none}
 .mapbox h3{display:flex;justify-content:space-between;align-items:center}
 .mapbox h3 button{font-size:12px;padding:6px}
 #shuffle{margin:10px 0 6px}
-.codeLink{color:#045fc1;background:#dceeff;border-radius:10px;padding:8px 9px}
-#seed{display:block;width:100%;border:2px solid #abc1dd;border-radius:12px;color:#132b53;font:700 20px Arial,sans-serif;padding:13px;margin-bottom:8px;user-select:text;-webkit-user-select:text}
 #big{display:block;max-width:min(100%,73vh);margin:auto}
 #score{font-size:clamp(11px,1.9vmin,16px);color:white;background:#132447e8;border-radius:10px;white-space:pre-line;padding:6px 10px;line-height:1.6}
 #buttons{position:absolute;bottom:5px;inset-inline:0;display:flex;justify-content:flex-end;align-items:flex-end;--key:clamp(64px,min(10.7vw,15.2vh),124px);--high:clamp(34px,8.6vh,76px);--gap:clamp(5px,1.05vmin,10px);gap:var(--gap)}
@@ -1273,7 +1271,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #29e7e4;outline-offset:2p
 .sheet .bar,.prMob .bar{background:#142131;color:white;border-bottom:2px solid #c63145;letter-spacing:.025em}
 .sheet .bar .close,.prMob .bar .close{border-radius:5px;background:#27384b;min-width:40px;min-height:40px;border:1px solid #728499}
 .sheet .action{border-radius:5px}
-.sheet :is(.tabs button,.pill,.codeLink,.regions button,.modes button,.navtabs button,.chartTools button,.angles button,.leaf,.parts button){border-radius:5px}
+.sheet :is(.tabs button,.pill,.regions button,.modes button,.navtabs button,.chartTools button,.angles button,.leaf,.parts button){border-radius:5px}
 .sheet :is(.pay,.gold,.phGo,.phGold){border-radius:5px}
 .prMob .phHead{border-radius:6px;background:linear-gradient(112deg,#172a3d 0%,#284452 78%,#a92138 78%,#a92138 82%,#19293a 82%)}
 .phHead small{color:#d4e7ec}
@@ -8677,10 +8675,10 @@ function generate(seed){
  }
  throw Error('Unable to build city links')
 }
-const freshSeed=()=>Math.floor(Math.random()*0x100000000)>>>0;
-const requestedSeed=typeof location!=='undefined'&&/[?&]seed=(\d{1,10})(?:&|$)/.exec(location.search);
+// STRADARIO has one map. Every garage, every save slot and both overseas regions use this number;
+// changing it moves every road, shop and house, and the street names below no longer fit.
+const PR_FIXED_MAP=73019;
 const prSeedValid=n=>Number.isSafeInteger(n)&&n>=0&&n<=0xffffffff;
-const prUrlSeed=requestedSeed&&prSeedValid(Number(requestedSeed[1]))?Number(requestedSeed[1]):null;
 const prMainStorage=typeof location!=='undefined'&&location.hostname==='pocket-rally.invalid'?'farm.pocket-rally.v1':'farm.pocket-rally.world.v1';
 function prMakeSlotStore(native,base,now=Date.now){
  const indexKey=base+'::slot9.active.v1',key=id=>base+'::slot9.v1.'+id;
@@ -8865,22 +8863,23 @@ const prLaneOption=prMainStorage+'.road-layout.v1';
 const prSaveGarage=d=>Array.isArray(d?.cars)&&d.cars.length&&Number.isSafeInteger(d.lotSeed)&&d.lotSeed>=0?d.lotSeed:null;
 const prBaseMapKey=id=>prMainStorage+'.base-map.v1.'+id;
 const prMapJSON=key=>{try{return JSON.parse(prStorage().getItem(key)||'null')}catch(_){return null}};
-function prLegacyOwnedMap(raw,id){
- const journal=prMapJSON(prMainStorage+'.civic.v2.'+id);
- if(journal?.v!==2||!Array.isArray(journal.entries))return null;
- const baseNames=new Set(cities.map(c=>c[2].toLowerCase())),homes=new Map();
- let primary=null;
- for(const [i,t] of journal.entries.entries()){
-  if(!t||t.seq!==i+1||typeof t.id!=='string')continue;
-  if(t.kind==='address'){if(homes.has(t.id))primary=t.id;continue}
-  if(t.kind!=='home'||!Number.isSafeInteger(t.price)||t.price<3600||Number(raw.social?.['civic:v2:'+t.seq])<t.price||!Number.isFinite(Number(raw.social?.['civic:v2:'+t.seq])))continue;
-  const m=/^([^:]+):(\d{1,10}):[0-8]:[0-9]$/.exec(t.id),n=m&&Number(m[2]);
-  if(m&&prSeedValid(n)&&(baseNames.has(m[1])||Object.hasOwn(prCountries,m[1]))){
-   homes.set(t.id,baseNames.has(m[1])?n:null);
-   primary??=t.id
-  }
+// Deeds are 'town:map number:district:plot'. Each map has the same three plots in every district,
+// so a house bought on an old random map is the same kind of house in the same district here.
+// Two old houses that land on one plot take the next free plot of that town.
+function prFixedMapDeeds(record){
+ const split=id=>/^([^:]+):(\d{1,10}):([0-8]):([0-9])$/.exec(id);
+ if(!record?.entries?.some(t=>{const m=split(String(t.id));return m&&Number(m[2])!==PR_FIXED_MAP}))return record;
+ const moved=new Map(),taken=new Set();
+ const at=(town,zone,plot)=>town+':'+PR_FIXED_MAP+':'+zone+':'+plot;
+ for(const t of record.entries)if(t.kind==='home'&&Number(split(String(t.id))?.[2])===PR_FIXED_MAP)taken.add(t.id);
+ for(const t of record.entries){
+  const m=t.kind==='home'&&split(String(t.id));if(!m||Number(m[2])===PR_FIXED_MAP)continue;
+  const zones=[+m[3],...Array.from({length:9},(_,i)=>i).filter(i=>i!==+m[3])];
+  const plots=[at(m[1],m[3],m[4]),...zones.flatMap(z=>[0,1,2].map(i=>at(m[1],z,i)))];
+  const id=plots.find(x=>!taken.has(x))??t.id;
+  taken.add(id);moved.set(t.id,id)
  }
- return homes.get(primary)??[...homes.values()].find(prSeedValid)??null
+ return {...record,entries:record.entries.map(t=>moved.has(t.id)?{...t,id:moved.get(t.id)}:t)}
 }
 const prFreightLongHaul=j=>j?.v===2||j?.v===3;
 const prFreightTracked=j=>prFreightLongHaul(j)||j?.v===4;
@@ -8971,26 +8970,118 @@ function prFreightCoordinates(map,j){
  }
  return true
 }
-function prInitialBaseWorld(){
- if(prUrlSeed!==null)return generate(prUrlSeed);
- const raw=prMapJSON(prMainStorage),id=prSaveGarage(raw);
- if(id!==null){
-  const fixed=prMapJSON(prBaseMapKey(id));
-  if(prSeedValid(fixed))return generate(fixed);
-  const home=prLegacyOwnedMap(raw,id);
-  if(home!==null)return generate(home);
-  // Check the saved navigation IDs against the candidate graph instead of
-  // guessing a main-map seed from a region seed or a numeric road/lot ID.
-  const job=raw.social?.prFreightActive;
-  if(prFreightPending(raw.social)&&prFreightRecord(raw.social,job)){
-   const city=generate(job.seed);
-   if(city.seed===job.seed&&prFreightCoordinates(city,job))return city
+let world=generate(PR_FIXED_MAP);
+// Street names of the fixed map. Roads that run straight on through a junction are one street.
+// One row per district, longest street first; '-' is a road that already has its own name.
+const prStreetNames=[
+'桜大通り 城下通り 鳥居前通り 本町通り 若葉通り 寺町小路 茶屋小路',
+'星影通り 銀河通り 夜市通り 三日月小路',
+'中央大通り 臨海大通り 官庁通り 摩天通り 電波塔通り - 時計台通り',
+'麦穂街道',
+'風見街道 杉木立の道 峠茶屋道 霧降坂 熊笹の道 見晴坂 沢渡りの道',
+'湾岸本線 臨港連絡線 都心連絡線 青葉連絡線',
+'- 夕凪通り 提灯通り 銭湯小路 風鈴小路 金魚小路 路地裏通り 縁側通り',
+'渚通り 珊瑚通り - 椰子の木通り',
+'港湾大通り 倉庫通り 鉄工通り 船渠通り',
+'メイン・ストリート リバティ通り 郵便局通り 裁判所通り',
+'ハーバー・ドライブ ショータイム大通り 銀幕通り マチネ通り オーディション通り カーテンコール通り 楽屋通り チケット通り スポットライト通り アンコール通り 花道小路',
+'摩天楼大通り パーク・アベニュー エレベーター通り - スカイ通り',
+'オーク通り メープル通り 白い柵の道',
+'キャニオン街道 赤岩の道 コヨーテ峠 ワシの巣の道 古い鉱山道 サボテン坂 こだま谷の道',
+'ウエスト・フリーウェイ ハーバー連絡線 ミッドタウン連絡線 キャニオン連絡線',
+'川沿い倉庫通り レンガ通り 荷馬車通り 樽屋通り 機関庫通り 煙突通り 帳場通り 紡績通り 鋳物通り 滑車通り 石炭通り',
+'',
+'- -',
+'王立大通り 衛兵通り 王冠通り 紋章通り 近衛小路 馬車回し通り',
+'ソーホー大通り ジャズ通り 看板通り 印刷屋小路 仕立屋小路',
+'シティ大通り 銀行通り シティ河岸通り 取引所通り 時計塔通り 両替商通り 組合会館通り',
+'- 薔薇園通り',
+'ヒース街道 羊飼いの道 荒野の道 石垣の道 霧の丘の道 狐の道 風鳴りの道',
+'庭園連絡線 シティ連絡線 ドック連絡線 川岸連絡線 丘陵連絡線',
+'古書店大通り 製本通り - 活版通り 栞通り 羊皮紙通り 辞書通り 挿絵通り インク壺通り 詩人通り 蔵書票小路 万年筆小路',
+'川岸プロムナード - ボート小屋通り 柳の通り 白鳥通り 東屋通り',
+'ドック大通り 錨通り 帆布通り',
+'フルール大通り 薔薇大通り すみれ大通り 花市場通り 噴水通り ミモザ通り',
+'夜風の河岸通り 赤い風車通り 踊り子通り シャンソン通り 香水通り 羽根飾り通り 楽団通り 仮面通り',
+'凱旋大通り 星の大通り 記念門通り 列柱通り 将軍通り',
+'葡萄畑街道 川霧の道',
+'風車街道 粉ひきの道 ラベンダー坂 丘の教会道 羊雲の道 石積みの道 夕映え坂',
+'エトワール本線 リヴィエラ連絡線 河港連絡線',
+'旧港通り 石畳大通り 職人通り 鐘楼通り 靴屋通り パン屋通り チーズ屋通り 古井戸通り 代書屋通り',
+'紺碧通り -',
+'河港通り - - 水門通り',
+'中央運河通り 黄金運河通り 王子運河通り 水鳥通り はね橋通り 自転車通り 運河長屋通り 花舟通り',
+'灯火通り 市場通り 蝋燭通り チーズ市通り 鰊通り',
+'新都心大通り 北岸通り 水辺テラス通り 設計者通り ガラス通り 白い橋の通り - 立方体通り 彫刻通り 風力通り',
+'チューリップ街道 球根通り',
+'砂丘街道 海松の道 灯台道 ハマナスの道 砂防林の道 潮騒坂 千鳥の道',
+'大堤防本線',
+'切妻大通り 滑車梁通り 煉瓦職人通り',
+'北海海岸通り 浜小屋通り',
+'造船所通り 進水通り 鋲打ち通り - -',
+'ストリップ大通り ウェディング通り',
+'カジノ大通り ルーレット通り ジャックポット通り ダイス通り エース通り クイーン通り キング通り ジョーカー通り チップ通り ディーラー通り ラッキーセブン通り',
+'スカイタワー通り 展望台通り',
+'',
+'レッドロック街道 蜥蜴の道 夕焼け峠 幌馬車の道 一枚岩の道 涸れ谷の道 流れ星の道',
+'砂漠本線 砂漠連絡線 カジノ連絡線 タワー連絡線 湖畔連絡線 貨物連絡線 渓谷連絡線 旧市街連絡線',
+'フリーモント外周通り フリーモント大通り ネオン通り 金鉱通り カウボーイ通り 酒場通り 保安官通り 蹄鉄通り 駅馬車通り 電球通り 賞金稼ぎ通り 投げ縄通り 砂金通り 拍車通り',
+'ミラージュ湖岸通り 蜃気楼通り - 噴水ショー通り ヤシ並木通り',
+'貨物環状通り - コンテナ通り -'
+];
+const prStreetMemo=new WeakMap();
+function prStreets(m=world){
+ let out=prStreetMemo.get(m);if(out)return out;
+ out={list:[],of:new Map()};prStreetMemo.set(m,out);
+ if(m.country||m.prEventOnly||m.seed!==PR_FIXED_MAP)return out;
+ const kind=e=>e.link?'link':e.prOpen?'open'+e.id:e.kind==='express'?'express':e.zone===4?'pass':e.kind==='shore'?'shore':'town';
+ const mate=new Map();
+ for(const n of m.points){
+  const pairs=[],used=new Set();
+  for(const [i,a] of n.arms.entries())for(const b of n.arms.slice(i+1))
+   if(!m.ways[a].road.link&&kind(m.ways[a].road)===kind(m.ways[b].road))pairs.push([Math.abs(wrap(m.ways[a].start-m.ways[b].start+Math.PI)),a,b]);
+  for(const [bend,a,b] of pairs.sort((p,q)=>p[0]-q[0])){
+   // At a corner without a side road the street simply turns.
+   if(bend>(n.arms.length===2?1.6:.62)||used.has(a)||used.has(b))continue;
+   used.add(a);used.add(b);mate.set(a,b);mate.set(b,a)
   }
  }
- return generate(freshSeed())
+ const seen=new Set(),byWard=wards.map(()=>[]);
+ for(const e of m.roads){
+  if(seen.has(e.id))continue;
+  if(e.link){const s={name:e.prName,roads:[e],ward:-1,city:-1,metres:e.run};out.list.push(s);out.of.set(e.id,s);continue}
+  const roads=[],todo=[e.id],share=new Map();
+  while(todo.length){
+   const id=todo.pop()&~1;if(seen.has(id))continue;
+   const at=m.ways[id].road;seen.add(id);roads.push(at);share.set(at.ward,(share.get(at.ward)||0)+at.run);
+   for(const h of [id,id+1])if(mate.has(h))todo.push(mate.get(h))
+  }
+  const ward=[...share].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
+  byWard[ward].push({name:'',roads,ward,city:e.city,metres:roads.reduce((n,e)=>n+e.run,0)})
+ }
+ for(const [ward,streets] of byWard.entries()){
+  const row=prStreetNames[ward].split(' ');
+  streets.sort((a,b)=>b.metres-a.metres||a.roads[0].id-b.roads[0].id);
+  for(const [i,s] of streets.entries()){
+   s.name=s.roads.find(e=>e.prName)?.prName||(row[i]&&row[i]!=='-'?row[i]:'');
+   if(!s.name)continue;
+   out.list.push(s);for(const e of s.roads)out.of.set(e.id,s)
+  }
+ }
+ return out
 }
-let world=prInitialBaseWorld();
-const prUsualWorldSeed=world.seed;
+function prStreetName(h,m=world){return prStreets(m).of.get(h&~1)?.name||''}
+// Two street names say which junction it is, the way people give directions.
+function prJunctionName(id,m=world){
+ const n=m.nodes[id];if(!n)return '';
+ const names=[...new Set(n.arms.map(h=>prStreets(m).of.get(h&~1)).filter(Boolean))].sort((a,b)=>b.metres-a.metres).map(s=>s.name);
+ return names.length>1?names[0]+' × '+names[1]:names[0]||''
+}
+function prPlaceName(p){
+ const h=p.arc&&p.arc.s<p.arc.len*.5?p.arc.prev:p.h,e=world.ways[h].road,street=prStreetName(h);
+ const ward=e.link?'':prLocalTown(e.city)+' '+prLocalWard(e.ward);
+ return [ward,street].filter(Boolean).join(' ・ ')||areaName(p)
+}
 function direction(p){return world.ways[p.h]}
 function tangent(p){return world.nodes[p.i].r}
 function choices(p){return direction(p).choices}
@@ -24660,6 +24751,59 @@ function roadTrace(path,site){
  navLines.set(path,points);
  return points
 }
+// District names from 2x and street names from 3.5x. A name is written along its longest
+// stretch in view, clear of shops, stars and the car, and is left out where nothing is free.
+const prWardSpots=new WeakMap();
+function prMapNames(c,X,Y,s,z,marker,g,car){
+ if(world.country)return;
+ const W=c.canvas.width,boxes=[],font='"Noto Sans CJK JP","Noto Sans JP",sans-serif';
+ const free=(x,y,w,h,a)=>{
+  const w2=Math.abs(Math.cos(a))*w/2+Math.abs(Math.sin(a))*h/2,h2=Math.abs(Math.sin(a))*w/2+Math.abs(Math.cos(a))*h/2;
+  if(x-w2<4||y-h2<4||x+w2>W-4||y+h2>W-4||boxes.some(b=>Math.abs(b[0]-x)<b[2]+w2&&Math.abs(b[1]-y)<b[3]+h2))return false;
+  boxes.push([x,y,w2,h2]);return true
+ };
+ const keep=(p,r)=>{const x=X(p),y=Y(p);if(x>-r&&y>-r&&x<W+r&&y<W+r)boxes.push([x,y,r,r])};
+ keep(car,marker*62);
+ for(const site of world.sites)keep(site.center,marker*33);
+ for(const race of raceMeets())keep(race.center,marker*24);
+ for(const [i,id] of world.stars.entries())if(!(g.stars&(1<<i)))keep(mapNode(world.nodes[id]),marker*40);
+ const write=(text,x,y,a,size,fill,line)=>{
+  c.save();c.translate(x,y);c.rotate(a);c.font='bold '+size+'px '+font;c.textAlign='center';c.textBaseline='middle';
+  c.lineJoin='round';c.lineWidth=size*.28;c.strokeStyle=line;c.strokeText(text,0,0);c.fillStyle=fill;c.fillText(text,0,0);c.restore()
+ };
+ let spots=prWardSpots.get(world);
+ if(!spots){
+  // Road middles nearest to the centre of a district always lie inside it.
+  spots=wards.map((w,i)=>{
+   const roads=world.roads.filter(e=>e.ward===i&&!e.link);if(!roads.length)return null;
+   const mid=roads.map(e=>e.points[e.points.length>>1]),x=mid.reduce((n,p)=>n+p.x,0)/mid.length,z=mid.reduce((n,p)=>n+p.z,0)/mid.length;
+   return {name:w[0],at:mid.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z)).slice(0,12)}
+  });
+  prWardSpots.set(world,spots)
+ }
+ const big=W*(z<3.5?.026:.032);
+ for(const w of spots){
+  const p=w?.at.find(p=>free(X(p),Y(p),(w.name.length+1.5)*big,big*1.5,0));
+  if(p)write(w.name,X(p),Y(p),0,big,'#fff3c4','#14213d')
+ }
+ if(z<3.5)return;
+ const size=W*.027;
+ for(const street of prStreets().list){
+  const width=street.name.length*size;let placed=false;
+  for(const e of street.roads.slice().sort((a,b)=>b.run-a.run)){
+   if(e.run*s<width*.55)break;
+   if(X({x:e.maxX})<0||X({x:e.minX})>W||Y({z:e.minZ})<0||Y({z:e.maxZ})>W)continue;
+   for(const f of [.5,.36,.64,.24,.76]){
+    const p=roadPoint(e.id,e.lo+e.run*f),x=X(p),y=Y(p);
+    let a=Math.atan2(-Math.cos(p.a),Math.sin(p.a));
+    if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;
+    if(!free(x,y,width,size*1.4,a))continue;
+    write(street.name,x,y,a,size,'#ffffff','#1c3157');placed=true;break
+   }
+   if(placed)break
+  }
+ }
+}
 function drawMap(c,g,large=false){
  if(prMeetingFullMap(c,g))return;
  const vp=large&&g.mapView,z=large?(vp?vp.zoom:1):.88+.50*(g.fx.pedalZoom||0);
@@ -24713,6 +24857,7 @@ function drawMap(c,g,large=false){
   }
  }
  if(large)for(const [name,city,code,x,z] of (world.country?[[world.country.name,...cities[0].slice(1)]]:cities)){
+  if(z>=2&&!world.country)break;
   const pt={x,z:z+320*CITY_STRETCH};type(c,name,X(pt),Y(pt),W*.031,white,ink)
  }
  const path=g.p.lot?[]:getPath(g);
@@ -24762,6 +24907,7 @@ function drawMap(c,g,large=false){
  if(g.meeting)for(const ai of g.racers){if(ai.finished)continue;const v=pose(ai.p);circle(c,X(v),Y(v),marker*10,'#ff6848',white,2)}
  const other=g.rival?pose(g.rival):g.mode==='escape'?pursuit(g):rollingPose(g);
  if(other)circle(c,X(other),Y(other),marker*15,g.mode==='escape'?'#1571fe':'#ed2f88',white,4);
+ if(large&&z>=2)prMapNames(c,X,Y,s,z,marker,g,car);
  c.save();c.translate(X(car),Y(car));c.rotate(car.a);c.scale(marker*(large?5.4:2.07),marker*(large?5.4:2.07));
  shape(c,[0,-13,10,8,0,4,-10,8],white,ink,4);c.restore();
  type(c,'N',large?W*.06:W*.5,large?W*.058:20,large?W*.036:23,white);
@@ -26183,7 +26329,7 @@ function prHousingCatalog(m){
    const sid=100000+(city+1)*1000+zone*100+index;
    const detail=prHousingDetail(key,zone,type);
    if(type==='overwater'&&!visualWater)detail.feature+='・陸側の高床型';
-   const address=district+' '+n+'番（'+(zone===5?'インター側道':e.kind==='shore'?'水辺通り':e.kind==='trunk'?'地区幹線':'地区生活道')+'）';
+   const street=prStreetName(e.id,m),address=district+' '+(street?street+' ':'')+n+'番（'+(zone===5?'インター側道':e.kind==='shore'?'水辺通り':e.kind==='trunk'?'地区幹線':'地区生活道')+'）';
    const label=government?town+' 行政窓口':district+' '+(type==='overwater'&&!visualWater?'高床の海辺住宅':cfg[0])+' '+String.fromCharCode(65+index);
    // Shores/off-map have no traversable water lots: the location is the land-side
    // access point; optional "overwater" facade/pier visuals can extend waterwards.
@@ -27400,7 +27546,7 @@ const civicKey=id=>storage+'.civic.v2.'+id;
 const civicSlot=prSaveGarage;
 const civicCanTravel=prCivicCanTravel;
 function civicJSON(key){try{return JSON.parse(prStorage().getItem(key)||'null')}catch(e){return null}}
-function civicRead(id){const r=civicJSON(civicKey(id));return r?.v===2&&Array.isArray(r.entries)?r:null}
+function civicRead(id){const r=civicJSON(civicKey(id));return r?.v===2&&Array.isArray(r.entries)?prFixedMapDeeds(r):null}
 const civicFresh=legacy=>({v:2,legacy,entries:[]});
 const civicMarker=t=>'civic:v2:'+t.seq;
 function civicStatus(record,social){
@@ -27530,11 +27676,9 @@ function civicAdopt(settled,record){
  if(g&&before!==civicCanTravel(save))g.key='';
 }
 function prRememberBaseMap(){
- if(prUrlSeed!==null)return;
+ // Kept for old records only: it says which random map a garage came from.
  const k=prBaseMapKey(save.lotSeed);
- // A temporary map, a foreign district and a resumed delivery all change
- // 'world'; only the canonical startup choice may initialize this key.
- try{if(!prSeedValid(prMapJSON(k)))prStorage().setItem(k,JSON.stringify(prUsualWorldSeed))}catch(_){}
+ try{if(!prSeedValid(prMapJSON(k)))prStorage().setItem(k,JSON.stringify(PR_FIXED_MAP))}catch(_){}
 }
 function civicSaveNow(){
  const next=civicStateAtDisk();if(!next)return false;
@@ -27731,11 +27875,10 @@ function civicDesk(id){
 function civicHomeBook(s){
  if(!s.homes.length)return '';
  const list=s.homes.map(h=>{
-  const match=/^[^:]+:(\d{1,10}):\d+:\d+$/.exec(h.id),n=match&&Number(match[1]);
-  const seed=match&&n<=4294967295?' ・ 街番号 <b>'+n+'</b>':'';
-  return '<p>'+phTxt(h.name)+(h.id===s.primary?'（主住所）':'')+'<br>'+phTxt([h.nation,h.address].filter(Boolean).join(' '))+seed+'</p>'
+  const now=[prWorlds.world,...Object.values(prWorlds)].map(m=>prHousingCatalog(m).homes.find(x=>x.id===h.id)).find(Boolean);
+  return '<p>'+phTxt(now?.name??h.name)+(h.id===s.primary?'（主住所）':'')+'<br>'+phTxt([h.nation,now?.address??h.address].filter(Boolean).join(' '))+'</p>'
  }).join('');
- return '<details class="phInfo"><summary>所有宅の住所・街番号（'+s.homes.length+'件）</summary>'+list+'<small>地図が変わっていたら、購入した地域の地図で「街番号で再現」を使い、現地まで運転してください。</small></details>'
+ return '<details class="phInfo"><summary>所有宅の住所（'+s.homes.length+'件）</summary>'+list+'</details>'
 }
 function civicPhone(){
  const s=save.prCivic,main=s.homes.find(h=>h.id===s.primary);
@@ -27792,7 +27935,7 @@ function prTransitOK(a,b,mode){return prTransitFree()&&a===prTransitHere()&&civi
 function prTransitWorld(id){
  const region=prTransitCities[id][0];if(prWorlds[region])return prWorlds[region];
  const ctx=prCountries[region];if(!ctx)return null;
- const old=prRegion;try{prRegion=ctx;return prWorlds[region]=prBuildCountry(save.prCountrySeeds[region]??prUsualWorldSeed,ctx)}finally{prRegion=old}
+ const old=prRegion;try{prRegion=ctx;return prWorlds[region]=prBuildCountry(PR_FIXED_MAP,ctx)}finally{prRegion=old}
 }
 function prTransitAt(t){return prTransitParked(g,t)}
 function prTransitGate(a,b){
@@ -27906,31 +28049,30 @@ let prFirstHasPrior=false;
 try{
  const raw=JSON.parse(prStorage().getItem(storage)||'{}');
  prFirstHasPrior=!!(Array.isArray(raw?.cars)&&raw.cars.length);
- save=profile(raw);
+ save=profile(raw);let oldMaps={};
  if(raw){
   let ext=null;
   try{ext=JSON.parse(prStorage().getItem(prRegionStorage)||'null')}catch(_){}
-  for(const id of ['ru','za']){
-   const n=ext?.seeds?.[id];
-   if(save.prCountrySeeds[id]===undefined&&Number.isInteger(n)&&n>=0&&n<=4294967295)save.prCountrySeeds[id]=n;
-  }
+  oldMaps={...ext?.seeds,...save.prCountrySeeds};
   for(const o of save.cars){
    const t=ext?.tires?.[prTireStorageKey(o)];
    if(o.prTire===undefined&&prTires.some(([id])=>t===id))o.prTire=t;
   }
  }
- prScopeOldRestChats(save);
+ const garage=prSaveGarage(raw),from=garage===null?null:prMapJSON(prBaseMapKey(garage));
+ if(prSeedValid(from))oldMaps.world=from;
+ prScopeOldRestChats(save,oldMaps);save.prCountrySeeds={};
  civicBoot(raw);
 }catch(e){persistent=false;save.prCivic=civicStatus(civicFresh(false),{})}
 prHours=save.prHours??15.5;
 const prWorlds={world};
-function prChooseCountry(id,seed=save.prCountrySeeds[id]??prUsualWorldSeed,renew=false){
+function prChooseCountry(id,renew=false){
  const country=prCountries[id]||null;let next=!renew&&prWorlds[id];
  if(!next){
   const prior=prRegion;prRegion=country;
-  try{next=country?prBuildCountry(seed,country):generate(seed)}finally{prRegion=prior}
+  try{next=country?prBuildCountry(PR_FIXED_MAP,country):generate(PR_FIXED_MAP)}finally{prRegion=prior}
  }
- world=prWorlds[id]=next;prRegion=country;save.prCountry=id;if(country)save.prCountrySeeds[id]=next.seed;
+ world=prWorlds[id]=next;prRegion=country;save.prCountry=id;
  if(PR_LANE_PILOT){prLaneTrialSelect(world);prRoadClassWorld(world)}
  prWeatherEvent=null;prWeatherDue=prHours+1.8;
 }
@@ -28452,6 +28594,7 @@ function start(mode,opening=false,busTrial=false,regularTaxi=false,travelOrigin=
   world=prPriorRaceWorld;previousWorld=world;
   prPriorRaceWorld=prPriorRaceGame=null;g=prev;
  }
+ if(mode!=='delivery'&&!world.country&&world.seed!==PR_FIXED_MAP&&!prFreightPending(save.social))prChooseCountry('world',true);
  if(previousWorld!==world){stoppedAt=null;previousWorld=world}
  else if(g)stoppedAt=g.p;
  const resumeTrip=circuitTrip||(mode==='free'&&previousWorld===world&&(g?.prBusLeaseOrigin||g?.rolling&&g.duel?.trip));
@@ -29519,19 +29662,19 @@ function preferences(){
 function help(){
  const s=tune(save.cars[save.n]);
  sheet('help','運転ガイド',
- '<h3>スマホと新しい街</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。操作や描画の設定は、走行画面の歯車「オプション」（O）から変更できます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
+ '<h3>スマホ</h3><p>タイトルの「スマホ」か走行画面のスマホアイコン（F）で、車両購入、仕事、宿泊、走り屋の募集が開きます。操作や描画の設定は、走行画面の歯車「オプション」（O）から変更できます。「ナビ」で教会や橋、砂浜を検索できます。ラスベガスにはカジノ街や砂漠の乾湖があります。時計をタップすると写真を撮れます。</p>'+
  '<h3>路上バトル</h3><p>並走中の挑戦は「受ける」で3秒後に開始、「断る」で見送ります。オプションの発生率を0%にしてもSNSから募集に応じられます。</p>'+
  prCornerGuide()+'<h3>ドラッグ操舵</h3><p>左右の移動量でハンドルを切ります。ペダルは1回のタップで速度段を変更します。横ドラッグで旋回、下へ引くほど減速します。深い斜め下でブレーキングドリフト。ドラッグ中の目印は△がオーバーステア、◆がドリフトの始まる位置です。水平へ戻すと再加速、指を離すと直進します。高速で深く切るとアンダーステアになります。</p>'+
  '<h3>オートマのペダル</h3><p>アクセルは1段で55 km/h、2段または長押しで全開です。下のブレーキで1段減速、長押しで停止。道路上で停止すると「バック」に変わり、押し直している間だけ後退します。ハンドブレーキ（H）は1回で急停止します。アクセルで再発進できます。</p>'+
  '<h3>マニュアル</h3><p>持ち手側の矢印を押して左右に旋回。外側ほど深く曲がり、中央で直進します。上下に滑らせると指を離さず技を変更できます。アクセルから矢印へも移れます。</p>'+
  '<p>グリップは高速で深く切っても滑りません。'+s.lo+' km/h以上なら、制動でブレーキングドリフト。ハンドブレーキは急停止専用です。低速ではグリップのまま加減速します。</p>'+
  '<p>離すと走行中は元のアクセル段に戻ります。停車は独立したブレーキ、止まるまで強く減速するには急停止を押してください。</p>'+
- '<h3>街から街へ</h3><p>地図の「地区」で街を切り替え、行き先を選びます。青葉からは南へ走るとアメリカ、北へ走るとオランダ。5つの街を結ぶ郊外道路は一周できます。どの街も左側通行です。</p>'+
+ '<h3>街から街へ</h3><p>地図の「地区」で街を切り替え、行き先を選びます。青葉からは南へ走るとアメリカ、北へ走るとオランダ。街を結ぶ郊外道路は一周できます。日本とロンドンは左側通行、ほかの街は右側通行です。</p>'+
  '<h3>ナビの自動走行（ドラッグ操舵を除く）</h3><p>地図で行き先を選ぶと、無操作でもグリップで案内どおりに曲がります。自由走行で停車中ならアクセル1段で発進し、目的地で停まります。ペダルを操作すると速度は手動に戻り、右左折の案内は続きます。ミッション本来のルートは手動です。</p>'+
  '<h3>オートマでの曲がり方</h3><p>左右の予約は次の交差点だけナビより優先します。同じボタンでもう一度押すと取消。道を外れても新しい経路で案内を続けます。薄いボタンは進めない方向です。行き先も予約もなければ道なりに進みます。</p>'+
  '<p>ナビには分岐の角度、入口までの距離、カーブの長さとグリップ上限を表示。グリップは車線を守り、急なカーブほど減速します。ドリフトは14°以上の左右分岐に '+s.lo+'～'+s.hi+' km/h で進入すると出口でターボ。外側に膨らみ、速度が合わないと失速します。</p>'+
  '<h3>沿道の施設</h3><p>地図の施設マークを選ぶと、入口で自動停車します。施設の手前から通過直後まで表示される入店ボタンを押してください。通過後は自動で後退します。構内は自動で走行します。ブレーキで待機、アクセルで再開できます。退店後はアクセルで再出発します。</p>'+
- '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。日本とロンドンは左側通行、アメリカ・フランス・オランダは右側通行です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。地図の店舗マークで個別の店も選べます。指定した店の入口で自動停車します。案内なしのときは道路脇の大看板を目印に、「ブレーキで入店」が出たら通常ブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。ガソリンスタンドでは、停車すると所持金の範囲で満タンにして、そのまま道路に戻ります。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>街を選ぶ</h3><p>起動ごとに新しい街ができます。自由走行中に右上の地図を開き、目的地をタップするとナビを設定できます。「別の街を生成」で道路と建物の配置が変わります。気に入った街は番号を控えておくと、地図の下の「街番号」から呼び出せます。</p>'+
+ '<h3>車線・ナビ・仕事</h3><p>オートマでは車線ボタンか道路の左右スワイプで移動。日本とロンドンは左側通行、アメリカ・フランス・オランダは右側通行です。「ブレーキ！」が出たら減速すると停車位置を補助します。</p><h3>施設へ寄り道</h3><p>地図の「施設」で種類を選ぶと、最寄りの店まで案内します。地図の店舗マークで個別の店も選べます。指定した店の入口で自動停車します。案内なしのときは道路脇の大看板を目印に、「ブレーキで入店」が出たら通常ブレーキを押してください。右上の×で出発準備に戻り、アクセルで再発進します。ミッション中は修理と給油だけ利用できます。ガソリンスタンドでは、停車すると所持金の範囲で満タンにして、そのまま道路に戻ります。</p><p>ディーラーは新車の RS、オークションは改造済みの中古 RX。相場に対して査定が最大18%上下し、高級車ほど競り合います。入札でバイヤー全員が降りれば落札し、代金を支払います。</p><h3>地図と通りの名前</h3><p>街の地図はいつも同じです。自由走行中に地図を開き、目的地をタップするとナビを設定できます。拡大すると地区と通りの名前が出ます。スマホの「ナビ」では、通りの名前でも検索できます。</p>'+
  '<p>荷物と乗客は接触やドリフトでダメージを受けます。送迎と搬送は赤信号も減点。接触なし、評価90以上で最高ランクです。</p>'+
  '<h3>カメラと車体のチェック</h3><p>カメラボタンを押すと追走・斜め後方・俯瞰・広域俯瞰の順に切り替わります。広域俯瞰では高い位置から遠くの車や交差点を見渡せます。長押しで後方確認、離すと元の視点に戻ります。進行方向の先読み、角度の追従速度、回り込み角度（オートマは予約方向、マニュアル・ドラッグ操舵は旋回方向）、カーブ中の傾きはオプションで個別に調整できます。加速時は車体が後傾、減速時は前傾します。ガレージでは車を左右にドラッグして回転、上下で高さを変更できます。</p>'+
  '<p>キーボードは ↑↓ で加減速、スペースで急停止。オートマは ←→ でグリップ、Q・E でドリフト、A・D で車線変更。マニュアルは ←→ 長押しで深く曲がり、A・D で少し切ります。C で視点変更、V を押している間は後方確認。Esc で一時停止。</p>'+btn('close','OK','action gold wide'));
@@ -29741,8 +29884,8 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city,terminalBrowse=prTe
  '<p class="sub" id="prMapVehicleService">燃料 '+prTankLabel(g.car)+'　耐久 '+Math.round(g.car.hp)+'%</p>'+
  '<canvas id="big" width="720" height="720"></canvas>'+
  '<div class="chartTools"><button id="chartMinus" aria-label="縮小">−</button><button id="chartPlus" aria-label="拡大">＋</button><output id="chartLevel"></output><button id="chartHere">現在地</button><button id="chartAll">全域</button></div>'+
- '<div class="sub" id="cityStats">'+(free?btn('lookup','街番号 '+world.seed+' ›','codeLink'):'街番号 '+world.seed)+'　道路 '+km+' km　★ '+found()+' / '+world.stars.length+'</div>'+
- '<div class="small legend">ドラッグで移動、ピンチで拡縮。白い矢印が現在地、水色がナビ、黄色が高架、オレンジが急坂、点線がトンネルです。</div></div><div>'+
+ '<div class="sub" id="cityStats">'+'<b>'+phTxt(prPlaceName(g.p))+'</b><br>道路 '+km+' km　★ '+found()+' / '+world.stars.length+'</div>'+
+ '<div class="small legend">ドラッグで移動、ピンチで拡縮。拡大すると地区と通りの名前が出ます。白い矢印が現在地、水色がナビ、黄色が高架、オレンジが急坂、点線がトンネルです。</div></div><div>'+
  '<h3>'+(active?'案内中　'+active:'最寄りをナビに追加')+
  (g.via||free&&g.goal?btn('clear',g.via?'寄り道を解除':'ナビを解除','pill'):'')+'</h3>'+
  '<div class="tabs navtabs">'+[['site','施設'],['zone','地区'],['drive','地形']].filter(x=>free||x[0]==='site').map(([k,v])=>btn('map.'+k,v,kind===k?'sel':'')).join('')+'</div>'+
@@ -29754,7 +29897,7 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city,terminalBrowse=prTe
  '<p class="legend">'+(kind==='site'?'沿道の看板が目印。地図の店舗マークでも指定でき、自動走行時は入口で停車します。入店ボタンで敷地に入ります。退店後は元の案内に戻ります。':kind==='drive'?'選んだ地形を通るコースを案内します。':'街と地区を選ぶと、郊外の幹線道路を通って案内します。')+
  (g.launch?.phase==='ready'?' 行き先を指定しても停車したままです。走行画面のタップかアクセルで発進できます。':g.easyDrag?' ドラッグ操舵では経路表示のみです。':free?' 地図タップでも指定できます。停車中は自動発進、手動の右左折を優先します。':' 給油・修理の寄り道中は自動で右左折します。')+'</p>'+
  btn('close',terminalBrowse?'ナビに戻る':'運転に戻る','action gold wide')+
- (free?'<div class="sub">'+btn('shuffle','別の街を生成','pill')+'　新しい街の出発点に戻ります</div>':'')+'</div></div>',terminalBrowse?'mapSheet prTerminalMapBrowse':'mapSheet');
+ '</div></div>',terminalBrowse?'mapSheet prTerminalMapBrowse':'mapSheet');
  const map=el('big'),ctx=map.getContext('2d');
  const vp=g.mapView||(g.mapView={u:.5,v:.5,zoom:1});
  const fingers=new Map();
@@ -29821,8 +29964,9 @@ function mapPanel(kind='site',region=world.nodes[g.p.i].city,terminalBrowse=prTe
   const site=siteAt(u,v,vp.zoom);
   if(!free&&(!site||site.type<4))return;
   if(site)setSite(g,site.id);
-  else setDestination(g,nearestJunction(u,v));
-  navReady(site?prService(site)[0]:'目的地')
+  const id=site?0:nearestJunction(u,v),name=site?prService(site)[0]:prJunctionName(id)||'目的地';
+  if(!site)setDestination(g,id,null,name==='目的地'?'':name);
+  navReady(name)
  });
 }
 function navReady(label){
@@ -31012,7 +31156,7 @@ function phSearch(){
  const options=(entries,v)=>entries.map(([i,x])=>'<option value="'+i+'" '+(i===v?'selected':'')+'>'+x+'</option>').join('');
  const c=veh?'<select id="phCat" aria-label="ジャンル">'+options(PRcats.map((n,i)=>[i,n||'全ジャンル']),ph.cat)+'</select>':'';
  const region=shop?'':'<select id="phCity" aria-label="都市">'+options([[-1,'全都市'],...cities.map((q,i)=>[i,q[1]])],ph.limit)+'</select>';
- let hint=a?'車名・取扱店・会場を検索':lod?'ホテル・地区名を検索':nav?'例　ビーチ、ETC、ラスベガス':'車名・メーカー・店名を検索';
+ let hint=a?'車名・取扱店・会場を検索':lod?'ホテル・地区名を検索':nav?'例　ビーチ、桜大通り、ラスベガス':'車名・メーカー・店名を検索';
  const brand=lod?['STAY JOURNAL','宿泊・休憩','宿泊料・睡眠時間を比較して、行き先へ。']:nav?['DRIVE FIELD NOTES','ナビ','寄り道先を見つけて案内を開始。']:a?['AUCTION CATALOG','オークション','走行距離・耐久・注目装備で比較。']:['DEALER DIRECTORY','ディーラー','店頭の風景と、実際に選べる在庫。'];
  const appHead='<header class="prDirHead"><em>'+brand[0]+'</em><strong>'+brand[1]+'</strong><small>'+brand[2]+'</small></header>';
  phShell('<section class="prDir" data-directory="'+k+'">'+(here?'':appHead)+top+'<div class="phFilter"><input id="phSearch" type="search" autocomplete="off" placeholder="'+hint+'" aria-label="'+hint+'" value="'+phTxt(ph.term)+'">'+c+region+'</div><div id="phResults"></div></section>',here?(shop?'在庫車':'出品車'):shop?d.name:brand[1],shop?'app.dealers':'home');
@@ -31070,6 +31214,9 @@ function phResults(){
    if(!near(v))continue;
    const cityName=prLocalTown(v.city),label={deepSnow:'積雪オフロード',express:'高速・分岐',etc:'料金所',beach:'ビーチ',gravel:'オフロード',sand:'オフロード',drylake:'乾湖',field:'草地・車中泊',tarmac:'広場・車中泊'}[v.kind]||'名所';
    put(cityName+v.name+label+(v.name.includes('七彩')?'レインボーブリッジ':v.kind==='express'?'首都高':''),()=>phDirTour(v.kind,v.city,i,v.name,cityName,phBtn('tour.'+i,'ナビ登録','phGo'),label))
+  }
+  if(q)for(const [i,s] of prStreets().list.entries())if(s.city>=0&&near(s)&&!s.roads.some(e=>e.prOpen||e.prName)){
+   put(s.name+' 通り 道路 '+prLocalWard(s.ward)+prLocalTown(s.city),()=>phCard(s.name,prLocalTown(s.city)+' ・ '+prLocalWard(s.ward)+' ・ 全長 '+metresLabel(s.metres),phBtn('street.'+i,'ナビ登録','phGo'),'通り'))
   }
   for(const s of world.sites.filter(near).filter(s=>s.prRestArea))put(s.restName+' 休憩 駐車場 車中泊',()=>phDirCard('prDirTravel',phDirPic('front',s.city,s.id,'施設外観'),s.restName,phLoc(s)+' ・ 公共駐車場','',nav(s,'駐車場へナビ')));
   for(const r of raceMeets())if(near(r))put(r.title+' '+r.rank+' '+wards[r.city*9+r.zone][0]+(r.street?' 走り屋 集会':' レース 大会'),()=>raceCard(r));
@@ -31287,7 +31434,7 @@ function prDineAction(action,id){
  if(action==='dish'&&[0,1].includes(i)){d.dish=i;prDineRender(s)}
  if(action==='talk'&&[0,1,2].includes(i)){
   const lead=d.leads[i],[,who,quote]=prDineProfiles[d.key].sources[i],scroll=overlay.querySelector('.diningPane>.inner')?.scrollTop||0;
-  const line=lead?(lead.line||quote).replace('{name}',lead.name):'この街番号だと、今はここから案内できる行き先が見当たらないよ。';
+  const line=lead?(lead.line||quote).replace('{name}',lead.name):'今はここから案内できる行き先が見当たらないよ。';
   prAfterSpeech([[who,line]],()=>{if(prDineVisit===d&&prDineAllowed(s)){d.talk=i;prDineRender(s,true,scroll)}},{last:'食事処に戻る',who:i})
  }
  if(action==='guide'&&i===d.talk&&!g.prTask){
@@ -31331,11 +31478,11 @@ function prRestStation(site,speaker=-1){
  if(Number.isInteger(speaker)&&speaker>=0){const q=overlay.querySelector('[data-ph="restTalk.'+speaker+'"]');q?.focus({preventScroll:true});q?.scrollIntoView({block:'nearest'})}
 }
 function fsRestScene(site,more={}){return fsScene('rest',site,{car:g.car,crew:prRestRoster(site).map((p,i)=>({look:fsPerson(site,7,i)})),variant:site.prRestArea==='camp'?1:0,...more})}
-function prScopeOldRestChats(s){
+function prScopeOldRestChats(s,old={}){
  // An old tuple has no region. A unique known seed identifies its map;
  // shared seeds prefer the region the player was in when the save was made.
  // Never duplicate an ambiguous legacy tuple across different regions.
- const maps={world:prUsualWorldSeed,...s.prCountrySeeds},region=s.prCountry;
+ const maps={world:PR_FIXED_MAP,...old},region=s.prCountry;
  s.prRestChats=[...new Set(s.prRestChats.map(key=>{
   if(!/^\d/.test(key))return key;
   const seed=Number(key.split(':',1)[0]);
@@ -32311,12 +32458,17 @@ overlay.addEventListener('click',e=>{
    if(at&&(at.siteId?setSite(g,at.siteId):setDestination(g,at.id,at.h,at.name))){
     // Existing parking mode enforces the actual frontage, entry lane and passport.
     navReady(at.name)
-   }else phNotice(!at?'この街番号では案内できません。':!prCivicCanTravel(g.prWallet)&&cities[at.city][0]!==cities[0][0]?'海外へはパスポートが必要です。':'現在地からの経路を設定できません。')
+   }else phNotice(!at?'いまの国からは案内できません。':!prCivicCanTravel(g.prWallet)&&cities[at.city][0]!==cities[0][0]?'海外へはパスポートが必要です。':'現在地からの経路を設定できません。')
   }break;
   case 'sight':if(phFree()){
    const [city,kind,title]=phSights[n],at=prSightRoad(city,kind);
    if(at&&setDestination(g,at.id,at.h,title))navReady(title);
-   else phNotice('この街番号では案内できません。')
+   else phNotice('いまの国からは案内できません。')
+  }break;
+  case 'street':if(phFree()){
+   const s=prStreets().list[n],e=s?.roads.reduce((a,b)=>b.run>a.run?b:a);
+   if(e&&setDestination(g,e.b,e.id,s.name))navReady(s.name);
+   else phNotice('現在地からの経路を設定できません。')
   }break;
   case 'road':if(phFree()){
    const name=wards[world.ways[n].road.ward][0]+' ・ 休憩区間';
@@ -32429,12 +32581,12 @@ function prDebugDrawVehicle(row,key,rand=Math.random){
  if(!p.length)return null;
  return key==='random'?p[Math.min(p.length-1,Math.max(0,Math.floor(rand()*p.length)))]:p.find(x=>x.key===key)||null
 }
-let prDebugWhich='course',prDebugRow='',prDebugBusy=false,prDebugOrdinarySeed=null;
+let prDebugWhich='course',prDebugRow='',prDebugBusy=false;
 function prDebugPrepareWorlds(){
  for(const k of Object.keys(prCountries)){
   if(prWorlds[k])continue;
   const ctx=prCountries[k],prior=prRegion;prRegion=ctx;
-  try{prWorlds[k]=prBuildCountry(save.prCountrySeeds[k]??prUsualWorldSeed,ctx)}finally{prRegion=prior}
+  try{prWorlds[k]=prBuildCountry(PR_FIXED_MAP,ctx)}finally{prRegion=prior}
  }
 }
 function prDebugWallet(car=null){
@@ -32451,7 +32603,6 @@ function prDebugEnter(){
  if(g||prDebugDisk||panel!=='prefs'||civicBusy||prFreightSettling||prFreightThroughBusy)return;
  const slots=new Map();
  prDebugDisk={getItem:k=>slots.get(k)??null,setItem:(k,v)=>slots.set(k,String(v)),removeItem:k=>slots.delete(k)};
- prDebugOrdinarySeed=prDebugWorld().seed;
  prDebugWallet();prDebugPrepareWorlds();
  document.body.dataset.prDebug='';
  visible('worldUpdate',false);visible('prDebugHud',true);
@@ -32476,7 +32627,7 @@ function prDebugMenu(message=''){
   '<label for="prDebugFind">車名で絞る</label><input id="prDebugFind" type="search" placeholder="メーカー・車名">'+
   '<label for="prDebugCar">車種</label><select id="prDebugCar"></select><span id="prDebugEligible" class="small"></span>'+
   btn('debugStart','スタート地点へ移動して開始','action gold wide')+btn('debugLeave','通常モードへ戻る（テスト終了）','action wide')+
-  '<p class="small">公道イベント・依頼は現在の街番号 '+prDebugOrdinarySeed+' のコースです。車の抽選は参加可能な車種全体から行います。未実装の依頼は表示しません。</p>','slim prDebugSheet');
+  '<p class="small">公道イベント・依頼はいつもの地図のコースです。車の抽選は参加可能な車種全体から行います。未実装の依頼は表示しません。</p>','slim prDebugSheet');
  function refresh(search=''){
   const row=rows.find(x=>x.key===prDebugRow),pool=row?prDebugVehicles(row):[],q=search.trim().toLocaleLowerCase('ja');
   const shown=prRefinedFirst(q?pool.filter(x=>x.label.toLocaleLowerCase('ja').includes(q)):pool,x=>x.kind==='catalog'?x.id:-1,save.prRefinedPriority),car=el('prDebugCar');
@@ -32551,7 +32702,7 @@ async function prDebugStart(row,key){
   clearInput();g=null;prPriorRaceWorld=prPriorRaceGame=null;prFreightBreakRun=null;
   prDebugWallet(prDebugCar(choice,row));prChooseCountry(row.country);
   const fixed=row.group==='fixed'?prDebugFixedInfo(row):null;
-  if(fixed&&!fixed.plan)throw Error('この街番号に走行可能な対戦経路がありません。');
+  if(fixed&&!fixed.plan)throw Error('走行可能な対戦経路がありません。');
   const road=row.r&&['official','street'].includes(row.group)?raceGrid(row.r,0):
    fixed?prDebugRoad(row.city,fixed.plan.h):
    row.legs?prDebugRoad(row.city,row.legs[0]):
@@ -32575,7 +32726,7 @@ async function prDebugStart(row,key){
   }else if(row.group==='rolling'){
    challenge(g);g.duel.phase='offer';replyDuel(true);if(!g.rolling)throw Error('路上バトルを開始できませんでした。');
   }else if(row.freight){
-   if(!await prDebugFreight(row.freight))throw Error('この街番号では運行区間を設定できませんでした。');
+   if(!await prDebugFreight(row.freight))throw Error('運行区間を設定できませんでした。');
   }else if(row.job){
    if(row.taxi){save.social.prTaxiStandardWins=2;if(!prRegularTaxiEligible())throw Error('この送迎の開始条件を満たせませんでした。')}
    if(row.bus&&!prBusPilotEligible())throw Error('試験便には路線バスが必要です。');
@@ -32717,7 +32868,7 @@ function runAction(k){if(prPlacement){if(k==='close')prPlacementExit();return}if
  if(prDebugDisk&&a==='home'){prDebugLeave();return}
  const work=prWorkRecruiting();
  if(!g&&prFreightPending(save.social)&&['free','phone','jobs'].includes(a)){prFreightResume();if(g?.prFreight)prFreightBrief();return}
- if(g?.prFreight&&['free','home','continue','again','go','busPilot','regularTaxi','regularTaxiDrop','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','lookup','load','country'].includes(a)){prFreightBrief();return}
+ if(g?.prFreight&&['free','home','continue','again','go','busPilot','regularTaxi','regularTaxiDrop','job','jobs','phone','map','raceEnter','raceNavigate','raceOpen','country'].includes(a)){prFreightBrief();return}
  if(g?.p.lot&&(!g.parked||prFuelHere())&&g.launch?.phase!=='ready'&&!['pause','music','sfx','close','home','drivePhone','driveMap'].includes(a)){toast('構内を走行中です');return}
  radio.enable();radio.play('select');
  if(work&&(a==='job'||a==='freight'))ph.workListScroll=overlay.querySelector('.inner').scrollTop;
@@ -32871,12 +33022,6 @@ function runAction(k){if(prPlacement){if(k==='close')prPlacementExit();return}if
    if(g.rolling){const id=g.duel.car.prid;start('free');inviteRival(id)}
    else start(g.mode,false,!!g.prBusPilot,!!g.prRegularTaxi&&!g.done?.win);
    break;
-  case 'usualMap':
-   if(panel==='lookup'&&g?.mode==='free'&&!world.country&&!g.prFreight&&!g.p.lot&&!g.launch){
-    if(world.seed!==prUsualWorldSeed){prChooseCountry('world',prUsualWorldSeed,true);start('free')}
-    mapPanel();
-   }
-   break;
   case 'travelBook':{
    const at=prTransitCurrentFacility();
    if(at&&prTransitParked(g,at)&&['travel','travelDesk'].includes(panel))prPhone('civic');
@@ -32898,29 +33043,6 @@ function runAction(k){if(prPlacement){if(k==='close')prPlacementExit();return}if
    break;
   case 'region':mapPanel('zone',+b);break;
   case 'map':mapPanel(b);break;
-  case 'lookup':
-   if(!g||g.mode!=='free')break;
-   const temporary=!world.country&&world.seed!==prUsualWorldSeed;
-   sheet('lookup','街番号で再現','<p>現在の街番号は '+world.seed+' です。好きな街の番号を入力すると、道路と建物の配置を再現できます。'+(world.country?'':' この地図の切り替えは今回のプレイにのみ適用されます。')+'</p>'+
-    (temporary?btn('usualMap','いつもの街に戻る ・ '+prUsualWorldSeed,'action wide'):'')+
-    '<input id="seed" aria-label="街番号" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="例　123">'+
-    '<p id="codeInfo" class="small">交通やミッションの行き先は毎回変わります。</p>'+
-    '<div class="grid2">'+btn('map','地図に戻る')+btn('load','この街を開く','action gold')+'</div>','slim');
-   el('seed').focus();break;
-  case 'load':case 'shuffle':
-   if(g&&g.mode==='free'){
-    let number;
-    if(a==='load'){
-     const value=el('seed').value.trim().replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248));
-     if(!/^\d{1,10}$/.test(value)||Number(value)>4294967295){
-      set('codeInfo','0～4294967295 の数字を入力してください。');break
-     }
-     number=Number(value)
-    }else number=freshSeed();
-    if(number!==world.seed){prChooseCountry(save.prCountry,number,true);start('free')}
-    mapPanel();
-   }
-   break;
   case 'clear':
    clearNavigation(g);
    close();hud(true);break;
@@ -33494,9 +33616,9 @@ function setup(){
  {
   const update=el('farm');
   /* Compatibility marker read from HTML source by older Web releases.
-  document.title='ポケットラリー WORLD 2.13.59';
+  document.title='ポケットラリー WORLD 2.14.0';
   */
-  const here='2.13.59',button=el('worldUpdate');
+  const here='2.14.0',button=el('worldUpdate');
   const titleBrand='ストラダーリオ';
   document.title=titleBrand+' '+here;
   button.onclick=async()=>{
@@ -33627,7 +33749,6 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(prPlacement){prPlacementPress(e);return}
  if(e.repeat)return;
- if(panel==='lookup'&&k==='Enter'&&!e.isComposing){e.preventDefault();runAction('load');return}
  if(k==='Escape'){if(panel==='catalog'){if(el('phCar'))phBack();else openService();return}if(panel==='phone'&&el('phCar')){phBack();return}if(panel==='phone'&&ph.app!=='home'){prPhone();return}if(panel)runAction('close');else if(g)runAction('pause');return}
  if(panel)return;
  if(!g&&k==='Enter'){e.preventDefault();runAction('free');return}

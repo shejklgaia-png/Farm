@@ -1,7 +1,7 @@
 // Run node tests/world-roads.js [WORLD HTML file] from the repository root.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const file=process.argv[2]||'games/pocket-rally-world/index.html';
-const seeds=[17,220,20261218,2024,999999];
+const seeds=[73019,17,220,20261218,2024,999999];
 function load(file){
  const text=fs.readFileSync(file,'utf8');
  const part=text.slice(text.indexOf('const clamp=(x,a,b)'),text.indexOf('function insideTube')).replace(/let world=generate\([^\n]+/,'let world;');

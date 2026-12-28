@@ -35,14 +35,14 @@ function boot(store={},sfx=true,block=false){
  const send=(type,e={})=>{let stopped=false;const event={timeStamp:now,pointerId:7,preventDefault(){},stopImmediatePropagation(){stopped=true},...e};for(const f of [...on[type]||[]]){f(event);if(stopped)break}return !stopped};
  return {box,hear,starts,get player(){return player},window,run,send,ready:()=>send('DOMContentLoaded'),up:()=>box.isConnected,store,get reloads(){return reloads}}
 }
-{const t=boot();t.ready();t.run(581);assert.equal(t.starts.length,0);t.run(1);assert.deepEqual(t.starts,[582]);
- t.run(1770);t.player.onended();t.run(829);assert(!t.box.dataset.out);t.run(1);assert.equal(t.box.dataset.out,'slow');
+{const t=boot();t.ready();t.run(588);assert.equal(t.starts.length,0);t.run(1);assert.deepEqual(t.starts,[589]);
+ t.run(1500);t.player.onended();t.run(1092);assert(!t.box.dataset.out);t.run(1);assert.equal(t.box.dataset.out,'slow');
  t.run(350);assert(!t.up(),'3.5 s total after the first painted frame');assert.equal(t.starts.length,1)}
-{const t=boot();t.run(5000);assert(t.up(),'waits for a slow game');t.ready();t.run(1802);
+{const t=boot();t.run(5000);assert(t.up(),'waits for a slow game');t.ready();t.run(1500);
  assert.deepEqual(t.starts,[5032]);t.player.onended();t.run(799);assert(!t.box.dataset.out);t.run(351);assert(!t.up())}
 {const t=boot({},false);t.ready();t.run(3550);assert(!t.up());assert(!t.player&&t.hear.hidden,'SFX off is silent')}
 {const t=boot({},true,true);t.ready();t.run(2400);assert(!t.hear.hidden);assert(!t.send('click',{target:t.hear}));
- t.run(1770);assert(t.up());t.player.onended();t.run(1150);assert(!t.up());assert.deepEqual(t.starts,[2400])}
+ t.run(1500);assert(t.up());t.player.onended();t.run(1150);assert(!t.up());assert.deepEqual(t.starts,[2400])}
 {const t=boot({},true,true);t.ready();t.run(3600);assert(!t.up(),'blocked autoplay never requires a tap')}
 {const t=boot();t.ready();t.run(900);t.send('keydown',{key:'Enter'});t.run(150);assert(!t.up()&&t.player.stopped)}
 {const t=boot();t.ready();t.run(900);t.send('pagehide');assert(t.player.stopped);t.run(3000);assert(!t.up())}
